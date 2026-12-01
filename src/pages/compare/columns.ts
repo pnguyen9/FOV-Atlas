@@ -134,7 +134,7 @@ const gapTitle = (figure: string): string =>
 /** Words for a pair column whose two figures come from one measure. */
 const fromOneMeasure = (which: string): string => `both from one measure, the one with ${which}`
 
-const averageSource = 'on average, from FOV Atlas measures of the model; not part of the measured figures'
+const averageSource = ', averaged over the model’s FOV Atlas measures; a reference, not part of the measured figures'
 const averagedValue =
   (name: RenderedValueName) =>
   (row: CompareRow): number | undefined =>
@@ -193,7 +193,7 @@ const allColumns: readonly Column[] = [
   figureColumn(
     'area',
     'Area',
-    'Share of a half sphere you can see with both eyes, from the highest measure: the one with the largest area, which the radar draws',
+    'Share of a half sphere seen with both eyes, in the highest measure: the one with the largest area',
     (row) => row.figures?.sources.get('highest')?.get('area'),
     '%',
   ),
@@ -261,7 +261,7 @@ const allColumns: readonly Column[] = [
   figureColumn(
     'averagedHorizontal',
     'Rendered horizontal (model average)',
-    `Both eyes together, edge to edge, as headsets of this model report drawing it ${averageSource}`,
+    `Both eyes together, edge to edge, as headsets of this model report drawing it${averageSource}`,
     averagedValue('horizontal'),
   ),
   figureColumn(
@@ -273,14 +273,14 @@ const allColumns: readonly Column[] = [
   eyePairColumn(
     'averagedWidth',
     'Rendered width (model average)',
-    `Width of each eye’s picture as headsets of this model report drawing it ${averageSource}`,
+    `Width of each eye’s picture as headsets of this model report drawing it${averageSource}`,
     averagedValue('leftWidth'),
     averagedValue('rightWidth'),
   ),
   eyePairColumn(
     'averagedHeight',
     'Rendered height (model average)',
-    `Height of each eye’s picture as headsets of this model report drawing it ${averageSource}`,
+    `Height of each eye’s picture as headsets of this model report drawing it${averageSource}`,
     averagedValue('leftHeight'),
     averagedValue('rightHeight'),
   ),

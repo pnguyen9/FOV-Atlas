@@ -292,7 +292,7 @@ const headlines = computed(() => {
                   Highest
                 </button>
                 <p class="small muted hint">
-                  Ticks the {{ highestMeasureWords(tool) }} ({{ highestBasis(tool) }}) alone.
+                  Ticks only the {{ highestMeasureWords(tool) }}, by {{ highestBasis(tool) }}.
                 </p>
               </div>
               <RadarOptions :tool="tool" />

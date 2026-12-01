@@ -21,7 +21,7 @@ describe('HowItWorksPage', () => {
   const text = mount(HowItWorksPage).text()
 
   it('credits the work it builds on', () => {
-    expect(text).toContain('heavily inspired by the measure of VR Headset Picker')
+    expect(text).toContain('heavily inspired by VR Headset Picker')
     expect(text).toContain('radar chart is inspired by WIMFOV')
     expect(text).toContain('Reddit user Heliosurge')
     expect(text).toContain('No GitHub account? You can still measure')

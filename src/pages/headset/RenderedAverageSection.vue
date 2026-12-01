@@ -74,7 +74,7 @@ const warning = computed(() => {
         v-if="warning !== null"
         class="note unit-warning"
       >
-        {{ warning }}: the headsets measured don't all report drawing the same picture.
+        {{ warning }}: they don't all report drawing the same picture.
       </p>
       <div class="table-wrap">
         <table class="data-table">
