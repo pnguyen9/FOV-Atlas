@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ComparePage from '../../src/pages/ComparePage.vue'
 import { compareState, resetCompareState } from '../../src/pages/compare/compareState'
-import { encodeMeasureParameter, encodeMeasureText, maximumMeasureTextLength, measureLink } from '../../src/lib/measureFile'
+import { addLocalMeasure, clearLocalMeasures, compareLocalMeasure } from '../../src/pages/compare/localMeasures'
 import { serveSite, type ServedSite } from './serveSite'
-import { siteFiles, testHmdQuest, vrhpBeyond, vrhpIndex, wimfovBeyond } from './siteFixtures'
+import { siteFiles, testHmdQuest, vrhpBeyond, vrhpIndex } from './siteFixtures'
 
 let site: ServedSite
 
@@ -19,10 +19,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   resetCompareState()
+  clearLocalMeasures()
 })
 
-async function mountPage(measure: string | null = null, view: 'table' | 'radar' = 'table'): Promise<VueWrapper> {
-  const wrapper = mount(ComparePage, { props: { measure, view } })
+async function mountPage(view: 'table' | 'radar' = 'table'): Promise<VueWrapper> {
+  const wrapper = mount(ComparePage, { props: { view } })
   await flushPromises()
   return wrapper
 }
@@ -59,11 +60,15 @@ describe('ComparePage data', () => {
     expect(wrapper.find('table').exists()).toBe(false)
     expect(wrapper.find('[aria-label="Filters"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Pick a measuring tool first')
-    await wrapper.find('textarea').setValue(encodeMeasureText(vrhpBeyond))
-    await clickButton(wrapper, 'Compare')
-    expect(wrapper.find('.kept-row').exists()).toBe(true)
-    expect(wrapper.findAll('tbody tr')).toHaveLength(1)
+  })
+
+  it('shows the visitor’s own measures when nothing is published yet', async () => {
+    site.files.clear()
+    compareLocalMeasure(addLocalMeasure(vrhpBeyond))
+    const wrapper = await mountPage()
     expect(wrapper.text().split('No measures are published yet')).toHaveLength(2)
+    expect(wrapper.findAll('.measure-row')).toHaveLength(1)
+    expect(wrapper.find('.measure-row .text-cell').text()).toBe('Bigscreen Beyond 2 · you')
   })
 
   it('shows no layout until the index has loaded', () => {
@@ -256,7 +261,7 @@ describe('ComparePage radar', () => {
   it('says when a VR Headset Picker model has no averaged pictures', async () => {
     const index = JSON.parse(site.files.get('data/index.json') ?? '{}') as { rendered: Record<string, number> }
     site.files.set('data/index.json', JSON.stringify({ ...index, rendered: { 'bigscreen-beyond-2': 2 } }))
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
     compareState.picks = [{ key: 'valve-index', slot: 1 }]
     await flushPromises()
@@ -266,7 +271,7 @@ describe('ComparePage radar', () => {
 
   it('tells a model average that failed to load from a model without one', async () => {
     site.failing.add('data/rendered/valve-index.json')
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
     compareState.picks = [{ key: 'valve-index', slot: 1 }]
     await flushPromises()
@@ -278,7 +283,7 @@ describe('ComparePage radar', () => {
   })
 
   it('outlines each eye’s picture for FOV Atlas by the model’s average', async () => {
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'FOV Atlas')
     compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
     await flushPromises()
@@ -305,7 +310,7 @@ describe('ComparePage radar', () => {
   })
 
   it('draws nothing for headsets with no matching measure', async () => {
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'FOV Atlas')
     compareState.filters.eyeDepth = ['deep-set']
     await flushPromises()
@@ -314,7 +319,7 @@ describe('ComparePage radar', () => {
   })
 
   it('switches eye', async () => {
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
     const points = (): number => wrapper.findAll('.curve > .point').length
     const oneEyeLetters = (): string[] => wrapper.findAll('.curve .one-eye text').map((letter) => letter.text())
@@ -348,7 +353,7 @@ describe('ComparePage radar', () => {
   })
 
   it('also shows each headset’s mean beside its highest when asked, saying which line is which', async () => {
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
     expect(compareState.radar.showMean).toBe(false)
     expect(wrapper.findAll('.curve.mean')).toHaveLength(0)
@@ -372,7 +377,7 @@ describe('ComparePage radar', () => {
   })
 
   it('shows what you see through one headset at a time', async () => {
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
     await clickButton(wrapper, 'What you see')
     expect(wrapper.find('.scene').exists()).toBe(true)
@@ -395,7 +400,7 @@ describe('ComparePage radar', () => {
   })
 
   it('fills the window until closed or Escape is pressed', async () => {
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
     await clickButton(wrapper, '⤢ Enlarge')
     expect(wrapper.find('.radar-panel').classes()).toContain('enlarged')
@@ -414,7 +419,7 @@ describe('ComparePage radar', () => {
   })
 
   it('draws a tool that measures both eyes at once as one shape', async () => {
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'TestHMD')
     expect(wrapper.text()).toContain('TestHMD measures both eyes together.')
     await clickButton(wrapper, 'What you see')
@@ -423,7 +428,7 @@ describe('ComparePage radar', () => {
 
   it('says when a tool has no headset to pick', async () => {
     site.files.set('data/index.json', JSON.stringify({ version: 1, headsets: { vrhp: { 'valve-index': { count: 1, pages: 1 } } } }))
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'WIMFOV')
     expect(wrapper.text()).toContain('No headset has WIMFOV measures yet.')
   })
@@ -505,7 +510,7 @@ describe('ComparePage picked measures', () => {
   })
 
   it('draws only the outline and the mean of a headset with nothing ticked', async () => {
-    const wrapper = await mountPage(null, 'radar')
+    const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
     compareState.measures = new Map([...compareState.measures, ['valve-index', []]])
     await flushPromises()
@@ -558,119 +563,46 @@ describe('ComparePage picked measures', () => {
   })
 })
 
-describe('ComparePage kept measure', () => {
-  const paste = async (wrapper: VueWrapper, text: string): Promise<void> => {
-    await wrapper.find('textarea').setValue(text)
-    await clickButton(wrapper, 'Compare')
-  }
+describe('ComparePage local measures', () => {
+  const tabSection = (wrapper: VueWrapper) => wrapper.find('.picked-measures')
 
-  it('opens from the address, picking its tool, beside the same tool only', async () => {
-    const wrapper = await mountPage(encodeMeasureParameter(vrhpBeyond))
-    expect(compareState.tool).toBe('vrhp')
-    expect(wrapper.find('.kept-row .text-cell').text()).toBe('Kept measure · Bigscreen Beyond 2not published')
-    expect(cellsOf(wrapper, 0)).toEqual(['97.0° / 95.8°', '96.9° / 96.7°', '59.0°', '1', '0.0° / 0.9°'])
-    expect(wrapper.find('.kept-card').text()).toContain('never counted in their figures')
+  it('shows one beside its headset’s highest, never in the figures', async () => {
+    compareLocalMeasure(addLocalMeasure(vrhpBeyond))
+    const wrapper = await mountPage()
+    expect(wrapper.findAll('.measure-row').map((row) => row.find('.text-cell').text().replace(/\s+/g, ' '))).toEqual([
+      'Bigscreen Beyond 2 · you',
+      'Bigscreen Beyond 2 · lens-fox #3',
+    ])
     expect(wrapper.find('.match-count').text()).toContain('4 of 4')
-    await pickTool(wrapper, 'WIMFOV')
-    expect(wrapper.find('.kept-row').exists()).toBe(false)
-    expect(wrapper.find('.kept-card').text()).toContain('It shows only next to VR Headset Picker measures')
-    await clickButton(wrapper, 'Show VR Headset Picker measures')
-    expect(compareState.tool).toBe('vrhp')
+    expect(tabSection(wrapper).find('tbody tr').text()).toContain('youcompare only')
+    expect(wrapper.find('input[aria-label="Stop comparing your measure"]').exists()).toBe(true)
   })
 
-  it('sets it against its model’s average when no published measure of its tool shares its headset, warning when units differ', async () => {
-    const wrapper = await mountPage(encodeMeasureParameter({ ...testHmdQuest, headset: 'valve-index' }))
+  it('draws it dashed on the radar, named "you"', async () => {
+    compareLocalMeasure(addLocalMeasure(vrhpIndex))
+    const wrapper = await mountPage('radar')
+    expect(wrapper.find('.curve.dashed').exists()).toBe(true)
+    expect(wrapper.find('.legend').text()).toContain('Valve Index · you')
+  })
+
+  it('gives a headset with only the visitor’s measure of the tool a row with its model’s average, until it is removed', async () => {
+    compareLocalMeasure(addLocalMeasure({ ...testHmdQuest, headset: 'valve-index' }))
+    const wrapper = await mountPage()
     expect(compareState.tool).toBe('testhmd')
-    expect(wrapper.find('.kept-row .text-cell').text()).toContain('Valve Index')
-    expect(cellsOf(wrapper, 0).at(-1)).toBe('129.0°')
+    expect(site.requested).not.toContain('data/aggregates/testhmd/valve-index.json')
+    const headsetRows = (): string[] => wrapper.find('table').findAll('tbody tr.clickable').map((row) => row.find('.text-cell').text())
+    expect(headsetRows()).toContain('Valve Indexno match')
     expect(wrapper.find('.unit-warning').text()).toContain('Valve Index: Units of this model differ by up to 10.0°')
+    await clickButton(wrapper, 'Remove')
+    expect(headsetRows()).toEqual(['Meta Quest 2'])
   })
 
-  it('says plainly when the kept measure leaves its headset and face fit out', async () => {
-    const wrapper = await mountPage(encodeMeasureParameter({ ...vrhpBeyond, headset: '', face: null, gaze: null, tuning: null }))
-    expect(wrapper.find('.kept-row .text-cell').text()).toBe('Kept measure · headset not givennot published')
-    expect(wrapper.find('.kept-card').text()).toContain('Kept measure: headset not given')
-    expect(wrapper.find('.kept-card').text()).toContain('Not given: face fit, gaze, tuning.')
-    expect(cellsOf(wrapper, 0)[0]).toBe('97.0° / 95.8°')
-  })
-
-  it('draws it dashed on the radar, and can leave it off', async () => {
-    const wrapper = await mountPage(null, 'radar')
-    await pickTool(wrapper, 'VR Headset Picker')
-    await paste(wrapper, measureLink(vrhpIndex, 'https://example.org/FOV-Atlas/'))
-    expect(wrapper.find('.curve.dashed').classes()).toContain('series-kept')
-    expect(wrapper.find('.legend').text()).toContain('Kept measure · Valve Index (not published)')
-    expect(wrapper.find('.rendered-notes').text()).toContain('Kept measure: the headset\'s report wasn\'t read')
-    await wrapper.setProps({ view: 'table' })
-    await wrapper.find('.kept-row input').setValue(false)
-    await wrapper.setProps({ view: 'radar' })
-    expect(wrapper.find('.curve.dashed').exists()).toBe(false)
-  })
-
-  it('opens pasted text and says why a paste fails', async () => {
-    const wrapper = await mountPage()
-    await paste(wrapper, 'https://example.org/#compare?other=1')
-    expect(wrapper.find('[role="alert"]').text()).toContain('(no-measure-in-link)')
-    await paste(wrapper, encodeMeasureText(wimfovBeyond))
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(wrapper.find('.kept-card').text()).toContain('measured with WIMFOV')
-    expect(compareState.tool).toBe('wimfov')
-  })
-
-  it('removes it, leaving the address of a link it came from', async () => {
-    const measure = encodeMeasureParameter(testHmdQuest)
-    window.location.hash = `#compare?measure=${measure}`
-    const wrapper = await mountPage(measure)
-    await clickButton(wrapper, 'Remove it')
-    expect(compareState.kept).toBeNull()
-    expect(window.location.hash).toBe('#compare')
-    await paste(wrapper, encodeMeasureText(testHmdQuest))
-    window.location.hash = '#elsewhere'
-    await wrapper.setProps({ measure: null })
-    await clickButton(wrapper, 'Remove it')
-    expect(window.location.hash).toBe('#elsewhere')
-  })
-
-  it('keeps its radar tick when the page opens again from the same link', async () => {
-    const measure = encodeMeasureParameter(vrhpBeyond)
-    const first = await mountPage(measure)
-    await first.find('.kept-row input').setValue(false)
-    first.unmount()
-    const again = await mountPage(measure)
-    expect(compareState.keptOnRadar).toBe(false)
-    expect((again.find('.kept-row input').element as HTMLInputElement).checked).toBe(false)
-  })
-
-  it('says why a measure breaking a rule can’t be opened', async () => {
-    const wrapper = await mountPage(encodeMeasureParameter({ ...vrhpBeyond, ipd: 20 }))
-    expect(wrapper.find('[role="alert"]').text()).toBe(
-      "This measure can't be opened. Its values break the rules of a measure. (ipd-out-of-range)",
-    )
-    expect(compareState.kept).toBeNull()
-  })
-
-  it('says when the link in the address is damaged', async () => {
-    const wrapper = await mountPage('abc+')
-    expect(wrapper.find('[role="alert"]').text()).toContain('The link is damaged')
-  })
-
-  it('opens a saved file, refusing one far too large', async () => {
-    const wrapper = await mountPage()
-    const input = wrapper.find('input[type="file"]')
-    const choose = async (file: File | null): Promise<void> => {
-      Object.defineProperty(input.element, 'files', { value: file === null ? [] : [file], configurable: true })
-      await input.trigger('change')
-      await flushPromises()
-    }
-    await choose(null)
-    expect(compareState.kept).toBeNull()
-    await choose(new File(['x'.repeat(maximumMeasureTextLength + 1)], 'big.json'))
-    expect(wrapper.find('[role="alert"]').text()).toContain('(file-too-large)')
-    const unreadable = new File(['{}'], 'broken.json')
-    unreadable.text = (): Promise<string> => Promise.reject(new Error('gone'))
-    await choose(unreadable)
-    expect(wrapper.find('[role="alert"]').text()).toContain('(file-unreadable)')
-    await choose(new File([encodeMeasureText(vrhpBeyond)], 'measure.json'))
-    expect(compareState.kept).toEqual(vrhpBeyond)
+  it('leaves the visitor’s choice alone once a published measure is ticked beside it', async () => {
+    const issue = addLocalMeasure(vrhpBeyond)
+    compareState.tool = 'vrhp'
+    compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
+    compareState.measures = new Map([['bigscreen-beyond-2', [{ key: String(issue), slot: 2 }, { key: '3', slot: 1 }]]])
+    await mountPage()
+    expect(slotsOf('bigscreen-beyond-2')).toEqual([2, 1])
   })
 })

@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+/**
+ * The last step: the answers once more, then the two ways on. "Submit to GitHub" opens the
+ * prefilled issue; "Compare only" adds the measure to this tab's tables and radar (see
+ * `localMeasures.ts`), then asks where to look at it.
+ */
+import { computed, inject, ref } from 'vue'
 import { eyeDepthOptions, faceFitLabelOf, noseBridgeOptions } from '../../components/faceFit.ts'
 import { gazeLabelOf, headsetName } from '../../components/measureLabels.ts'
+import { routeHref } from '../../lib/hashRoute.ts'
 import { otherHeadset } from '../../lib/headsets.ts'
 import { renderIssueBody } from '../../lib/issueForm.ts'
 import { issueOf, keptMeasureOf, type IssueResult } from '../../lib/measureDraft.ts'
 import { toolNameOf } from '../../lib/submission.ts'
 import KeepMeasureButtons from './KeepMeasureButtons.vue'
-import { useDraft } from './draftContext.ts'
+import { startOverKey, useDraft } from './draftContext.ts'
+import { addLocalMeasure, compareLocalMeasure } from '../compare/localMeasures.ts'
 
 const draft = useDraft()
 const issue = computed(() => issueOf(draft))
@@ -15,6 +22,18 @@ const issueBody = computed(() => (issue.value.ok ? renderIssueBody(issue.value.f
 const readsWimfovLater = computed(() => issue.value.ok && issue.value.fields['wimfov-link'] !== '')
 
 const kept = computed(() => keptMeasureOf(draft))
+/** A model the catalog lacks has no headset page or Compare row to show the measure in. */
+const listedHeadset = computed(() => draft.headset !== otherHeadset)
+const startOver = inject(startOverKey, null)
+
+/** The number the measure was added under, once added. */
+const added = ref<number | null>(null)
+function compareOnly(): void {
+  if (kept.value.ok) added.value = addLocalMeasure(kept.value.submission)
+}
+function showAdded(): void {
+  if (added.value !== null) compareLocalMeasure(added.value)
+}
 
 const yesNo = (value: boolean): string => (value ? 'Yes' : 'No')
 
@@ -45,7 +64,7 @@ function problemText(result: IssueResult): string {
 
 <template>
   <div>
-    <h2>Review and send</h2>
+    <h2>Review</h2>
     <dl class="summary">
       <div
         v-for="row in summary"
@@ -55,6 +74,7 @@ function problemText(result: IssueResult): string {
         <dd>{{ row.value }}</dd>
       </div>
     </dl>
+    <h3>Submit to GitHub</h3>
     <template v-if="issue.ok">
       <p>
         The button opens a GitHub page with everything filled in: press “Create” there and it is sent.
@@ -90,11 +110,59 @@ function problemText(result: IssueResult): string {
       {{ problemText(issue) }}
     </p>
 
-    <h3>Keep it without publishing</h3>
+    <h3>Compare only</h3>
     <template v-if="kept.ok">
-      <p class="muted">
-        No GitHub account, or not ready to publish? Keep the measure to compare with it later. Nothing is sent
-        anywhere: a link keeps the measure after the “#”, a part of the address browsers never send.
+      <p
+        v-if="!listedHeadset"
+        class="muted"
+      >
+        Compare only needs a headset from the list: a model the list lacks has nowhere to show yet.
+      </p>
+      <template v-else-if="added === null">
+        <p class="muted">
+          Shows it next to the published measures, marked “you”, without sending it anywhere. It disappears when you
+          reload or leave the page.
+        </p>
+        <p>
+          <button
+            type="button"
+            class="button"
+            @click="compareOnly"
+          >
+            Compare only
+          </button>
+        </p>
+      </template>
+      <template v-else>
+        <p
+          class="success"
+          role="status"
+        >
+          Added. Where next?
+        </p>
+        <div class="next-buttons">
+          <button
+            v-if="startOver !== null"
+            type="button"
+            class="button ghost"
+            @click="startOver"
+          >
+            Add another
+          </button>
+          <a
+            class="button"
+            :href="routeHref({ page: 'compare', view: 'table' })"
+            @click="showAdded"
+          >Compare in a table</a>
+          <a
+            class="button"
+            :href="routeHref({ page: 'compare', view: 'radar' })"
+            @click="showAdded"
+          >Compare on the radar</a>
+        </div>
+      </template>
+      <p class="small muted">
+        To compare with it again after a reload, save it, then open it on this page:
       </p>
       <KeepMeasureButtons :submission="kept.submission" />
     </template>
@@ -102,14 +170,14 @@ function problemText(result: IssueResult): string {
       v-else-if="kept.error === 'wimfov-link'"
       class="muted"
     >
-      A WIMFOV read-only link holds no values this page can read. To keep the measure, go back to Values and paste
-      the points of the result.
+      A WIMFOV read-only link holds no values this page can read. To compare only, go back to Values and paste the
+      points of the result.
     </p>
     <p
       v-else
       class="muted"
     >
-      Complete the steps above to keep the measure.
+      Complete the steps above to compare only.
     </p>
   </div>
 </template>
@@ -130,6 +198,12 @@ dt {
 dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+.next-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 pre {
   background: var(--surface-2);

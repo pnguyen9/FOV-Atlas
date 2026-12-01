@@ -311,7 +311,6 @@ input.short {
 .series-6 { --series: #008300; }
 .series-7 { --series: #6250d6; }
 .series-8 { --series: #e34948; }
-.series-kept { --series: var(--text); }
 @media (prefers-color-scheme: dark) {
   .series-1 { --series: #3987e5; }
   .series-2 { --series: #d95926; }
@@ -470,8 +469,7 @@ input.short {
 .data-table tr.clickable {
   cursor: pointer;
 }
-.data-table tr.clickable:hover,
-.data-table tr.kept-row {
+.data-table tr.clickable:hover {
   background: var(--surface-2);
 }
 

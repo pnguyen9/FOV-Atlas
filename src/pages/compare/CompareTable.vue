@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
  * One row per headset model for the chosen tool. Ticking a row puts the headset on the radar;
- * clicking it opens the headset's page. A kept measure, when it is of the same tool, sits on top,
- * outside the sorting, then the measures ticked for the headsets, sorted among themselves.
+ * clicking it opens the headset's page. The measures ticked for the headsets sit on top, sorted
+ * among themselves.
  */
 import { computed } from 'vue'
 import { columnsFor, formatCell, sortRows, type CompareColumnId, type CompareRow, type MeasureRow } from './columns.ts'
 import { compareState, seriesSlotCount, slotOf, slotsFull, toggleHeadset, toggleMeasure } from './compareState.ts'
+import { isLocalIssue } from './localMeasures.ts'
 import { highestAdjective, highestBasis } from '../../components/radar/radarSeries.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { unitDifference, unitDifferenceWords } from '../../lib/renderedAverage.ts'
@@ -16,7 +17,6 @@ import { hasViewArea } from '../../lib/viewArea.ts'
 const props = defineProps<{
   readonly tool: Tool
   readonly rows: readonly CompareRow[]
-  readonly keptRow: CompareRow | null
   readonly measureRows: readonly MeasureRow[]
 }>()
 
@@ -53,7 +53,7 @@ function toggleColumn(id: CompareColumnId): void {
 const unitWarnings = computed(() => {
   if (!shownColumns.value.some((column) => column.id.startsWith('averaged'))) return []
   const byHeadset = new Map<string, string>()
-  for (const row of [...(props.keptRow === null ? [] : [props.keptRow]), ...sortedRows.value]) {
+  for (const row of sortedRows.value) {
     const difference = row.averaged === null || row.averaged === undefined ? null : unitDifference(row.averaged)
     if (difference !== null && !byHeadset.has(row.headset)) byHeadset.set(row.headset, `${row.name}: ${unitDifferenceWords(difference)}`)
   }
@@ -116,27 +116,6 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
         </tr>
       </thead>
       <tbody>
-        <tr
-          v-if="keptRow !== null"
-          class="kept-row"
-        >
-          <td class="pick">
-            <input
-              v-model="compareState.keptOnRadar"
-              type="checkbox"
-              aria-label="Show the kept measure on the radar"
-            >
-          </td>
-          <td class="text-cell">
-            <span class="swatch series-kept" />Kept measure · {{ keptRow.name }}<span class="tag">not published</span>
-          </td>
-          <td
-            v-for="column in shownColumns"
-            :key="column.id"
-          >
-            {{ formatCell(column, keptRow) }}
-          </td>
-        </tr>
         <template v-if="sortedMeasureRows.length > 0">
           <tr class="group-row">
             <th
@@ -155,7 +134,7 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
               <input
                 type="checkbox"
                 checked
-                :aria-label="`Stop comparing the measure sent by ${row.author} in issue ${row.issue}`"
+                :aria-label="isLocalIssue(row.issue) ? 'Stop comparing your measure' : `Stop comparing the measure sent by ${row.author} in issue ${row.issue}`"
                 @change="toggleMeasure(row.headset, row.issue)"
               >
             </td>
@@ -163,7 +142,9 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
               <span
                 class="swatch"
                 :class="`series-${row.slot}`"
-              /><a :href="routeHref({ page: 'headset', headset: row.headset })">{{ row.name }}</a> · {{ row.author }} #{{ row.issue }}
+              /><a :href="routeHref({ page: 'headset', headset: row.headset })">{{ row.name }}</a> · {{ row.author }}<template v-if="!isLocalIssue(row.issue)">
+                #{{ row.issue }}
+              </template>
             </td>
             <td
               v-for="column in shownColumns"

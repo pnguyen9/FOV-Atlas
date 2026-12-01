@@ -6,7 +6,7 @@ import { browserStorage, rememberAnswerMode, rememberedAnswerMode } from '../lib
 import type { AnswerMode } from '../lib/answerTargets.ts'
 import { browserMeasureEnvironment, browserXr } from '../lib/browserXr.ts'
 import { routeHref } from '../lib/hashRoute.ts'
-import { emptyDraft, finishDraft, keptFinishedMeasure, type StepIndex } from '../lib/measureDraft.ts'
+import { emptyDraft, finishDraft, finishSteps, keptFinishedMeasure } from '../lib/measureDraft.ts'
 import { directionsOf, estimatedMinutes, type AtlasMeasure, type DirectionChoice } from '../lib/measureSession.ts'
 import {
   measureAvailability,
@@ -41,7 +41,6 @@ let handle: MeasureHandle | null = null
 
 const draft = reactive(emptyDraft())
 provide(draftKey, draft)
-const finishSteps: readonly StepIndex[] = [2, 3, 4, 5]
 const keptNow = computed(() => keptFinishedMeasure(draft))
 
 onMounted(async () => {
@@ -168,7 +167,7 @@ const leftOut = computed(() =>
         Your FOV Atlas measure is done. A few questions, then you publish it, or keep it without publishing.
         <a
           class="button ghost"
-          :href="routeHref({ page: 'submit' })"
+          :href="routeHref({ page: 'submit', measure: null })"
           @click="discard"
         >Discard it</a>
       </p>
@@ -187,9 +186,10 @@ const leftOut = computed(() =>
       >
         <h2>Keep it without publishing</h2>
         <p class="small muted">
-          No GitHub account, or not ready to publish? Keep the measure to compare with it later, now or at any step
-          below. The headset and face fit go in once you answer them and are left out until then. Nothing is sent
-          anywhere: a link keeps the measure after the “#”, a part of the address browsers never send.
+          No GitHub account, or not ready to publish? Keep the measure, now or at any step below, and open it later
+          on “Add a measure” to send it or compare only. The headset and face fit go in once you answer them and are
+          left out until then. Nothing is sent anywhere: a link keeps the measure after the “#”, a part of the address
+          browsers never send.
         </p>
         <KeepMeasureButtons :submission="keptNow" />
       </section>
@@ -378,7 +378,7 @@ const leftOut = computed(() =>
         </section>
       </div>
       <p class="small muted">
-        Measured with another tool? <a :href="routeHref({ page: 'submit' })">Add a measure</a> brings its result here.
+        Measured with another tool? <a :href="routeHref({ page: 'submit', measure: null })">Add a measure</a> brings its result here.
       </p>
     </template>
   </div>

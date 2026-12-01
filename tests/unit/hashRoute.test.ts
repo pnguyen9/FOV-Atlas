@@ -9,10 +9,10 @@ describe('parseRoute', () => {
     ['', { page: 'home' }],
     ['#', { page: 'home' }],
     ['#home', { page: 'home' }],
-    ['#compare', { page: 'compare', view: 'table', measure: null }],
-    ['#compare/radar', { page: 'compare', view: 'radar', measure: null }],
-    ['#compare?measure=eyJmb3JtYXQiOjF9', { page: 'compare', view: 'table', measure: 'eyJmb3JtYXQiOjF9' }],
-    ['#submit', { page: 'submit' }],
+    ['#compare', { page: 'compare', view: 'table' }],
+    ['#compare/radar', { page: 'compare', view: 'radar' }],
+    ['#submit?measure=eyJmb3JtYXQiOjF9', { page: 'submit', measure: 'eyJmb3JtYXQiOjF9' }],
+    ['#submit', { page: 'submit', measure: null }],
     ['#measure', { page: 'measure' }],
     ['method', { page: 'method', section: null }],
     ['#method/credits', { page: 'method', section: 'credits' }],
@@ -33,7 +33,7 @@ describe('parseRoute', () => {
     ['the measure page with an argument', '#measure/start'],
     ['an unknown section', '#method/history'],
     ['a compare query without a measure', '#compare?other=1'],
-    ['a compare query with a second parameter', '#compare?measure=abc&x=1'],
+    ['a compare query with a second parameter', '#submit?measure=abc&x=1'],
     ['a headset page without a headset', '#headset'],
     ['a headset page with an empty headset', '#headset/'],
     ['a malformed headset id', '#headset/Beyond 2'],
@@ -50,7 +50,7 @@ describe('parseRoute', () => {
     ['a login starting with a hyphen', '#contributor/-lens'],
     ['a login longer than GitHub allows', `#contributor/${'a'.repeat(40)}`],
     ['a login with a path after it', '#contributor/lens-fox/x'],
-    ['an address far too long', `#compare?measure=${'a'.repeat(20_000)}`],
+    ['an address far too long', `#submit?measure=${'a'.repeat(20_000)}`],
   ])('refuses %s', (_description, hash) => {
     expect(parseRoute(hash)).toEqual({ page: 'not-found' })
   })
@@ -59,12 +59,12 @@ describe('parseRoute', () => {
 describe('routeHref', () => {
   it.each<[Route, string]>([
     [{ page: 'home' }, '#home'],
-    [{ page: 'submit' }, '#submit'],
+    [{ page: 'submit', measure: null }, '#submit'],
     [{ page: 'method', section: null }, '#method'],
     [{ page: 'method', section: 'credits' }, '#method/credits'],
-    [{ page: 'compare', view: 'table', measure: null }, '#compare'],
-    [{ page: 'compare', view: 'radar', measure: null }, '#compare/radar'],
-    [{ page: 'compare', view: 'table', measure: 'abc-_' }, '#compare?measure=abc-_'],
+    [{ page: 'compare', view: 'table' }, '#compare'],
+    [{ page: 'compare', view: 'radar' }, '#compare/radar'],
+    [{ page: 'submit', measure: 'abc-_' }, '#submit?measure=abc-_'],
     [{ page: 'headset', headset: 'meta-quest-3' }, '#headset/meta-quest-3'],
     [{ page: 'headset', headset: 'meta-quest-3', measure: { tool: 'atlas', issue: 7 } }, '#headset/meta-quest-3/atlas/7'],
     [{ page: 'contributor', login: 'Lens-Fox' }, '#contributor/Lens-Fox'],
@@ -77,8 +77,8 @@ describe('routeHref', () => {
     { page: 'headset', headset: 'pimax-crystal' },
     { page: 'headset', headset: 'pimax-crystal', measure: { tool: 'vrhp', issue: 31 } },
     { page: 'contributor', login: 'quiet-owl' },
-    { page: 'compare', view: 'table', measure: 'eyJ2IjoxfQ' },
-    { page: 'compare', view: 'radar', measure: null },
+    { page: 'submit', measure: 'eyJ2IjoxfQ' },
+    { page: 'compare', view: 'radar' },
     { page: 'method', section: 'credits' },
   ])('round-trips %j through parseRoute', (route) => {
     expect(parseRoute(routeHref(route))).toEqual(route)
@@ -90,7 +90,7 @@ describe('navigationPageOf', () => {
     expect(navigationPageOf({ page: 'headset', headset: 'htc-vive' })).toBe('compare')
     expect(navigationPageOf({ page: 'contributor', login: 'lens-fox' })).toBe('compare')
     expect(navigationPageOf({ page: 'not-found' })).toBeNull()
-    expect(navigationPageOf({ page: 'submit' })).toBe('submit')
+    expect(navigationPageOf({ page: 'submit', measure: null })).toBe('submit')
   })
 })
 
