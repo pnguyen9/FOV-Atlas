@@ -10,8 +10,8 @@
  */
 
 import { onBeforeUnmount, readonly, ref, type Ref } from 'vue'
-import { maximumEncodedLength, measureParameter, measureParameterOfLink, measureRoute, legacyMeasureRoute } from './measureFile.ts'
-import { isHeadsetId, loginPattern, tools, type Tool } from './submission.ts'
+import { isMeasureRoutePath, maximumEncodedLength, measureParameter, measureParameterOfLink, measureRoute } from './measureFile.ts'
+import { isHeadsetId, issueNumberPattern, loginPattern, tools, type Tool } from './submission.ts'
 
 export const pageNames = ['home', 'measure', 'compare', 'submit', 'method'] as const
 export type PageName = (typeof pageNames)[number]
@@ -55,7 +55,7 @@ export function parseRoute(hash: string): Route {
   if (path === 'measure') return { page: 'measure' }
   if (path === 'compare') return { page: 'compare', view: 'table' }
   if (path === 'compare/radar') return { page: 'compare', view: 'radar' }
-  if (path.startsWith(`${measureRoute}?`) || path.startsWith(`${legacyMeasureRoute}?`)) {
+  if (isMeasureRoutePath(path)) {
     const measure = measureParameterOfLink(`#${path}`)
     return measure === null ? notFound : { page: 'submit', measure }
   }
@@ -79,7 +79,7 @@ export function parseRoute(hash: string): Route {
 function linkedMeasureOf(segments: readonly string[]): LinkedMeasure | null {
   const [toolName, issue, ...rest] = segments
   const tool = tools.find((candidate) => candidate === toolName)
-  if (tool === undefined || issue === undefined || rest.length > 0 || !/^[1-9]\d{0,8}$/.test(issue)) return null
+  if (tool === undefined || issue === undefined || rest.length > 0 || !issueNumberPattern.test(issue)) return null
   return { tool, issue: Number(issue) }
 }
 

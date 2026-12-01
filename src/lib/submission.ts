@@ -15,6 +15,9 @@ import type { RenderedTotals } from './vrhpLink.ts'
 /** A GitHub login, as the issue author of an accepted measure. */
 export const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/
 
+/** A GitHub issue number as text: no leading zero, at most nine digits. */
+export const issueNumberPattern = /^[1-9]\d{0,8}$/
+
 export const tools = ['atlas', 'vrhp', 'wimfov', 'testhmd'] as const
 export type Tool = (typeof tools)[number]
 const toolNames: ReadonlyMap<Tool, string> = new Map([

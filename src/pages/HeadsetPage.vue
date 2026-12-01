@@ -159,7 +159,6 @@ const radarSeries = computed<RadarSeries[]>(() => {
       name: 'Everyone',
       colour: 1,
       combined: combined.value,
-      highest: false,
       seeText: 'the mean of everyone who matches the filters',
       tool: currentTool,
       average: average.value,
@@ -179,6 +178,7 @@ const radarSeries = computed<RadarSeries[]>(() => {
         dashed: local,
         seeText: local ? 'your measure' : `the measure ${author} sent in issue #${pick.key}`,
         submission,
+        ownOutline: true,
       }),
     )
   }
