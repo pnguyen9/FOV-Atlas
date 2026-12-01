@@ -20,13 +20,13 @@ describe('answer mode memory', () => {
   it('remembers the mode chosen in this browser', () => {
     const storage = browserStorage()
     expect(rememberedAnswerMode(storage)).toBe('head')
-    rememberAnswerMode(storage, 'keyboard')
-    expect(window.localStorage.getItem(answerModeKey)).toBe('keyboard')
-    expect(rememberedAnswerMode(storage)).toBe('keyboard')
+    rememberAnswerMode(storage, 'controller')
+    expect(window.localStorage.getItem(answerModeKey)).toBe('controller')
+    expect(rememberedAnswerMode(storage)).toBe('controller')
   })
 
-  it('starts with the head when the stored value is no mode', () => {
-    window.localStorage.setItem(answerModeKey, 'telepathy')
+  it.each(['telepathy', 'keyboard'])('starts with the head when the stored value %s is no mode offered', (stored) => {
+    window.localStorage.setItem(answerModeKey, stored)
     expect(rememberedAnswerMode(browserStorage())).toBe('head')
   })
 

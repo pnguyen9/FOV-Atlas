@@ -16,6 +16,7 @@ import type {
   TextPicture,
   XrSessionLike,
   XrSystemLike,
+  XrViewerPoseLike,
 } from '../../src/lib/webxrMeasure'
 
 /** A WebGL projection matrix (column-major) with the given tangents, as WebXR reports one. */
@@ -146,8 +147,9 @@ export function headTurned(yaw: number, pitch: number): Quaternion {
 export const onYes = headTurned(targetLayout.sideways, -targetLayout.below)
 export const onNo = headTurned(-targetLayout.sideways, -targetLayout.below)
 export const onBack = headTurned(0, -targetLayout.backBelow)
-/** Where the head points to look at the offer of head pointing, made while facing straight ahead. */
+/** Where the head points to look at the offer of head pointing, or at Start, placed while facing straight ahead. */
 export const onHeadPointing = headTurned(0, -targetLayout.below)
+export const onStart = onHeadPointing
 
 type FrameCallback = (time: number, frame: XrFrameLike) => void
 
@@ -155,6 +157,8 @@ type FrameCallback = (time: number, frame: XrFrameLike) => void
 export class FakeSession implements XrSessionLike {
   visibilityState = 'visible'
   inputSources: XrInputSourceLike[] = []
+  /** Where each input source's ray points, by its ray space; a space missing here has no pose. */
+  readonly rays = new Map<object, Quaternion>()
   renderState: unknown = null
   endCalls = 0
   private callbacks: FrameCallback[] = []
@@ -194,14 +198,29 @@ export class FakeSession implements XrSessionLike {
     this.time += seconds * 1000
     const callbacks = this.callbacks
     this.callbacks = []
-    const pose = views === null ? null : { transform: { orientation: domPoint(head) }, views }
-    for (const callback of callbacks) callback(this.time, { getViewerPose: () => pose } as XrFrameLike)
+    const pose = views === null ? null : ({ transform: { orientation: domPoint(head) }, views } as XrViewerPoseLike)
+    const frame: XrFrameLike = {
+      getViewerPose: () => pose,
+      getPose: (space) => {
+        const ray = this.rays.get(space)
+        return ray === undefined ? null : { transform: { orientation: domPoint(ray) } }
+      },
+    }
+    for (const callback of callbacks) callback(this.time, frame)
   }
 
-  press(buttons: number[]): void {
-    this.inputSources = [
-      { handedness: 'right', gamepad: { buttons: Array.from({ length: 6 }, (_, button) => ({ pressed: buttons.includes(button) })) } },
-    ]
+  /** Holds one controller, its ray pointing along `ray`, or with no pose when null. */
+  pointController(ray: Quaternion | null): XrInputSourceLike {
+    const source = this.inputSources[0] ?? { targetRayMode: 'tracked-pointer', targetRaySpace: {} }
+    this.inputSources = [source]
+    if (ray === null) this.rays.delete(source.targetRaySpace)
+    else this.rays.set(source.targetRaySpace, ray)
+    return source
+  }
+
+  /** Pulls the trigger of the controller held, or of `source`. */
+  pull(source: XrInputSourceLike | undefined = this.inputSources[0]): void {
+    this.dispatch('select', { inputSource: source })
   }
 
   get waiting(): number {
@@ -242,32 +261,28 @@ export function environmentWith(session: FakeSession, overrides: Partial<XrSyste
     requestSession: () => Promise.resolve(session),
     ...overrides,
   }
-  const keyListeners = new Set<(key: string) => void>()
   const textPicture = vi.fn((lines: readonly string[]): TextPicture | null => ({ image: { lines } as unknown as TexImageSource, aspect: 4 }))
   return {
     xr,
     gl: fake.gl,
     createLayer: (): XrLayerLike => layer,
-    listenForKeys(listener: (key: string) => void): () => void {
-      keyListeners.add(listener)
-      return () => keyListeners.delete(listener)
-    },
     textPicture,
-    /** Presses a key on the page. */
-    pressKey(key: string): void {
-      for (const listener of keyListeners) listener(key)
-    },
-    keyListeners,
     fake,
     viewport: fake.viewport,
     drawArrays: fake.drawArrays,
   }
 }
 
-/** Gets ready with the head: a look around, then the head held still straight ahead. */
+/** Puts the headset on: a first frame, then a small nod, which shows the Start target below straight ahead. */
+export function putOn(session: FakeSession): void {
+  session.frame(identity)
+  session.frame(headTurned(0, -5))
+}
+
+/** Starts with the head: the headset put on, then the head held on Start until its ring fills. */
 export function readyByHead(session: FakeSession): void {
-  session.frame(headTurned(5, 0))
-  for (let frame = 0; frame < 16; frame += 1) session.frame(identity)
+  putOn(session)
+  for (let frame = 0; frame < 10; frame += 1) session.frame(onStart)
 }
 
 /** Answers with the head: held on a target until its ring fills, then back to the dot. */
@@ -276,10 +291,15 @@ export function answerByHead(session: FakeSession, head: Quaternion): void {
   session.frame(identity)
 }
 
-/** Presses one controller button for a frame, then lets it go. */
-export function pressButton(session: FakeSession, button: number): void {
-  session.press([button])
+/** Points the controller along `ray` and pulls the trigger, read on the next frame. */
+export function pullAt(session: FakeSession, ray: Quaternion): void {
+  session.pointController(ray)
+  session.pull()
   session.frame(identity)
-  session.press([])
-  session.frame(identity)
+}
+
+/** Starts with the controller: the headset put on, then a trigger pull pointing at Start. */
+export function readyByController(session: FakeSession): void {
+  putOn(session)
+  pullAt(session, onStart)
 }
