@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import HeadsetPage from '../../src/pages/HeadsetPage.vue'
 import { compareState, resetCompareState } from '../../src/pages/compare/compareState'
-import { addLocalMeasure, clearLocalMeasures } from '../../src/pages/compare/localMeasures'
+import { addLocalMeasure, clearLocalMeasures } from '../../src/pages/measures/localMeasures'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles, testHmdQuest, vrhpBeyond } from './siteFixtures'
 

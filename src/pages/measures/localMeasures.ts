@@ -9,9 +9,9 @@
  */
 
 import { shallowRef } from 'vue'
-import { chooseTool, compareState, pickHeadset, setMeasures, slotOf, tickMeasureBeside } from './compareState.ts'
+import { chooseTool, compareState, pickHeadset, slotOf, tickMeasureBeside, untickMeasure } from '../compare/compareState.ts'
 import type { Submission, Tool } from '../../lib/submission.ts'
-import type { ListedEntry } from '../../lib/submissionStore.ts'
+import { headsetsOf, type DataIndex, type ListedEntry } from '../../lib/submissionStore.ts'
 
 /** Newest first, as the published measures are listed. */
 const added = shallowRef<readonly ListedEntry[]>([])
@@ -22,7 +22,7 @@ export const isLocalIssue = (issue: number): boolean => issue < 0
 /** Adds a measure and returns the number it is listed under. */
 export function addLocalMeasure(submission: Submission): number {
   lastNumber -= 1
-  // A local measure has no GitHub login: pages name its sender with `senderOf`.
+  // A local measure has no GitHub login: pages name it with `measureNamingOf`.
   added.value = [{ issue: lastNumber, entry: { author: '', submission } }, ...added.value]
   return lastNumber
 }
@@ -32,9 +32,7 @@ export function removeLocalMeasure(issue: number): void {
   const removed = added.value.find((listed) => listed.issue === issue)
   if (removed === undefined) return
   added.value = added.value.filter((listed) => listed !== removed)
-  const { headset } = removed.entry.submission
-  const measures = compareState.measures.get(headset)
-  if (measures !== undefined) setMeasures(headset, measures.filter((pick) => pick.key !== String(issue)))
+  untickMeasure(removed.entry.submission.headset, issue)
 }
 
 export const hasLocalMeasures = (): boolean => added.value.length > 0
@@ -45,8 +43,34 @@ export const localEntriesOf = (tool: Tool, headset: string): ListedEntry[] =>
 export const localHeadsetsOf = (tool: Tool): Set<string> =>
   new Set(added.value.flatMap(({ entry: { submission } }) => (submission.tool === tool ? [submission.headset] : [])))
 
-/** Who sent a listed measure: the GitHub login, or "you" for a measure added here. */
-export const senderOf = ({ issue, entry }: ListedEntry): string => (isLocalIssue(issue) ? 'you' : entry.author)
+/** The headsets with published measures of the tool, or measures the visitor added. */
+export const measuredHeadsetsOf = (dataIndex: DataIndex, tool: Tool): Set<string> =>
+  new Set([...headsetsOf(dataIndex, tool).keys(), ...localHeadsetsOf(tool)])
+
+/** How the pages name a listed measure, the visitor's own or a published one. */
+export interface MeasureNaming {
+  /** True for a measure added here, which the radar draws dashed and the list can remove. */
+  readonly local: boolean
+  /** The GitHub login, or "you". */
+  readonly sender: string
+  /** The GitHub issue the measure was sent in; null for a measure added here. */
+  readonly issue: number | null
+  /** Inside a sentence: "your measure", or "the measure quiet-owl sent in issue #12". */
+  readonly phrase: string
+  /** For a tick box: "your measure", or "the measure sent by quiet-owl in issue 12". */
+  readonly ariaName: string
+}
+
+export function measureNamingOf({ issue, entry: { author } }: ListedEntry): MeasureNaming {
+  if (isLocalIssue(issue)) return { local: true, sender: 'you', issue: null, phrase: 'your measure', ariaName: 'your measure' }
+  return {
+    local: false,
+    sender: author,
+    issue,
+    phrase: `the measure ${author} sent in issue #${String(issue)}`,
+    ariaName: `the measure sent by ${author} in issue ${String(issue)}`,
+  }
+}
 
 /** Sets Compare to show a local measure: its tool, its headset ticked, and the measure ticked beside the highest. */
 export function compareLocalMeasure(issue: number): void {
@@ -58,7 +82,7 @@ export function compareLocalMeasure(issue: number): void {
   if (slotOf(compareState.picks, headset) !== undefined) tickMeasureBeside(headset, issue)
 }
 
-/** Forgets every local measure, as a reload does. */
+/** Forgets every local measure, as a reload does. Only tests call it, to start each case from none. */
 export function clearLocalMeasures(): void {
   added.value = []
 }

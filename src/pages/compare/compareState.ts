@@ -127,11 +127,17 @@ export function nextMeasureSlot(headset: string): number | undefined {
   return own !== undefined && !measures.some((pick) => pick.slot === own) ? own : freeSlot(takenSlots())
 }
 
+/** Unticks one measure of `headset`; a headset nothing was chosen for stays so. */
+export function untickMeasure(headset: string, issue: number): void {
+  const measures = compareState.measures.get(headset)
+  if (measures !== undefined) setMeasures(headset, measures.filter((pick) => pick.key !== String(issue)))
+}
+
 export function toggleMeasure(headset: string, issue: number): void {
   const measures = compareState.measures.get(headset) ?? []
   const key = String(issue)
   if (measures.some((pick) => pick.key === key)) {
-    setMeasures(headset, measures.filter((pick) => pick.key !== key))
+    untickMeasure(headset, issue)
     return
   }
   const slot = nextMeasureSlot(headset)

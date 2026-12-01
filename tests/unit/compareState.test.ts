@@ -23,9 +23,11 @@ import {
   isLocalIssue,
   localEntriesOf,
   localHeadsetsOf,
+  measuredHeadsetsOf,
+  measureNamingOf,
   removeLocalMeasure,
-  senderOf,
-} from '../../src/pages/compare/localMeasures'
+} from '../../src/pages/measures/localMeasures'
+import { emptyIndex } from '../../src/lib/submissionStore'
 import { savedMeasureProblem } from '../../src/pages/addMeasure/savedMeasureWords'
 import { vrhpBeyond, wimfovBeyond } from './siteFixtures'
 
@@ -135,8 +137,17 @@ describe('local measures', () => {
     expect(localHeadsetsOf('wimfov')).toEqual(new Set([wimfovBeyond.headset]))
     const [listed] = localEntriesOf('vrhp', vrhpBeyond.headset)
     if (listed === undefined) throw new Error('not listed')
-    expect(senderOf(listed)).toBe('you')
-    expect(senderOf({ issue: 4, entry: { author: 'quiet-owl', submission: vrhpBeyond } })).toBe('quiet-owl')
+    expect(measureNamingOf(listed)).toEqual({ local: true, sender: 'you', issue: null, phrase: 'your measure', ariaName: 'your measure' })
+    expect(measureNamingOf({ issue: 4, entry: { author: 'quiet-owl', submission: vrhpBeyond } })).toEqual({
+      local: false,
+      sender: 'quiet-owl',
+      issue: 4,
+      phrase: 'the measure quiet-owl sent in issue #4',
+      ariaName: 'the measure sent by quiet-owl in issue 4',
+    })
+    const published = { ...emptyIndex(), headsets: { vrhp: { 'valve-index': { count: 1, pages: 1 } } } }
+    expect(measuredHeadsetsOf(published, 'vrhp')).toEqual(new Set(['valve-index', vrhpBeyond.headset]))
+    expect(measuredHeadsetsOf(published, 'atlas')).toEqual(new Set())
     expect(hasLocalMeasures()).toBe(true)
   })
   it('sets Compare to show one beside the highest, and drops its tick when removed', () => {

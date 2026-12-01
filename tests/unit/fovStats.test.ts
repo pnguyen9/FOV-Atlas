@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   cellMatches,
   combineCells,
+  highestIssueOf,
   eyeModeFor,
   eyeShape,
   eyeView,
@@ -71,6 +72,19 @@ describe('combineCells', () => {
       count: 0,
       stats: { left: {}, right: {}, figures: {}, leaders: {} },
     })
+  })
+})
+
+describe('highestIssueOf', () => {
+  it('names the issue of the highest measure among the combined cells', () => {
+    const highest = combineCells(aggregate, anyFilters).stats.leaders.highest?.issue
+    expect(highest).toBeDefined()
+    expect(highestIssueOf(combineCells(aggregate, anyFilters))).toBe(highest)
+  })
+  it('names none when nothing matches or nothing is combined', () => {
+    expect(highestIssueOf(combineCells(aggregate, { ...anyFilters, gaze: ['free'], tuning: ['stock'] }))).toBeUndefined()
+    expect(highestIssueOf(null)).toBeUndefined()
+    expect(highestIssueOf(undefined)).toBeUndefined()
   })
 })
 

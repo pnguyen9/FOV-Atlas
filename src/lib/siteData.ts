@@ -17,8 +17,10 @@ import {
   cellKeyParts,
   contributorPath,
   dataRoot,
+  emptyAggregate,
   emptyIndex,
   figureNames,
+  headsetsOf,
   indexPath,
   pagePath,
   parseContributor,
@@ -150,6 +152,20 @@ export async function loadIndex(options: LoadOptions = {}): Promise<Loaded<DataI
 export async function loadAggregate(tool: Tool, headset: string, options: LoadOptions = {}): Promise<Loaded<Aggregate>> {
   if (!tools.includes(tool) || !isHeadsetId(headset)) return badRequest
   return checked(await loadText(aggregatePath(tool, headset), options), (json) => parseAggregate(json, tool, headset))
+}
+
+/**
+ * The figures of a headset with one tool: its aggregate, or an empty one, loaded from nowhere, when
+ * the index lists no published measure of it.
+ */
+export async function loadFigures(
+  dataIndex: DataIndex,
+  tool: Tool,
+  headset: string,
+  options: LoadOptions = {},
+): Promise<Loaded<Aggregate>> {
+  if (!headsetsOf(dataIndex, tool).has(headset)) return { ok: true, value: emptyAggregate(tool, headset) }
+  return loadAggregate(tool, headset, options)
 }
 
 export async function loadPage(tool: Tool, headset: string, page: number, options: LoadOptions = {}): Promise<Loaded<Page>> {

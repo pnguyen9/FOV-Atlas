@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ComparePage from '../../src/pages/ComparePage.vue'
 import { compareState, resetCompareState } from '../../src/pages/compare/compareState'
-import { addLocalMeasure, clearLocalMeasures, compareLocalMeasure } from '../../src/pages/compare/localMeasures'
+import { addLocalMeasure, clearLocalMeasures, compareLocalMeasure } from '../../src/pages/measures/localMeasures'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles, testHmdQuest, vrhpBeyond, vrhpIndex } from './siteFixtures'
 
