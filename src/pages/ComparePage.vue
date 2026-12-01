@@ -21,23 +21,25 @@ import {
   toggleHeadset,
   toggleMeasure,
 } from './compare/compareState.ts'
-import { hasLocalMeasures, isLocalIssue, localHeadsetsOf, senderOf } from './compare/localMeasures.ts'
 import { useDataIndex } from './dataIndex.ts'
-import MeasureListSection from './headset/MeasureListSection.vue'
-import { createMeasureList, listedEntry, loadOlder, loadUntilListed, matchingEntries, type MeasureList } from './headset/measureList.ts'
+import HighestButton from './measures/HighestButton.vue'
+import { hasLocalMeasures, isLocalIssue, localHeadsetsOf, measuredHeadsetsOf, measureNamingOf } from './measures/localMeasures.ts'
+import MeasureListSection from './measures/MeasureListSection.vue'
+import { createMeasureList, listedEntry, loadOlder, loadUntilListed, type MeasureList } from './measures/measureList.ts'
+import { useMeasurePicks } from './measures/useMeasurePicks.ts'
 import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
 import { headsetName } from '../components/measureLabels.ts'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
-import { aggregateSeries, highestBasis, highestMeasureWords, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
+import { aggregateSeries, highestMeasureWords, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
 import SegmentedControl from '../components/SegmentedControl.vue'
-import { combineCells, figuresOfCombined, figuresOfMeasure, type Combined } from '../lib/fovStats.ts'
+import { combineCells, figuresOfCombined, figuresOfMeasure, highestIssueOf, type Combined } from '../lib/fovStats.ts'
 import { routeHref, type CompareView } from '../lib/hashRoute.ts'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
-import { loadAggregate, loadedValue, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
+import { loadedValue, loadFigures, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
-import { emptyAggregate, headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '../lib/submissionStore.ts'
+import { headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '../lib/submissionStore.ts'
 
 const props = withDefaults(defineProps<{ readonly view?: CompareView }>(), { view: 'table' })
 
@@ -70,13 +72,10 @@ const averageValue = (headset: string): RenderedAverage | null => loadedValue(av
 
 /** A headset with only the visitor's own measures of the tool has no figures, but still a row. */
 async function loadTool(tool: Tool, dataIndex: DataIndex): Promise<void> {
-  const published = headsetsOf(dataIndex, tool)
-  const headsets = [...new Set([...published.keys(), ...localHeadsetsOf(tool)])]
-  const loadFigures = async (headset: string): Promise<Loaded<Aggregate>> =>
-    published.has(headset) ? loadAggregate(tool, headset) : { ok: true, value: emptyAggregate(tool, headset) }
+  const headsets = [...measuredHeadsetsOf(dataIndex, tool)]
   const averaged = showsRenderedAverage(tool) ? headsets : []
   const [loaded, loadedAverages] = await Promise.all([
-    Promise.all(headsets.map(async (headset) => [headset, await loadFigures(headset)] as const)),
+    Promise.all(headsets.map(async (headset) => [headset, await loadFigures(dataIndex, tool, headset)] as const)),
     Promise.all(averaged.map(async (headset) => [headset, await loadRenderedAverage(dataIndex, headset)] as const)),
   ])
   if (compareState.tool !== tool) return
@@ -155,16 +154,16 @@ function pickHighestWhenEmpty(): void {
 
 watch(() => props.view, pickHighestWhenEmpty)
 
-/** The issue of the headset's highest measure among those the filters let through. */
-function highestIssueOf(headset: string): number | undefined {
-  const headsetCombined = combined.value.get(headset)
-  return headsetCombined !== undefined && headsetCombined !== null && headsetCombined.count > 0
-    ? headsetCombined.stats.leaders.highest?.issue
-    : undefined
-}
-
 /** Each ticked headset's measure list; a list is replaced when its tool changes, so late answers land in a list nobody shows. */
 const lists = shallowRef(new Map<string, MeasureList>())
+
+const highestOf = (headset: string): number | undefined => highestIssueOf(combined.value.get(headset))
+
+const { shownEntries, isOpen, isShown, tickHighest, canTickHighest } = useMeasurePicks({
+  lists: () => lists.value,
+  highestOf,
+  picks: { get: (headset) => compareState.measures.get(headset), set: setMeasures, tickAlone: tickMeasureAlone },
+})
 
 /** Loads a new list far enough to show its ticked measures, then ticks the highest of a headset nothing was chosen for. */
 async function openList(list: MeasureList): Promise<void> {
@@ -172,11 +171,11 @@ async function openList(list: MeasureList): Promise<void> {
   await loadOlder(list)
   const chosen = compareState.measures.get(headset)
   const onlyLocal = chosen !== undefined && chosen.length > 0 && chosen.every((pick) => isLocalIssue(Number(pick.key)))
-  const highest = chosen === undefined || onlyLocal ? highestIssueOf(headset) : undefined
+  const highest = chosen === undefined || onlyLocal ? highestOf(headset) : undefined
   const wanted = (chosen ?? []).map((pick) => Number(pick.key))
   await loadUntilListed(list, highest === undefined ? wanted : [...wanted, highest])
-  if (lists.value.get(headset) !== list || compareState.measures.get(headset) !== chosen) return
-  if (highest === undefined || listedEntry(list, highest) === undefined) return
+  if (!isOpen(list) || compareState.measures.get(headset) !== chosen) return
+  if (highest === undefined || !isShown(list, highest)) return
   if (chosen === undefined) tickMeasureAlone(headset, highest)
   else toggleMeasure(headset, highest)
 }
@@ -204,22 +203,6 @@ watch(
   { immediate: true },
 )
 
-const shownEntries = computed(() => new Map([...lists.value].map(([headset, list]) => [headset, matchingEntries(list, compareState.filters)])))
-
-// A ticked measure the filters hide has no row left to untick it, so it stops standing for its headset.
-watch(shownEntries, (shown) => {
-  for (const [headset, entries] of shown) {
-    const list = lists.value.get(headset)
-    const chosen = compareState.measures.get(headset)
-    if (list === undefined || chosen === undefined) continue
-    const hidden = chosen.filter((pick) => {
-      const issue = Number(pick.key)
-      return listedEntry(list, issue) !== undefined && !entries.some((listed) => listed.issue === issue)
-    })
-    if (hidden.length > 0) setMeasures(headset, chosen.filter((pick) => !hidden.includes(pick)))
-  }
-})
-
 interface ChosenMeasure {
   readonly headset: string
   readonly slot: number
@@ -246,7 +229,7 @@ const measureRows = computed<MeasureRow[]>(() =>
     total: 1,
     averaged: averageValue(headset),
     issue: listed.issue,
-    author: senderOf(listed),
+    naming: measureNamingOf(listed),
     slot,
   })),
 )
@@ -274,24 +257,20 @@ const radarSeries = computed<RadarSeries[]>(() => {
       }),
       outlineAlone: own.length > 0,
     }
-    const highest = highestIssueOf(pick.key)
-    const measures = own.map(({ slot, listed: { issue, entry } }): RadarSeries => {
-      const local = isLocalIssue(issue)
+    const highest = highestOf(pick.key)
+    const measures = own.map(({ slot, listed }): RadarSeries => {
+      const { local, sender, issue, phrase } = measureNamingOf(listed)
       const isHighest = issue === highest
       return measureSeries({
-        key: String(issue),
-        label: local ? `${name} · you` : isHighest ? `${name} · ${highestMeasureWords(tool)}` : name,
-        name: local ? `${name} · you` : own.length > 1 ? `${name} #${String(issue)}` : name,
+        key: String(listed.issue),
+        label: local ? `${name} · ${sender}` : isHighest ? `${name} · ${highestMeasureWords(tool)}` : name,
+        name: local ? `${name} · ${sender}` : own.length > 1 ? `${name} #${String(listed.issue)}` : name,
         colour: slot,
         dashed: local,
-        seeText: local
-          ? `your measure on the ${name}`
-          : isHighest
-            ? `the ${highestMeasureWords(tool)} on the ${name}`
-            : `the measure ${entry.author} sent in issue #${String(issue)} on the ${name}`,
-        submission: entry.submission,
+        seeText: `${isHighest ? `the ${highestMeasureWords(tool)}` : phrase} on the ${name}`,
+        submission: listed.entry.submission,
         ownOutline: false,
-        drawn: local ? undefined : { issue, author: entry.author },
+        drawn: issue === null ? undefined : { issue, author: sender },
       })
     })
     return [group, ...measures]
@@ -323,14 +302,6 @@ function toggleTabMeasure(issue: number): void {
   if (openTab.value !== null) toggleMeasure(openTab.value, issue)
 }
 
-/** Ticks the open tab's highest measure alone, loading older pages until its row is listed. */
-async function tickHighest(): Promise<void> {
-  const list = tabList.value
-  const issue = list === undefined ? undefined : highestIssueOf(list.headset)
-  if (list === undefined || issue === undefined) return
-  await loadUntilListed(list, [issue])
-  if (lists.value.get(list.headset) === list && listedEntry(list, issue) !== undefined) tickMeasureAlone(list.headset, issue)
-}
 </script>
 
 <template>
@@ -506,17 +477,12 @@ async function tickHighest(): Promise<void> {
             :options="tabOptions"
             @update:model-value="(headset) => (chosenTab = headset)"
           />
-          <div class="control-group highest-row">
-            <button
-              type="button"
-              class="button ghost"
-              :disabled="highestIssueOf(openTab) === undefined || tabList.loading"
-              @click="tickHighest"
-            >
-              Highest
-            </button>
-            <span class="small muted">Ticks only the {{ highestMeasureWords(tabList.tool) }}, by {{ highestBasis(tabList.tool) }}.</span>
-          </div>
+          <HighestButton
+            class="highest-row"
+            :tool="tabList.tool"
+            :disabled="!canTickHighest(tabList)"
+            @tick="tickHighest(tabList)"
+          />
           <MeasureListSection
             :tool="tabList.tool"
             :list="tabList"
@@ -541,6 +507,9 @@ async function tickHighest(): Promise<void> {
   align-items: center;
   gap: 8px;
   margin-top: 12px;
+}
+.highest-row :deep(.hint) {
+  margin: 0;
 }
 .tool-buttons {
   display: flex;
