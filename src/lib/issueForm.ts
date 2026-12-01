@@ -33,8 +33,9 @@ import {
   type SubmissionError,
   type Tool,
 } from './submission.ts'
+import { isBase64Url } from './base64url.ts'
 import { testHmdMeasures, type TestHmdTotals } from './testHmd.ts'
-import { decodeVrhpLink, extractResultsParameter, type VrhpDecodeError, type VrhpMeasure } from './vrhpLink.ts'
+import { decodeVrhpLink, extractResultsParameter, vrhpResultsLink, type VrhpDecodeError, type VrhpMeasure } from './vrhpLink.ts'
 import {
   formatWimfovPoints,
   parseWimfovLink,
@@ -64,7 +65,9 @@ export type FieldId = (typeof issueFields)[number]['id']
 export type IssueFields = Readonly<Record<FieldId, string>>
 
 export const issueTemplate = 'submission.yml'
-const issuesUrl = 'https://github.com/pnguyen9/FOV-Atlas/issues'
+/** The GitHub repository the issues are sent to, as `owner/name`. */
+export const repository = 'pnguyen9/FOV-Atlas'
+const issuesUrl = `https://github.com/${repository}/issues`
 export const newIssueUrl = `${issuesUrl}/new`
 
 /** The GitHub page of an accepted submission's issue. */
@@ -325,6 +328,26 @@ export function parseIssueBody(markdown: string, options: ParseOptions = {}): Is
   return form.ok ? submissionFromFields(form.fields, options) : form
 }
 
+/**
+ * The body of a VR Headset Picker issue whose Measure field holds a bare `results` value, with
+ * that value replaced by its full share link and the rest of the body as it was. Null for any
+ * other body, and for a rewrite that would not read back as the very same submission.
+ */
+export function vrhpBodyWithFullLink(markdown: string): string | null {
+  const form = readIssueForm(markdown)
+  const results = form.ok ? form.fields.measure : ''
+  const link = form.ok && form.fields.tool === 'vrhp' && isBase64Url(results) ? vrhpResultsLink(results) : null
+  if (link === null) return null
+  const lines = markdown.split('\n')
+  const measureLabel = issueFields.find(({ id }) => id === 'measure')?.label
+  const heading = lines.findIndex((line) => headingPattern.exec(line)?.[1]?.trim() === measureLabel)
+  const valueLine = lines.findIndex((line, lineIndex) => lineIndex > heading && line.trim() === results)
+  const rewritten = lines.map((line, lineIndex) => (lineIndex === valueLine ? line.replace(results, link) : line)).join('\n')
+  const before = parseIssueBody(markdown)
+  const after = parseIssueBody(rewritten)
+  return before.ok && after.ok && JSON.stringify(before.submission) === JSON.stringify(after.submission) ? rewritten : null
+}
+
 /** The WIMFOV result the Action has to fetch before parsing, if the issue gives a link. */
 export function wimfovResultToFetch(markdown: string): string | null {
   const form = readIssueForm(markdown)
@@ -345,7 +368,7 @@ export function atlasMeasureText(measures: EyeMeasures, ceiling: Ceiling, corner
 
 /**
  * What the Measure and WIMFOV read-only link fields carry, per way a tool's values arrive: a FOV
- * Atlas measure, a VR Headset Picker link's `results` value, a WIMFOV read-only link's result id
+ * Atlas measure, a VR Headset Picker link's `results` value (written as the full share link), a WIMFOV read-only link's result id
  * or pasted points, TestHMD's two figures, or angles typed by hand.
  */
 export type IssueMeasure =
@@ -363,8 +386,9 @@ export function measureFieldsOf(measure: IssueMeasure): Pick<IssueFields, 'measu
       const { measures, ceiling, cornerMask } = measure.measure
       return { measure: atlasMeasureText(measures, ceiling, cornerMask), 'wimfov-link': '' }
     }
+    // The full share link, which GitHub shows as a link; a value no link can carry stays bare and fails the checks.
     case 'vrhp':
-      return { measure: measure.results, 'wimfov-link': '' }
+      return { measure: vrhpResultsLink(measure.results) ?? measure.results, 'wimfov-link': '' }
     case 'wimfov-link':
       return { measure: '', 'wimfov-link': wimfovResultLink(measure.resultId) }
     case 'wimfov-points':

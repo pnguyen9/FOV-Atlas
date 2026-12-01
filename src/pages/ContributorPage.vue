@@ -10,7 +10,8 @@ import { routeHref } from '../lib/hashRoute.ts'
 import { issueUrl } from '../lib/issueForm.ts'
 import { loadContributorEntries, type ContributorEntry, type Loaded } from '../lib/siteData.ts'
 import { toolNameOf, tools } from '../lib/submission.ts'
-import { tuningOf } from '../lib/submissionStore.ts'
+import { issueDateOf, tuningOf } from '../lib/submissionStore.ts'
+import { toolResultLinkOf } from '../lib/toolLink.ts'
 import { measureListCells, measureListColumnsFor } from './compare/columns.ts'
 
 const props = defineProps<{ readonly login: string }>()
@@ -46,6 +47,8 @@ const groups = computed(() =>
           href: routeHref({ page: 'headset', headset, measure: { tool, issue } }),
           figures: measureListCells(entry.submission),
           tuning: tuningLabelOf(tuningOf(entry.submission)),
+          created: entry.created === undefined ? '—' : issueDateOf(entry.created),
+          toolLink: toolResultLinkOf(entry.submission),
         })),
     }))
     .filter((group) => group.rows.length > 0),
@@ -113,6 +116,12 @@ const groups = computed(() =>
                   class="text-cell"
                   scope="col"
                 >
+                  Sent
+                </th>
+                <th
+                  class="text-cell"
+                  scope="col"
+                >
                   Issue
                 </th>
               </tr>
@@ -135,11 +144,20 @@ const groups = computed(() =>
                   {{ row.tuning }}
                 </td>
                 <td class="text-cell">
+                  {{ row.created }}
+                </td>
+                <td class="text-cell">
                   <a
                     :href="issueUrl(row.issue)"
                     rel="noopener noreferrer"
                     :title="`GitHub issue #${row.issue}`"
                   >#{{ row.issue }}</a>
+                  <a
+                    v-if="row.toolLink !== null"
+                    class="tool-link small"
+                    :href="row.toolLink"
+                    rel="noopener noreferrer"
+                  >open in {{ toolNameOf(group.tool) }}</a>
                 </td>
               </tr>
             </tbody>
@@ -153,5 +171,9 @@ const groups = computed(() =>
 <style scoped>
 section + section {
   margin-top: 24px;
+}
+.tool-link {
+  margin-left: 0.6em;
+  color: var(--muted);
 }
 </style>

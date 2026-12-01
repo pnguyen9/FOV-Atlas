@@ -185,14 +185,24 @@ describe('HeadsetPage', () => {
     expect(legend(wrapper)).toEqual(['lens-fox · issue #3'])
   })
 
-  it('links each name to everything the person sent, and the number to the issue', async () => {
+  it('links each name to everything the person sent, the number to the issue, and the measure to its tool', async () => {
     compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
-    const cell = wrapper.findAll('tbody tr.clickable')[0]?.findAll('td')[1]
-    expect(cell?.findAll('a').map((link) => [link.text(), link.attributes('href')])).toEqual([
+    const cells = wrapper.findAll('tbody tr.clickable').map((row) => row.findAll('td')[1])
+    expect(cells[0]?.findAll('a').map((link) => [link.text(), link.attributes('href')])).toEqual([
       ['nova-wren', '#contributor/nova-wren'],
       ['#12', 'https://github.com/pnguyen9/FOV-Atlas/issues/12'],
+      ['open in VR Headset Picker', 'https://vrheadsetpicker.com/measure-your-fov/results?results=BAeG'],
     ])
+    expect(cells[0]?.findAll('.sent-details > *').map((part) => part.text())).toEqual(['2026-11-24', 'open in VR Headset Picker'])
+    expect(cells[0]?.find('.sent-details a').attributes('rel')).toBe('noopener noreferrer')
+    expect(cells[1]?.find('.sent-details').text()).toBe('open in VR Headset Picker')
+  })
+
+  it('shows neither date nor tool link when the data has none', async () => {
+    compareState.tool = 'wimfov'
+    const wrapper = await mountPage('bigscreen-beyond-2')
+    expect(wrapper.findAll('tbody tr.clickable')[0]?.find('.sent-details').exists()).toBe(false)
   })
 
   it('says what to do when nothing is ticked', async () => {

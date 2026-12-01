@@ -82,6 +82,20 @@ export type VrhpDecodeError =
   | 'headset-id-invalid'
   | 'trailing-data'
 
+/** Where VR Headset Picker shows the results a share link carries. */
+export const vrhpResultsPage = 'https://vrheadsetpicker.com/measure-your-fov/results'
+
+/**
+ * The share link of a bare `results` value, or null for a value that is empty, too long, or not
+ * base64url, which no valid link carries.
+ */
+export function vrhpResultsLink(results: string): string | null {
+  if (results.length > maximumInputLength || !isBase64Url(results)) return null
+  const url = new URL(vrhpResultsPage)
+  url.search = new URLSearchParams({ results }).toString()
+  return url.href
+}
+
 /** Accepts a full share link or the bare `results` value. */
 export function extractResultsParameter(input: string): string | null {
   const trimmed = input.trim()
