@@ -7,7 +7,6 @@
 import { computed } from 'vue'
 import { columnsFor, formatCell, sortRows, type CompareColumnId, type CompareRow, type MeasureRow } from './columns.ts'
 import { compareState, seriesSlotCount, slotOf, slotsFull, toggleHeadset, toggleMeasure } from './compareState.ts'
-import { isLocalIssue } from './localMeasures.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { unitDifference, unitDifferenceWords } from '../../lib/renderedAverage.ts'
 import { angleOriginOf, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
@@ -65,7 +64,6 @@ const slotClass = (headset: string): string | undefined => {
   return slot === undefined ? undefined : `series-${String(slot)}`
 }
 const picked = (headset: string): boolean => slotOf(compareState.picks, headset) !== undefined
-
 
 function openHeadset(headset: string): void {
   window.location.hash = routeHref({ page: 'headset', headset })
@@ -133,7 +131,7 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
               <input
                 type="checkbox"
                 checked
-                :aria-label="isLocalIssue(row.issue) ? 'Stop comparing your measure' : `Stop comparing the measure sent by ${row.author} in issue ${row.issue}`"
+                :aria-label="`Stop comparing ${row.naming.ariaName}`"
                 @change="toggleMeasure(row.headset, row.issue)"
               >
             </td>
@@ -141,8 +139,8 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
               <span
                 class="swatch"
                 :class="`series-${row.slot}`"
-              /><a :href="routeHref({ page: 'headset', headset: row.headset })">{{ row.name }}</a> · {{ row.author }}<template v-if="!isLocalIssue(row.issue)">
-                #{{ row.issue }}
+              /><a :href="routeHref({ page: 'headset', headset: row.headset })">{{ row.name }}</a> · {{ row.naming.sender }}<template v-if="row.naming.issue !== null">
+                #{{ row.naming.issue }}
               </template>
             </td>
             <td

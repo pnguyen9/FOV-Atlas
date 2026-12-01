@@ -11,12 +11,13 @@ import { eyeDepthOptions, faceFitOptionOf, noseBridgeOptions, type FaceFitOption
 import { gazeLabelOf, tuningLabelOf } from '../../components/measureLabels.ts'
 import { ceilingWords, cornerMaskWords } from '../../lib/ceiling.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
-import { issueUrl } from '../../lib/issueForm.ts'
-import { toolNameOf, type EyeDepth, type NoseBridge, type Tool } from '../../lib/submission.ts'
-import { issueDateOf, tuningOf, type ListedEntry, type StoredEntry } from '../../lib/submissionStore.ts'
-import { toolResultLinkOf } from '../../lib/toolLink.ts'
+import type { EyeDepth, NoseBridge, Tool } from '../../lib/submission.ts'
+import { tuningOf, type ListedEntry, type StoredEntry } from '../../lib/submissionStore.ts'
 import { measureListCells, measureListColumnsFor } from '../compare/columns.ts'
-import { isLocalIssue, removeLocalMeasure } from '../compare/localMeasures.ts'
+import IssueLink from './IssueLink.vue'
+import { measureNamingOf, removeLocalMeasure } from './localMeasures.ts'
+import { sentDetailsOf, type SentDetails } from './sentDetails.ts'
+import ToolResultLink from './ToolResultLink.vue'
 
 const props = defineProps<{
   readonly tool: Tool
@@ -28,16 +29,12 @@ const props = defineProps<{
 const emit = defineEmits<{ toggle: [issue: number] }>()
 
 const columns = computed(() => measureListColumnsFor(props.tool))
-const toolName = computed(() => toolNameOf(props.tool))
 
-interface EntryCells {
+interface EntryCells extends SentDetails {
   /** Per figure column, its parts (see `measureListCells`). */
   readonly figures: readonly (readonly string[])[]
   readonly eyeDepth: FaceFitOption<EyeDepth> | undefined
   readonly noseBridge: FaceFitOption<NoseBridge> | undefined
-  /** The day the issue was opened, or null when the data does not say. */
-  readonly created: string | null
-  readonly toolLink: string | null
 }
 
 /** A stored entry never changes, so its cells are worked out once, when it is first listed. */
@@ -51,14 +48,15 @@ function cellsOf(entry: StoredEntry): EntryCells {
     figures: measureListCells(submission),
     eyeDepth: faceFitOptionOf(eyeDepthOptions, submission.face.eyeDepth),
     noseBridge: faceFitOptionOf(noseBridgeOptions, submission.face.noseBridge),
-    created: entry.created === undefined ? null : issueDateOf(entry.created),
-    toolLink: toolResultLinkOf(submission),
+    ...sentDetailsOf(entry),
   }
   cellsByEntry.set(entry, cells)
   return cells
 }
 
-const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, entry, ...cellsOf(entry) })))
+const rows = computed(() =>
+  props.entries.map((listed) => ({ issue: listed.issue, entry: listed.entry, naming: measureNamingOf(listed), ...cellsOf(listed.entry) })),
+)
 </script>
 
 <template>
@@ -129,7 +127,7 @@ const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, en
       </thead>
       <tbody>
         <tr
-          v-for="{ issue, entry, figures, eyeDepth, noseBridge, created, toolLink } in rows"
+          v-for="{ issue, entry, naming, figures, eyeDepth, noseBridge, created, toolLink } in rows"
           :key="issue"
           class="clickable"
           :class="{ picked: slots.has(issue) }"
@@ -143,7 +141,7 @@ const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, en
               type="checkbox"
               :checked="slots.has(issue)"
               :disabled="full && !slots.has(issue)"
-              :aria-label="isLocalIssue(issue) ? 'Show your measure on the radar' : `Show the measure sent by ${entry.author} in issue ${issue} on the radar`"
+              :aria-label="`Show ${naming.ariaName} on the radar`"
               @change="emit('toggle', issue)"
             >
           </td>
@@ -151,8 +149,8 @@ const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, en
             <span
               class="swatch"
               :class="slots.has(issue) ? `series-${slots.get(issue)}` : undefined"
-            /><template v-if="isLocalIssue(issue)">
-              you<span class="tag">compare only</span>
+            /><template v-if="naming.issue === null">
+              {{ naming.sender }}<span class="tag">compare only</span>
               <button
                 type="button"
                 class="remove-button small"
@@ -163,29 +161,27 @@ const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, en
             </template>
             <template v-else>
               <a
-                :href="routeHref({ page: 'contributor', login: entry.author })"
-                :title="`Every measure sent by ${entry.author}`"
+                :href="routeHref({ page: 'contributor', login: naming.sender })"
+                :title="`Every measure sent by ${naming.sender}`"
                 @click.stop
-              >{{ entry.author }}</a>
-              <a
+              >{{ naming.sender }}</a>
+              <IssueLink
                 class="issue-link small"
-                :href="issueUrl(issue)"
-                rel="noopener noreferrer"
-                :title="`GitHub issue #${issue}`"
+                :issue="naming.issue"
                 @click.stop
-              >#{{ issue }}</a>
+              />
             </template>
             <span
               v-if="created !== null || toolLink !== null"
               class="sent-details small muted"
             >
               <span v-if="created !== null">{{ created }}</span>
-              <a
+              <ToolResultLink
                 v-if="toolLink !== null"
                 :href="toolLink"
-                rel="noopener noreferrer"
+                :tool="tool"
                 @click.stop
-              >open in {{ toolName }}</a>
+              />
             </span>
           </td>
           <td
@@ -272,9 +268,6 @@ tr.picked {
   display: flex;
   flex-wrap: wrap;
   column-gap: 0.6em;
-}
-.sent-details a {
-  color: var(--muted);
 }
 .remove-button {
   margin-left: 0.4em;

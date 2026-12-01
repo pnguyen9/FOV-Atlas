@@ -114,6 +114,10 @@ export function combineCells(aggregate: Aggregate, filters: Filters): Combined {
   return { count, stats }
 }
 
+/** The issue of the highest measure among the combined cells; undefined when they hold none. */
+export const highestIssueOf = (combined: Combined | null | undefined): number | undefined =>
+  combined !== null && combined !== undefined && combined.count > 0 ? combined.stats.leaders.highest?.issue : undefined
+
 export interface Summary {
   readonly count: number
   readonly mean: number

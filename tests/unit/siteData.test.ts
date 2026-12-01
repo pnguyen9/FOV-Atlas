@@ -3,6 +3,7 @@ import {
   dataUrl,
   loadAggregate,
   loadContributorEntries,
+  loadFigures,
   loadIndex,
   loadPage,
   loadRenderedAverage,
@@ -14,6 +15,7 @@ import {
 } from '../../src/lib/siteData'
 import {
   aggregatePages,
+  emptyAggregate,
   emptyContributor,
   emptyIndex,
   emptyPage,
@@ -161,6 +163,22 @@ describe('loadAggregate', () => {
   ])('fetches nothing for %s', async (_description, tool, headset) => {
     const fetcher = fakeFetcher({})
     expect(await loadAggregate(tool as Tool, headset, { baseUrl, fetcher })).toEqual({ ok: false, error: 'bad-request' })
+    expect(fetcher.calls).toEqual([])
+  })
+})
+
+describe('loadFigures', () => {
+  const listed = { ...emptyIndex(), headsets: { atlas: { 'bigscreen-beyond-2': { count: 1, pages: 1 } } } }
+  it('reads the aggregate of a headset the index lists', async () => {
+    const fetcher = fakeFetcher({ '/FOV-Atlas/data/aggregates/atlas/bigscreen-beyond-2.json': serialize(aggregate) })
+    expect(await loadFigures(listed, 'atlas', 'bigscreen-beyond-2', { baseUrl, fetcher })).toEqual({ ok: true, value: aggregate })
+  })
+  it('gives empty figures, fetching nothing, for a headset the index does not list with the tool', async () => {
+    const fetcher = fakeFetcher({})
+    expect(await loadFigures(listed, 'wimfov', 'bigscreen-beyond-2', { baseUrl, fetcher })).toEqual({
+      ok: true,
+      value: emptyAggregate('wimfov', 'bigscreen-beyond-2'),
+    })
     expect(fetcher.calls).toEqual([])
   })
 })

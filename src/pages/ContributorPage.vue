@@ -7,12 +7,13 @@
 import { computed, shallowRef, watch } from 'vue'
 import { headsetName, tuningLabelOf } from '../components/measureLabels.ts'
 import { routeHref } from '../lib/hashRoute.ts'
-import { issueUrl } from '../lib/issueForm.ts'
 import { loadContributorEntries, type ContributorEntry, type Loaded } from '../lib/siteData.ts'
 import { toolNameOf, tools } from '../lib/submission.ts'
-import { issueDateOf, tuningOf } from '../lib/submissionStore.ts'
-import { toolResultLinkOf } from '../lib/toolLink.ts'
+import { tuningOf } from '../lib/submissionStore.ts'
 import { measureListCells, measureListColumnsFor } from './compare/columns.ts'
+import IssueLink from './measures/IssueLink.vue'
+import { sentDetailsOf } from './measures/sentDetails.ts'
+import ToolResultLink from './measures/ToolResultLink.vue'
 
 const props = defineProps<{ readonly login: string }>()
 
@@ -41,15 +42,18 @@ const groups = computed(() =>
       columns: measureListColumnsFor(tool),
       rows: entries.value
         .filter((listed) => listed.tool === tool)
-        .map(({ issue, headset, entry }) => ({
-          issue,
-          headset: headsetName({ headset }),
-          href: routeHref({ page: 'headset', headset, measure: { tool, issue } }),
-          figures: measureListCells(entry.submission),
-          tuning: tuningLabelOf(tuningOf(entry.submission)),
-          created: entry.created === undefined ? '—' : issueDateOf(entry.created),
-          toolLink: toolResultLinkOf(entry.submission),
-        })),
+        .map(({ issue, headset, entry }) => {
+          const { created, toolLink } = sentDetailsOf(entry)
+          return {
+            issue,
+            headset: headsetName({ headset }),
+            href: routeHref({ page: 'headset', headset, measure: { tool, issue } }),
+            figures: measureListCells(entry.submission),
+            tuning: tuningLabelOf(tuningOf(entry.submission)),
+            created: created ?? '—',
+            toolLink,
+          }
+        }),
     }))
     .filter((group) => group.rows.length > 0),
 )
@@ -147,17 +151,13 @@ const groups = computed(() =>
                   {{ row.created }}
                 </td>
                 <td class="text-cell">
-                  <a
-                    :href="issueUrl(row.issue)"
-                    rel="noopener noreferrer"
-                    :title="`GitHub issue #${row.issue}`"
-                  >#{{ row.issue }}</a>
-                  <a
+                  <IssueLink :issue="row.issue" />
+                  <ToolResultLink
                     v-if="row.toolLink !== null"
-                    class="tool-link small"
+                    class="small"
                     :href="row.toolLink"
-                    rel="noopener noreferrer"
-                  >open in {{ toolNameOf(group.tool) }}</a>
+                    :tool="group.tool"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -174,6 +174,5 @@ section + section {
 }
 .tool-link {
   margin-left: 0.6em;
-  color: var(--muted);
 }
 </style>
