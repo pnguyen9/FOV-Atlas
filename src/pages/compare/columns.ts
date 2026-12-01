@@ -27,6 +27,13 @@ export interface CompareRow {
   readonly averaged?: RenderedAverage | null
 }
 
+/** One measure ticked to stand for its headset, with its own figures. */
+export interface MeasureRow extends CompareRow {
+  readonly issue: number
+  readonly author: string
+  readonly slot: number
+}
+
 export const compareColumnIds = [
   'area',
   'highestHorizontal',
@@ -455,7 +462,7 @@ export function cellParts(column: Column, row: CompareRow): string[] {
 }
 
 /** Rows ordered by a column; rows without that figure go last either way. */
-export function sortRows(rows: readonly CompareRow[], column: Column, descending: boolean): CompareRow[] {
+export function sortRows<Row extends CompareRow>(rows: readonly Row[], column: Column, descending: boolean): Row[] {
   return [...rows].sort((first, second) => {
     const firstValue = column.value(first)
     const secondValue = column.value(second)

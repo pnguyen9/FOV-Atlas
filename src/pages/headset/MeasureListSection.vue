@@ -1,0 +1,56 @@
+<script setup lang="ts">
+/** A headset's measure list with its tick boxes, what to say when it is empty or failed, and the button for older pages. */
+import SubmissionList from './SubmissionList.vue'
+import { loadOlder, type MeasureList } from './measureList.ts'
+import type { Tool } from '../../lib/submission.ts'
+import type { ListedEntry } from '../../lib/submissionStore.ts'
+
+defineProps<{
+  readonly tool: Tool
+  readonly list: MeasureList
+  /** The loaded measures the filters let through. */
+  readonly entries: readonly ListedEntry[]
+  /** The colour slot of each ticked measure, by issue. */
+  readonly slots: ReadonlyMap<number, number>
+  readonly full: boolean
+}>()
+const emit = defineEmits<{ toggle: [issue: number] }>()
+</script>
+
+<template>
+  <SubmissionList
+    v-if="entries.length > 0"
+    :tool="tool"
+    :entries="entries"
+    :slots="slots"
+    :full="full"
+    @toggle="(issue) => emit('toggle', issue)"
+  />
+  <p
+    v-else-if="!list.loading && !list.failed"
+    class="muted"
+  >
+    No loaded measure matches the filters.
+  </p>
+  <p
+    v-if="list.failed"
+    class="problem"
+  >
+    Some measures couldn't be loaded.
+  </p>
+  <button
+    v-if="list.nextPage >= 0"
+    type="button"
+    class="button ghost load-older"
+    :disabled="list.loading"
+    @click="loadOlder(list)"
+  >
+    {{ list.failed ? 'Try again' : 'Show older measures' }}
+  </button>
+</template>
+
+<style scoped>
+.load-older {
+  margin-top: 12px;
+}
+</style>
