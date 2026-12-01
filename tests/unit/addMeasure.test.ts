@@ -368,7 +368,7 @@ describe('ReviewStep compare only', () => {
 
   it('needs a headset from the list, though the measure can still be saved', () => {
     const { wrapper } = mountStep(ReviewStep, { ...listed, brand: 'other', headset: 'other', otherHeadsetName: 'Boba 3' })
-    expect(wrapper.text()).toContain('Compare only needs a headset from the list')
+    expect(wrapper.text()).toContain('Compare only works with a headset from the list')
     expect(wrapper.find('a[download]').exists()).toBe(true)
   })
 })

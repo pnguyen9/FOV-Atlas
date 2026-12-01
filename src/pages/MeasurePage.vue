@@ -127,8 +127,8 @@ interface ModeOption {
   readonly secondsPerAnswer: number
 }
 const modeOptions: readonly ModeOption[] = [
-  { value: 'head', label: 'Head', how: 'turn toward Yes or No and hold until the ring fills; the small arrow further down = back one answer', secondsPerAnswer: 3 },
-  { value: 'controller', label: 'Controller', how: 'point at Yes or No and pull the trigger; the small arrow further down = back one answer', secondsPerAnswer: 2.5 },
+  { value: 'head', label: 'Head', how: 'turn your head toward Yes or No and hold until its ring fills. The small arrow below them goes back one answer.', secondsPerAnswer: 3 },
+  { value: 'controller', label: 'Controller', how: 'point at Yes or No and pull the trigger. The small arrow below them goes back one answer.', secondsPerAnswer: 2.5 },
 ]
 
 const choiceOptions = computed(() => {
@@ -150,7 +150,7 @@ const renderedRows = computed(() => {
 const maskDetected = computed(() => phase.value.kind === 'finishing' && phase.value.measure.cornerMask === 'on')
 const leftOut = computed(() =>
   phase.value.kind === 'finishing'
-    ? phase.value.measure.unsettled.map(({ eye, direction }) => `${eye} eye, ${direction.replaceAll('-', ' ')}`).join('; ')
+    ? phase.value.measure.unsettled.map(({ eye, direction }) => `${eye} eye, ${direction}`).join('; ')
     : '',
 )
 </script>
@@ -187,9 +187,9 @@ const leftOut = computed(() =>
         <h2>Keep it without publishing</h2>
         <p class="small muted">
           No GitHub account, or not ready to publish? Keep the measure, now or at any step below, and open it later
-          on “Add a measure” to send it or compare only. The headset and face fit go in once you answer them and are
-          left out until then. Nothing is sent anywhere: a link keeps the measure after the “#”, a part of the address
-          browsers never send.
+          on “Add a measure” to send it or compare only. It includes the headset and face fit once you've answered
+          them. Nothing is sent anywhere: a link keeps the measure after the “#”, the part of an address browsers never
+          send.
         </p>
         <KeepMeasureButtons :submission="keptNow" />
       </section>
@@ -241,7 +241,7 @@ const leftOut = computed(() =>
           <p class="small muted">
             Some headsets leave the corners of each picture dark. When the browser says so, the measure records it.
             <template v-if="!maskDetected">
-              “Not reported” means the browser didn't say: the corners may be drawn, or the browser may not tell.
+              “Not reported” means the browser didn't say whether they are.
             </template>
           </p>
         </section>
@@ -269,7 +269,7 @@ const leftOut = computed(() =>
               With a <b>Controller</b>, point at one and pull the trigger.
             </li>
             <li>The line jumps to a new spot after each answer, halving the gap each time, until it settles on the last spot you can still see.</li>
-            <li>Every direction of the left eye, then of the right eye. The other eye's screen stays black meanwhile.</li>
+            <li>The left eye goes first, then the right eye. The other eye's screen stays black meanwhile.</li>
           </ol>
           <p class="small muted">
             The page also reads how far your headset draws the picture for each eye, so your measure carries its own

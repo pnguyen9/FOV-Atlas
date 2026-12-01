@@ -8,7 +8,6 @@ import { computed } from 'vue'
 import { columnsFor, formatCell, sortRows, type CompareColumnId, type CompareRow, type MeasureRow } from './columns.ts'
 import { compareState, seriesSlotCount, slotOf, slotsFull, toggleHeadset, toggleMeasure } from './compareState.ts'
 import { isLocalIssue } from './localMeasures.ts'
-import { highestAdjective, highestBasis } from '../../components/radar/radarSeries.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { unitDifference, unitDifferenceWords } from '../../lib/renderedAverage.ts'
 import { angleOriginOf, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
@@ -212,8 +211,7 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
     :key="warning.headset"
     class="note unit-warning"
   >
-    {{ warning.text }}: the headsets measured don't all report drawing the same picture, so the model average is
-    only a rough reference.
+    {{ warning.text }}, so the model average is only a rough reference.
   </p>
   <p
     v-if="full"
@@ -244,7 +242,7 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
     v-if="hasViewArea(tool)"
     class="small muted"
   >
-    The highest measure is the one with the {{ highestAdjective(tool) }} {{ highestBasis(tool) }}, not the widest:
+    The highest measure is the one in which both eyes see the largest area, not the widest:
     <a :href="routeHref({ page: 'method', section: 'highest' })">why</a>.
   </p>
   <p
@@ -253,8 +251,8 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
   >
     VR Headset Picker measures each eye from the centre of that eye's picture, so its widths and heights are per eye
     (L / R: left eye / right eye), each set against the same eye's picture as the link reports it. Both eyes of a pair
-    always come from one measure, never one person's left eye beside another's right. The rendered
-    horizontal and overlap of both eyes are shown exactly as the link reports them.
+    come from the same measure. The rendered horizontal and overlap of both eyes are shown exactly as the link reports
+    them.
   </p>
   <p
     v-else-if="readsOwnEdges(tool)"
@@ -267,7 +265,7 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
     class="small muted"
   >
     “Model average” columns give what headsets of the model report drawing, averaged over its FOV Atlas measures: a
-    reference that never counts in the measured figures.
+    reference, not part of the measured figures.
   </p>
 </template>
 

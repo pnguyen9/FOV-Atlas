@@ -155,7 +155,7 @@ describe('HeadsetPage', () => {
     const wrapper = await mountPage('bigscreen-beyond-2')
     expect(legend(wrapper)).toEqual(['lens-fox · issue #3'])
     expect(wrapper.findAll('tbody tr.clickable input').map((input) => (input.element as HTMLInputElement).checked)).toEqual([false, false, true])
-    expect(wrapper.text()).toContain('Ticks the widest measure (single eye) alone.')
+    expect(wrapper.text()).toContain('Ticks only the widest measure, by the width of one eye.')
     await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
     await wrapper.findAll('tbody tr.clickable')[2]?.trigger('click')
     expect(legend(wrapper)).toEqual(['nova-wren · issue #12'])
@@ -240,7 +240,7 @@ describe('HeadsetPage', () => {
       'series-4',
     ])
     expect(wrapper.find('.rendered-notes').text()).not.toContain('Everyone')
-    expect(wrapper.find('.rendered-notes').text()).toContain('lens-fox #3: its link gives only totals, set against its own figures')
+    expect(wrapper.find('.rendered-notes').text()).toContain('lens-fox #3: its link gives only rendered totals, not an outline')
     await clickButton(wrapper, 'What you see')
     expect(wrapper.text()).toContain('Clear: inside the measure nova-wren sent in issue #12')
     await wrapper.findAll('.radar-panel button').find((button) => button.text() === 'lens-fox #3')?.trigger('click')
@@ -372,7 +372,7 @@ describe('HeadsetPage', () => {
 
   it('warns when units of the model differ by more than a little', async () => {
     const wrapper = await mountPage('valve-index')
-    expect(wrapper.find('.rendered-average .unit-warning').text()).toContain('Units of this model differ by up to 10.0°')
+    expect(wrapper.find('.rendered-average .unit-warning').text()).toContain('Headsets of this model differ by up to 10.0°')
   })
 
   it('says in plain words when the model has no average, or it fails to load', async () => {

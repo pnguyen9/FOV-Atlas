@@ -172,7 +172,7 @@ const textProblemSentences: readonly (readonly [PlainTextProblem, string])[] = [
 type FixedError = Exclude<IssueError, `${TextField}-${PlainTextProblem}`>
 
 const errorMessages: Readonly<Record<FixedError, string>> = {
-  'body-too-long': 'The issue body is far longer than a submission.',
+  'body-too-long': 'The issue body is far longer than any submission.',
   'body-malformed': 'The issue body does not match the submission form: every section of the form must be there, once, with its heading unchanged.',
   'tool-invalid': '“Measuring tool” must be one of `atlas`, `vrhp`, `wimfov` or `testhmd`.',
   'headset-invalid': '“Headset model” must be the id of a model in the FOV Atlas catalog, such as `bigscreen-beyond-2`, or `other`.',

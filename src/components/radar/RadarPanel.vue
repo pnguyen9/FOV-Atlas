@@ -117,7 +117,7 @@ const showsUnmeasured = computed(() =>
 const showsOneEye = computed(() => curves.value.some((curve) => curve.oneEye.length > 0))
 
 const eyeWords: Readonly<Record<EyeMode, string>> = {
-  union: 'both eyes together',
+  union: 'what either eye sees',
   together: 'both eyes together',
   overlap: 'only what both eyes see',
   left: 'left eye',
@@ -261,7 +261,7 @@ onBeforeUnmount(() => {
           >L</span><span
             class="one-eye-key"
             aria-hidden="true"
-          >R</span> Measured on one eye only: either eye and both eyes use the directions measured on both.
+          >R</span> Measured on one eye only: union and overlap use only the directions measured on both eyes.
         </span>
       </p>
       <div
@@ -289,9 +289,9 @@ onBeforeUnmount(() => {
         v-if="seeing && through !== undefined"
         class="small muted"
       >
-        You're looking straight ahead. Clear: inside {{ through.seeText }} ({{ eyeWords[eyeMode] }}). Dimmed: there, but
-        outside it. Each ring is 10° further from straight ahead, so straight edges bend as in a fisheye photo. The cockpit is
-        a 360° photo, the living room and the grid void sketches.
+        You're looking straight ahead. Clear: inside {{ through.seeText }} ({{ eyeWords[eyeMode] }}). Dimmed: outside it.
+        Each ring is 10° further from straight ahead, so straight edges bend as in a fisheye photo. The cockpit is a 360°
+        photo; the living room and the grid void are sketches.
       </p>
     </template>
     <div

@@ -46,7 +46,7 @@ const eyeOptions: readonly { value: EyeChoice; label: string }[] = [
       Mean
     </label>
     <p class="small muted hint">
-      Dash-dotted: the mean angle in each direction of the measures that match the filters.
+      A dash-dotted line: the mean angle in each direction over the measures that match the filters.
     </p>
   </div>
   <div
@@ -62,8 +62,8 @@ const eyeOptions: readonly { value: EyeChoice; label: string }[] = [
       Rendered field of view
     </label>
     <p class="small muted hint">
-      A dotted outline around each eye's picture, where headsets report they stop drawing: nobody sees past it. For a
-      headset model, it's the average its FOV Atlas measures read{{
+      A dotted outline where headsets report they stop drawing each eye's picture: nobody sees past it. For a headset
+      model, it's the average reported in its FOV Atlas measures{{
         angleOriginOf(tool) === 'picture' ? `, seen from the centre of each picture as ${toolNameOf(tool)} measures` : ''
       }}.<template v-if="readsOwnEdges(tool)">
         A single measure shows what its own headset reported.
