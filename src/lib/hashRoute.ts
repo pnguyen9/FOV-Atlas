@@ -10,7 +10,7 @@
  */
 
 import { onBeforeUnmount, readonly, ref, type Ref } from 'vue'
-import { maximumEncodedLength, measureParameter, measureParameterOfLink, measureRoute } from './measureFile.ts'
+import { maximumEncodedLength, measureParameter, measureParameterOfLink, measureRoute, legacyMeasureRoute } from './measureFile.ts'
 import { isHeadsetId, loginPattern, tools, type Tool } from './submission.ts'
 
 export const pageNames = ['home', 'measure', 'compare', 'submit', 'method'] as const
@@ -55,7 +55,7 @@ export function parseRoute(hash: string): Route {
   if (path === 'measure') return { page: 'measure' }
   if (path === 'compare') return { page: 'compare', view: 'table' }
   if (path === 'compare/radar') return { page: 'compare', view: 'radar' }
-  if (path.startsWith(`${measureRoute}?`)) {
+  if (path.startsWith(`${measureRoute}?`) || path.startsWith(`${legacyMeasureRoute}?`)) {
     const measure = measureParameterOfLink(`#${path}`)
     return measure === null ? notFound : { page: 'submit', measure }
   }
