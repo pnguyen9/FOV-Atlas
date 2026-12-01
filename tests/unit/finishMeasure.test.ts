@@ -84,7 +84,7 @@ describe('Finish your measure', () => {
     expect(issue.fields['wimfov-link']).toBe('')
 
     const files = memoryFiles()
-    const result = runAction({ kind: 'submission', issue: 7, author: 'someone', body: renderIssueBody(issue.fields) }, files)
+    const result = runAction({ kind: 'submission', issue: 7, author: 'someone', body: renderIssueBody(issue.fields), created: null }, files)
     expect(result.outcome).toBe('accepted')
     const page = parsePage(files.contents.get(pagePath('atlas', 'bigscreen-beyond-2', 0)) ?? '', 'atlas', 'bigscreen-beyond-2', 0)
     const stored = page?.entries['7']?.submission

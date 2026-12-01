@@ -196,7 +196,7 @@ describe('issueOf', () => {
     const issue = issueOf(draft)
     if (!issue.ok) throw new Error(issue.error)
     const parameters = fieldsOfUrl(issue.url)
-    expect(parameters.get('measure')).toBe(encodeVrhpPayload())
+    expect(parameters.get('measure')).toBe(`https://vrheadsetpicker.com/measure-your-fov/results?results=${encodeVrhpPayload()}`)
     expect(parameters.get('modded')).toBe('yes')
     expect(parameters.get('tuned')).toBe('no')
     expect(parameters.get('tuning-details')).toBe('Large FOV')

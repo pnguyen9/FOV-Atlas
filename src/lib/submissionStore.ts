@@ -77,8 +77,25 @@ export const contributorPath = (login: string): string => `${dataRoot}/contribut
 export interface StoredEntry {
   /** The issue author's public GitHub login, shown next to the measure. */
   readonly author: string
+  /** When the issue was opened, as GitHub gives it (see `isIssueTimestamp`); left out when not known. */
+  readonly created?: string
   readonly submission: Submission
 }
+
+const issueTimestampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/
+
+/**
+ * A UTC timestamp to the second as GitHub's API writes it, such as `2026-11-24T09:15:02Z`, naming
+ * a day that exists.
+ */
+export function isIssueTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string' || !issueTimestampPattern.test(value)) return false
+  const time = Date.parse(value)
+  return Number.isFinite(time) && new Date(time).toISOString() === `${value.slice(0, -1)}.000Z`
+}
+
+/** The day of an issue timestamp, such as `2026-11-24`. */
+export const issueDateOf = (timestamp: string): string => timestamp.slice(0, 'yyyy-mm-dd'.length)
 
 /**
  * Up to `entriesPerPage` entries of one tool and headset. Entries are appended to the last page
@@ -325,6 +342,7 @@ export function parsePage(json: string, tool: Tool, headset: string, pageNumber:
     ([issue, entry]) =>
       issuePattern.test(issue) &&
       typeof entry?.author === 'string' &&
+      (entry.created === undefined || isIssueTimestamp(entry.created)) &&
       entry.submission?.tool === tool &&
       entry.submission.headset === headset,
   )
