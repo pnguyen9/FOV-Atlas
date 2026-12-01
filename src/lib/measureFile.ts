@@ -39,6 +39,8 @@ export const maximumEncodedLength = Math.ceil((maximumMeasureTextLength * 4) / 3
 export const measureParameter = 'measure'
 /** The "Add a measure" page's route, which a kept measure's link opens; `hashRoute.ts` reads and builds it from here. */
 export const measureRoute = 'submit'
+/** The route v1.2.0 put in kept-measure links; links shared then still open. */
+export const legacyMeasureRoute = 'compare'
 
 export interface MeasureFile {
   readonly format: typeof measureFormat
@@ -148,8 +150,8 @@ export function measureParameterOfLink(link: string): string | null {
   const trimmed = link.trim()
   if (trimmed.length > maximumEncodedLength + 2048) return null
   const fragment = trimmed.slice(trimmed.indexOf('#') + 1)
-  const prefix = `${measureRoute}?`
-  if (!fragment.startsWith(prefix)) return null
+  const prefix = [measureRoute, legacyMeasureRoute].map((route) => `${route}?`).find((candidate) => fragment.startsWith(candidate))
+  if (prefix === undefined) return null
   const parameters = [...new URLSearchParams(fragment.slice(prefix.length))]
   const [name, value] = parameters[0] ?? []
   return parameters.length === 1 && name === measureParameter && value !== undefined ? value : null

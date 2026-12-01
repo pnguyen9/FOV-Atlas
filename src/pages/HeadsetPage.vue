@@ -84,7 +84,7 @@ const list = shallowRef<MeasureList | null>(null)
 const picks = ref<SeriesPick[]>([])
 
 watch(
-  [tool, () => props.headset],
+  [tool, () => props.headset, () => props.measure],
   async ([currentTool, headset]) => {
     aggregate.value = null
     list.value = null
@@ -118,7 +118,7 @@ async function tickAlone(issue: number): Promise<boolean> {
   const opened = list.value
   if (opened === null) return false
   await loadUntilListed(opened, [issue])
-  if (list.value !== opened || listedEntry(opened, issue) === undefined) return false
+  if (list.value !== opened || !matchingEntries(opened, compareState.filters).some((entry) => entry.issue === issue)) return false
   picks.value = [{ key: String(issue), slot: firstMeasureSlot }]
   return true
 }
