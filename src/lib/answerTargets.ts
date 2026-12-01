@@ -15,8 +15,7 @@
  * faces then, so a headset lying on a desk never starts.
  */
 
-import { degreesOf } from './ceiling.ts'
-import { angleBetween, pitchOf, rotate, straightAhead, yawOf, yawPitchDirection, type Quaternion, type Vector3 } from './headFrame.ts'
+import { angleBetween, pitchOf, rotate, straightAhead, yawOf, yawOfDirection, yawPitchDirection, type Quaternion, type Vector3 } from './headFrame.ts'
 
 export const answerModes = ['head', 'controller'] as const
 export type AnswerMode = (typeof answerModes)[number]
@@ -119,8 +118,6 @@ export const startLayout = {
 
 /** Whether the head faces level enough to place the targets from. */
 export const facesLevel = (head: Quaternion): boolean => Math.abs(pitchOf(head)) <= startLayout.maximumPitch
-
-const yawOfDirection = (direction: Vector3): number => degreesOf(Math.atan2(-direction.right, -direction.back))
 
 const yawGap = (first: number, second: number): number => Math.abs(((((first - second) % 360) + 540) % 360) - 180)
 

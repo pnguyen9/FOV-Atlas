@@ -4,7 +4,6 @@
  * every direction. With a scene, the window shape is cut out of it: clear inside, dimmed outside.
  */
 import { computed, ref, useId, watch } from 'vue'
-import { formatDegrees } from '../../lib/degrees.ts'
 import { largestAngle } from '../../lib/fovStats.ts'
 import {
   directionPoint,
@@ -77,7 +76,7 @@ const drawnCurves = computed(() =>
         dot,
         label: directionPoint(direction, distance + oneEyeLabelGap),
         letter: eye === 'left' ? 'L' : 'R',
-        title: `${curve.label}, ${direction}: ${formatDegrees(degrees)}, ${eye} eye only`,
+        title: `${curve.label}, ${text}`,
         tip: { colourClass: curve.colourClass, text, box: tooltipBox(dot, text) } satisfies DotTip,
       }
     }),
@@ -263,7 +262,7 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
         @pointerdown="pointedTip = point.tip"
         @pointerleave="leaveDot"
       >
-        <title>{{ curve.label }}, {{ point.direction }}: {{ formatDegrees(point.degrees) }}</title>
+        <title>{{ curve.label }}, {{ point.tip.text }}</title>
         <circle
           class="hit"
           :cx="point.screenX"

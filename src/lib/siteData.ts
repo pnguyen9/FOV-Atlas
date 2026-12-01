@@ -34,6 +34,7 @@ import {
   type Location,
   type Page,
   type Stat,
+  type StoredEntry,
 } from './submissionStore.ts'
 import { parseRenderedAverage, renderedPath, type RenderedAverage } from './renderedAverage.ts'
 import { rankingsFor } from './measureRanking.ts'
@@ -178,14 +179,14 @@ export async function loadContributorEntries(login: string, options: LoadOptions
   const locations = Object.entries(contributor.value.measures)
   const distinctLocations = [...new Map(locations.map(([, location]) => [pageKey(location), location])).values()]
   const loadedPages = await Promise.all(distinctLocations.map(({ tool, headset, page }) => loadPage(tool, headset, page, options)))
-  const pages = new Map<string, Page>()
+  const entriesByPage = new Map<string, Map<string, StoredEntry>>()
   for (const loadedPage of loadedPages) {
     if (!loadedPage.ok) return loadedPage
-    pages.set(pageKey(loadedPage.value), loadedPage.value)
+    entriesByPage.set(pageKey(loadedPage.value), new Map(Object.entries(loadedPage.value.entries)))
   }
   const entries: ContributorEntry[] = []
   for (const [issue, location] of locations) {
-    const entry = new Map(Object.entries(pages.get(pageKey(location))?.entries ?? {})).get(issue)
+    const entry = entriesByPage.get(pageKey(location))?.get(issue)
     if (entry?.author.toLowerCase() !== login.toLowerCase()) return { ok: false, error: 'invalid' }
     entries.push({ issue: Number(issue), entry, tool: location.tool, headset: location.headset })
   }

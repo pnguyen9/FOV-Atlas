@@ -23,6 +23,7 @@ import {
   eyeDepths,
   gazes,
   isHeadsetId,
+  issueNumberPattern,
   loginPattern,
   noseBridges,
   tools,
@@ -332,8 +333,6 @@ export function withContributorMeasure(
   return { ...contributor, author, measures: withIssueLocation(contributor.measures, issue, location) }
 }
 
-const issuePattern = /^[1-9]\d*$/
-
 /** Pages are written only by the submission Action, so this checks the frame, not each value. */
 export function parsePage(json: string, tool: Tool, headset: string, pageNumber: number): Page | null {
   const page = parseJson(json) as Partial<Page> | null | undefined
@@ -342,7 +341,7 @@ export function parsePage(json: string, tool: Tool, headset: string, pageNumber:
   if (!isPlainObject(entries)) return null
   const entriesValid = Object.entries(entries as Record<string, Partial<StoredEntry> | null>).every(
     ([issue, entry]) =>
-      issuePattern.test(issue) &&
+      issueNumberPattern.test(issue) &&
       typeof entry?.author === 'string' &&
       (entry.created === undefined || isIssueTimestamp(entry.created)) &&
       entry.submission?.tool === tool &&
@@ -362,7 +361,7 @@ export function parseLookup(json: string, lookupNumber: number): IssueLookup | n
   const issues: unknown = lookup.issues
   if (!isPlainObject(issues)) return null
   const issuesValid = Object.entries(issues).every(
-    ([issue, location]) => issuePattern.test(issue) && lookupNumberOf(Number(issue)) === lookupNumber && isLocation(location),
+    ([issue, location]) => issueNumberPattern.test(issue) && lookupNumberOf(Number(issue)) === lookupNumber && isLocation(location),
   )
   return issuesValid ? (lookup as IssueLookup) : null
 }
@@ -387,7 +386,7 @@ export function parseContributor(json: string, login: string): ContributorMeasur
   if (typeof author !== 'string' || !loginPattern.test(author) || author.toLowerCase() !== login.toLowerCase()) return null
   if (!isPlainObject(measures)) return null
   const entries = Object.entries(measures)
-  const measuresValid = entries.every(([issue, location]) => issuePattern.test(issue) && isLocation(location))
+  const measuresValid = entries.every(([issue, location]) => issueNumberPattern.test(issue) && isLocation(location))
   return measuresValid && entries.length <= maximumContributorMeasures ? (contributor as ContributorMeasures) : null
 }
 

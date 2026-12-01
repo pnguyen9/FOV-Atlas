@@ -14,25 +14,18 @@
 
 import { execFileSync } from 'node:child_process'
 import { readIssueForm, repository, vrhpBodyWithFullLink } from '../src/lib/issueForm.ts'
-import { headsetsOf, indexPath, listedEntriesOf, pagePath, parseIndex, parsePage } from '../src/lib/submissionStore.ts'
+import { storedPages } from '../src/lib/submissionAction.ts'
+import { listedEntriesOf } from '../src/lib/submissionStore.ts'
 import { dataFiles } from './files.ts'
 
 const apply = process.argv.includes('--apply')
 const files = dataFiles(process.cwd())
 
-const index = parseIndex(files.read(indexPath) ?? '')
-if (index === null) throw new Error(`${indexPath} is missing or corrupt`)
-
 /** The stored VR Headset Picker issues whose measure was sent as a link. */
-const issues = [...headsetsOf(index, 'vrhp')].flatMap(([headset, { pages }]) =>
-  Array.from({ length: pages }, (_, pageNumber) => {
-    const page = parsePage(files.read(pagePath('vrhp', headset, pageNumber)) ?? '', 'vrhp', headset, pageNumber)
-    if (page === null) throw new Error(`${pagePath('vrhp', headset, pageNumber)} is missing or corrupt`)
-    return listedEntriesOf(page)
-      .filter(({ entry }) => entry.submission.provenance.input === 'link')
-      .map(({ issue }) => issue)
-  }).flat(),
-)
+const issues = storedPages(files, 'vrhp')
+  .flatMap(({ pages }) => pages.flatMap(listedEntriesOf))
+  .filter(({ entry }) => entry.submission.provenance.input === 'link')
+  .map(({ issue }) => issue)
 
 const gh = (parameters: readonly string[], input?: string): string =>
   execFileSync('gh', [...parameters, '--repo', repository], { encoding: 'utf8', input })

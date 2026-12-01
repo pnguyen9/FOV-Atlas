@@ -84,11 +84,11 @@ export function yawRotation(degrees: number): Quaternion {
 export const angleBetween = (first: Vector3, second: Vector3): number =>
   degreesOf(Math.acos(Math.min(1, Math.max(-1, dot(first, second)))))
 
+/** How far a direction lies toward the wearer's left of straight ahead, in degrees, ignoring its height. */
+export const yawOfDirection = (direction: Vector3): number => degreesOf(Math.atan2(-direction.right, -direction.back))
+
 /** How far a rotation turns straight ahead toward the wearer's left, in degrees, ignoring any tilt. */
-export function yawOf(rotation: Quaternion): number {
-  const forward = rotate(rotation, straightAhead)
-  return degreesOf(Math.atan2(-forward.right, -forward.back))
-}
+export const yawOf = (rotation: Quaternion): number => yawOfDirection(rotate(rotation, straightAhead))
 
 /** How far a rotation raises straight ahead above level, in degrees; negative below. */
 export function pitchOf(rotation: Quaternion): number {

@@ -7,6 +7,7 @@ import {
   rebuildAggregates,
   rebuildContributors,
   runAction,
+  storedPages,
   type ActionEvent,
   type DataFiles,
 } from '../../src/lib/submissionAction'
@@ -632,6 +633,21 @@ describe('backfillCreated', () => {
     const before = new Map(files.contents)
     expect(await backfillCreated(files, () => Promise.reject(new Error('not asked')))).toEqual({ dated: [], undated: [] })
     expect(files.contents).toEqual(before)
+  })
+})
+
+describe('storedPages', () => {
+  it('reads every listed page, headset by headset, for every tool or only the one asked for', () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody, 1), files)
+    runAction(submissionEvent(renderIssueBody(issueFieldsOf({ ...testHmdSubmission, headset: 'valve-index' })), 2), files)
+    const everyTool = storedPages(files)
+    expect(everyTool.map(({ tool, headset, pages }) => [tool, headset, pages.length])).toEqual([
+      ['atlas', 'bigscreen-beyond-2', 1],
+      ['testhmd', 'valve-index', 1],
+    ])
+    expect(storedPages(files, 'testhmd').map(({ tool }) => tool)).toEqual(['testhmd'])
+    expect(storedPages(files, 'vrhp')).toEqual([])
   })
 })
 
