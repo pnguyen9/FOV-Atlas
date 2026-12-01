@@ -129,12 +129,6 @@ export function summarize(stat: Stat): Summary {
   return { count: stat.count, mean, sigma: Math.sqrt(variance), highest: stat.max }
 }
 
-/**
- * What a radar draws for a group: `highest`, the measure leading the `highest` ranking (see
- * `measureRanking.ts`), whole, or `mean`, the mean angle in each direction.
- */
-export type Statistic = 'highest' | 'mean'
-
 /** One eye's largest or mean angle in each direction measured, each direction on its own. */
 export function eyeShape(stats: Partial<Record<Direction, Stat>>, statistic: 'max' | 'mean'): EyeMeasure {
   const byDirection = new Map(Object.entries(stats))

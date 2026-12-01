@@ -7,7 +7,7 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import RadarChart from './RadarChart.vue'
 import SegmentedControl from '../SegmentedControl.vue'
-import { colourClass, highestAdjective, type ChartCurve, type ChartOutline, type RadarSeries } from './radarSeries.ts'
+import { colourClass, type ChartCurve, type ChartOutline, type RadarSeries } from './radarSeries.ts'
 import { compareState } from '../../pages/compare/compareState.ts'
 import { pictureOutline } from '../../lib/ceiling.ts'
 import { eyeModeFor, eyeView, type EyeMode } from '../../lib/fovStats.ts'
@@ -31,35 +31,49 @@ const withShapes = computed(() =>
 const seeing = computed(() => compareState.radar.view === 'see' && withShapes.value.length > 0)
 const through = computed(() => withShapes.value.find((item) => item.key === compareState.radar.through) ?? withShapes.value[0])
 
-const showsMeans = computed(() => compareState.radar.alsoMean && compareState.radar.statistic === 'highest' && !seeing.value)
+const showsMeans = computed(() => compareState.radar.showMean && !seeing.value)
 
 const viewOf = (measures: EyeMeasures) => eyeView(measures, eyeMode.value)
 
+/** The series drawn, each with its main shape when it has one and its mean when asked. */
+const drawnSeries = computed(() =>
+  props.series.flatMap((item) => {
+    const meanMeasures = showsMeans.value ? item.meanMeasures : null
+    return item.measures === null && meanMeasures === null ? [] : [{ ...item, meanMeasures }]
+  }),
+)
+
 const curves = computed<ChartCurve[]>(() =>
-  withShapes.value.flatMap((item) => {
-    const main: ChartCurve = {
-      key: item.key,
-      colourClass: colourClass(item.colour),
-      label: item.label,
-      drawn: item.drawn,
-      ...viewOf(item.measures),
-      filled: !seeing.value,
-      dashed: item.colour === 'kept',
-      emphasised: seeing.value && item.key === through.value?.key,
-      mean: false,
-    }
-    if (!showsMeans.value || item.meanMeasures === null) return [main]
+  drawnSeries.value.flatMap((item) => {
+    const shared = { colourClass: colourClass(item.colour), dashed: item.colour === 'kept' }
+    const main: ChartCurve[] =
+      item.measures === null
+        ? []
+        : [
+            {
+              ...shared,
+              key: item.key,
+              label: item.label,
+              drawn: item.drawn,
+              ...viewOf(item.measures),
+              filled: !seeing.value,
+              emphasised: seeing.value && item.key === through.value?.key,
+              mean: false,
+            },
+          ]
+    if (item.meanMeasures === null) return main
     const meanCurve: ChartCurve = {
-      ...main,
+      ...shared,
       key: `${item.key}:mean`,
-      label: `${item.name} · mean`,
+      label: item.meanLabel,
       drawn: null,
       shape: viewOf(item.meanMeasures).shape,
       oneEye: [],
       filled: false,
+      emphasised: false,
       mean: true,
     }
-    return [main, meanCurve]
+    return [...main, meanCurve]
   }),
 )
 const showsOutlines = computed(() => showsRenderedAverage(props.tool) && compareState.radar.showRendered)
@@ -69,7 +83,7 @@ const eyesShown = computed<readonly Eye[]>(() => {
   return ['left', 'right']
 })
 /** An outline is drawn only next to a shape: a group with no matching measure has none. */
-const outlined = computed(() => (showsOutlines.value ? withShapes.value : []))
+const outlined = computed(() => (showsOutlines.value ? drawnSeries.value : []))
 const outlines = computed<ChartOutline[]>(() =>
   outlined.value.flatMap(({ key, colour, rendered }) => {
     if (rendered === undefined) return []
@@ -214,8 +228,7 @@ onBeforeUnmount(() => {
         v-if="showsMeans"
         class="small muted line-key"
       >
-        Solid: the {{ highestAdjective(tool) }} single measure, drawn as it was measured. Dash-dot: the mean of what people measured in each
-        direction.<template v-if="renderedNotes.length > 0">
+        Solid: one measure, as it was measured. Dash-dot: the mean of what people measured in each direction.<template v-if="renderedNotes.length > 0">
           Dotted: what the headsets report drawing.
         </template>
       </p>

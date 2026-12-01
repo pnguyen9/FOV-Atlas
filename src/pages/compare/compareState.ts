@@ -6,7 +6,7 @@
  */
 
 import { reactive } from 'vue'
-import type { EyeChoice, FilterChoices, Statistic } from '../../lib/fovStats.ts'
+import type { EyeChoice, FilterChoices } from '../../lib/fovStats.ts'
 import type { SceneName } from '../../lib/scene.ts'
 import { tools, type KeptSubmission, type Tool } from '../../lib/submission.ts'
 import { defaultColumnsFor, type CompareColumnId } from './columns.ts'
@@ -49,9 +49,8 @@ interface CompareState {
   sort: { column: CompareColumnId | null; descending: boolean }
   radar: {
     eye: EyeChoice
-    statistic: Statistic
-    /** With the highest shown, each group's mean shape is drawn beside it. */
-    alsoMean: boolean
+    /** When on, each group's mean shape is drawn too, dash-dotted. */
+    showMean: boolean
     showRendered: boolean
     view: 'shape' | 'see'
     scene: SceneName
@@ -73,7 +72,7 @@ function initialState(): CompareState {
     filters: { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] },
     columns: Object.fromEntries(tools.map((tool) => [tool, defaultColumnsFor(tool)])) as Record<Tool, CompareColumnId[]>,
     sort: { column: null, descending: true },
-    radar: { eye: 'union', statistic: 'highest', alsoMean: false, showRendered: true, view: 'shape', scene: 'room', through: null, enlarged: false },
+    radar: { eye: 'union', showMean: false, showRendered: true, view: 'shape', scene: 'room', through: null, enlarged: false },
     kept: null,
     keptOnRadar: true,
     keptFromLink: null,
