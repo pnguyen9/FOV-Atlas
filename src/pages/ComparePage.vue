@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
  * Compare: one measuring tool at a time, then the headsets measured with it, as a table or on a
- * radar. The figures come from each headset's aggregate, filtered by the soft filters; a kept
- * measure can be set beside them when it is of the same tool. Each ticked headset has a tab with
- * its measure list, where the visitor picks the measures that stand for it, its highest at first.
+ * radar. The figures come from each headset's aggregate, filtered by the soft filters. Each ticked
+ * headset has a tab with its measure list, where the visitor picks the measures that stand for it,
+ * its highest at first, the visitor's own compare-only measures among them.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
 import { leadingFigureOfRow, type CompareRow, type MeasureRow } from './compare/columns.ts'
@@ -21,28 +21,25 @@ import {
   toggleHeadset,
   toggleMeasure,
 } from './compare/compareState.ts'
-import KeptMeasureCard from './compare/KeptMeasureCard.vue'
+import { hasLocalMeasures, isLocalIssue, localHeadsetsOf, senderOf } from './compare/localMeasures.ts'
 import { useDataIndex } from './dataIndex.ts'
 import MeasureListSection from './headset/MeasureListSection.vue'
 import { createMeasureList, listedEntry, loadOlder, loadUntilListed, matchingEntries, type MeasureList } from './headset/measureList.ts'
 import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
-import { headsetName, keptMeasureName } from '../components/measureLabels.ts'
+import { headsetName } from '../components/measureLabels.ts'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
-import { aggregateSeries, highestBasis, highestMeasureWords, keptSeries, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
+import { aggregateSeries, highestBasis, highestMeasureWords, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { combineCells, figuresOfCombined, figuresOfMeasure, type Combined } from '../lib/fovStats.ts'
 import { routeHref, type CompareView } from '../lib/hashRoute.ts'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
 import { loadAggregate, loadedValue, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
-import { headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '../lib/submissionStore.ts'
+import { emptyAggregate, headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '../lib/submissionStore.ts'
 
-const props = withDefaults(defineProps<{ readonly measure?: string | null; readonly view?: CompareView }>(), {
-  measure: null,
-  view: 'table',
-})
+const props = withDefaults(defineProps<{ readonly view?: CompareView }>(), { view: 'table' })
 
 const index = useDataIndex()
 
@@ -54,7 +51,7 @@ const viewOptions = [
 
 /** The view lives in the address, so a reload or a shared link opens the same one. */
 function showView(view: CompareView): void {
-  window.location.hash = routeHref({ page: 'compare', view, measure: null })
+  window.location.hash = routeHref({ page: 'compare', view })
 }
 
 const publishedAnything = computed(
@@ -71,11 +68,15 @@ const aggregates = shallowRef(new Map<string, Loaded<Aggregate>>())
 const averages = shallowRef(new Map<string, Loaded<RenderedAverage | null>>())
 const averageValue = (headset: string): RenderedAverage | null => loadedValue(averages.value.get(headset))
 
+/** A headset with only the visitor's own measures of the tool has no figures, but still a row. */
 async function loadTool(tool: Tool, dataIndex: DataIndex): Promise<void> {
-  const headsets = [...headsetsOf(dataIndex, tool).keys()]
+  const published = headsetsOf(dataIndex, tool)
+  const headsets = [...new Set([...published.keys(), ...localHeadsetsOf(tool)])]
+  const loadFigures = async (headset: string): Promise<Loaded<Aggregate>> =>
+    published.has(headset) ? loadAggregate(tool, headset) : { ok: true, value: emptyAggregate(tool, headset) }
   const averaged = showsRenderedAverage(tool) ? headsets : []
   const [loaded, loadedAverages] = await Promise.all([
-    Promise.all(headsets.map(async (headset) => [headset, await loadAggregate(tool, headset)] as const)),
+    Promise.all(headsets.map(async (headset) => [headset, await loadFigures(headset)] as const)),
     Promise.all(averaged.map(async (headset) => [headset, await loadRenderedAverage(dataIndex, headset)] as const)),
   ])
   if (compareState.tool !== tool) return
@@ -105,8 +106,14 @@ const combined = computed(() => {
   return byHeadset
 })
 
+/** A headset kept only for the visitor's measures leaves once they are removed. */
+const shownHeadsets = computed(() => {
+  const local = loadedTool.value === null ? new Set<string>() : localHeadsetsOf(loadedTool.value)
+  return [...combined.value].filter(([headset]) => loadedValue(aggregates.value.get(headset))?.count !== 0 || local.has(headset))
+})
+
 const rows = computed<CompareRow[]>(() =>
-  [...combined.value].map(([headset, headsetCombined]) => {
+  shownHeadsets.value.map(([headset, headsetCombined]) => {
     return {
       key: headset,
       headset,
@@ -117,31 +124,6 @@ const rows = computed<CompareRow[]>(() =>
     }
   }),
 )
-
-const keptSameTool = computed(() =>
-  compareState.kept !== null && compareState.kept.tool === compareState.tool ? compareState.kept : null,
-)
-
-// A kept measure of a headset with no published measure of this tool still gets its model's average.
-watch([() => keptSameTool.value?.headset, loadedTool], async ([headset, tool]) => {
-  const dataIndex = loadedValue(index.value)
-  if (headset === undefined || headset === '' || tool === null || dataIndex === null || !showsRenderedAverage(tool) || averages.value.has(headset)) return
-  const loaded = await loadRenderedAverage(dataIndex, headset)
-  if (loadedTool.value === tool) averages.value = new Map([...averages.value, [headset, loaded]])
-})
-
-const keptRow = computed<CompareRow | null>(() => {
-  const kept = keptSameTool.value
-  if (kept === null) return null
-  return {
-    key: 'kept',
-    headset: kept.headset,
-    name: keptMeasureName(kept),
-    figures: figuresOfMeasure(kept),
-    total: 1,
-    averaged: averageValue(kept.headset),
-  }
-})
 
 const filterCounts = computed(() => {
   const tool = compareState.tool
@@ -189,11 +171,14 @@ async function openList(list: MeasureList): Promise<void> {
   const { headset } = list
   await loadOlder(list)
   const chosen = compareState.measures.get(headset)
-  const highest = chosen === undefined ? highestIssueOf(headset) : undefined
+  const onlyLocal = chosen !== undefined && chosen.length > 0 && chosen.every((pick) => isLocalIssue(Number(pick.key)))
+  const highest = chosen === undefined || onlyLocal ? highestIssueOf(headset) : undefined
   const wanted = (chosen ?? []).map((pick) => Number(pick.key))
   await loadUntilListed(list, highest === undefined ? wanted : [...wanted, highest])
-  if (lists.value.get(headset) !== list || compareState.measures.get(headset) !== undefined) return
-  if (highest !== undefined && listedEntry(list, highest) !== undefined) tickMeasureAlone(headset, highest)
+  if (lists.value.get(headset) !== list || compareState.measures.get(headset) !== chosen) return
+  if (highest === undefined || listedEntry(list, highest) === undefined) return
+  if (chosen === undefined) tickMeasureAlone(headset, highest)
+  else toggleMeasure(headset, highest)
 }
 
 watch(
@@ -261,7 +246,7 @@ const measureRows = computed<MeasureRow[]>(() =>
     total: 1,
     averaged: averageValue(headset),
     issue: listed.issue,
-    author: listed.entry.author,
+    author: senderOf(listed),
     slot,
   })),
 )
@@ -274,7 +259,7 @@ const radarSeries = computed<RadarSeries[]>(() => {
   const tool = compareState.tool
   if (tool === null) return []
   const chosen = chosenMeasures.value
-  const series = compareState.picks.flatMap((pick) => {
+  return compareState.picks.flatMap((pick) => {
     const name = headsetName({ headset: pick.key })
     const own = chosen.filter((measure) => measure.headset === pick.key)
     const group: RadarSeries = {
@@ -292,6 +277,13 @@ const radarSeries = computed<RadarSeries[]>(() => {
     }
     const highest = highestIssueOf(pick.key)
     const measures = own.map(({ slot, listed: { issue, entry } }): RadarSeries => {
+      if (isLocalIssue(issue)) {
+        return {
+          ...measureSeries({ key: String(issue), label: `${name} · you`, name: `${name} · you`, colour: slot, dashed: true, seeText: `your measure on the ${name}`, submission: entry.submission }),
+          rendered: undefined,
+          renderedNote: '',
+        }
+      }
       const isHighest = issue === highest
       return {
         ...measureSeries({
@@ -309,8 +301,6 @@ const radarSeries = computed<RadarSeries[]>(() => {
     })
     return [group, ...measures]
   })
-  const kept = keptSameTool.value
-  return kept !== null && compareState.keptOnRadar ? [...series, keptSeries(kept)] : series
 })
 
 const headsetChoices = computed(() =>
@@ -321,8 +311,8 @@ const headsetChoices = computed(() =>
 const pickedNames = computed(() => compareState.picks.map((pick) => headsetName({ headset: pick.key })).join(', '))
 const full = computed(() => slotsFull())
 
-/** With nothing published, the only thing to show is a kept measure. */
-const showsResults = computed(() => publishedAnything.value || compareState.kept !== null)
+/** With nothing published, the only things to show are the visitor's own measures. */
+const showsResults = computed(() => publishedAnything.value || hasLocalMeasures())
 
 /** The headset whose measure list is shown; the first ticked one until another tab is chosen. */
 const chosenTab = ref<string | null>(null)
@@ -387,7 +377,7 @@ async function tickHighest(): Promise<void> {
       v-if="index?.ok === true && !publishedAnything"
       class="note"
     >
-      No measures are published yet. <a :href="routeHref({ page: 'submit' })">Add the first one</a>.
+      No measures are published yet. <a :href="routeHref({ page: 'submit', measure: null })">Add the first one</a>.
     </p>
     <div
       v-if="index?.ok === true"
@@ -438,7 +428,6 @@ async function tickHighest(): Promise<void> {
           v-if="publishedAnything"
           :counts="filterCounts"
         />
-        <KeptMeasureCard :from-link="props.measure" />
       </div>
       <div v-if="showsResults">
         <div
@@ -470,7 +459,6 @@ async function tickHighest(): Promise<void> {
           <CompareTable
             :tool="compareState.tool"
             :rows="rows"
-            :kept-row="keptRow"
             :measure-rows="measureRows"
           />
           <p

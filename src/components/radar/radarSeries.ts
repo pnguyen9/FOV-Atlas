@@ -1,11 +1,10 @@
-/** One shape on the radar: a headset's figures, one measure, or a kept measure. */
+/** One shape on the radar: a headset's figures, or one measure. */
 
-import { keptMeasureName } from '../measureLabels.ts'
 import { renderedFrameOf, type OutlinePoint, type RenderedFrame } from '../../lib/ceiling.ts'
 import { meanShapeOf, type Combined, type OneEyeValue } from '../../lib/fovStats.ts'
 import { averagedHeadFrame, averagedPictureFrame, unitDifference, unitDifferenceWords, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/siteData.ts'
-import { angleOriginOf, showsRenderedAverage, type EyeMeasure, type EyeMeasures, type KeptSubmission, type Submission, type Tool } from '../../lib/submission.ts'
+import { angleOriginOf, showsRenderedAverage, type EyeMeasure, type EyeMeasures, type Submission, type Tool } from '../../lib/submission.ts'
 import { hasViewArea } from '../../lib/viewArea.ts'
 
 /** A published measure drawn on its own for a group, which the legend names and links to. */
@@ -20,8 +19,10 @@ export interface RadarSeries {
   readonly label: string
   /** The name in the "Looking through" choice. */
   readonly name: string
-  /** A colour slot from 1, or `kept` for a kept measure, drawn in the text colour and dashed. */
-  readonly colour: number | 'kept'
+  /** A colour slot from 1. */
+  readonly colour: number
+  /** Drawn dashed: a measure of the visitor's own, which nobody else sees. */
+  readonly dashed?: boolean | undefined
   /** Null when no measure matches the filters, or for a group drawn only through its mean. */
   readonly measures: EyeMeasures | null
   /** A group's mean shape, which the radar can draw too; null for a single measure. */
@@ -42,7 +43,7 @@ export interface RadarSeries {
   readonly outlineAlone?: boolean
 }
 
-export const colourClass = (colour: RadarSeries['colour']): string => (colour === 'kept' ? 'series-kept' : `series-${String(colour)}`)
+export const colourClass = (colour: number): string => `series-${String(colour)}`
 
 interface AggregateSeriesOptions {
   readonly key: string
@@ -152,17 +153,18 @@ function measureRenderedNote(who: string, submission: Pick<Submission, 'ceiling'
   return `${who}: the headset's report wasn't read`
 }
 
-interface MeasureSeriesOptions extends Pick<RadarSeries, 'key' | 'label' | 'name' | 'colour' | 'seeText'> {
+interface MeasureSeriesOptions extends Pick<RadarSeries, 'key' | 'label' | 'name' | 'colour' | 'dashed' | 'seeText'> {
   readonly submission: Pick<Submission, 'measures' | 'ceiling'>
 }
 
 /** A single measure, with the outline of what its own headset reported drawing when it has one. */
-export function measureSeries({ key, label, name, colour, seeText, submission }: MeasureSeriesOptions): RadarSeries {
+export function measureSeries({ key, label, name, colour, dashed, seeText, submission }: MeasureSeriesOptions): RadarSeries {
   return {
     key,
     label,
     name,
     colour,
+    dashed,
     measures: submission.measures,
     meanMeasures: null,
     meanLabel: '',
@@ -173,17 +175,6 @@ export function measureSeries({ key, label, name, colour, seeText, submission }:
     seeText,
   }
 }
-
-/** A kept measure: dashed, with its own headset's outline, never part of any group. */
-export const keptSeries = (kept: KeptSubmission): RadarSeries =>
-  measureSeries({
-    key: 'kept',
-    label: `Kept measure · ${keptMeasureName(kept)} (not published)`,
-    name: 'Kept measure',
-    colour: 'kept',
-    seeText: 'the kept measure',
-    submission: kept,
-  })
 
 /** A series as the chart draws it, for one eye mode. */
 export interface ChartCurve {

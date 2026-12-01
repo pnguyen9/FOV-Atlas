@@ -3,9 +3,9 @@
  *
  * The hash comes from the address bar and from links anyone can share, so it is parsed strictly:
  * a known page name, for a headset page a well-formed headset id with an optional tool and issue
- * to tick, for a contributor a well-formed GitHub login, for How it works a known section, and for
- * Compare the radar or an optional kept measure (see `measureFile.ts`), carried as given and
- * checked by the page that reads it. Anything else is a page that doesn't exist, never a guess at
+ * to tick, for a contributor a well-formed GitHub login, for How it works a known section, for
+ * Compare the radar, and for "Add a measure" an optional kept measure (see `measureFile.ts`),
+ * carried as given and checked by the page that reads it. Anything else is a page that doesn't exist, never a guess at
  * the closest one.
  */
 
@@ -27,9 +27,9 @@ export interface LinkedMeasure {
 }
 
 export type Route =
-  | { readonly page: 'home' | 'measure' | 'submit' }
-  | { readonly page: 'compare'; readonly view: 'table'; readonly measure: string | null }
-  | { readonly page: 'compare'; readonly view: 'radar'; readonly measure: null }
+  | { readonly page: 'home' | 'measure' }
+  | { readonly page: 'submit'; readonly measure: string | null }
+  | { readonly page: 'compare'; readonly view: CompareView }
   | { readonly page: 'method'; readonly section: MethodSection | null }
   | { readonly page: 'headset'; readonly headset: string; readonly measure?: LinkedMeasure }
   | { readonly page: 'contributor'; readonly login: string }
@@ -38,8 +38,8 @@ export type Route =
 export const navigation: readonly { readonly page: PageName; readonly route: Route; readonly label: string }[] = [
   { page: 'home', route: { page: 'home' }, label: 'Home' },
   { page: 'measure', route: { page: 'measure' }, label: 'Measure' },
-  { page: 'compare', route: { page: 'compare', view: 'table', measure: null }, label: 'Compare' },
-  { page: 'submit', route: { page: 'submit' }, label: 'Add a measure' },
+  { page: 'compare', route: { page: 'compare', view: 'table' }, label: 'Compare' },
+  { page: 'submit', route: { page: 'submit', measure: null }, label: 'Add a measure' },
   { page: 'method', route: { page: 'method', section: null }, label: 'How it works' },
 ]
 
@@ -51,13 +51,13 @@ export function parseRoute(hash: string): Route {
   if (hash.length > maximumHashLength) return notFound
   const path = hash.startsWith('#') ? hash.slice(1) : hash
   if (path === '' || path === 'home') return { page: 'home' }
-  if (path === 'submit') return { page: 'submit' }
+  if (path === 'submit') return { page: 'submit', measure: null }
   if (path === 'measure') return { page: 'measure' }
-  if (path === 'compare') return { page: 'compare', view: 'table', measure: null }
-  if (path === 'compare/radar') return { page: 'compare', view: 'radar', measure: null }
+  if (path === 'compare') return { page: 'compare', view: 'table' }
+  if (path === 'compare/radar') return { page: 'compare', view: 'radar' }
   if (path.startsWith(`${measureRoute}?`)) {
     const measure = measureParameterOfLink(`#${path}`)
-    return measure === null ? notFound : { page: 'compare', view: 'table', measure }
+    return measure === null ? notFound : { page: 'submit', measure }
   }
   const [name, argument, ...rest] = path.split('/')
   if (name === 'headset' && argument !== undefined && isHeadsetId(argument)) {
@@ -92,8 +92,9 @@ export function routeHref(route: Route): string {
     case 'contributor':
       return `#contributor/${route.login}`
     case 'compare':
-      if (route.view === 'radar') return '#compare/radar'
-      return route.measure === null ? '#compare' : `#${measureRoute}?${measureParameter}=${encodeURIComponent(route.measure)}`
+      return route.view === 'radar' ? '#compare/radar' : '#compare'
+    case 'submit':
+      return route.measure === null ? '#submit' : `#${measureRoute}?${measureParameter}=${encodeURIComponent(route.measure)}`
     case 'method':
       return route.section === null ? '#method' : `#method/${route.section}`
     case 'not-found':

@@ -1,6 +1,6 @@
 /**
  * What the visitor chose on Compare and on the headset pages: the tool, the filters, the
- * headsets ticked, the radar settings and a kept measure. It lives for the visit, so going to a
+ * headsets ticked and the radar settings. It lives for the visit, so going to a
  * headset page and back finds everything as it was left. Pages read it through `compareState`
  * each time, since a reset replaces its nested objects.
  */
@@ -8,7 +8,7 @@
 import { reactive } from 'vue'
 import type { EyeChoice, FilterChoices } from '../../lib/fovStats.ts'
 import type { SceneName } from '../../lib/scene.ts'
-import { tools, type KeptSubmission, type Tool } from '../../lib/submission.ts'
+import { tools, type Tool } from '../../lib/submission.ts'
 import { defaultColumnsFor, type CompareColumnId } from './columns.ts'
 
 /** Colours a chart can tell apart; a further series would have to repeat one. */
@@ -44,7 +44,8 @@ interface CompareState {
   picks: SeriesPick[]
   /**
    * The measures standing for each ticked headset, by issue, in the radar and the table. A headset
-   * missing here gets its highest once its list loads; an empty list is the visitor's choice.
+   * missing here, or with only the visitor's own measures (see `localMeasures.ts`), gets its highest
+   * too once its list loads; an empty list is the visitor's choice.
    */
   measures: Map<string, SeriesPick[]>
   filters: FilterChoices
@@ -66,11 +67,6 @@ interface CompareState {
     through: string | null
     enlarged: boolean
   }
-  /** A measure opened to compare with; it stays in this browser and in no figure. */
-  kept: KeptSubmission | null
-  keptOnRadar: boolean
-  /** The address's `measure` value the kept measure was opened from, so a return to the page doesn't open it again. */
-  keptFromLink: string | null
 }
 
 function initialState(): CompareState {
@@ -82,9 +78,6 @@ function initialState(): CompareState {
     columns: Object.fromEntries(tools.map((tool) => [tool, defaultColumnsFor(tool)])) as Record<Tool, CompareColumnId[]>,
     sort: { column: null, descending: true },
     radar: { eye: 'union', showMean: false, showRendered: true, view: 'shape', scene: 'room', through: null, enlarged: false },
-    kept: null,
-    keptOnRadar: true,
-    keptFromLink: null,
   }
 }
 
@@ -92,13 +85,6 @@ export const compareState = reactive<CompareState>(initialState())
 
 export function resetCompareState(): void {
   Object.assign(compareState, initialState())
-}
-
-/** Opens a kept measure; with no tool picked yet, its tool is picked so it shows at once. */
-export function keepMeasure(submission: KeptSubmission): void {
-  compareState.kept = submission
-  compareState.keptOnRadar = true
-  compareState.tool ??= submission.tool
 }
 
 /** Sets the measures standing for `headset`. */
@@ -156,4 +142,16 @@ export function toggleMeasure(headset: string, issue: number): void {
 export function tickMeasureAlone(headset: string, issue: number): void {
   const slot = slotOf(compareState.picks, headset)
   if (slot !== undefined) setMeasures(headset, [{ key: String(issue), slot }])
+}
+
+/**
+ * Ticks one more measure for a ticked headset. Before its list has loaded, the measure takes a
+ * colour of its own, leaving the headset's colour to the highest the list ticks once loaded.
+ */
+export function tickMeasureBeside(headset: string, issue: number): void {
+  const measures = compareState.measures.get(headset)
+  const key = String(issue)
+  if (measures?.some((pick) => pick.key === key) === true) return
+  const slot = measures === undefined ? freeSlot(takenSlots()) : nextMeasureSlot(headset)
+  if (slot !== undefined) setMeasures(headset, [...(measures ?? []), { key, slot }])
 }

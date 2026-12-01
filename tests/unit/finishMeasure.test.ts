@@ -99,7 +99,7 @@ describe('Finish your measure', () => {
     if (!kept.ok) throw new Error(kept.error)
     expect(parseMeasureText(encodeMeasureText(kept.submission))).toEqual({ ok: true, submission: kept.submission })
     const link = measureLink(kept.submission, 'https://pnguyen9.github.io/FOV-Atlas/#measure')
-    expect(link.startsWith('https://pnguyen9.github.io/FOV-Atlas/#compare?measure=')).toBe(true)
+    expect(link.startsWith('https://pnguyen9.github.io/FOV-Atlas/#submit?measure=')).toBe(true)
     expect(parseMeasureInput(link)).toEqual({ ok: true, submission: kept.submission })
   })
 

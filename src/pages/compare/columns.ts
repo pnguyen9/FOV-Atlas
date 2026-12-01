@@ -15,7 +15,7 @@ import { hasViewArea } from '../../lib/viewArea.ts'
 import type { FigureName } from '../../lib/submissionStore.ts'
 
 export interface CompareRow {
-  /** The headset id, or `kept` for a kept measure. */
+  /** The headset id, or the issue of a picked measure. */
   readonly key: string
   readonly headset: string
   readonly name: string
@@ -30,6 +30,7 @@ export interface CompareRow {
 /** One measure ticked to stand for its headset, with its own figures. */
 export interface MeasureRow extends CompareRow {
   readonly issue: number
+  /** The GitHub login, or "you" for the visitor's own measure. */
   readonly author: string
   readonly slot: number
 }

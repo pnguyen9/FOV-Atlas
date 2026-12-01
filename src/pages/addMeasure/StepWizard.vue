@@ -14,9 +14,10 @@ const { stepIndices } = defineProps<{ stepIndices: readonly StepIndex[] }>()
 
 const draft = useDraft()
 const stepComponents = [ToolStep, ValuesStep, HeadsetStep, FaceFitStep, SetupStep, ReviewStep] as const
-const current = ref<StepIndex>(stepIndices[0] ?? 0)
-const position = computed(() => stepIndices.indexOf(current.value))
 const furthest = computed(() => furthestStep(draft))
+/** The furthest step the draft reaches: the first for an empty form, the review for a saved measure that answers everything. */
+const current = ref<StepIndex>([...stepIndices].reverse().find((step) => step <= furthest.value) ?? stepIndices[0] ?? 0)
+const position = computed(() => stepIndices.indexOf(current.value))
 const currentReady = computed(() => stepReady(draft, current.value))
 const panel = useTemplateRef<HTMLElement>('panel')
 

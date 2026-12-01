@@ -4,6 +4,8 @@ import { inject, type InjectionKey } from 'vue'
 import type { MeasureDraft } from '../../lib/measureDraft.ts'
 
 export const draftKey: InjectionKey<MeasureDraft> = Symbol('measure draft')
+/** Empties the form for another measure; only the "Add a measure" page offers it. */
+export const startOverKey: InjectionKey<() => void> = Symbol('start over')
 
 export function useDraft(): MeasureDraft {
   const draft = inject(draftKey)

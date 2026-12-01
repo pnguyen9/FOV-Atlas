@@ -95,9 +95,9 @@ function totalsOf(submission: Submission): Record<string, number> {
 }
 
 describe('measure links', () => {
-  it('carries the measure in the fragment of the Compare page', () => {
+  it('carries the measure in the fragment of the "Add a measure" page', () => {
     const link = measureLink(atlasSubmission, 'https://pnguyen9.github.io/FOV-Atlas/#submit')
-    expect(link.startsWith('https://pnguyen9.github.io/FOV-Atlas/#compare?measure=')).toBe(true)
+    expect(link.startsWith('https://pnguyen9.github.io/FOV-Atlas/#submit?measure=')).toBe(true)
     expect(link.split('#')).toHaveLength(2)
     expect(parseMeasureInput(link)).toEqual({ ok: true, submission: atlasSubmission })
   })
@@ -120,14 +120,14 @@ describe('measure links', () => {
 
 describe('measureParameterOfLink', () => {
   it.each<[string, string | null]>([
-    ['https://example.com/FOV-Atlas/#compare?measure=abc', 'abc'],
-    ['#compare?measure=abc', 'abc'],
-    ['compare?measure=abc', 'abc'],
-    ['https://example.com/FOV-Atlas/#compare', null],
-    ['https://example.com/FOV-Atlas/#submit?measure=abc', null],
-    ['#compare?measure=abc&other=1', null],
-    ['#compare?other=abc', null],
-    [`#compare?measure=${'a'.repeat(maximumEncodedLength + 3000)}`, null],
+    ['https://example.com/FOV-Atlas/#submit?measure=abc', 'abc'],
+    ['#submit?measure=abc', 'abc'],
+    ['submit?measure=abc', 'abc'],
+    ['https://example.com/FOV-Atlas/#submit', null],
+    ['https://example.com/FOV-Atlas/#compare?measure=abc', null],
+    ['#submit?measure=abc&other=1', null],
+    ['#submit?other=abc', null],
+    [`#submit?measure=${'a'.repeat(maximumEncodedLength + 3000)}`, null],
   ])('reads %s', (link, expected) => {
     expect(measureParameterOfLink(link)).toBe(expected)
   })
