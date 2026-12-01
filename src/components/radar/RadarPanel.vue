@@ -45,7 +45,7 @@ const drawnSeries = computed(() =>
 
 const curves = computed<ChartCurve[]>(() =>
   drawnSeries.value.flatMap((item) => {
-    const shared = { colourClass: colourClass(item.colour), dashed: item.colour === 'kept' }
+    const shared = { colourClass: colourClass(item.colour), dashed: item.dashed === true }
     const main: ChartCurve[] =
       item.measures === null
         ? []

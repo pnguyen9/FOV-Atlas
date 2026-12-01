@@ -1,6 +1,7 @@
 /**
  * The published measures of one headset with one tool, loaded a page at a time, newest first: the
- * list a headset page shows, and each tab of the headsets ticked on Compare.
+ * list a headset page shows, and each tab of the headsets ticked on Compare. The visitor's own
+ * measures of that tool and headset (see `localMeasures.ts`) are listed first.
  */
 
 import { shallowReactive } from 'vue'
@@ -8,6 +9,7 @@ import { submissionMatches, type FilterChoices } from '../../lib/fovStats.ts'
 import { loadPage } from '../../lib/siteData.ts'
 import type { Tool } from '../../lib/submission.ts'
 import { listedEntriesOf, type ListedEntry } from '../../lib/submissionStore.ts'
+import { isLocalIssue, localEntriesOf } from '../compare/localMeasures.ts'
 
 export interface MeasureList {
   readonly tool: Tool
@@ -47,13 +49,13 @@ export function loadOlder(list: MeasureList): Promise<void> {
 }
 
 export const listedEntry = (list: MeasureList, issue: number): ListedEntry | undefined =>
-  list.entries.find((listed) => listed.issue === issue)
+  (isLocalIssue(issue) ? localEntriesOf(list.tool, list.headset) : list.entries).find((listed) => listed.issue === issue)
 
-/** Loads older pages until every one of `issues` is listed, or no page is left or one fails. */
+/** Loads older pages until every one of the published `issues` is listed, or no page is left or one fails. */
 export async function loadUntilListed(list: MeasureList, issues: readonly number[]): Promise<void> {
-  const unlisted = (): boolean => issues.some((issue) => listedEntry(list, issue) === undefined)
+  const unlisted = (): boolean => issues.some((issue) => !isLocalIssue(issue) && listedEntry(list, issue) === undefined)
   while (unlisted() && list.nextPage >= 0 && !list.failed) await loadOlder(list)
 }
 
 export const matchingEntries = (list: MeasureList, filters: FilterChoices): ListedEntry[] =>
-  list.entries.filter(({ entry }) => submissionMatches(entry.submission, filters))
+  [...localEntriesOf(list.tool, list.headset), ...list.entries].filter(({ entry }) => submissionMatches(entry.submission, filters))

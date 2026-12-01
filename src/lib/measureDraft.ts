@@ -1,7 +1,7 @@
 /**
- * The "Add a measure" form for a result from another tool, and the "Finish your measure" form
- * after measuring with FOV Atlas: what the visitor has entered so far, the check of each step,
- * and the prefilled GitHub issue it ends with.
+ * The "Add a measure" form for a result from another tool or a measure saved from FOV Atlas, and
+ * the "Finish your measure" form after measuring with FOV Atlas: what the visitor has entered so
+ * far, the check of each step, and the prefilled GitHub issue or compare-only measure it ends with.
  *
  * Everything entered here is checked with the same parsers the submission Action runs on the
  * issue, so a form that passes here opens an issue the Action accepts. The one exception is a
@@ -10,7 +10,15 @@
  */
 
 import { catalogHeadset, otherHeadset } from './headsets.ts'
-import { headsetChoiceOfVrhpLink, issueUrlOfFields, measureFieldsOf, submissionFromFields, type IssueError, type IssueFields } from './issueForm.ts'
+import {
+  headsetChoiceOfVrhpLink,
+  issueUrlOfFields,
+  measureFieldsOf,
+  submissionFromFields,
+  type IssueError,
+  type IssueFields,
+  type IssueMeasure,
+} from './issueForm.ts'
 import type { AtlasMeasure } from './measureSession.ts'
 import { plainTextProblem } from './plainText.ts'
 import {
@@ -26,14 +34,17 @@ import {
   type NoseBridge,
   type Submission,
 } from './submission.ts'
-import { testHmdMeasures } from './testHmd.ts'
+import { testHmdMeasures, testHmdTotals } from './testHmd.ts'
 import { decodeVrhpLink, extractResultsParameter, type VrhpDecodeError, type VrhpMeasure } from './vrhpLink.ts'
 import { parseWimfovLink, parseWimfovPoints, wimfovOrigin, type WimfovError } from './wimfov.ts'
 
 /** The tools picked in the Tool step. FOV Atlas is not among them: its measure comes from the measuring page. */
 export const importTools = ['vrhp', 'wimfov', 'testhmd'] as const
 export type ImportTool = (typeof importTools)[number]
-/** FOV Atlas comes in from its own measure, with the values already known (see `finishDraft`). */
+/**
+ * FOV Atlas comes in from its own measure, with the values already known (see `finishDraft`), and
+ * a saved measure of any tool with its values and answers (see `savedDraft`).
+ */
 export type DraftTool = ImportTool | 'atlas'
 
 export type WimfovInput = 'link' | 'points'
@@ -42,6 +53,8 @@ export interface MeasureDraft {
   tool: DraftTool | null
   /** The measure just taken, when finishing a FOV Atlas measure. */
   atlasMeasure: AtlasMeasure | null
+  /** A measure saved from FOV Atlas (see `measureFile.ts`), whose values stand in for the Values step. */
+  saved: KeptSubmission | null
   vrhpLink: string
   wimfovInput: WimfovInput
   wimfovLink: string
@@ -70,6 +83,7 @@ export function emptyDraft(): MeasureDraft {
   return {
     tool: null,
     atlasMeasure: null,
+    saved: null,
     vrhpLink: '',
     wimfovInput: 'link',
     wimfovLink: '',
@@ -97,6 +111,31 @@ export function finishDraft(measure: AtlasMeasure): MeasureDraft {
   return { ...emptyDraft(), tool: 'atlas', atlasMeasure: measure }
 }
 
+/** The draft of a saved measure: its values, and every answer it gives, ready to check again. */
+export function savedDraft(saved: KeptSubmission): MeasureDraft {
+  const headsetGiven = saved.headset !== ''
+  return {
+    ...emptyDraft(),
+    tool: saved.tool,
+    saved,
+    brand: headsetGiven ? (catalogHeadset(saved.headset)?.brand ?? otherHeadset) : '',
+    headset: saved.headset,
+    otherHeadsetName: saved.otherHeadsetName,
+    eyeDepth: saved.face?.eyeDepth ?? null,
+    noseBridge: saved.face?.noseBridge ?? null,
+    physicallyModded: saved.tuning?.physicallyModded ?? false,
+    driverTuned: saved.tuning?.driverTuned ?? false,
+    tuningDetails: saved.tuning?.details ?? '',
+    gaze: saved.gaze,
+    ipd: saved.ipd === null ? '' : String(saved.ipd),
+    facialInterface: saved.facialInterface,
+    note: saved.note,
+  }
+}
+
+/** The steps left once the values are known: a FOV Atlas measure just taken, or a saved measure. */
+export const finishSteps: readonly StepIndex[] = [2, 3, 4, 5]
+
 export const steps = ['Tool', 'Values', 'Headset', 'Face fit', 'Setup', 'Review'] as const
 export type StepIndex = 0 | 1 | 2 | 3 | 4 | 5
 export const lastStep: StepIndex = 5
@@ -107,6 +146,7 @@ export type Values =
   | { readonly kind: 'wimfov-link'; readonly resultId: string }
   | { readonly kind: 'wimfov-points'; readonly measures: EyeMeasures }
   | { readonly kind: 'testhmd'; readonly measures: EyeMeasures; readonly horizontal: number; readonly vertical: number }
+  | { readonly kind: 'saved'; readonly submission: KeptSubmission }
 
 export type ValuesProblem =
   | 'no-tool'
@@ -158,6 +198,7 @@ function testHmdValues(horizontalText: string, verticalText: string): ValuesResu
 }
 
 export function valuesOf(draft: MeasureDraft): ValuesResult {
+  if (draft.saved !== null) return { ok: true, values: { kind: 'saved', submission: draft.saved } }
   switch (draft.tool) {
     case null:
       return rejectValues('no-tool')
@@ -287,6 +328,23 @@ export function furthestStep(draft: MeasureDraft): StepIndex {
   return incomplete ?? lastStep
 }
 
+/**
+ * A saved measure's values in the form its tool's issue takes, so the issue reads them back as
+ * the tool gave them: a VR Headset Picker or WIMFOV link as the link, WIMFOV points as points.
+ */
+export function savedIssueMeasure(saved: KeptSubmission): IssueMeasure {
+  const { tool, measures, ceiling, cornerMask, provenance } = saved
+  if (tool === 'atlas') return { kind: 'atlas', measure: { measures, ceiling, cornerMask } }
+  if (provenance.input === 'link' && provenance.linkData !== null) {
+    return tool === 'vrhp' ? { kind: 'vrhp', results: provenance.linkData } : { kind: 'wimfov-link', resultId: provenance.linkData }
+  }
+  if (tool === 'wimfov' && provenance.input === 'paste') return { kind: 'wimfov-points', measures }
+  if (tool === 'testhmd') return { kind: 'testhmd', ...testHmdTotals(measures) }
+  return { kind: 'typed', measures }
+}
+
+const issueMeasureOf = (values: Values): IssueMeasure => (values.kind === 'saved' ? savedIssueMeasure(values.submission) : values)
+
 type FieldsResult =
   | { readonly ok: true; readonly fields: IssueFields; readonly values: Values }
   | { readonly ok: false; readonly error: 'incomplete' }
@@ -298,7 +356,7 @@ function fieldsOf(draft: MeasureDraft): FieldsResult {
     tool: draft.tool,
     headset: draft.headset,
     'headset-name': draft.headset === otherHeadset ? draft.otherHeadsetName.trim() : '',
-    ...measureFieldsOf(result.values),
+    ...measureFieldsOf(issueMeasureOf(result.values)),
     'eye-depth': draft.eyeDepth ?? '',
     'nose-bridge': draft.noseBridge ?? '',
     modded: draft.physicallyModded ? 'yes' : 'no',
@@ -320,7 +378,7 @@ export type IssueResult =
 export function issueOf(draft: MeasureDraft): IssueResult {
   const result = fieldsOf(draft)
   if (!result.ok) return result
-  if (result.values.kind !== 'wimfov-link') {
+  if (result.fields['wimfov-link'] === '') {
     const parsed = submissionFromFields(result.fields)
     if (!parsed.ok) return parsed
   }
@@ -333,13 +391,13 @@ export type KeptMeasureResult =
   | { readonly ok: false; readonly error: 'incomplete' | 'wimfov-link' | IssueError }
 
 /**
- * The measure as it would be published, to keep without publishing. A WIMFOV read-only link
- * holds no values the browser can read, so it can't be kept; its points can.
+ * The measure as it would be published, to keep or compare with without publishing. A WIMFOV
+ * read-only link holds no values the browser can read, so it can't be kept; its points can.
  */
 export function keptMeasureOf(draft: MeasureDraft): KeptMeasureResult {
   const result = fieldsOf(draft)
   if (!result.ok) return result
-  if (result.values.kind === 'wimfov-link') return { ok: false, error: 'wimfov-link' }
+  if (result.fields['wimfov-link'] !== '') return { ok: false, error: 'wimfov-link' }
   return submissionFromFields(result.fields)
 }
 

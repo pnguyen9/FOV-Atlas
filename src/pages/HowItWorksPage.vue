@@ -186,11 +186,12 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
         rel="noopener noreferrer"
       >GitHub account</a>. The GitHub
       name a measure is posted under is shown next to it, and a <code>/withdraw</code> comment on the issue removes it
-      at any time. <a :href="routeHref({ page: 'submit' })">Add a measure</a>.
+      at any time. <a :href="routeHref({ page: 'submit', measure: null })">Add a measure</a>.
     </p>
     <p>
-      No GitHub account? You can still measure, keep the result as a link, a text or a file, and compare with it. It
-      just isn't published.
+      No GitHub account? You can still measure and choose “Compare only”: your measure shows next to the others, as
+      “you”, until you leave or reload the page. Save it as a link, a text or a file to open it again later. It just
+      isn't published.
     </p>
 
     <section

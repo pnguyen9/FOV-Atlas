@@ -58,7 +58,7 @@ const groups = computed(() =>
 <template>
   <div>
     <p>
-      <a :href="routeHref({ page: 'compare', view: 'table', measure: null })">← Compare</a>
+      <a :href="routeHref({ page: 'compare', view: 'table' })">← Compare</a>
     </p>
     <h1>{{ name }}</h1>
     <p

@@ -7,23 +7,30 @@ import HeadsetStep from '../../src/pages/addMeasure/HeadsetStep.vue'
 import ReviewStep from '../../src/pages/addMeasure/ReviewStep.vue'
 import SetupStep from '../../src/pages/addMeasure/SetupStep.vue'
 import ValuesStep from '../../src/pages/addMeasure/ValuesStep.vue'
-import { draftKey, useDraft } from '../../src/pages/addMeasure/draftContext'
+import { draftKey, startOverKey, useDraft } from '../../src/pages/addMeasure/draftContext'
+import { compareState, resetCompareState } from '../../src/pages/compare/compareState'
+import { clearLocalMeasures, localEntriesOf } from '../../src/pages/compare/localMeasures'
 import { emptyDraft, type MeasureDraft } from '../../src/lib/measureDraft'
-import { parseMeasureInput, parseMeasureText } from '../../src/lib/measureFile'
+import { encodeMeasureParameter, encodeMeasureText, maximumMeasureTextLength, parseMeasureInput, parseMeasureText } from '../../src/lib/measureFile'
 import { wimfovResultLink } from '../../src/lib/wimfov'
-import { encodeVrhpPayload, wimfovPoints, wimfovResultId } from './fixtures'
+import { atlasSubmission, encodeVrhpPayload, testHmdSubmission, wimfovPoints, wimfovResultId } from './fixtures'
 
 const vrhpLink = (parts = {}): string =>
   `https://vrheadsetpicker.com/measure-your-fov/results?results=${encodeVrhpPayload(parts)}`
 
-function mountStep(component: object, changes: Partial<MeasureDraft> = {}): { wrapper: VueWrapper; draft: MeasureDraft } {
+function mountStep(
+  component: object,
+  changes: Partial<MeasureDraft> = {},
+  startOver?: () => void,
+): { wrapper: VueWrapper; draft: MeasureDraft } {
   const draft = reactive({ ...emptyDraft(), ...changes })
-  const wrapper = mount(component, { global: { provide: { [draftKey as symbol]: draft } } })
+  const provide = startOver === undefined ? { [draftKey as symbol]: draft } : { [draftKey as symbol]: draft, [startOverKey as symbol]: startOver }
+  const wrapper = mount(component, { global: { provide } })
   return { wrapper, draft }
 }
 
 const nextButton = (wrapper: VueWrapper) => wrapper.findAll('.step-buttons button').at(-1)
-const heading = (wrapper: VueWrapper): string => wrapper.find('section h2').text()
+const heading = (wrapper: VueWrapper): string => wrapper.find('.wizard section h2').text()
 
 async function next(wrapper: VueWrapper): Promise<void> {
   await nextButton(wrapper)?.trigger('click')
@@ -47,13 +54,15 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
+  clearLocalMeasures()
+  resetCompareState()
 })
 
 describe('AddMeasurePage', () => {
   it('says up front that a GitHub account is needed and how to withdraw', () => {
     const text = mount(AddMeasurePage).text()
     expect(text).toContain('free GitHub account')
-    expect(text).toContain('No GitHub account? You can still measure, keep the result and compare with it')
+    expect(text).toContain('No GitHub account? Choose “Compare only” at the last step')
     expect(text).toContain('/withdraw')
     expect(mount(AddMeasurePage).find('a[href="https://github.com/signup"]').exists()).toBe(true)
   })
@@ -70,8 +79,8 @@ describe('AddMeasurePage', () => {
     await wrapper.find('input[value="vrhp"]').setValue()
     await next(wrapper)
     expect(heading(wrapper)).toBe('VR Headset Picker share link')
-    expect(document.activeElement).toBe(wrapper.find('section').element)
-    await wrapper.find('textarea').setValue(vrhpLink())
+    expect(document.activeElement).toBe(wrapper.find('.wizard section').element)
+    await wrapper.find('.wizard textarea').setValue(vrhpLink())
     expect(wrapper.text()).toContain('It names the headset “Bigscreen Beyond 2”')
     await next(wrapper)
     expect(heading(wrapper)).toBe('Which headset?')
@@ -79,7 +88,7 @@ describe('AddMeasurePage', () => {
     expect((wrapper.findAll('select')[1]?.element as HTMLSelectElement).value).toBe('bigscreen-beyond-2')
     await next(wrapper)
     await fillFaceAndSetup(wrapper)
-    expect(heading(wrapper)).toBe('Review and send')
+    expect(heading(wrapper)).toBe('Review')
     expect(wrapper.findAll('.step-buttons button')).toHaveLength(1)
     const link = wrapper.find('a.button')
     expect(link.text()).toContain('Open on GitHub')
@@ -311,6 +320,113 @@ describe('ReviewStep', () => {
 
   it('keeps nothing before the form is complete', () => {
     const { wrapper } = mountStep(ReviewStep, { tool: null })
-    expect(wrapper.text()).toContain('Complete the steps above to keep the measure')
+    expect(wrapper.text()).toContain('Complete the steps above to compare only')
+  })
+})
+
+describe('ReviewStep compare only', () => {
+  const listed: Partial<MeasureDraft> = {
+    tool: 'testhmd',
+    testHmdHorizontal: '100',
+    testHmdVertical: '90',
+    brand: 'Bigscreen',
+    headset: 'bigscreen-beyond-2',
+    eyeDepth: 'deep-set',
+    noseBridge: 'high',
+    gaze: 'fixed',
+  }
+  const buttonNamed = (wrapper: VueWrapper, text: string) => {
+    const button = wrapper.findAll('button').find((candidate) => candidate.text() === text)
+    if (button === undefined) throw new Error(`no ${text} button`)
+    return button
+  }
+
+  it('adds the measure for this tab only, then offers where to go', async () => {
+    const startOver = vi.fn<() => void>()
+    const { wrapper } = mountStep(ReviewStep, listed, startOver)
+    expect(wrapper.text()).toContain('It disappears when you reload or leave the page.')
+    await buttonNamed(wrapper, 'Compare only').trigger('click')
+    expect(localEntriesOf('testhmd', 'bigscreen-beyond-2')).toHaveLength(1)
+    expect(wrapper.find('[role="status"]').text()).toBe('Added. Where next?')
+    const [table, radar] = wrapper.findAll('.next-buttons a')
+    expect([table?.attributes('href'), radar?.attributes('href')]).toEqual(['#compare', '#compare/radar'])
+    table?.element.addEventListener('click', (event) => {
+      event.preventDefault()
+    })
+    await table?.trigger('click')
+    expect(compareState.tool).toBe('testhmd')
+    expect(compareState.picks.map((pick) => pick.key)).toEqual(['bigscreen-beyond-2'])
+    await buttonNamed(wrapper, 'Add another').trigger('click')
+    expect(startOver).toHaveBeenCalled()
+  })
+
+  it('offers no "Add another" outside the "Add a measure" page', async () => {
+    const { wrapper } = mountStep(ReviewStep, listed)
+    await buttonNamed(wrapper, 'Compare only').trigger('click')
+    expect(wrapper.text()).not.toContain('Add another')
+  })
+
+  it('needs a headset from the list, though the measure can still be saved', () => {
+    const { wrapper } = mountStep(ReviewStep, { ...listed, brand: 'other', headset: 'other', otherHeadsetName: 'Boba 3' })
+    expect(wrapper.text()).toContain('Compare only needs a headset from the list')
+    expect(wrapper.find('a[download]').exists()).toBe(true)
+  })
+})
+
+describe('AddMeasurePage with a saved measure', () => {
+  const card = (wrapper: VueWrapper) => wrapper.find('.saved-card')
+  const open = async (wrapper: VueWrapper, text: string): Promise<void> => {
+    await card(wrapper).find('textarea').setValue(text)
+    await card(wrapper).find('button').trigger('click')
+  }
+
+  it('opens one from the address on its review, once, and starts over', async () => {
+    const measure = encodeMeasureParameter(atlasSubmission)
+    const wrapper = mount(AddMeasurePage, { props: { measure } })
+    await flushPromises()
+    expect(card(wrapper).text()).toContain('FOV Atlas on the Bigscreen Beyond 2.')
+    expect(heading(wrapper)).toBe('Review')
+    expect(wrapper.findAll('.step-list button').map((button) => button.text())).toEqual(['1. Headset', '2. Face fit', '3. Setup', '4. Review'])
+    await card(wrapper).find('button').trigger('click')
+    expect(heading(wrapper)).toBe('Which tool did you measure with?')
+    await wrapper.setProps({ measure })
+    expect(heading(wrapper)).toBe('Which tool did you measure with?')
+  })
+
+  it('asks what a saved measure leaves out, from pasted text', async () => {
+    const wrapper = mount(AddMeasurePage)
+    await open(wrapper, encodeMeasureText({ ...testHmdSubmission, headset: '', face: null }))
+    expect(card(wrapper).text()).toContain('TestHMD.')
+    expect(heading(wrapper)).toBe('Which headset?')
+  })
+
+  it('says why a paste or a link can’t be opened', async () => {
+    const wrapper = mount(AddMeasurePage, { props: { measure: 'abc+' } })
+    expect(wrapper.find('[role="alert"]').text()).toContain('The link is damaged')
+    await open(wrapper, 'https://example.org/#submit?other=1')
+    expect(wrapper.find('[role="alert"]').text()).toContain('(no-measure-in-link)')
+    await open(wrapper, encodeMeasureText({ ...atlasSubmission, ipd: 20 }))
+    expect(wrapper.find('[role="alert"]').text()).toBe("This measure can't be opened. Its values break the rules of a measure. (ipd-out-of-range)")
+  })
+
+  it('opens a saved file, refusing one far too large', async () => {
+    const wrapper = mount(AddMeasurePage)
+    const input = wrapper.find('input[type="file"]')
+    const choose = async (file: File | null): Promise<void> => {
+      Object.defineProperty(input.element, 'files', { value: file === null ? [] : [file], configurable: true })
+      await input.trigger('change')
+      await flushPromises()
+    }
+    await choose(null)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    await choose(new File(['x'.repeat(maximumMeasureTextLength + 1)], 'big.json'))
+    expect(wrapper.find('[role="alert"]').text()).toContain('(file-too-large)')
+    const unreadable = new File(['{}'], 'broken.json')
+    unreadable.text = (): Promise<string> => Promise.reject(new Error('gone'))
+    await choose(unreadable)
+    expect(wrapper.find('[role="alert"]').text()).toContain('(file-unreadable)')
+    await choose(new File([encodeMeasureText(atlasSubmission)], 'measure.json'))
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(heading(wrapper)).toBe('Review')
   })
 })

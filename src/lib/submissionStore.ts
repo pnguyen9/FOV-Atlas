@@ -294,6 +294,8 @@ export const emptyPage = (tool: Tool, headset: string, page: number): Page => ({
   entries: {},
 })
 export const emptyLookup = (lookup: number): IssueLookup => ({ version: formatVersion, lookup, issues: {} })
+/** The figures of a headset with no published measure of the tool. */
+export const emptyAggregate = (tool: Tool, headset: string): Aggregate => ({ version: aggregateVersion, tool, headset, count: 0, cells: {} })
 export const emptyIndex = (): DataIndex => ({ version: formatVersion, headsets: {} })
 export const emptyContributor = (author: string): ContributorMeasures => ({ version: formatVersion, author, measures: {} })
 

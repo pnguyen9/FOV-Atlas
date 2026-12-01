@@ -2,12 +2,13 @@
 /**
  * One headset model: its figures per tool (one tool at a time), the radar of the measures ticked
  * in the list, the highest ticked on opening, or the measure the link names, with the mean of
- * everyone who matches the filters when asked, every published measure, the model's averaged rendered field of view, and its
- * catalog entry.
+ * everyone who matches the filters when asked, every published measure and the visitor's own
+ * compare-only ones, the model's averaged rendered field of view, and its catalog entry.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
 import { formatCell, headlineColumnsFor, type CompareRow } from './compare/columns.ts'
 import { compareState, seriesSlotCount, togglePick, type SeriesPick } from './compare/compareState.ts'
+import { isLocalIssue, localEntriesOf } from './compare/localMeasures.ts'
 import CatalogInfo from './headset/CatalogInfo.vue'
 import DirectionStats from './headset/DirectionStats.vue'
 import RenderedAverageSection from './headset/RenderedAverageSection.vue'
@@ -18,7 +19,7 @@ import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
-import { aggregateSeries, highestBasis, highestMeasureWords, keptSeries, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
+import { aggregateSeries, highestBasis, highestMeasureWords, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { combineCells, figuresOfCombined } from '../lib/fovStats.ts'
 import { catalogHeadset } from '../lib/headsets.ts'
@@ -26,7 +27,7 @@ import { routeHref, type LinkedMeasure } from '../lib/hashRoute.ts'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
 import { loadAggregate, loadedValue, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
-import { headsetsOf, type Aggregate } from '../lib/submissionStore.ts'
+import { emptyAggregate, headsetsOf, type Aggregate } from '../lib/submissionStore.ts'
 
 const props = withDefaults(defineProps<{ readonly headset: string; readonly measure?: LinkedMeasure | null }>(), { measure: null })
 
@@ -39,7 +40,9 @@ const index = useDataIndex()
 
 const availableTools = computed(() => {
   const dataIndex = loadedValue(index.value)
-  return dataIndex === null ? [] : tools.filter((tool) => headsetsOf(dataIndex, tool).has(props.headset))
+  return dataIndex === null
+    ? []
+    : tools.filter((tool) => headsetsOf(dataIndex, tool).has(props.headset) || localEntriesOf(tool, props.headset).length > 0)
 })
 const chosenTool = ref<Tool | null>(props.measure?.tool ?? null)
 watch(
@@ -91,7 +94,9 @@ watch(
     const summary = headsetsOf(dataIndex, currentTool).get(headset)
     const opened = createMeasureList(currentTool, headset, summary?.pages ?? 0)
     list.value = opened
-    const [loadedAggregate] = await Promise.all([loadAggregate(currentTool, headset), loadOlder(opened)])
+    // A tool with only the visitor's own measures of the headset has no figures to load.
+    const figures = summary === undefined ? Promise.resolve({ ok: true, value: emptyAggregate(currentTool, headset) } as const) : loadAggregate(currentTool, headset)
+    const [loadedAggregate] = await Promise.all([figures, loadOlder(opened)])
     if (list.value !== opened) return
     aggregate.value = loadedAggregate
     const linked = props.measure
@@ -164,20 +169,18 @@ const radarSeries = computed<RadarSeries[]>(() => {
     const listed = list.value === null ? undefined : listedEntry(list.value, Number(pick.key))
     if (listed === undefined) continue
     const { submission, author } = listed.entry
+    const local = isLocalIssue(listed.issue)
     series.push(
       measureSeries({
         key: pick.key,
-        label: `${author} · issue #${pick.key}`,
-        name: `${author} #${pick.key}`,
+        label: local ? 'you · compare only' : `${author} · issue #${pick.key}`,
+        name: local ? 'you' : `${author} #${pick.key}`,
         colour: pick.slot,
-        seeText: `the measure ${author} sent in issue #${pick.key}`,
+        dashed: local,
+        seeText: local ? 'your measure' : `the measure ${author} sent in issue #${pick.key}`,
         submission,
       }),
     )
-  }
-  const kept = compareState.kept
-  if (kept !== null && compareState.keptOnRadar && kept.tool === tool.value && kept.headset === props.headset) {
-    series.push(keptSeries(kept))
   }
   return series
 })
@@ -206,7 +209,7 @@ const headlines = computed(() => {
 <template>
   <div>
     <p>
-      <a :href="routeHref({ page: 'compare', view: 'table', measure: null })">← Compare</a>
+      <a :href="routeHref({ page: 'compare', view: 'table' })">← Compare</a>
     </p>
     <h1>{{ catalog?.name ?? 'Unknown headset' }}</h1>
     <p v-if="catalog === undefined">
@@ -218,7 +221,7 @@ const headlines = computed(() => {
         v-if="index?.ok === true && tool === null"
         class="note"
       >
-        No measures of this headset are published yet. <a :href="routeHref({ page: 'submit' })">Add the first one</a>.
+        No measures of this headset are published yet. <a :href="routeHref({ page: 'submit', measure: null })">Add the first one</a>.
       </p>
       <template v-else-if="tool !== null">
         <div class="control-group">

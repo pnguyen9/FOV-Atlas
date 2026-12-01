@@ -3,7 +3,8 @@
  * Each published measure of the headset with the chosen tool, newest first. "Sent by" is the
  * public GitHub name the measure came from, leading to everything that person sent, followed by
  * the issue it was sent in, the day it was opened and, for a measure sent as a link, the tool's own
- * page of the result: the site has no accounts, so people find their own measures by name.
+ * page of the result: the site has no accounts, so people find their own measures by name. The
+ * visitor's own compare-only measures (see `localMeasures.ts`) say "you" and can be removed.
  */
 import { computed } from 'vue'
 import { eyeDepthOptions, faceFitOptionOf, noseBridgeOptions, type FaceFitOption } from '../../components/faceFit.ts'
@@ -15,6 +16,7 @@ import { toolNameOf, type EyeDepth, type NoseBridge, type Tool } from '../../lib
 import { issueDateOf, tuningOf, type ListedEntry, type StoredEntry } from '../../lib/submissionStore.ts'
 import { toolResultLinkOf } from '../../lib/toolLink.ts'
 import { measureListCells, measureListColumnsFor } from '../compare/columns.ts'
+import { isLocalIssue, removeLocalMeasure } from '../compare/localMeasures.ts'
 
 const props = defineProps<{
   readonly tool: Tool
@@ -141,7 +143,7 @@ const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, en
               type="checkbox"
               :checked="slots.has(issue)"
               :disabled="full && !slots.has(issue)"
-              :aria-label="`Show the measure sent by ${entry.author} in issue ${issue} on the radar`"
+              :aria-label="isLocalIssue(issue) ? 'Show your measure on the radar' : `Show the measure sent by ${entry.author} in issue ${issue} on the radar`"
               @change="emit('toggle', issue)"
             >
           </td>
@@ -149,18 +151,30 @@ const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, en
             <span
               class="swatch"
               :class="slots.has(issue) ? `series-${slots.get(issue)}` : undefined"
-            /><a
-              :href="routeHref({ page: 'contributor', login: entry.author })"
-              :title="`Every measure sent by ${entry.author}`"
-              @click.stop
-            >{{ entry.author }}</a>
-            <a
-              class="issue-link small"
-              :href="issueUrl(issue)"
-              rel="noopener noreferrer"
-              :title="`GitHub issue #${issue}`"
-              @click.stop
-            >#{{ issue }}</a>
+            /><template v-if="isLocalIssue(issue)">
+              you<span class="tag">compare only</span>
+              <button
+                type="button"
+                class="remove-button small"
+                @click.stop="removeLocalMeasure(issue)"
+              >
+                Remove
+              </button>
+            </template>
+            <template v-else>
+              <a
+                :href="routeHref({ page: 'contributor', login: entry.author })"
+                :title="`Every measure sent by ${entry.author}`"
+                @click.stop
+              >{{ entry.author }}</a>
+              <a
+                class="issue-link small"
+                :href="issueUrl(issue)"
+                rel="noopener noreferrer"
+                :title="`GitHub issue #${issue}`"
+                @click.stop
+              >#{{ issue }}</a>
+            </template>
             <span
               v-if="created !== null || toolLink !== null"
               class="sent-details small muted"
@@ -261,5 +275,15 @@ tr.picked {
 }
 .sent-details a {
   color: var(--muted);
+}
+.remove-button {
+  margin-left: 0.4em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 </style>

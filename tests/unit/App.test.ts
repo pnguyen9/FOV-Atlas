@@ -56,7 +56,7 @@ describe('App', () => {
     wrapper.unmount()
   })
 
-  it('links the credits from the footer and carries a kept measure to Compare', async () => {
+  it('links the credits from the footer and carries a kept measure to "Add a measure"', async () => {
     const scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView
     const wrapper = mount(App)
@@ -65,9 +65,9 @@ describe('App', () => {
     await goTo('#method/credits')
     expect(wrapper.find('#credits-heading').exists()).toBe(true)
     expect(scrollIntoView).toHaveBeenCalled()
-    await goTo(`#compare?measure=${encodeMeasureParameter(testHmdSubmission)}`)
-    expect(wrapper.text()).toContain('Kept measure: Bigscreen Beyond 2, measured with TestHMD')
-    expect(wrapper.find('nav a[aria-current="page"]').text()).toBe('Compare')
+    await goTo(`#submit?measure=${encodeMeasureParameter(testHmdSubmission)}`)
+    expect(wrapper.find('.saved-card').text()).toContain('TestHMD on the Bigscreen Beyond 2.')
+    expect(wrapper.find('nav a[aria-current="page"]').text()).toBe('Add a measure')
   })
 
   it('shows a missing page without marking any entry', async () => {
