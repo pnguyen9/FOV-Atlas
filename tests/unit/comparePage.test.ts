@@ -44,6 +44,8 @@ async function clickButton(wrapper: VueWrapper, text: string): Promise<void> {
 const rowNames = (wrapper: VueWrapper): string[] =>
   wrapper.findAll('tbody tr').map((row) => row.find('.text-cell').text().replace(/\s+/g, ' '))
 
+const slotsOf = (headset: string): number[] => (compareState.measures.get(headset) ?? []).map((pick) => pick.slot)
+
 const cellsOf = (wrapper: VueWrapper, rowIndex: number): string[] =>
   wrapper.findAll('tbody tr').at(rowIndex)?.findAll('td').slice(2).map((cell) => cell.text()) ?? []
 
@@ -225,7 +227,7 @@ describe('ComparePage table', () => {
     expect(wrapper.findAll('tbody .swatch')[1]?.classes()).toContain('series-1')
     compareState.picks = Array.from({ length: 8 }, (_, pickIndex) => ({ key: `headset-${String(pickIndex)}`, slot: pickIndex + 1 }))
     await flushPromises()
-    expect(wrapper.text()).toContain('The radar shows up to 8 headsets at once.')
+    expect(wrapper.text()).toContain('The radar shows up to 8 headsets and measures at once.')
     expect(wrapper.findAll('tbody input[type="checkbox"]')[0]?.attributes('disabled')).toBeDefined()
     await clickButton(wrapper, 'Clear')
     expect(compareState.picks).toEqual([])
@@ -242,7 +244,7 @@ describe('ComparePage radar', () => {
     await wrapper.setProps({ view: 'radar' })
     expect(wrapper.find('.radar-chart').exists()).toBe(true)
     expect(wrapper.findAll('.curve')).toHaveLength(1)
-    expect(wrapper.find('.legend').text()).toBe('Valve Index · widest measure (n=1): #4 by amber-kite')
+    expect(wrapper.find('.legend').text()).toBe('Valve Index · widest measure: #4 by amber-kite')
     expect(wrapper.find('.legend a').attributes('href')).toBe('https://github.com/pnguyen9/FOV-Atlas/issues/4')
     expect(wrapper.findAll('.rendered path')).toHaveLength(2)
     expect(wrapper.find('.rendered-notes').text()).toContain(
@@ -413,6 +415,135 @@ describe('ComparePage radar', () => {
     const wrapper = await mountPage(null, 'radar')
     await pickTool(wrapper, 'WIMFOV')
     expect(wrapper.text()).toContain('No headset has WIMFOV measures yet.')
+  })
+})
+
+describe('ComparePage picked measures', () => {
+  const tabSection = (wrapper: VueWrapper) => wrapper.find('.picked-measures')
+  const tabAuthors = (wrapper: VueWrapper): string[] => tabSection(wrapper).findAll('a[title^="GitHub issue"]').map((link) => link.text())
+  const tickedAuthors = (wrapper: VueWrapper): string[] =>
+    tabSection(wrapper)
+      .findAll('tbody tr')
+      .filter((row) => (row.find('input').element as HTMLInputElement).checked)
+      .map((row) => row.find('a').text())
+  const measureRowNames = (wrapper: VueWrapper): string[] =>
+    wrapper.findAll('.measure-row').map((row) => row.find('.text-cell').text().replace(/\s+/g, ' '))
+  const tickHeadset = async (wrapper: VueWrapper, name: string): Promise<void> => {
+    await wrapper.find(`input[aria-label="Show ${name} on the radar"]`).trigger('change')
+    await flushPromises()
+  }
+  const tickInTab = async (wrapper: VueWrapper, author: string): Promise<void> => {
+    const row = tabSection(wrapper).findAll('tbody tr').find((candidate) => candidate.find('a').text() === author)
+    if (row === undefined) throw new Error(`no row by ${author}`)
+    await row.find('input').trigger('change')
+    await flushPromises()
+  }
+
+  it('opens a tab per ticked headset, its highest ticked, standing for it in the table', async () => {
+    const wrapper = await mountPage()
+    await pickTool(wrapper, 'VR Headset Picker')
+    expect(tabSection(wrapper).exists()).toBe(false)
+    await tickHeadset(wrapper, 'Bigscreen Beyond 2')
+    await flushPromises()
+    expect(tabSection(wrapper).text()).toContain('Tick the measures that stand for each headset')
+    expect(tabAuthors(wrapper)).toEqual(['nova-wren', 'quiet-owl', 'lens-fox'])
+    expect(tickedAuthors(wrapper)).toEqual(['lens-fox'])
+    expect(measureRowNames(wrapper)).toEqual(['Bigscreen Beyond 2 · lens-fox #3'])
+    expect(wrapper.find('.group-row').text()).toBe('Picked measures')
+    expect(wrapper.find('.measure-row .swatch').classes()).toContain('series-1')
+    expect(wrapper.find('.measure-row').findAll('td').slice(2).map((cell) => cell.text())).toEqual(['97.0° / 95.8°', '96.9° / 96.7°', '59.0°', '1', '0.0° / 0.9°'])
+    await tickHeadset(wrapper, 'Valve Index')
+    await flushPromises()
+    expect(wrapper.findAll('.picked-measures .segmented button').map((button) => button.text())).toEqual(['Bigscreen Beyond 2', 'Valve Index'])
+    expect(measureRowNames(wrapper)).toEqual(['Valve Index · amber-kite #4', 'Bigscreen Beyond 2 · lens-fox #3'])
+    await clickButton(wrapper, 'Valve Index')
+    expect(tabAuthors(wrapper)).toEqual(['amber-kite'])
+  })
+
+  it('adds and removes measures in their own colours, on the radar too', async () => {
+    const wrapper = await mountPage()
+    await pickTool(wrapper, 'VR Headset Picker')
+    await tickHeadset(wrapper, 'Bigscreen Beyond 2')
+    await flushPromises()
+    await tickInTab(wrapper, 'nova-wren')
+    expect(compareState.measures.get('bigscreen-beyond-2')).toEqual([
+      { key: '3', slot: 1 },
+      { key: '12', slot: 2 },
+    ])
+    expect(measureRowNames(wrapper)).toHaveLength(2)
+    await wrapper.setProps({ view: 'radar' })
+    expect(wrapper.findAll('.curve')).toHaveLength(2)
+    expect(wrapper.find('.legend').text()).toContain('Bigscreen Beyond 2 · widest measure: #3 by lens-fox')
+    expect(wrapper.find('.legend').text()).toContain('Bigscreen Beyond 2: #12 by nova-wren')
+    expect(wrapper.find('.rendered-notes').text()).toContain('Bigscreen Beyond 2: average of')
+    await clickButton(wrapper, 'What you see')
+    expect(wrapper.findAll('.radar-panel .segmented button').map((button) => button.text())).toContain('Bigscreen Beyond 2 #12')
+    await clickButton(wrapper, 'Bigscreen Beyond 2 #12')
+    expect(wrapper.text()).toContain('Clear: inside the measure nova-wren sent in issue #12 on the Bigscreen Beyond 2')
+    await clickButton(wrapper, 'Shape')
+    await tickInTab(wrapper, 'lens-fox')
+    expect(compareState.measures.get('bigscreen-beyond-2')).toEqual([{ key: '12', slot: 2 }])
+    await tickInTab(wrapper, 'quiet-owl')
+    expect(slotsOf('bigscreen-beyond-2')).toEqual([2, 1])
+    await wrapper.setProps({ view: 'table' })
+    await wrapper.findAll('.measure-row input')[0]?.trigger('change')
+    await flushPromises()
+    expect(compareState.measures.get('bigscreen-beyond-2')).toHaveLength(1)
+    await clickButton(wrapper, 'Highest')
+    expect(compareState.measures.get('bigscreen-beyond-2')).toEqual([{ key: '3', slot: 1 }])
+  })
+
+  it('draws only the outline and the mean of a headset with nothing ticked', async () => {
+    const wrapper = await mountPage(null, 'radar')
+    await pickTool(wrapper, 'VR Headset Picker')
+    compareState.measures = new Map([...compareState.measures, ['valve-index', []]])
+    await flushPromises()
+    expect(wrapper.find('.legend').text()).not.toContain('Valve Index')
+    expect(wrapper.find('.rendered-notes').text()).not.toContain('Valve Index')
+    await wrapper.find('input.show-mean').setValue(true)
+    expect(wrapper.find('.legend').text()).toContain('Valve Index · mean (n=1)')
+  })
+
+  it('loads older pages for a ticked measure, and drops one the filters hide', async () => {
+    compareState.tool = 'vrhp'
+    compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
+    compareState.measures = new Map([['bigscreen-beyond-2', [{ key: '5', slot: 1 }]]])
+    const wrapper = await mountPage()
+    expect(measureRowNames(wrapper)).toEqual(['Bigscreen Beyond 2 · quiet-owl #5'])
+    compareState.filters.eyeDepth = ['almost-flush']
+    await flushPromises()
+    expect(compareState.measures.get('bigscreen-beyond-2')).toEqual([])
+    expect(wrapper.find('.measure-row').exists()).toBe(false)
+  })
+
+  it('drops the measures when the headsets are cleared, or when the tool changes, ticking the new tool’s highest', async () => {
+    const wrapper = await mountPage()
+    await pickTool(wrapper, 'VR Headset Picker')
+    await tickHeadset(wrapper, 'Valve Index')
+    await flushPromises()
+    expect(compareState.measures.size).toBe(1)
+    await pickTool(wrapper, 'VR Headset Picker')
+    expect(compareState.measures.size).toBe(1)
+    await clickButton(wrapper, 'Clear')
+    expect(compareState.measures.size).toBe(0)
+    await tickHeadset(wrapper, 'Valve Index')
+    await flushPromises()
+    expect(compareState.measures.get('valve-index')).toEqual([{ key: '4', slot: 1 }])
+    await pickTool(wrapper, 'FOV Atlas')
+    expect(compareState.measures.get('valve-index')).toEqual([{ key: '14', slot: 1 }])
+  })
+
+  it('says when a headset’s measures fail to load, and tries again', async () => {
+    site.failing.add('data/submissions/vrhp/valve-index/0.json')
+    const wrapper = await mountPage()
+    await pickTool(wrapper, 'VR Headset Picker')
+    await tickHeadset(wrapper, 'Valve Index')
+    await flushPromises()
+    expect(tabSection(wrapper).text()).toContain("Some measures couldn't be loaded.")
+    expect(compareState.measures.has('valve-index')).toBe(false)
+    site.failing.delete('data/submissions/vrhp/valve-index/0.json')
+    await clickButton(wrapper, 'Try again')
+    expect(tabAuthors(wrapper)).toEqual(['amber-kite'])
   })
 })
 

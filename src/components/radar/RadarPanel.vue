@@ -83,7 +83,11 @@ const eyesShown = computed<readonly Eye[]>(() => {
   return ['left', 'right']
 })
 /** An outline is drawn only next to a shape: a group with no matching measure has none. */
-const outlined = computed(() => (showsOutlines.value ? drawnSeries.value : []))
+const outlined = computed(() => {
+  if (!showsOutlines.value) return []
+  const drawnKeys = new Set(drawnSeries.value.map((item) => item.key))
+  return props.series.filter((item) => drawnKeys.has(item.key) || item.outlineAlone === true)
+})
 const outlines = computed<ChartOutline[]>(() =>
   outlined.value.flatMap(({ key, colour, rendered }) => {
     if (rendered === undefined) return []
@@ -128,7 +132,9 @@ const sceneOptions = sceneNames.map((name: SceneName) => ({ value: name, label: 
 const throughOptions = computed(() => withShapes.value.map((item) => ({ value: item.key, label: item.name })))
 
 const renderedNotes = computed(() =>
-  outlined.value.map((item) => ({ key: item.key, colour: colourClass(item.colour), text: item.renderedNote, warning: item.renderedWarning })),
+  outlined.value.flatMap((item) =>
+    item.renderedNote === '' ? [] : [{ key: item.key, colour: colourClass(item.colour), text: item.renderedNote, warning: item.renderedWarning }],
+  ),
 )
 
 function closeOnEscape(event: KeyboardEvent): void {
