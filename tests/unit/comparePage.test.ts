@@ -431,7 +431,7 @@ describe('ComparePage radar', () => {
 
 describe('ComparePage picked measures', () => {
   const tabSection = (wrapper: VueWrapper) => wrapper.find('.picked-measures')
-  const tabAuthors = (wrapper: VueWrapper): string[] => tabSection(wrapper).findAll('a[title^="GitHub issue"]').map((link) => link.text())
+  const tabAuthors = (wrapper: VueWrapper): string[] => tabSection(wrapper).findAll('a[title^="Every measure sent by"]').map((link) => link.text())
   const tickedAuthors = (wrapper: VueWrapper): string[] =>
     tabSection(wrapper)
       .findAll('tbody tr')

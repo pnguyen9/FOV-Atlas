@@ -44,6 +44,8 @@ describe('App', () => {
     ['#measure', 'Measure my field of view', 'Measure'],
     ['#method', 'How it works', 'How it works'],
     ['#headset/htc-vive', 'HTC Vive', 'Compare'],
+    ['#headset/htc-vive/wimfov/3', 'HTC Vive', 'Compare'],
+    ['#contributor/lens-fox', 'lens-fox', 'Compare'],
   ])('shows %s with its navigation entry marked', async (hash, heading, current) => {
     const wrapper = mount(App, { attachTo: document.body })
     await goTo(hash)

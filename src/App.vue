@@ -8,6 +8,7 @@ import NotFoundPage from './pages/NotFoundPage.vue'
 // The pages that measure, add or compare load when first opened, so the home page doesn't wait for them.
 const AddMeasurePage = defineAsyncComponent(() => import('./pages/AddMeasurePage.vue'))
 const ComparePage = defineAsyncComponent(() => import('./pages/ComparePage.vue'))
+const ContributorPage = defineAsyncComponent(() => import('./pages/ContributorPage.vue'))
 const HeadsetPage = defineAsyncComponent(() => import('./pages/HeadsetPage.vue'))
 const MeasurePage = defineAsyncComponent(() => import('./pages/MeasurePage.vue'))
 
@@ -22,12 +23,14 @@ const pages = {
   submit: AddMeasurePage,
   method: HowItWorksPage,
   headset: HeadsetPage,
+  contributor: ContributorPage,
   'not-found': NotFoundPage,
 } as const
 const page = computed(() => pages[route.value.page])
 const pageProps = computed(() => {
   const current = route.value
-  if (current.page === 'headset') return { headset: current.headset }
+  if (current.page === 'headset') return { headset: current.headset, measure: current.measure ?? null }
+  if (current.page === 'contributor') return { login: current.login }
   if (current.page === 'compare') return { measure: current.measure, view: current.view }
   return current.page === 'method' ? { section: current.section } : {}
 })
