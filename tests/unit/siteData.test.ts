@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   dataUrl,
   loadAggregate,
+  loadContributorEntries,
   loadIndex,
   loadPage,
   loadRenderedAverage,
@@ -11,10 +12,20 @@ import {
   type Fetcher,
   type FetchedResponse,
 } from '../../src/lib/siteData'
-import { aggregatePages, emptyIndex, emptyPage, serialize, serializePage, withEntry } from '../../src/lib/submissionStore'
+import {
+  aggregatePages,
+  emptyContributor,
+  emptyIndex,
+  emptyPage,
+  serialize,
+  serializeContributor,
+  serializePage,
+  withEntry,
+  type ContributorMeasures,
+} from '../../src/lib/submissionStore'
 import { renderedAverageOf } from '../../src/lib/renderedAverage'
 import type { Tool } from '../../src/lib/submission'
-import { atlasSubmission } from './fixtures'
+import { atlasSubmission, testHmdSubmission } from './fixtures'
 
 const baseUrl = '/FOV-Atlas/'
 const respond = (status: number, body = ''): FetchedResponse => ({
@@ -212,6 +223,71 @@ describe('loadPage', () => {
   ])('fetches nothing for %s', async (_description, tool, headset, pageNumber) => {
     const fetcher = fakeFetcher({})
     expect(await loadPage(tool as Tool, headset, pageNumber, { baseUrl, fetcher })).toEqual({ ok: false, error: 'bad-request' })
+    expect(fetcher.calls).toEqual([])
+  })
+})
+
+describe('loadContributorEntries', () => {
+  const atlasUrl = '/FOV-Atlas/data/submissions/atlas/bigscreen-beyond-2/0.json'
+  const valveUrl = '/FOV-Atlas/data/submissions/testhmd/valve-index/0.json'
+  const contributorUrl = '/FOV-Atlas/data/contributors/someone.json'
+  const valveSubmission = { ...testHmdSubmission, headset: 'valve-index' }
+  const atlasLocation = { tool: 'atlas', headset: 'bigscreen-beyond-2', page: 0 } as const
+  const valveLocation = { tool: 'testhmd', headset: 'valve-index', page: 0 } as const
+  const atlasPage = withEntry(page, 9, { author: 'SomeOne', submission: atlasSubmission })
+  const valvePage = withEntry(emptyPage('testhmd', 'valve-index', 0), 8, { author: 'someone', submission: valveSubmission })
+  const contributor: ContributorMeasures = { version: 1, author: 'SomeOne', measures: { 7: atlasLocation, 8: valveLocation, 9: atlasLocation } }
+  const site = (files: Record<string, string> = {}): Fetcher & { calls: string[] } =>
+    fakeFetcher({
+      [contributorUrl]: serializeContributor(contributor),
+      [atlasUrl]: serializePage(atlasPage),
+      [valveUrl]: serializePage(valvePage),
+      ...files,
+    })
+
+  it('lists every measure of the person, newest first, loading each page once', async () => {
+    const fetcher = site()
+    const loaded = await loadContributorEntries('someone', { baseUrl, fetcher })
+    expect(loaded).toEqual({
+      ok: true,
+      value: [
+        { issue: 9, tool: 'atlas', headset: 'bigscreen-beyond-2', entry: { author: 'SomeOne', submission: atlasSubmission } },
+        { issue: 8, tool: 'testhmd', headset: 'valve-index', entry: { author: 'someone', submission: valveSubmission } },
+        { issue: 7, tool: 'atlas', headset: 'bigscreen-beyond-2', entry: { author: 'someone', submission: atlasSubmission } },
+      ],
+    })
+    expect(fetcher.calls).toEqual([contributorUrl, atlasUrl, valveUrl])
+  })
+
+  it('finds the file for the login in any case', async () => {
+    const loaded = await loadContributorEntries('SOMEONE', { baseUrl, fetcher: site() })
+    expect(loaded.ok && loaded.value.length).toBe(3)
+  })
+
+  it('lists nothing for a person without measures', async () => {
+    expect(await loadContributorEntries('nobody', { baseUrl, fetcher: site() })).toEqual({ ok: true, value: [] })
+  })
+
+  it.each([
+    ['another person’s file', { [contributorUrl]: serializeContributor(emptyContributor('other')) }, 'invalid'],
+    ['a page that fails to load', { [valveUrl]: null }, 'not-found'],
+    ['a page without a listed measure', { [valveUrl]: serializePage(emptyPage('testhmd', 'valve-index', 0)) }, 'invalid'],
+    [
+      'a page naming someone else as the author',
+      { [valveUrl]: serializePage(withEntry(emptyPage('testhmd', 'valve-index', 0), 8, { author: 'other', submission: valveSubmission })) },
+      'invalid',
+    ],
+  ] satisfies [string, Record<string, string | null>, string][])('refuses %s', async (_description, files, error) => {
+    const failing = new Map(Object.entries(files))
+    const served = site(Object.fromEntries([...failing].filter((file): file is [string, string] => file[1] !== null)))
+    const fetcher: Fetcher = (url, init) => (failing.get(url) === null ? Promise.resolve(respond(404)) : served(url, init))
+    expect(await loadContributorEntries('someone', { baseUrl, fetcher })).toEqual({ ok: false, error })
+  })
+
+  it('fetches nothing for a malformed login', async () => {
+    const fetcher = site()
+    expect(await loadContributorEntries('../index', { baseUrl, fetcher })).toEqual({ ok: false, error: 'bad-request' })
+    expect(await loadContributorEntries('a'.repeat(40), { baseUrl, fetcher })).toEqual({ ok: false, error: 'bad-request' })
     expect(fetcher.calls).toEqual([])
   })
 })

@@ -15,12 +15,13 @@ import {
   aggregatePath,
   aggregateVersion,
   cellKeyParts,
+  contributorPath,
   dataRoot,
   emptyIndex,
   figureNames,
   indexPath,
-  loginPattern,
   pagePath,
+  parseContributor,
   parseIndex,
   parsePage,
   signedFigures,
@@ -29,12 +30,14 @@ import {
   type DataIndex,
   type FigureName,
   type Leader,
+  type ListedEntry,
+  type Location,
   type Page,
   type Stat,
 } from './submissionStore.ts'
 import { parseRenderedAverage, renderedPath, type RenderedAverage } from './renderedAverage.ts'
 import { rankingsFor } from './measureRanking.ts'
-import { directions, isEyeShape, isHeadsetId, maximumRadialDegrees, maximumTotalDegrees, tools, type Tool } from './submission.ts'
+import { directions, isEyeShape, isHeadsetId, loginPattern, maximumRadialDegrees, maximumTotalDegrees, tools, type Tool } from './submission.ts'
 
 /** The part of a fetch Response this module reads, so tests can stand in for the network. */
 export interface FetchedResponse {
@@ -151,6 +154,42 @@ export async function loadAggregate(tool: Tool, headset: string, options: LoadOp
 export async function loadPage(tool: Tool, headset: string, page: number, options: LoadOptions = {}): Promise<Loaded<Page>> {
   if (!tools.includes(tool) || !isHeadsetId(headset) || !isCount(page)) return badRequest
   return checked(await loadText(pagePath(tool, headset, page), options), (json) => parsePage(json, tool, headset, page))
+}
+
+/** One of a person's published measures, with the tool and headset it is listed under. */
+export interface ContributorEntry extends ListedEntry {
+  readonly tool: Tool
+  readonly headset: string
+}
+
+const pageKey = ({ tool, headset, page }: Location): string => `${tool}/${headset}/${String(page)}`
+
+/**
+ * Every published measure of one GitHub login, newest first, read from the person's contributor
+ * file and the pages it names; empty when the person has none. A page that lacks a measure the
+ * file lists, or names someone else as its author, makes the whole answer invalid.
+ */
+export async function loadContributorEntries(login: string, options: LoadOptions = {}): Promise<Loaded<ContributorEntry[]>> {
+  if (!loginPattern.test(login)) return badRequest
+  const loadedFile = await loadText(contributorPath(login), options)
+  if (!loadedFile.ok && loadedFile.error === 'not-found') return { ok: true, value: [] }
+  const contributor = checked(loadedFile, (json) => parseContributor(json, login))
+  if (!contributor.ok) return contributor
+  const locations = Object.entries(contributor.value.measures)
+  const distinctLocations = [...new Map(locations.map(([, location]) => [pageKey(location), location])).values()]
+  const loadedPages = await Promise.all(distinctLocations.map(({ tool, headset, page }) => loadPage(tool, headset, page, options)))
+  const pages = new Map<string, Page>()
+  for (const loadedPage of loadedPages) {
+    if (!loadedPage.ok) return loadedPage
+    pages.set(pageKey(loadedPage.value), loadedPage.value)
+  }
+  const entries: ContributorEntry[] = []
+  for (const [issue, location] of locations) {
+    const entry = new Map(Object.entries(pages.get(pageKey(location))?.entries ?? {})).get(issue)
+    if (entry?.author.toLowerCase() !== login.toLowerCase()) return { ok: false, error: 'invalid' }
+    entries.push({ issue: Number(issue), entry, tool: location.tool, headset: location.headset })
+  }
+  return { ok: true, value: entries.sort((first, second) => second.issue - first.issue) }
 }
 
 /** Within `limit` of zero, on both sides when `signed`. */
