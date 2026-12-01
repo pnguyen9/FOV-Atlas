@@ -8,7 +8,8 @@
 import { scaleLinear, type ScaleLinear } from 'd3-scale'
 import { curveCatmullRomClosed, curveCatmullRomOpen, curveLinearClosed, lineRadial, type CurveFactory, type LineRadial } from 'd3-shape'
 import type { OutlinePoint } from './ceiling.ts'
-import { directions, maximumRadialDegrees, principalDirections, turnOf, type Direction, type EyeMeasure } from './submission.ts'
+import { formatDegrees } from './degrees.ts'
+import { directions, maximumRadialDegrees, principalDirections, turnOf, type Direction, type Eye, type EyeMeasure } from './submission.ts'
 
 export const radarHalfSize = 260
 export const plotRadius = 210
@@ -194,4 +195,40 @@ export function spokesOf(): Spoke[] {
     end: directionPoint(direction, plotRadius),
     label: directionPoint(direction, plotRadius + labelGap),
   }))
+}
+
+/** What a pointed-at dot says: the direction and the measure's own angle there, and the eye for a one-eye angle. */
+export function dotLabel(direction: Direction, degrees: number, eye?: Eye): string {
+  const named = `${direction.charAt(0).toUpperCase()}${direction.slice(1)}: ${formatDegrees(degrees)}`
+  return eye === undefined ? named : `${named}, ${eye} eye only`
+}
+
+export interface TooltipBox {
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+  readonly textX: number
+  readonly textY: number
+}
+
+/** The tooltip's font size, and a generous average glyph width for it, so the box always holds the text. */
+export const tooltipFontSize = 12
+const tooltipGlyphWidth = 7
+const tooltipPadding = 6
+const tooltipHeight = tooltipFontSize + 2 * tooltipPadding
+/** How far above (or below) the dot's centre the box keeps, clear of the dot. */
+const tooltipGap = 9
+
+/**
+ * A box for a dot's label, centred above the dot, or below it near the top, and kept inside the
+ * chart's square sideways. The width is estimated from the length, since an SVG text can't be
+ * measured before it is drawn.
+ */
+export function tooltipBox(anchor: ScreenPoint, text: string): TooltipBox {
+  const width = text.length * tooltipGlyphWidth + 2 * tooltipPadding
+  const centreX = Math.min(Math.max(anchor.screenX, -radarHalfSize + width / 2), radarHalfSize - width / 2)
+  const above = anchor.screenY - tooltipGap - tooltipHeight
+  const top = above < -radarHalfSize ? anchor.screenY + tooltipGap : above
+  return { left: centreX - width / 2, top, width, height: tooltipHeight, textX: centreX, textY: top + tooltipHeight / 2 }
 }

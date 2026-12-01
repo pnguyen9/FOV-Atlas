@@ -316,7 +316,7 @@ describe('ComparePage radar', () => {
   it('switches eye', async () => {
     const wrapper = await mountPage(null, 'radar')
     await pickTool(wrapper, 'VR Headset Picker')
-    const points = (): number => wrapper.findAll('.curve > circle').length
+    const points = (): number => wrapper.findAll('.curve > .point').length
     const oneEyeLetters = (): string[] => wrapper.findAll('.curve .one-eye text').map((letter) => letter.text())
     const key = (): string => wrapper.find('.unmeasured-key').text()
     // Either eye: the four edges both eyes have, each eye's own diagonal set beside them.
@@ -324,6 +324,17 @@ describe('ComparePage radar', () => {
     expect(oneEyeLetters()).toEqual(['L', 'R', 'L', 'R'])
     expect(wrapper.find('.curve .one-eye title').text()).toContain('down-left')
     expect(wrapper.find('.curve .one-eye title').text()).toContain('left eye only')
+    // Pointing at a dot shows its own angle; a mouse leaving hides it, a finger lifting keeps it till the next tap.
+    const tooltip = (): string | null => (wrapper.find('.tooltip').exists() ? wrapper.find('.tooltip text').text() : null)
+    await wrapper.find('.curve .point').trigger('pointerenter')
+    expect(tooltip()).toMatch(/^Up: \d+\.\d°$/)
+    await wrapper.find('.curve .point').trigger('pointerleave', { pointerType: 'mouse' })
+    expect(tooltip()).toBeNull()
+    await wrapper.find('.curve .one-eye').trigger('pointerdown')
+    await wrapper.find('.curve .one-eye').trigger('pointerleave', { pointerType: 'touch' })
+    expect(tooltip()).toMatch(/^Down-left: \d+\.\d°, left eye only$/)
+    await wrapper.find('.radar-chart').trigger('pointerdown')
+    expect(tooltip()).toBeNull()
     expect(wrapper.findAll('.curve .edge.unmeasured')).toHaveLength(2)
     expect(key()).toContain('Short dashes: not measured by VR Headset Picker.')
     expect(key()).toContain('Measured on one eye only')
