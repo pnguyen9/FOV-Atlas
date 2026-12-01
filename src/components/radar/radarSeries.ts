@@ -99,13 +99,13 @@ function averagedOutline(
  * How a tool's highest measure is chosen, in words: the largest for a tool whose measures carry an
  * area (see `viewArea.ts`), the widest for the others.
  */
-export const highestAdjective = (tool: Tool): string => (hasViewArea(tool) ? 'largest' : 'widest')
+const highestAdjective = (tool: Tool): string => (hasViewArea(tool) ? 'largest' : 'widest')
 export const highestMeasureWords = (tool: Tool): string => `${highestAdjective(tool)} measure`
 
 /** What a tool's highest measure is the largest or the widest of. */
 export function highestBasis(tool: Tool): string {
-  if (hasViewArea(tool)) return 'area both eyes see'
-  return angleOriginOf(tool) === 'picture' ? 'single eye' : 'horizontal, both eyes'
+  if (hasViewArea(tool)) return 'the area both eyes see'
+  return angleOriginOf(tool) === 'picture' ? 'the width of one eye' : 'the horizontal of both eyes'
 }
 
 const meanLabelOf = (name: string, matching: Combined): string => `${name} · mean (n=${String(matching.count)})`
@@ -149,7 +149,7 @@ export function aggregateSeries({ key, name, colour, combined, highest, seeText,
 /** Words for where a single measure's outline comes from. */
 function measureRenderedNote(who: string, submission: Pick<Submission, 'ceiling'>): string {
   if (submission.ceiling.source === 'measured') return `${who}: what the headset reported drawing while measuring`
-  if (submission.ceiling.source === 'link') return `${who}: its link gives only totals, set against its own figures`
+  if (submission.ceiling.source === 'link') return `${who}: its link gives only rendered totals, not an outline`
   return `${who}: the headset's report wasn't read`
 }
 

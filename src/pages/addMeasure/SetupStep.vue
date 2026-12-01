@@ -21,8 +21,8 @@ const gazeLabels: Readonly<Record<Gaze, string>> = {
         Tuning
       </legend>
       <p class="small muted">
-        Driver tuning changes how much the headset draws, never how it fits the face. Tick what applies, even when
-        unsure it made a difference.
+        Driver tuning changes how much the headset draws. Tick what applies, even if you're not sure it made a
+        difference.
       </p>
       <div class="choice-row">
         <label><input

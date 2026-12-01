@@ -133,7 +133,7 @@ describe('unitDifference', () => {
     const average = renderedAverageOf('valve-index', [atlasIndex, atlasIndexWider])
     // The horizontal spreads the most: 124° on one unit, 134° on the other.
     expect(average === null ? undefined : unitDifference(average)).toBe(10)
-    expect(unitDifferenceWords(10)).toBe('Units of this model differ by up to 10.0°')
+    expect(unitDifferenceWords(10)).toBe('Headsets of this model differ by up to 10.0°')
   })
 })
 

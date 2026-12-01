@@ -520,7 +520,7 @@ async function tickHighest(): Promise<void> {
             >
               Highest
             </button>
-            <span class="small muted">Ticks the {{ highestMeasureWords(tabList.tool) }} ({{ highestBasis(tabList.tool) }}) alone.</span>
+            <span class="small muted">Ticks only the {{ highestMeasureWords(tabList.tool) }}, by {{ highestBasis(tabList.tool) }}.</span>
           </div>
           <MeasureListSection
             :tool="tabList.tool"
