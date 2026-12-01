@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** A headset's measure list with its tick boxes, what to say when it is empty or failed, and the button for older pages. */
 import SubmissionList from './SubmissionList.vue'
-import { loadOlder, type MeasureList } from './measureList.ts'
+import { isLoading, loadOlder, type MeasureList } from './measureList.ts'
 import type { Tool } from '../../lib/submission.ts'
 import type { ListedEntry } from '../../lib/submissionStore.ts'
 
@@ -27,7 +27,7 @@ const emit = defineEmits<{ toggle: [issue: number] }>()
     @toggle="(issue) => emit('toggle', issue)"
   />
   <p
-    v-else-if="!list.loading && !list.failed"
+    v-else-if="!isLoading(list) && !list.failed"
     class="muted"
   >
     No loaded measure matches the filters.
@@ -42,7 +42,7 @@ const emit = defineEmits<{ toggle: [issue: number] }>()
     v-if="list.nextPage >= 0"
     type="button"
     class="button ghost load-older"
-    :disabled="list.loading"
+    :disabled="isLoading(list)"
     @click="loadOlder(list)"
   >
     {{ list.failed ? 'Try again' : 'Show older measures' }}

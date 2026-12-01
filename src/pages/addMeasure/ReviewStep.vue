@@ -14,7 +14,7 @@ import { issueOf, keptMeasureOf, type IssueResult } from '../../lib/measureDraft
 import { toolNameOf } from '../../lib/submission.ts'
 import KeepMeasureButtons from './KeepMeasureButtons.vue'
 import { startOverKey, useDraft } from './draftContext.ts'
-import { addLocalMeasure, compareLocalMeasure } from '../compare/localMeasures.ts'
+import { addLocalMeasure, compareLocalMeasure } from '../measures/localMeasures.ts'
 
 const draft = useDraft()
 const issue = computed(() => issueOf(draft))

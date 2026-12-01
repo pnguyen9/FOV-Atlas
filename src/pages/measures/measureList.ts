@@ -9,35 +9,35 @@ import { submissionMatches, type FilterChoices } from '../../lib/fovStats.ts'
 import { loadPage } from '../../lib/siteData.ts'
 import type { Tool } from '../../lib/submission.ts'
 import { listedEntriesOf, type ListedEntry } from '../../lib/submissionStore.ts'
-import { isLocalIssue, localEntriesOf } from '../compare/localMeasures.ts'
+import { isLocalIssue, localEntriesOf } from './localMeasures.ts'
 
 export interface MeasureList {
   readonly tool: Tool
   readonly headset: string
-  entries: readonly ListedEntry[]
+  /** The published measures loaded so far, newest first. */
+  published: readonly ListedEntry[]
   /** The next older page to load, or -1 once every page is loaded. */
   nextPage: number
   failed: boolean
-  loading: boolean
   /** The page load under way, which a second request joins. */
   pending: Promise<void> | null
 }
 
 /** A list with nothing loaded yet; `pages` is how many the index says the headset has. */
 export const createMeasureList = (tool: Tool, headset: string, pages: number): MeasureList =>
-  shallowReactive({ tool, headset, entries: [], nextPage: pages - 1, failed: false, loading: false, pending: null })
+  shallowReactive({ tool, headset, published: [], nextPage: pages - 1, failed: false, pending: null })
+
+export const isLoading = (list: MeasureList): boolean => list.pending !== null
 
 async function loadNext(list: MeasureList): Promise<void> {
-  list.loading = true
   const loaded = await loadPage(list.tool, list.headset, list.nextPage)
-  list.loading = false
   list.pending = null
   if (!loaded.ok) {
     list.failed = true
     return
   }
   list.failed = false
-  list.entries = [...list.entries, ...listedEntriesOf(loaded.value)].sort((first, second) => second.issue - first.issue)
+  list.published = [...list.published, ...listedEntriesOf(loaded.value)].sort((first, second) => second.issue - first.issue)
   list.nextPage -= 1
 }
 
@@ -48,8 +48,11 @@ export function loadOlder(list: MeasureList): Promise<void> {
   return list.pending
 }
 
+/** Every measure the list shows, filters aside: the visitor's own, then the published ones loaded so far. */
+export const listedEntries = (list: MeasureList): ListedEntry[] => [...localEntriesOf(list.tool, list.headset), ...list.published]
+
 export const listedEntry = (list: MeasureList, issue: number): ListedEntry | undefined =>
-  (isLocalIssue(issue) ? localEntriesOf(list.tool, list.headset) : list.entries).find((listed) => listed.issue === issue)
+  listedEntries(list).find((listed) => listed.issue === issue)
 
 /** Loads older pages until every one of the published `issues` is listed, or no page is left or one fails. */
 export async function loadUntilListed(list: MeasureList, issues: readonly number[]): Promise<void> {
@@ -58,4 +61,4 @@ export async function loadUntilListed(list: MeasureList, issues: readonly number
 }
 
 export const matchingEntries = (list: MeasureList, filters: FilterChoices): ListedEntry[] =>
-  [...localEntriesOf(list.tool, list.headset), ...list.entries].filter(({ entry }) => submissionMatches(entry.submission, filters))
+  listedEntries(list).filter(({ entry }) => submissionMatches(entry.submission, filters))
