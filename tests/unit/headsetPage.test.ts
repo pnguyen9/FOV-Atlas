@@ -32,7 +32,7 @@ async function clickButton(wrapper: VueWrapper, text: string): Promise<void> {
 
 const authors = (wrapper: VueWrapper): string[] =>
   wrapper.findAll('tbody tr').flatMap((row) => {
-    const link = row.find('a[title^="GitHub issue"]')
+    const link = row.find('a[title^="Every measure sent by"]')
     return link.exists() ? [link.text()] : []
   })
 
@@ -165,6 +165,34 @@ describe('HeadsetPage', () => {
     expect(legend(wrapper)).toEqual(['quiet-owl · issue #5'])
     await clickButton(wrapper, 'Stared ahead')
     expect(wrapper.findAll('button').find((button) => button.text() === 'Highest')?.attributes('disabled')).toBeDefined()
+  })
+
+  it('opens on the tool of the measure a link names, with that measure ticked alone', async () => {
+    compareState.tool = 'wimfov'
+    const wrapper = mount(HeadsetPage, { props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 5 } } })
+    await flushPromises()
+    expect(wrapper.find('.segmented button.on').text()).toBe('VR Headset Picker')
+    expect(legend(wrapper)).toEqual(['quiet-owl · issue #5'])
+    await wrapper.setProps({ measure: { tool: 'atlas', issue: 10 } })
+    await flushPromises()
+    expect(wrapper.find('.segmented button.on').text()).toBe('FOV Atlas')
+    expect(legend(wrapper)).toEqual(['quiet-owl · issue #10'])
+  })
+
+  it('ticks the highest when the measure a link names is not published', async () => {
+    const wrapper = mount(HeadsetPage, { props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 99 } } })
+    await flushPromises()
+    expect(legend(wrapper)).toEqual(['lens-fox · issue #3'])
+  })
+
+  it('links each name to everything the person sent, and the number to the issue', async () => {
+    compareState.tool = 'vrhp'
+    const wrapper = await mountPage('bigscreen-beyond-2')
+    const cell = wrapper.findAll('tbody tr.clickable')[0]?.findAll('td')[1]
+    expect(cell?.findAll('a').map((link) => [link.text(), link.attributes('href')])).toEqual([
+      ['nova-wren', '#contributor/nova-wren'],
+      ['#12', 'https://github.com/pnguyen9/FOV-Atlas/issues/12'],
+    ])
   })
 
   it('says what to do when nothing is ticked', async () => {

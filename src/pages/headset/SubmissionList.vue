@@ -1,18 +1,18 @@
 <script setup lang="ts">
 /**
  * Each published measure of the headset with the chosen tool, newest first. "Sent by" is the
- * public GitHub name the measure came from and links to its issue: the site has no accounts, so
- * people find their own measures by name.
+ * public GitHub name the measure came from, leading to everything that person sent, followed by
+ * the issue it was sent in: the site has no accounts, so people find their own measures by name.
  */
 import { computed } from 'vue'
 import { eyeDepthOptions, faceFitOptionOf, noseBridgeOptions, type FaceFitOption } from '../../components/faceFit.ts'
 import { gazeLabelOf, tuningLabelOf } from '../../components/measureLabels.ts'
 import { ceilingWords, cornerMaskWords } from '../../lib/ceiling.ts'
-import { figuresOfMeasure } from '../../lib/fovStats.ts'
+import { routeHref } from '../../lib/hashRoute.ts'
 import { issueUrl } from '../../lib/issueForm.ts'
 import type { EyeDepth, NoseBridge, Tool } from '../../lib/submission.ts'
 import { tuningOf, type ListedEntry, type StoredEntry } from '../../lib/submissionStore.ts'
-import { cellParts, measureListColumnsFor, type CompareRow } from '../compare/columns.ts'
+import { measureListCells, measureListColumnsFor } from '../compare/columns.ts'
 
 const props = defineProps<{
   readonly tool: Tool
@@ -26,7 +26,7 @@ const emit = defineEmits<{ toggle: [issue: number] }>()
 const columns = computed(() => measureListColumnsFor(props.tool))
 
 interface EntryCells {
-  /** Per figure column, its parts; each but the last ends with the separator, so a narrow cell wraps only between them. */
+  /** Per figure column, its parts (see `measureListCells`). */
   readonly figures: readonly (readonly string[])[]
   readonly eyeDepth: FaceFitOption<EyeDepth> | undefined
   readonly noseBridge: FaceFitOption<NoseBridge> | undefined
@@ -39,12 +39,8 @@ function cellsOf(entry: StoredEntry): EntryCells {
   const known = cellsByEntry.get(entry)
   if (known !== undefined) return known
   const { submission } = entry
-  const row: CompareRow = { key: submission.headset, headset: submission.headset, name: '', figures: figuresOfMeasure(submission), total: 1 }
   const cells: EntryCells = {
-    figures: measureListColumnsFor(submission.tool).map((column) => {
-      const parts = cellParts(column, row)
-      return parts.map((text, partIndex) => (partIndex < parts.length - 1 ? `${text} /` : text))
-    }),
+    figures: measureListCells(submission),
     eyeDepth: faceFitOptionOf(eyeDepthOptions, submission.face.eyeDepth),
     noseBridge: faceFitOptionOf(noseBridgeOptions, submission.face.noseBridge),
   }
@@ -146,11 +142,17 @@ const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, en
               class="swatch"
               :class="slots.has(issue) ? `series-${slots.get(issue)}` : undefined"
             /><a
+              :href="routeHref({ page: 'contributor', login: entry.author })"
+              :title="`Every measure sent by ${entry.author}`"
+              @click.stop
+            >{{ entry.author }}</a>
+            <a
+              class="issue-link small"
               :href="issueUrl(issue)"
               rel="noopener noreferrer"
               :title="`GitHub issue #${issue}`"
               @click.stop
-            >{{ entry.author }}</a>
+            >#{{ issue }}</a>
           </td>
           <td
             class="text-cell"
@@ -227,5 +229,9 @@ const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, en
 }
 tr.picked {
   background: var(--accent-soft);
+}
+.issue-link {
+  margin-left: 0.4em;
+  color: var(--muted);
 }
 </style>

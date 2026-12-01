@@ -12,6 +12,9 @@ import { isFiniteNumber, isPlainObject, matches } from './json.ts'
 import { plainTextProblem, type PlainTextProblem } from './plainText.ts'
 import type { RenderedTotals } from './vrhpLink.ts'
 
+/** A GitHub login, as the issue author of an accepted measure. */
+export const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/
+
 export const tools = ['atlas', 'vrhp', 'wimfov', 'testhmd'] as const
 export type Tool = (typeof tools)[number]
 const toolNames: ReadonlyMap<Tool, string> = new Map([

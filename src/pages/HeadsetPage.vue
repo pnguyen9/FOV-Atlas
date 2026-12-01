@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * One headset model: its figures per tool (one tool at a time), the radar of the measures ticked
- * in the list, the highest ticked on opening, with the mean of everyone who matches the filters
- * when asked, every published measure, the model's averaged rendered field of view, and its
+ * in the list, the highest ticked on opening, or the measure the link names, with the mean of
+ * everyone who matches the filters when asked, every published measure, the model's averaged rendered field of view, and its
  * catalog entry.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -22,13 +22,13 @@ import { aggregateSeries, highestBasis, highestMeasureWords, keptSeries, measure
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { combineCells, figuresOfCombined } from '../lib/fovStats.ts'
 import { catalogHeadset } from '../lib/headsets.ts'
-import { routeHref } from '../lib/hashRoute.ts'
+import { routeHref, type LinkedMeasure } from '../lib/hashRoute.ts'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
 import { loadAggregate, loadedValue, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
 import { headsetsOf, type Aggregate } from '../lib/submissionStore.ts'
 
-const props = defineProps<{ readonly headset: string }>()
+const props = withDefaults(defineProps<{ readonly headset: string; readonly measure?: LinkedMeasure | null }>(), { measure: null })
 
 /** Everyone's mean takes the first colour; ticked measures take the next ones. */
 const firstMeasureSlot = 2
@@ -41,7 +41,13 @@ const availableTools = computed(() => {
   const dataIndex = loadedValue(index.value)
   return dataIndex === null ? [] : tools.filter((tool) => headsetsOf(dataIndex, tool).has(props.headset))
 })
-const chosenTool = ref<Tool | null>(null)
+const chosenTool = ref<Tool | null>(props.measure?.tool ?? null)
+watch(
+  () => props.measure,
+  (measure) => {
+    if (measure !== null) chosenTool.value = measure.tool
+  },
+)
 const tool = computed<Tool | null>(() => {
   const available = availableTools.value
   if (chosenTool.value !== null && available.includes(chosenTool.value)) return chosenTool.value
@@ -88,7 +94,8 @@ watch(
     const [loadedAggregate] = await Promise.all([loadAggregate(currentTool, headset), loadOlder(opened)])
     if (list.value !== opened) return
     aggregate.value = loadedAggregate
-    await tickHighest()
+    const linked = props.measure
+    if (linked?.tool !== currentTool || !(await tickAlone(linked.issue))) await tickHighest()
   },
   { immediate: true },
 )
@@ -101,13 +108,19 @@ const combined = computed(() => {
 /** The issue of the measure leading the highest among those the filters let through. */
 const highestIssue = computed(() => (combined.value !== null && combined.value.count > 0 ? combined.value.stats.leaders.highest?.issue : undefined))
 
-/** Ticks the highest measure alone, loading older pages until its row is listed. */
+/** Ticks one measure alone, loading older pages until its row is listed; false when it never is. */
+async function tickAlone(issue: number): Promise<boolean> {
+  const opened = list.value
+  if (opened === null) return false
+  await loadUntilListed(opened, [issue])
+  if (list.value !== opened || listedEntry(opened, issue) === undefined) return false
+  picks.value = [{ key: String(issue), slot: firstMeasureSlot }]
+  return true
+}
+
 async function tickHighest(): Promise<void> {
   const issue = highestIssue.value
-  const opened = list.value
-  if (issue === undefined || opened === null) return
-  await loadUntilListed(opened, [issue])
-  if (list.value === opened && listedEntry(opened, issue) !== undefined) picks.value = [{ key: String(issue), slot: firstMeasureSlot }]
+  if (issue !== undefined) await tickAlone(issue)
 }
 const figures = computed(() => (combined.value === null ? null : figuresOfCombined(combined.value)))
 const totalCount = computed(() => loadedValue(aggregate.value)?.count ?? 0)
@@ -314,7 +327,7 @@ const headlines = computed(() => {
             Individual measures
           </h2>
           <p class="small muted">
-            Tick measures to put them on the radar above. The name links to the GitHub issue the measure was sent in.
+            Tick measures to put them on the radar above. A name leads to everything that person sent, the number to the GitHub issue.
           </p>
           <MeasureListSection
             v-if="list !== null"

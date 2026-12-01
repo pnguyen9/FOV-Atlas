@@ -8,7 +8,13 @@ import {
   figuresOf,
   cellKey,
   cellKeyParts,
+  contributorPath,
+  emptyContributor,
   headsetsOf,
+  maximumContributorMeasures,
+  parseContributor,
+  serializeContributor,
+  withContributorMeasure,
   statOf,
   type Accumulator,
   emptyIndex,
@@ -331,8 +337,62 @@ describe('issue lookup', () => {
     ['a negative page', json({ 2001: { ...location, page: -1 } })],
     ['a fractional page', json({ 2001: { ...location, page: 0.5 } })],
     ['a page in text', json({ 2001: { ...location, page: '0' } })],
+    ['a location with another field', json({ 2001: { ...location, author: 'lens-fox' } })],
   ])('rejects %s', (_description, text) => {
     expect(parseLookup(text, 2)).toBeNull()
+  })
+})
+
+describe('contributor file', () => {
+  const location = { tool: 'wimfov', headset: 'valve-index', page: 0 } as const
+  const contributor = withContributorMeasure(
+    withContributorMeasure(emptyContributor('Lens-Fox'), 'Lens-Fox', 12, location),
+    'Lens-Fox',
+    3,
+    { ...location, tool: 'atlas' },
+  )
+  const json = (fields: Record<string, unknown>): string =>
+    JSON.stringify({ version: 1, author: 'Lens-Fox', measures: { 12: location }, ...fields })
+
+  it('is named after the lowercase login, so any spelling finds it', () => {
+    expect(contributorPath('Lens-Fox')).toBe('public/data/contributors/lens-fox.json')
+    expect(dataRootOf(contributorPath('Lens-Fox'))).toBe('public/data')
+  })
+
+  it('adds measures in issue order, moves and removes them, under the latest spelling', () => {
+    expect(Object.keys(contributor.measures)).toEqual(['3', '12'])
+    const moved = withContributorMeasure(contributor, 'lens-fox', 12, { ...location, page: 2 })
+    expect(moved.author).toBe('lens-fox')
+    expect(moved.measures['12']?.page).toBe(2)
+    expect(withContributorMeasure(contributor, 'Lens-Fox', 3, null).measures).toEqual({ 12: location })
+  })
+
+  it('reads a file it wrote, one measure per line, for the login in any case', () => {
+    expect(serializeContributor(contributor).split('\n')[1]).toBe('"3":{"tool":"atlas","headset":"valve-index","page":0},')
+    expect(parseContributor(serializeContributor(contributor), 'lens-fox')).toEqual(contributor)
+    expect(parseContributor(serializeContributor(emptyContributor('a')), 'A')).toEqual(emptyContributor('a'))
+  })
+
+  it.each([
+    ['broken JSON', '{'],
+    ['null', 'null'],
+    ['another version', json({ version: 2 })],
+    ['another field', json({ note: 'hi' })],
+    ['an author that is not text', json({ author: 7 })],
+    ['an author that is not a login', json({ author: 'lens fox' })],
+    ['another person', json({ author: 'quiet-owl' })],
+    ['measures that are not an object', json({ measures: null })],
+    ['measures in a list', json({ measures: [] })],
+    ['a key that is not an issue number', json({ measures: { '012': location } })],
+    ['an unknown tool', json({ measures: { 12: { ...location, tool: 'hmdq' } } })],
+    ['a headset that is not an id', json({ measures: { 12: { ...location, headset: '../x' } } })],
+    ['a negative page', json({ measures: { 12: { ...location, page: -1 } } })],
+    [
+      'more measures than one person sends',
+      json({ measures: Object.fromEntries(Array.from({ length: maximumContributorMeasures + 1 }, (_, offset) => [offset + 1, location])) }),
+    ],
+  ])('rejects %s', (_description, text) => {
+    expect(parseContributor(text, 'lens-fox')).toBeNull()
   })
 })
 

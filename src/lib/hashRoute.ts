@@ -2,15 +2,16 @@
  * Hash routing: GitHub Pages serves a single index.html, so every page lives after the `#`.
  *
  * The hash comes from the address bar and from links anyone can share, so it is parsed strictly:
- * a known page name, for a headset page a well-formed headset id, for How it works a known
- * section, and for Compare the radar or an optional kept measure (see `measureFile.ts`), carried as given and
+ * a known page name, for a headset page a well-formed headset id with an optional tool and issue
+ * to tick, for a contributor a well-formed GitHub login, for How it works a known section, and for
+ * Compare the radar or an optional kept measure (see `measureFile.ts`), carried as given and
  * checked by the page that reads it. Anything else is a page that doesn't exist, never a guess at
  * the closest one.
  */
 
 import { onBeforeUnmount, readonly, ref, type Ref } from 'vue'
 import { maximumEncodedLength, measureParameter, measureParameterOfLink, measureRoute } from './measureFile.ts'
-import { isHeadsetId } from './submission.ts'
+import { isHeadsetId, loginPattern, tools, type Tool } from './submission.ts'
 
 export const pageNames = ['home', 'measure', 'compare', 'submit', 'method'] as const
 export type PageName = (typeof pageNames)[number]
@@ -19,12 +20,19 @@ export type MethodSection = (typeof methodSections)[number]
 
 export type CompareView = 'table' | 'radar'
 
+/** A published measure a headset link opens ticked, with its tool chosen. */
+export interface LinkedMeasure {
+  readonly tool: Tool
+  readonly issue: number
+}
+
 export type Route =
   | { readonly page: 'home' | 'measure' | 'submit' }
   | { readonly page: 'compare'; readonly view: 'table'; readonly measure: string | null }
   | { readonly page: 'compare'; readonly view: 'radar'; readonly measure: null }
   | { readonly page: 'method'; readonly section: MethodSection | null }
-  | { readonly page: 'headset'; readonly headset: string }
+  | { readonly page: 'headset'; readonly headset: string; readonly measure?: LinkedMeasure }
+  | { readonly page: 'contributor'; readonly login: string }
   | { readonly page: 'not-found' }
 
 export const navigation: readonly { readonly page: PageName; readonly route: Route; readonly label: string }[] = [
@@ -52,19 +60,37 @@ export function parseRoute(hash: string): Route {
     return measure === null ? notFound : { page: 'compare', view: 'table', measure }
   }
   const [name, argument, ...rest] = path.split('/')
+  if (name === 'headset' && argument !== undefined && isHeadsetId(argument)) {
+    if (rest.length === 0) return { page: 'headset', headset: argument }
+    const measure = linkedMeasureOf(rest)
+    return measure === null ? notFound : { page: 'headset', headset: argument, measure }
+  }
   if (rest.length > 0) return notFound
+  if (name === 'contributor') return argument !== undefined && loginPattern.test(argument) ? { page: 'contributor', login: argument } : notFound
   if (name === 'method') {
     if (argument === undefined) return { page: 'method', section: null }
     const section = methodSections.find((candidate) => candidate === argument)
     return section === undefined ? notFound : { page: 'method', section }
   }
-  return name === 'headset' && argument !== undefined && isHeadsetId(argument) ? { page: 'headset', headset: argument } : notFound
+  return notFound
+}
+
+/** `<tool>/<issue>` after a headset id. */
+function linkedMeasureOf(segments: readonly string[]): LinkedMeasure | null {
+  const [toolName, issue, ...rest] = segments
+  const tool = tools.find((candidate) => candidate === toolName)
+  if (tool === undefined || issue === undefined || rest.length > 0 || !/^[1-9]\d{0,8}$/.test(issue)) return null
+  return { tool, issue: Number(issue) }
 }
 
 export function routeHref(route: Route): string {
   switch (route.page) {
     case 'headset':
-      return `#headset/${route.headset}`
+      return route.measure === undefined
+        ? `#headset/${route.headset}`
+        : `#headset/${route.headset}/${route.measure.tool}/${String(route.measure.issue)}`
+    case 'contributor':
+      return `#contributor/${route.login}`
     case 'compare':
       if (route.view === 'radar') return '#compare/radar'
       return route.measure === null ? '#compare' : `#${measureRoute}?${measureParameter}=${encodeURIComponent(route.measure)}`
@@ -77,9 +103,9 @@ export function routeHref(route: Route): string {
   }
 }
 
-/** The navigation entry shown as current: a headset page belongs to Compare. */
+/** The navigation entry shown as current: headset and contributor pages belong to Compare. */
 export function navigationPageOf(route: Route): PageName | null {
-  if (route.page === 'headset') return 'compare'
+  if (route.page === 'headset' || route.page === 'contributor') return 'compare'
   return route.page === 'not-found' ? null : route.page
 }
 
