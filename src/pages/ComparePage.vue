@@ -15,7 +15,7 @@ import FilterPanel from '../components/FilterPanel.vue'
 import { headsetName, keptMeasureName } from '../components/measureLabels.ts'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
-import { aggregateSeries, keptSeries, statisticWords, type RadarSeries } from '../components/radar/radarSeries.ts'
+import { aggregateSeries, highestMeasureWords, keptSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { combineCells, figuresOfCombined, figuresOfMeasure, type Combined } from '../lib/fovStats.ts'
 import { routeHref, type CompareView } from '../lib/hashRoute.ts'
@@ -159,7 +159,6 @@ function pickHighestWhenEmpty(): void {
 watch(() => props.view, pickHighestWhenEmpty)
 
 const radarSeries = computed<RadarSeries[]>(() => {
-  const { statistic } = compareState.radar
   const tool = compareState.tool
   if (tool === null) return []
   const series = compareState.picks.map((pick) => {
@@ -169,8 +168,8 @@ const radarSeries = computed<RadarSeries[]>(() => {
       name,
       colour: pick.slot,
       combined: combined.value.get(pick.key) ?? null,
-      statistic,
-      seeText: `the ${statisticWords(statistic, tool)} on the ${name}`,
+      highest: true,
+      seeText: `the ${highestMeasureWords(tool)} on the ${name}`,
       tool,
       average: averages.value.get(pick.key) ?? null,
     })

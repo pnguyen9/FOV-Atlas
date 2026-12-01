@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * One headset model: its figures per tool (one tool at a time), the radar of everyone who matches
- * the filters next to measures ticked in the list, every published measure, the model's averaged
- * rendered field of view, and its catalog entry.
+ * One headset model: its figures per tool (one tool at a time), the radar of the measures ticked
+ * in the list, the highest ticked on opening, with the mean of everyone who matches the filters
+ * when asked, every published measure, the model's averaged rendered field of view, and its
+ * catalog entry.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
 import { formatCell, headlineColumnsFor, type CompareRow } from './compare/columns.ts'
@@ -16,7 +17,7 @@ import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
-import { aggregateSeries, keptSeries, measureSeries, statisticWords, type RadarSeries } from '../components/radar/radarSeries.ts'
+import { aggregateSeries, highestBasis, highestMeasureWords, keptSeries, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { combineCells, figuresOfCombined, submissionMatches } from '../lib/fovStats.ts'
 import { catalogHeadset } from '../lib/headsets.ts'
@@ -28,7 +29,7 @@ import { headsetsOf, listedEntriesOf, type Aggregate, type ListedEntry } from '.
 
 const props = defineProps<{ readonly headset: string }>()
 
-/** "Everyone" takes the first colour; ticked measures take the next ones. */
+/** Everyone's mean takes the first colour; ticked measures take the next ones. */
 const firstMeasureSlot = 2
 
 const catalog = computed(() => catalogHeadset(props.headset))
@@ -110,7 +111,9 @@ watch(
     const summary = headsetsOf(dataIndex, currentTool).get(headset)
     nextPage.value = (summary?.pages ?? 0) - 1
     const [loadedAggregate] = await Promise.all([loadAggregate(currentTool, headset), loadOlder()])
-    if (started === generation) aggregate.value = loadedAggregate
+    if (started !== generation) return
+    aggregate.value = loadedAggregate
+    await tickHighest()
   },
   { immediate: true },
 )
@@ -119,6 +122,22 @@ const combined = computed(() => {
   const loaded = loadedValue(aggregate.value)
   return loaded === null ? null : combineCells(loaded, compareState.filters)
 })
+
+/** The issue of the measure leading the highest among those the filters let through. */
+const highestIssue = computed(() => (combined.value !== null && combined.value.count > 0 ? combined.value.stats.leaders.highest?.issue : undefined))
+
+/** Ticks the highest measure alone, loading older pages until its row is listed. */
+async function tickHighest(): Promise<void> {
+  const issue = highestIssue.value
+  if (issue === undefined) return
+  const started = generation
+  const listed = (): boolean => entries.value.some((listedEntry) => listedEntry.issue === issue)
+  while (!listed() && nextPage.value >= 0 && !pageFailed.value) {
+    await loadOlder()
+    if (started !== generation) return
+  }
+  if (listed()) picks.value = [{ key: String(issue), slot: firstMeasureSlot }]
+}
 const figures = computed(() => (combined.value === null ? null : figuresOfCombined(combined.value)))
 const totalCount = computed(() => loadedValue(aggregate.value)?.count ?? 0)
 
@@ -143,7 +162,6 @@ watch(shownEntries, (shown) => {
 })
 
 const radarSeries = computed<RadarSeries[]>(() => {
-  const { statistic } = compareState.radar
   const currentTool = tool.value
   if (currentTool === null) return []
   const series: RadarSeries[] = [
@@ -152,8 +170,8 @@ const radarSeries = computed<RadarSeries[]>(() => {
       name: 'Everyone',
       colour: 1,
       combined: combined.value,
-      statistic,
-      seeText: `the ${statisticWords(statistic, currentTool)} of everyone who matches the filters`,
+      highest: false,
+      seeText: 'the mean of everyone who matches the filters',
       tool: currentTool,
       average: average.value,
     }),
@@ -179,6 +197,12 @@ const radarSeries = computed<RadarSeries[]>(() => {
   }
   return series
 })
+
+const emptyRadarText = computed(() =>
+  combined.value?.count === 0
+    ? 'Nothing to draw: no measure matches the filters.'
+    : 'Nothing to draw: tick measures in the list below, or show the mean.',
+)
 
 const headlines = computed(() => {
   if (tool.value === null || figures.value === null) return []
@@ -271,6 +295,19 @@ const headlines = computed(() => {
               class="card"
               aria-label="Radar options"
             >
+              <div class="control-group">
+                <button
+                  type="button"
+                  class="button ghost"
+                  :disabled="highestIssue === undefined || loadingPage"
+                  @click="tickHighest"
+                >
+                  Highest
+                </button>
+                <p class="small muted hint">
+                  Ticks the {{ highestMeasureWords(tool) }} ({{ highestBasis(tool) }}) alone.
+                </p>
+              </div>
               <RadarOptions :tool="tool" />
             </section>
             <FilterPanel :counts="filterCounts" />
@@ -279,7 +316,7 @@ const headlines = computed(() => {
             <RadarPanel
               :series="radarSeries"
               :tool="tool"
-              empty-text="Nothing to draw: no measure matches the filters."
+              :empty-text="emptyRadarText"
             />
             <section aria-labelledby="figures-heading">
               <h2 id="figures-heading">
@@ -306,8 +343,7 @@ const headlines = computed(() => {
             Individual measures
           </h2>
           <p class="small muted">
-            Tick measures to put them on the radar above, next to everyone's. The name links to the GitHub issue the measure
-            was sent in.
+            Tick measures to put them on the radar above. The name links to the GitHub issue the measure was sent in.
           </p>
           <SubmissionList
             v-if="shownEntries.length > 0"
