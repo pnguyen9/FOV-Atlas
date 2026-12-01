@@ -2,7 +2,8 @@
 /**
  * Each published measure of the headset with the chosen tool, newest first. "Sent by" is the
  * public GitHub name the measure came from, leading to everything that person sent, followed by
- * the issue it was sent in: the site has no accounts, so people find their own measures by name.
+ * the issue it was sent in, the day it was opened and, for a measure sent as a link, the tool's own
+ * page of the result: the site has no accounts, so people find their own measures by name.
  */
 import { computed } from 'vue'
 import { eyeDepthOptions, faceFitOptionOf, noseBridgeOptions, type FaceFitOption } from '../../components/faceFit.ts'
@@ -10,8 +11,9 @@ import { gazeLabelOf, tuningLabelOf } from '../../components/measureLabels.ts'
 import { ceilingWords, cornerMaskWords } from '../../lib/ceiling.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { issueUrl } from '../../lib/issueForm.ts'
-import type { EyeDepth, NoseBridge, Tool } from '../../lib/submission.ts'
-import { tuningOf, type ListedEntry, type StoredEntry } from '../../lib/submissionStore.ts'
+import { toolNameOf, type EyeDepth, type NoseBridge, type Tool } from '../../lib/submission.ts'
+import { issueDateOf, tuningOf, type ListedEntry, type StoredEntry } from '../../lib/submissionStore.ts'
+import { toolResultLinkOf } from '../../lib/toolLink.ts'
 import { measureListCells, measureListColumnsFor } from '../compare/columns.ts'
 
 const props = defineProps<{
@@ -24,12 +26,16 @@ const props = defineProps<{
 const emit = defineEmits<{ toggle: [issue: number] }>()
 
 const columns = computed(() => measureListColumnsFor(props.tool))
+const toolName = computed(() => toolNameOf(props.tool))
 
 interface EntryCells {
   /** Per figure column, its parts (see `measureListCells`). */
   readonly figures: readonly (readonly string[])[]
   readonly eyeDepth: FaceFitOption<EyeDepth> | undefined
   readonly noseBridge: FaceFitOption<NoseBridge> | undefined
+  /** The day the issue was opened, or null when the data does not say. */
+  readonly created: string | null
+  readonly toolLink: string | null
 }
 
 /** A stored entry never changes, so its cells are worked out once, when it is first listed. */
@@ -43,6 +49,8 @@ function cellsOf(entry: StoredEntry): EntryCells {
     figures: measureListCells(submission),
     eyeDepth: faceFitOptionOf(eyeDepthOptions, submission.face.eyeDepth),
     noseBridge: faceFitOptionOf(noseBridgeOptions, submission.face.noseBridge),
+    created: entry.created === undefined ? null : issueDateOf(entry.created),
+    toolLink: toolResultLinkOf(submission),
   }
   cellsByEntry.set(entry, cells)
   return cells
@@ -119,7 +127,7 @@ const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, en
       </thead>
       <tbody>
         <tr
-          v-for="{ issue, entry, figures, eyeDepth, noseBridge } in rows"
+          v-for="{ issue, entry, figures, eyeDepth, noseBridge, created, toolLink } in rows"
           :key="issue"
           class="clickable"
           :class="{ picked: slots.has(issue) }"
@@ -153,6 +161,18 @@ const rows = computed(() => props.entries.map(({ issue, entry }) => ({ issue, en
               :title="`GitHub issue #${issue}`"
               @click.stop
             >#{{ issue }}</a>
+            <span
+              v-if="created !== null || toolLink !== null"
+              class="sent-details small muted"
+            >
+              <span v-if="created !== null">{{ created }}</span>
+              <a
+                v-if="toolLink !== null"
+                :href="toolLink"
+                rel="noopener noreferrer"
+                @click.stop
+              >open in {{ toolName }}</a>
+            </span>
           </td>
           <td
             class="text-cell"
@@ -232,6 +252,14 @@ tr.picked {
 }
 .issue-link {
   margin-left: 0.4em;
+  color: var(--muted);
+}
+.sent-details {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.6em;
+}
+.sent-details a {
   color: var(--muted);
 }
 </style>

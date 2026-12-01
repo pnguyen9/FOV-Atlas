@@ -38,6 +38,7 @@ import {
   entriesPerPage,
   headsetsOf,
   indexPath,
+  isIssueTimestamp,
   listedEntriesOf,
   lookupNumberOf,
   lookupPath,
@@ -79,7 +80,14 @@ export const recheckCommand = '/recheck'
 const maintainerAssociations: readonly unknown[] = ['OWNER', 'MEMBER', 'COLLABORATOR']
 
 export type ActionEvent =
-  | { readonly kind: 'submission'; readonly issue: number; readonly author: string; readonly body: string }
+  | {
+      readonly kind: 'submission'
+      readonly issue: number
+      readonly author: string
+      readonly body: string
+      /** When the issue was opened (see `isIssueTimestamp`), or null when the event gives no valid timestamp. */
+      readonly created: string | null
+    }
   | { readonly kind: 'withdraw'; readonly issue: number; readonly author: string }
 
 export type Outcome = 'accepted' | 'invalid' | 'new-headset' | 'withdrawn' | 'not-found'
@@ -121,12 +129,14 @@ export function readEvent(eventName: string, payload: unknown): ActionEvent | nu
   if (typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1 || author === null) return null
   if (!labels.includes(submissionLabel) || labels.includes(withdrawnLabel)) return null
   if (field(issue, 'pull_request') !== undefined) return null
+  const createdAt = field(issue, 'created_at')
+  const created = isIssueTimestamp(createdAt) ? createdAt : null
 
   if (eventName === 'issues') {
     const bodyChanged = field(field(payload, 'changes'), 'body') !== undefined
     if (action !== 'opened' && !(action === 'edited' && bodyChanged)) return null
     const body = field(issue, 'body')
-    return { kind: 'submission', issue: number, author, body: typeof body === 'string' ? body : '' }
+    return { kind: 'submission', issue: number, author, body: typeof body === 'string' ? body : '', created }
   }
   if (eventName === 'issue_comment' && action === 'created') {
     const comment = field(payload, 'comment')
@@ -139,7 +149,7 @@ export function readEvent(eventName: string, payload: unknown): ActionEvent | nu
     }
     if (command === recheckCommand && maintainerAssociations.includes(field(comment, 'author_association'))) {
       const body = field(issue, 'body')
-      return { kind: 'submission', issue: number, author, body: typeof body === 'string' ? body : '' }
+      return { kind: 'submission', issue: number, author, body: typeof body === 'string' ? body : '', created }
     }
   }
   return null
@@ -302,6 +312,46 @@ export function rebuildContributors(files: DataFiles): number {
   return byLogin.size
 }
 
+export interface Backfill {
+  /** The issues whose entries now carry their creation date. */
+  readonly dated: readonly number[]
+  /** The issues whose date could not be had or was not a valid timestamp; their entries stay as they were. */
+  readonly undated: readonly number[]
+}
+
+/**
+ * Gives every stored entry without a creation date the one `createdOf` finds for its issue.
+ * Whatever `createdOf` answers is checked with `isIssueTimestamp`. Every date is collected before
+ * any page is written, so a failing `createdOf` leaves the files untouched.
+ */
+export async function backfillCreated(files: DataFiles, createdOf: (issue: number) => Promise<unknown>): Promise<Backfill> {
+  const index = readIndex(files)
+  const dated: number[] = []
+  const undated: number[] = []
+  const changedPages: Page[] = []
+  for (const tool of tools) {
+    for (const headset of headsetsOf(index, tool).keys()) {
+      for (const page of readPages(files, index, tool, headset)) {
+        let updated = page
+        for (const { issue, entry } of listedEntriesOf(page)) {
+          if (entry.created !== undefined) continue
+          const created = await createdOf(issue)
+          if (!isIssueTimestamp(created)) {
+            undated.push(issue)
+            continue
+          }
+          const { author, submission } = entry
+          updated = withEntry(updated, issue, { author, created, submission })
+          dated.push(issue)
+        }
+        if (updated !== page) changedPages.push(updated)
+      }
+    }
+  }
+  for (const page of changedPages) files.write(pagePath(page.tool, page.headset, page.page), serializePage(page))
+  return { dated, undated }
+}
+
 /**
  * Rebuilds every headset's aggregate from its pages, for when the aggregate format changes and
  * the site's code and data must ship together. Returns how many aggregates were written.
@@ -372,13 +422,14 @@ interface Removal {
   readonly index: DataIndex
   /** The login stored with the removed entry. */
   readonly author: string
+  readonly created: string | undefined
 }
 
 /** Takes the issue's entry off its page. */
 function removeEntry(files: DataFiles, index: DataIndex, location: Location, issue: number): Removal {
   const pages = readPages(files, index, location.tool, location.headset)
   const { page, entry } = pageHolding(pages, location, issue)
-  return { index: savePages(files, index, pages, withoutEntry(page, issue)), author: entry.author }
+  return { index: savePages(files, index, pages, withoutEntry(page, issue)), author: entry.author, created: entry.created }
 }
 
 function removeIssue(files: DataFiles, issue: number): boolean {
@@ -394,17 +445,24 @@ function removeIssue(files: DataFiles, issue: number): boolean {
 
 /**
  * Replaces the entry in place when the issue stays on its headset; otherwise moves it to the last
- * page of its new one. The index and the issue's lookup are read once and written once. Returns
- * how the measure's rendered field of view differs from the average of the model's other measures.
+ * page of its new one. An entry already stored keeps its creation date. The index and the issue's
+ * lookup are read once and written once. Returns how the measure's rendered field of view differs
+ * from the average of the model's other measures.
  */
-function store(files: DataFiles, issue: number, author: string, submission: Submission): RenderedDifference[] {
+function store(files: DataFiles, issue: number, author: string, created: string | null, submission: Submission): RenderedDifference[] {
   const { tool, headset } = submission
   const lookup = readLookup(files, lookupNumberOf(issue))
   const location = locationIn(lookup, issue)
   const staysOnHeadset = location?.tool === tool && location.headset === headset
   let index = readIndex(files)
   let previousAuthor: string | undefined
-  if (location !== null && !staysOnHeadset) ({ index, author: previousAuthor } = removeEntry(files, index, location, issue))
+  let previousCreated: string | undefined
+  if (location !== null && !staysOnHeadset) {
+    const removal = removeEntry(files, index, location, issue)
+    index = removal.index
+    previousAuthor = removal.author
+    previousCreated = removal.created
+  }
   const pages = readPages(files, index, tool, headset)
   const differences = readsOwnEdges(tool)
     ? renderedDifferences(submission, renderedAverageOf(headset, submissionsOf(pages, issue)))
@@ -412,8 +470,9 @@ function store(files: DataFiles, issue: number, author: string, submission: Subm
   const last = pages[pages.length - 1]
   const hasRoom = last !== undefined && entryCount(last) < entriesPerPage
   let target = hasRoom ? last : emptyPage(tool, headset, pages.length)
-  if (staysOnHeadset) ({ page: target, entry: { author: previousAuthor } } = pageHolding(pages, location, issue))
-  index = savePages(files, index, pages, withEntry(target, issue, { author, submission }))
+  if (staysOnHeadset) ({ page: target, entry: { author: previousAuthor, created: previousCreated } } = pageHolding(pages, location, issue))
+  const kept = previousCreated ?? created
+  index = savePages(files, index, pages, withEntry(target, issue, { author, ...(kept === null ? {} : { created: kept }), submission }))
   files.write(indexPath, serialize(index))
   const stored = { tool, headset, page: target.page }
   writeLookup(files, withLocation(lookup, issue, stored))
@@ -466,7 +525,7 @@ export function runAction(event: ActionEvent, files: DataFiles, options: ParseOp
       renderedDiffers: false,
     }
   }
-  const differences = store(files, event.issue, event.author, submission)
+  const differences = store(files, event.issue, event.author, event.created, submission)
   return {
     outcome: 'accepted',
     message: `Thanks! Your ${toolNameOf(submission.tool)} measure of \`${submission.headset}\` is stored and appears on the site with the next deploy. Comment \`${withdrawCommand}\` here at any time to remove it.${differencesNote(differences)}`,

@@ -12,11 +12,12 @@ import {
   readIssueForm,
   renderIssueBody,
   submissionFromFields,
+  vrhpBodyWithFullLink,
   wimfovResultToFetch,
   type IssueFields,
 } from '../../src/lib/issueForm'
 import type { Submission } from '../../src/lib/submission'
-import { decodeVrhpLink, type VrhpMeasure } from '../../src/lib/vrhpLink'
+import { decodeVrhpLink, vrhpResultsPage, type VrhpMeasure } from '../../src/lib/vrhpLink'
 import { wimfovResultLink } from '../../src/lib/wimfov'
 import {
   atlasSubmission,
@@ -229,7 +230,8 @@ describe('measureFieldsOf', () => {
   const measures = atlasSubmission.measures
 
   it.each([
-    ['a VR Headset Picker link', { kind: 'vrhp', results: 'BAeG' }, { measure: 'BAeG', 'wimfov-link': '' }],
+    ['a VR Headset Picker link', { kind: 'vrhp', results: 'BAeG' }, { measure: `${vrhpResultsPage}?results=BAeG`, 'wimfov-link': '' }],
+    ['a value no VR Headset Picker link carries', { kind: 'vrhp', results: 'BA+G' }, { measure: 'BA+G', 'wimfov-link': '' }],
     ['a WIMFOV read-only link', { kind: 'wimfov-link', resultId: wimfovResultId }, { measure: '', 'wimfov-link': wimfovResultLink(wimfovResultId) }],
     ['TestHMD’s two figures', { kind: 'testhmd', horizontal: 104, vertical: 95.5 }, { measure: '{"horizontal":104,"vertical":95.5}', 'wimfov-link': '' }],
     ['typed angles', { kind: 'typed', measures }, { measure: JSON.stringify({ left: measures.left, right: measures.right }), 'wimfov-link': '' }],
@@ -237,10 +239,48 @@ describe('measureFieldsOf', () => {
     expect(measureFieldsOf(measure)).toEqual(expected)
   })
 
+  it('carries a VR Headset Picker link that reads back as the bare value does', () => {
+    const results = encodeVrhpPayload()
+    const fromLink = parsed(fieldsWith({ tool: 'vrhp', ...measureFieldsOf({ kind: 'vrhp', results }) }))
+    expect(fromLink).toEqual(parsed(fieldsWith({ tool: 'vrhp', measure: results })))
+    expect(fromLink.provenance).toEqual({ input: 'link', linkData: results })
+  })
+
   it('carries WIMFOV points in WIMFOV’s own layout and a FOV Atlas measure as its fields read', () => {
     const points = submissionFromFields(fieldsWith({ tool: 'wimfov', measure: wimfovPoints }))
     expect(points.ok && measureFieldsOf({ kind: 'wimfov-points', measures: points.submission.measures }).measure).toBe(wimfovPoints)
     expect(measureFieldsOf({ kind: 'atlas', measure: atlasSubmission })).toEqual({ measure: atlasFields.measure, 'wimfov-link': '' })
+  })
+})
+
+describe('vrhpBodyWithFullLink', () => {
+  const results = encodeVrhpPayload()
+  const bareFields = fieldsWith({ tool: 'vrhp', measure: results })
+  const linkedFields = fieldsWith({ tool: 'vrhp', measure: `${vrhpResultsPage}?results=${results}` })
+
+  it('replaces the bare value with its share link and leaves the rest of the body alone', () => {
+    expect(vrhpBodyWithFullLink(renderIssueBody(bareFields))).toBe(renderIssueBody(linkedFields))
+  })
+
+  it('keeps the line endings GitHub stored', () => {
+    const body = renderIssueBody(bareFields).replaceAll('\n', '\r\n')
+    expect(vrhpBodyWithFullLink(body)).toBe(renderIssueBody(linkedFields).replaceAll('\n', '\r\n'))
+  })
+
+  it('rewrites the Measure field only, even when another field holds the same text', () => {
+    const body = renderIssueBody({ ...bareFields, note: results })
+    const rewritten = vrhpBodyWithFullLink(body)
+    expect(rewritten).toBe(renderIssueBody({ ...linkedFields, note: results }))
+  })
+
+  it.each([
+    ['a body that is not the form', 'nonsense'],
+    ['another tool', renderIssueBody(atlasFields)],
+    ['a value that is already a link', renderIssueBody(linkedFields)],
+    ['typed values', renderIssueBody(fieldsWith({ tool: 'vrhp', measure: typedEyes }))],
+    ['a bare value that does not decode', renderIssueBody(fieldsWith({ tool: 'vrhp', measure: 'AAAA' }))],
+  ])('leaves %s alone', (_description, body) => {
+    expect(vrhpBodyWithFullLink(body)).toBeNull()
   })
 })
 
@@ -260,6 +300,14 @@ describe('issueUrlOfFields', () => {
   it('titles a headset missing from the catalog by its typed name', () => {
     const result = issueUrlOfFields(issueFieldsOf({ ...atlasSubmission, headset: 'other', otherHeadsetName: 'Boba 3' }))
     expect(result.ok && new URL(result.url).searchParams.get('title')).toBe('Measure: Boba 3 (atlas)')
+  })
+
+  it('fits a VR Headset Picker measure written as its full share link, with the longest headset name and id', () => {
+    const results = encodeVrhpPayload({ name: '€'.repeat(128), id: 'x'.repeat(96) })
+    const fields = fieldsWith({ tool: 'vrhp', ...measureFieldsOf({ kind: 'vrhp', results }) })
+    const result = issueUrlOfFields(fields)
+    expect(result.ok).toBe(true)
+    expect(result.ok && new URL(result.url).searchParams.get('measure')).toBe(`${vrhpResultsPage}?results=${results}`)
   })
 
   it('refuses a link longer than GitHub accepts', () => {

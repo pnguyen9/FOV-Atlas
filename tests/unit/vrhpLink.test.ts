@@ -3,6 +3,7 @@ import {
   decodeVrhpLink,
   extractResultsParameter,
   maximumInputLength,
+  vrhpResultsLink,
 } from '../../src/lib/vrhpLink'
 import { beyondAngles, beyondTotals, encodeVrhpPayload as encodePayload } from './fixtures'
 
@@ -18,6 +19,25 @@ describe('extractResultsParameter', () => {
     ['a link without a results parameter', 'https://example.test/', null],
   ])('handles %s', (_description, input, expected) => {
     expect(extractResultsParameter(input)).toBe(expected)
+  })
+})
+
+describe('vrhpResultsLink', () => {
+  it('builds the share link of a results value, which decodes to the same measure', () => {
+    const payload = encodePayload()
+    const link = vrhpResultsLink(payload)
+    expect(link).toBe(`https://vrheadsetpicker.com/measure-your-fov/results?results=${payload}`)
+    expect(extractResultsParameter(link ?? '')).toBe(payload)
+    expect(decodeVrhpLink(link ?? '')).toEqual(decodeVrhpLink(payload))
+  })
+
+  it.each([
+    ['an empty value', ''],
+    ['a value outside the base64url alphabet', 'BAeG+/=='],
+    ['a value with a separator', 'BAeG&results=AAAA'],
+    ['a value longer than any link', 'A'.repeat(maximumInputLength + 1)],
+  ])('refuses %s', (_description, results) => {
+    expect(vrhpResultsLink(results)).toBeNull()
   })
 })
 

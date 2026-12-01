@@ -27,6 +27,8 @@ import {
   pagePath,
   parseIndex,
   parseLookup,
+  isIssueTimestamp,
+  issueDateOf,
   parsePage,
   serialize,
   serializeLookup,
@@ -278,6 +280,12 @@ describe('parsePage', () => {
     expect(parsePage(text, 'atlas', 'bigscreen-beyond-2', 2)).toEqual(second)
   })
 
+  it('reads an entry with the day its issue was opened', () => {
+    const dated = withEntry(page, 8, { author: 'other', created: '2026-11-24T09:15:02Z', submission: atlasSubmission })
+    expect(serializePage(dated).split('\n')[2]).toMatch(/^"8":\{"author":"other","created":"2026-11-24T09:15:02Z",/)
+    expect(parsePage(serializePage(dated), 'atlas', 'bigscreen-beyond-2', 2)).toEqual(dated)
+  })
+
   it('reads an empty page it wrote', () => {
     const empty = emptyPage('atlas', 'bigscreen-beyond-2', 0)
     expect(parsePage(serializePage(empty), 'atlas', 'bigscreen-beyond-2', 0)).toEqual(empty)
@@ -296,11 +304,37 @@ describe('parsePage', () => {
     ['a key that is not an issue number', json({ ...page, entries: { '07': page.entries['7'] } })],
     ['an entry that is null', json({ ...page, entries: { 7: null } })],
     ['an entry without author', json({ ...page, entries: { 7: { submission: atlasSubmission } } })],
+    ['an entry with a creation date that is not a string', json({ ...page, entries: { 7: { author: 'someone', created: 1, submission: atlasSubmission } } })],
+    ['an entry with a creation date that is not a timestamp', json({ ...page, entries: { 7: { author: 'someone', created: '2026-11-24', submission: atlasSubmission } } })],
     ['an entry without submission', json({ ...page, entries: { 7: { author: 'someone' } } })],
     ['an entry of another tool', json({ ...page, entries: { 7: { author: 'someone', submission: testHmdSubmission } } })],
     ['an entry of another headset', json({ ...page, entries: { 7: { author: 'someone', submission: { ...atlasSubmission, headset: 'x' } } } })],
   ])('rejects %s', (_description, text) => {
     expect(parsePage(text, 'atlas', 'bigscreen-beyond-2', 2)).toBeNull()
+  })
+})
+
+describe('isIssueTimestamp', () => {
+  it('accepts a UTC timestamp to the second', () => {
+    expect(isIssueTimestamp('2026-11-24T09:15:02Z')).toBe(true)
+    expect(isIssueTimestamp('2024-02-29T23:59:59Z')).toBe(true)
+  })
+
+  it.each([
+    ['a number', 1_764_000_000],
+    ['null', null],
+    ['a date alone', '2026-11-24'],
+    ['milliseconds', '2026-11-24T09:15:02.000Z'],
+    ['an offset', '2026-11-24T09:15:02+01:00'],
+    ['surrounding text', ' 2026-11-24T09:15:02Z'],
+    ['a day that does not exist', '2026-02-30T09:15:02Z'],
+    ['an hour out of range', '2026-11-24T24:15:02Z'],
+  ])('rejects %s', (_description, value) => {
+    expect(isIssueTimestamp(value)).toBe(false)
+  })
+
+  it('gives the day of a timestamp', () => {
+    expect(issueDateOf('2026-11-24T09:15:02Z')).toBe('2026-11-24')
   })
 })
 

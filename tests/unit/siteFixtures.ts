@@ -188,10 +188,10 @@ const headsetData: readonly HeadsetData[] = [
         [3, { author: 'lens-fox', submission: vrhpBeyond }],
         [5, { author: 'quiet-owl', submission: vrhpBeyondDeepSet }],
       ]),
-      pageOf('vrhp', 'bigscreen-beyond-2', 1, [[12, { author: 'nova-wren', submission: vrhpBeyondThird }]]),
+      pageOf('vrhp', 'bigscreen-beyond-2', 1, [[12, { author: 'nova-wren', created: '2026-11-24T09:15:02Z', submission: vrhpBeyondThird }]]),
     ],
   },
-  { tool: 'vrhp', headset: 'valve-index', pages: [pageOf('vrhp', 'valve-index', 0, [[4, { author: 'amber-kite', submission: vrhpIndex }]])] },
+  { tool: 'vrhp', headset: 'valve-index', pages: [pageOf('vrhp', 'valve-index', 0, [[4, { author: 'amber-kite', created: '2026-11-20T21:40:00Z', submission: vrhpIndex }]])] },
   {
     tool: 'wimfov',
     headset: 'bigscreen-beyond-2',
@@ -214,7 +214,7 @@ const headsetData: readonly HeadsetData[] = [
     headset: 'valve-index',
     pages: [
       pageOf('atlas', 'valve-index', 0, [
-        [13, { author: 'amber-kite', submission: atlasIndex }],
+        [13, { author: 'amber-kite', created: '2026-11-26T07:05:59Z', submission: atlasIndex }],
         [14, { author: 'fern-moth', submission: atlasIndexWider }],
       ]),
     ],

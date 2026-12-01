@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { renderIssueBody, type IssueError } from '../../src/lib/issueForm'
-import { messageFor, readEvent, rebuildAggregates, rebuildContributors, runAction, type ActionEvent, type DataFiles } from '../../src/lib/submissionAction'
+import {
+  backfillCreated,
+  messageFor,
+  readEvent,
+  rebuildAggregates,
+  rebuildContributors,
+  runAction,
+  type ActionEvent,
+  type DataFiles,
+} from '../../src/lib/submissionAction'
 import {
   aggregatePath,
   contributorPath,
@@ -16,9 +25,10 @@ import {
   withEntry,
 } from '../../src/lib/submissionStore'
 import { parseRenderedAverage, renderedPath } from '../../src/lib/renderedAverage'
+import { vrhpResultsLink } from '../../src/lib/vrhpLink'
 import { wimfovResultLink } from '../../src/lib/wimfov'
 import type { Tool } from '../../src/lib/submission'
-import { atlasSubmission, issueFieldsOf, testHmdSubmission, wimfovPage, wimfovResultId } from './fixtures'
+import { atlasSubmission, encodeVrhpPayload, issueFieldsOf, testHmdSubmission, wimfovPage, wimfovResultId } from './fixtures'
 
 interface MemoryFiles extends DataFiles {
   readonly contents: Map<string, string>
@@ -39,6 +49,7 @@ function memoryFiles(initial: Record<string, string> = {}): MemoryFiles {
 }
 
 const atlasBody = renderIssueBody(issueFieldsOf(atlasSubmission))
+const openedAt = '2026-11-24T09:15:02Z'
 const atlasPage = pagePath('atlas', 'bigscreen-beyond-2', 0)
 
 interface PayloadParts {
@@ -60,7 +71,7 @@ function payload({
   extra = {},
   issueExtra = {},
 }: PayloadParts = {}): unknown {
-  return { action, issue: { number, user: { login }, labels, body, ...issueExtra }, ...extra }
+  return { action, issue: { number, user: { login }, labels, body, created_at: openedAt, ...issueExtra }, ...extra }
 }
 
 const comment = (text: string, login = 'someone', action = 'created', association = 'NONE'): unknown =>
@@ -69,7 +80,16 @@ const otherBody = renderIssueBody(issueFieldsOf({ ...atlasSubmission, headset: '
 
 describe('readEvent', () => {
   it('reads an opened submission', () => {
-    expect(readEvent('issues', payload())).toEqual({ kind: 'submission', issue: 42, author: 'Someone', body: atlasBody })
+    expect(readEvent('issues', payload())).toEqual({ kind: 'submission', issue: 42, author: 'Someone', body: atlasBody, created: openedAt })
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['not text', 1_764_000_000],
+    ['not a timestamp', '24 November 2026'],
+    ['a day that does not exist', '2026-02-30T09:15:02Z'],
+  ])('reads a creation date that is %s as unknown', (_description, createdAt) => {
+    expect(readEvent('issues', payload({ issueExtra: { created_at: createdAt } }))).toMatchObject({ created: null })
   })
 
   it('reads an edit of the body', () => {
@@ -91,6 +111,7 @@ describe('readEvent', () => {
       issue: 42,
       author: 'Someone',
       body: atlasBody,
+      created: openedAt,
     })
   })
 
@@ -124,7 +145,13 @@ describe('readEvent', () => {
   })
 })
 
-const submissionEvent = (body: string, issue = 42): ActionEvent => ({ kind: 'submission', issue, author: 'someone', body })
+const submissionEvent = (body: string, issue = 42, created: string | null = null): ActionEvent => ({
+  kind: 'submission',
+  issue,
+  author: 'someone',
+  body,
+  created,
+})
 const withdrawEvent = (issue = 42): ActionEvent => ({ kind: 'withdraw', issue, author: 'someone' })
 
 describe('runAction', () => {
@@ -155,6 +182,41 @@ describe('runAction', () => {
       lookup: 0,
       issues: { 42: { tool: 'atlas', headset: 'bigscreen-beyond-2', page: 0 } },
     })
+  })
+
+  it('stores the day the issue was opened and keeps it through edits, moves and rechecks', () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody, 42, openedAt), files)
+    const createdOn = (tool: Tool, headset: string): unknown =>
+      parsePage(files.contents.get(pagePath(tool, headset, 0)) ?? '', tool, headset, 0)?.entries['42']?.created
+    expect(files.contents.get(atlasPage)).toContain(`"42":{"author":"someone","created":"${openedAt}","submission":`)
+    runAction(submissionEvent(renderIssueBody(issueFieldsOf({ ...atlasSubmission, ipd: 60 })), 42, '2026-11-30T10:00:00Z'), files)
+    expect(createdOn('atlas', 'bigscreen-beyond-2')).toBe(openedAt)
+    runAction(submissionEvent(valveBody, 42, null), files)
+    expect(createdOn('testhmd', 'valve-index')).toBe(openedAt)
+  })
+
+  it('stores no date when the event has none, and dates the entry on a later event that has one', () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody), files)
+    expect(files.contents.get(atlasPage)).not.toContain('"created"')
+    runAction(submissionEvent(atlasBody, 42, openedAt), files)
+    expect(parsePage(files.contents.get(atlasPage) ?? '', 'atlas', 'bigscreen-beyond-2', 0)?.entries['42']?.created).toBe(openedAt)
+  })
+
+  it('stores the same entry when an edit turns a bare VR Headset Picker value into its share link', () => {
+    const results = encodeVrhpPayload()
+    const bodyWith = (measure: string): string =>
+      renderIssueBody({ ...issueFieldsOf({ ...atlasSubmission, tool: 'vrhp', ceiling: { source: 'none' } }), measure })
+    const files = memoryFiles()
+    expect(runAction(submissionEvent(bodyWith(results), 42, openedAt), files).outcome).toBe('accepted')
+    const before = new Map(files.contents)
+    const edited = readEvent('issues', payload({ action: 'edited', body: bodyWith(vrhpResultsLink(results) ?? ''), extra: { changes: { body: { from: '' } } } }))
+    expect(edited).not.toBeNull()
+    if (edited === null) return
+    expect(runAction({ ...edited, author: 'someone' }, files).outcome).toBe('accepted')
+    expect(files.contents).toEqual(before)
+    expect(files.contents.get(pagePath('vrhp', 'bigscreen-beyond-2', 0))).toContain(`"linkData":"${results}"`)
   })
 
   it('replaces an edited submission on its page when it stays on its headset', () => {
@@ -521,6 +583,58 @@ describe('messageFor', () => {
   })
 })
 
+describe('backfillCreated', () => {
+  const datesOf = (files: MemoryFiles, tool: Tool, headset: string): Record<string, string | undefined> =>
+    Object.fromEntries(
+      Object.entries(parsePage(files.contents.get(pagePath(tool, headset, 0)) ?? '', tool, headset, 0)?.entries ?? {}).map(
+        ([issue, entry]) => [issue, entry.created],
+      ),
+    )
+  const valveBody = renderIssueBody(issueFieldsOf({ ...testHmdSubmission, headset: 'valve-index' }))
+
+  it('dates every entry without a date, checks each answer, and leaves dated entries alone', async () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody, 1), files)
+    runAction(submissionEvent(atlasBody, 2, '2026-11-01T00:00:00Z'), files)
+    runAction(submissionEvent(atlasBody, 3), files)
+    runAction(submissionEvent(valveBody, 4), files)
+    const answers = new Map<number, unknown>([
+      [1, openedAt],
+      [3, '2026-11-24'],
+      [4, '2026-11-25T12:00:00Z'],
+    ])
+    const asked: number[] = []
+    const result = await backfillCreated(files, (issue) => {
+      asked.push(issue)
+      return Promise.resolve(answers.get(issue))
+    })
+    expect(result).toEqual({ dated: [1, 4], undated: [3] })
+    expect(asked.sort()).toEqual([1, 3, 4])
+    expect(datesOf(files, 'atlas', 'bigscreen-beyond-2')).toEqual({ 1: openedAt, 2: '2026-11-01T00:00:00Z', 3: undefined })
+    expect(datesOf(files, 'testhmd', 'valve-index')).toEqual({ 4: '2026-11-25T12:00:00Z' })
+    expect(Object.keys(parsePage(files.contents.get(atlasPage) ?? '', 'atlas', 'bigscreen-beyond-2', 0)?.entries ?? {})).toEqual(['1', '2', '3'])
+  })
+
+  it('writes nothing when asking fails', async () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody, 1), files)
+    runAction(submissionEvent(valveBody, 2), files)
+    const before = new Map(files.contents)
+    await expect(
+      backfillCreated(files, (issue) => (issue === 2 ? Promise.reject(new Error('offline')) : Promise.resolve(openedAt))),
+    ).rejects.toThrow('offline')
+    expect(files.contents).toEqual(before)
+  })
+
+  it('writes nothing when every entry is dated', async () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody, 1, openedAt), files)
+    const before = new Map(files.contents)
+    expect(await backfillCreated(files, () => Promise.reject(new Error('not asked')))).toEqual({ dated: [], undated: [] })
+    expect(files.contents).toEqual(before)
+  })
+})
+
 describe('rebuildAggregates', () => {
   it('rewrites every headset’s aggregate from its pages', () => {
     const files = memoryFiles()
@@ -576,10 +690,10 @@ describe('contributor files', () => {
     const files = memoryFiles()
     runAction(submissionEvent(atlasBody, 42), files)
     runAction(submissionEvent(atlasBody, 43), files)
-    runAction({ kind: 'submission', issue: 42, author: 'Renamed', body: atlasBody }, files)
+    runAction({ kind: 'submission', issue: 42, author: 'Renamed', body: atlasBody, created: null }, files)
     expect(measuresOf(files, 'someone')).toEqual({ 43: atlasLocation })
     expect(measuresOf(files, 'renamed')).toEqual({ 42: atlasLocation })
-    runAction({ kind: 'submission', issue: 43, author: 'Renamed', body: valveBody }, files)
+    runAction({ kind: 'submission', issue: 43, author: 'Renamed', body: valveBody, created: null }, files)
     expect(files.contents.has(contributorPath('someone'))).toBe(false)
     runAction({ kind: 'withdraw', issue: 43, author: 'other-name' }, files)
     expect(measuresOf(files, 'renamed')).toEqual({ 42: atlasLocation })
@@ -588,7 +702,7 @@ describe('contributor files', () => {
   it('keeps the file when the login only changes case', () => {
     const files = memoryFiles()
     runAction(submissionEvent(atlasBody, 42), files)
-    runAction({ kind: 'submission', issue: 42, author: 'SomeOne', body: atlasBody }, files)
+    runAction({ kind: 'submission', issue: 42, author: 'SomeOne', body: atlasBody, created: null }, files)
     expect(parseContributor(files.contents.get(contributorPath('someone')) ?? '', 'someone')?.author).toBe('SomeOne')
   })
 
@@ -600,7 +714,7 @@ describe('contributor files', () => {
   it('rebuilds every person’s file from the pages', () => {
     const files = memoryFiles()
     runAction(submissionEvent(atlasBody, 1), files)
-    runAction({ kind: 'submission', issue: 2, author: 'Other', body: valveBody }, files)
+    runAction({ kind: 'submission', issue: 2, author: 'Other', body: valveBody, created: null }, files)
     runAction(submissionEvent(valveBody, 3), files)
     const built = files.contents.get(contributorPath('someone'))
     files.remove(contributorPath('someone'))
