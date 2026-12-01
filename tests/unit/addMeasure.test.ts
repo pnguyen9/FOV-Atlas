@@ -84,7 +84,7 @@ describe('AddMeasurePage', () => {
     const link = wrapper.find('a.button')
     expect(link.text()).toContain('Open on GitHub')
     const parameters = new URL(link.attributes('href') ?? '').searchParams
-    expect(parameters.get('measure')).toBe(encodeVrhpPayload())
+    expect(parameters.get('measure')).toBe(`https://vrheadsetpicker.com/measure-your-fov/results?results=${encodeVrhpPayload()}`)
     expect(parameters.get('headset')).toBe('bigscreen-beyond-2')
     expect(parameters.get('gaze')).toBe('free')
     expect(wrapper.find('pre').text()).toContain('### Measuring tool')

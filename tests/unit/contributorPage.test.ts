@@ -32,10 +32,12 @@ describe('ContributorPage', () => {
     const wrapper = await mountPage('Amber-Kite')
     expect(wrapper.find('h1').text()).toBe('amber-kite')
     expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['FOV Atlas', 'VR Headset Picker'])
-    expect(rowsOf(wrapper, 'FOV Atlas').map((cells) => [cells[0], cells.at(-2), cells.at(-1)])).toEqual([
-      ['Valve Index', 'Stock', '#13'],
-      ['Bigscreen Beyond 2', 'Driver tuned', '#11'],
+    expect(rowsOf(wrapper, 'FOV Atlas').map((cells) => [cells[0], cells.at(-3), cells.at(-2), cells.at(-1)])).toEqual([
+      ['Valve Index', 'Stock', '2026-11-26', '#13'],
+      ['Bigscreen Beyond 2', 'Driver tuned', '—', '#11'],
     ])
+    expect(rowsOf(wrapper, 'VR Headset Picker')[0]?.at(-2)).toBe('2026-11-20')
+    expect(wrapper.find('a.tool-link').text()).toBe('open in VR Headset Picker')
     expect(wrapper.findAll('thead')[1]?.text()).toContain('Width L / R')
     expect(rowsOf(wrapper, 'VR Headset Picker')[0]?.[1]).toMatch(/° \/ .*°/)
     const links = wrapper.findAll('tbody a').map((link) => link.attributes('href'))
@@ -46,7 +48,9 @@ describe('ContributorPage', () => {
       'https://github.com/pnguyen9/FOV-Atlas/issues/11',
       '#headset/valve-index/vrhp/4',
       'https://github.com/pnguyen9/FOV-Atlas/issues/4',
+      'https://vrheadsetpicker.com/measure-your-fov/results?results=BAeG',
     ])
+    expect(wrapper.findAll('a.tool-link').map((link) => link.attributes('rel'))).toEqual(['noopener noreferrer'])
   })
 
   it('says so plainly for a person without measures', async () => {
