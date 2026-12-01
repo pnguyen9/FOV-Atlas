@@ -6,12 +6,14 @@ import {
   reachOf,
   curveSegments,
   directionPoint,
+  dotLabel,
   hasUnmeasured,
   ringsOf,
   shapeCurve,
   shapePath,
   shapePoints,
   spokesOf,
+  tooltipBox,
 } from '../../src/lib/radarGeometry'
 
 describe('reachOf', () => {
@@ -144,5 +146,30 @@ describe('shapeCurve', () => {
       [directionPoint('left', 100).screenX, directionPoint('left', 100).screenY],
       [-100, 0],
     )
+  })
+})
+
+describe('dot labels', () => {
+  it('names the direction and the angle, and the eye of a one-eye angle', () => {
+    expect(dotLabel('left', 52)).toBe('Left: 52.0°')
+    expect(dotLabel('down-left', 47.25, 'right')).toBe('Down-left: 47.3°, right eye only')
+  })
+
+  it('sits centred above the dot, clear of it', () => {
+    const box = tooltipBox({ screenX: 0, screenY: 0 }, 'Left: 52.0°')
+    expect(box.left + box.width / 2).toBe(0)
+    expect(box.textX).toBe(0)
+    expect(box.top + box.height).toBeLessThan(-4)
+    expect(box.textY).toBe(box.top + box.height / 2)
+    expect(box.width).toBeGreaterThan(11 * 6)
+  })
+
+  it('drops below a dot near the top and stays inside the chart sideways', () => {
+    const top = tooltipBox({ screenX: 0, screenY: -255 }, 'Up: 120.0°')
+    expect(top.top).toBeGreaterThan(-255 + 4)
+    const right = tooltipBox({ screenX: 255, screenY: 0 }, 'Right: 120.0°')
+    expect(right.left + right.width).toBe(260)
+    const left = tooltipBox({ screenX: -255, screenY: 0 }, 'Left: 120.0°')
+    expect(left.left).toBe(-260)
   })
 })
