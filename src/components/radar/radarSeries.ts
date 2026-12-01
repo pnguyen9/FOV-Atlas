@@ -2,7 +2,7 @@
 
 import { keptMeasureName } from '../measureLabels.ts'
 import { renderedFrameOf, type OutlinePoint, type RenderedFrame } from '../../lib/ceiling.ts'
-import { meanShapeOf, type Combined, type OneEyeValue, type Statistic } from '../../lib/fovStats.ts'
+import { meanShapeOf, type Combined, type OneEyeValue } from '../../lib/fovStats.ts'
 import { averagedHeadFrame, averagedPictureFrame, unitDifference, unitDifferenceWords, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/siteData.ts'
 import { angleOriginOf, showsRenderedAverage, type EyeMeasure, type EyeMeasures, type KeptSubmission, type Submission, type Tool } from '../../lib/submission.ts'
@@ -22,10 +22,12 @@ export interface RadarSeries {
   readonly name: string
   /** A colour slot from 1, or `kept` for a kept measure, drawn in the text colour and dashed. */
   readonly colour: number | 'kept'
-  /** Null when no measure matches the filters. */
+  /** Null when no measure matches the filters, or for a group drawn only through its mean. */
   readonly measures: EyeMeasures | null
-  /** A group's mean shape, which the radar can draw beside its main one; null for a single measure. */
+  /** A group's mean shape, which the radar can draw too; null for a single measure. */
   readonly meanMeasures: EyeMeasures | null
+  /** The legend's text for the mean shape. */
+  readonly meanLabel: string
   /** The measure a group's highest draws; null for a mean or a single measure, which its label names. */
   readonly drawn: DrawnMeasure | null
   /** The rendered field of view of the series' own headsets, drawn as an outline per eye. */
@@ -47,7 +49,8 @@ interface AggregateSeriesOptions {
   readonly colour: number
   /** The group's figures after the filters, or null when they couldn't be loaded. */
   readonly combined: Combined | null
-  readonly statistic: Statistic
+  /** False leaves the highest out, for a group drawn only through its mean. */
+  readonly highest: boolean
   readonly seeText: string
   readonly tool: Tool
   /** The model's averaged rendered field of view, a loaded null when it has none; null while loading. */
@@ -102,16 +105,14 @@ export function highestBasis(tool: Tool): string {
   return angleOriginOf(tool) === 'picture' ? 'single eye' : 'horizontal, both eyes'
 }
 
-/** What a statistic draws for a group, in words for the "What you see" note. */
-export const statisticWords = (statistic: Statistic, tool: Tool): string =>
-  statistic === 'highest' ? highestMeasureWords(tool) : 'mean shape'
+const meanLabelOf = (name: string, matching: Combined): string => `${name} · mean (n=${String(matching.count)})`
 
-/** The shape a group draws for the statistic, and the published measure it is for the highest. */
-function groupShape(name: string, matching: Combined, statistic: Statistic, tool: Tool): Pick<RadarSeries, 'label' | 'measures' | 'drawn'> {
+/** The shape a group draws, the published measure leading its highest; its mean when that has no angles. */
+function groupShape(name: string, matching: Combined, tool: Tool): Pick<RadarSeries, 'label' | 'measures' | 'drawn'> {
   const count = String(matching.count)
   const highestMeasure = matching.stats.leaders.highest
-  if (statistic === 'mean' || highestMeasure?.measures === undefined) {
-    return { label: `${name} · mean (n=${count})`, measures: meanShapeOf(matching.stats), drawn: null }
+  if (highestMeasure?.measures === undefined) {
+    return { label: meanLabelOf(name, matching), measures: meanShapeOf(matching.stats), drawn: null }
   }
   return {
     label: `${name} · ${highestMeasureWords(tool)} (n=${count})`,
@@ -124,20 +125,19 @@ function groupShape(name: string, matching: Combined, statistic: Statistic, tool
  * Everyone measured on a headset who passes the filters, with the average of what the model's
  * headsets report drawing. The highest is the measure leading the `highest` ranking (see
  * `measureRanking.ts`), drawn whole, so the shape is one a person saw; the mean shape goes along
- * for the radar to draw beside it.
+ * for the radar to draw when asked.
  */
-export function aggregateSeries({ key, name, colour, combined, statistic, seeText, tool, average }: AggregateSeriesOptions): RadarSeries {
+export function aggregateSeries({ key, name, colour, combined, highest, seeText, tool, average }: AggregateSeriesOptions): RadarSeries {
   const matching = combined !== null && combined.count > 0 ? combined : null
-  const shape =
-    matching === null
-      ? { label: combined === null ? `${name} · couldn't load` : `${name} · no matching measure`, measures: null, drawn: null }
-      : groupShape(name, matching, statistic, tool)
+  const missing = { label: combined === null ? `${name} · couldn't load` : `${name} · no matching measure`, measures: null, drawn: null }
+  const shape = matching === null ? missing : highest ? groupShape(name, matching, tool) : { ...missing, label: meanLabelOf(name, matching) }
   return {
     key,
     ...shape,
     name,
     colour,
     meanMeasures: matching === null ? null : meanShapeOf(matching.stats),
+    meanLabel: matching === null ? '' : meanLabelOf(name, matching),
     ...averagedOutline(name, tool, average),
     seeText,
   }
@@ -163,6 +163,7 @@ export function measureSeries({ key, label, name, colour, seeText, submission }:
     colour,
     measures: submission.measures,
     meanMeasures: null,
+    meanLabel: '',
     drawn: null,
     rendered: renderedFrameOf(submission),
     renderedNote: measureRenderedNote(name, submission),
@@ -195,7 +196,7 @@ export interface ChartCurve {
   readonly filled: boolean
   readonly dashed: boolean
   readonly emphasised: boolean
-  /** A group's mean drawn beside its highest: thinner and dash-dotted. */
+  /** A group's mean: thinner and dash-dotted. */
   readonly mean: boolean
 }
 

@@ -36,6 +36,8 @@ const authors = (wrapper: VueWrapper): string[] =>
     return link.exists() ? [link.text()] : []
   })
 
+const legend = (wrapper: VueWrapper): string[] => wrapper.findAll('.legend li').map((item) => item.text())
+
 describe('HeadsetPage', () => {
   it('says when no headset has this address', async () => {
     const wrapper = await mountPage('nothing-here')
@@ -110,8 +112,6 @@ describe('HeadsetPage', () => {
       'up-right',
     ])
     expect(wrapper.find('[aria-labelledby="figures-heading"]').text()).not.toContain('Horizontal')
-    expect(authors(wrapper)).toEqual(['nova-wren'])
-    await clickButton(wrapper, 'Show older measures')
     expect(authors(wrapper)).toEqual(['nova-wren', 'quiet-owl', 'lens-fox'])
     expect(wrapper.find('a[title="GitHub issue #5"]').attributes('href')).toBe('https://github.com/pnguyen9/FOV-Atlas/issues/5')
     expect(wrapper.find('.load-older').exists()).toBe(false)
@@ -119,10 +119,25 @@ describe('HeadsetPage', () => {
     expect(wrapper.text()).toContain('Physically modded')
   })
 
+  it('loads older measures page by page when the highest needs none of them', async () => {
+    compareState.tool = 'vrhp'
+    compareState.filters.gaze = ['free']
+    compareState.filters.eyeDepth = ['almost-flush']
+    const wrapper = await mountPage('bigscreen-beyond-2')
+    expect(authors(wrapper)).toEqual([])
+    expect(wrapper.findAll('.curve')).toHaveLength(0)
+    compareState.filters.gaze = []
+    compareState.filters.eyeDepth = []
+    await flushPromises()
+    expect(authors(wrapper)).toEqual(['nova-wren'])
+    await clickButton(wrapper, 'Show older measures')
+    expect(authors(wrapper)).toEqual(['nova-wren', 'quiet-owl', 'lens-fox'])
+    expect(wrapper.find('.load-older').exists()).toBe(false)
+  })
+
   it('filters the figures and the list alike', async () => {
     compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
-    await clickButton(wrapper, 'Show older measures')
     await clickButton(wrapper, 'Deep-set')
     expect(authors(wrapper)).toEqual(['quiet-owl'])
     expect(wrapper.find('.match-count').text()).toContain('1 of 3')
@@ -133,27 +148,61 @@ describe('HeadsetPage', () => {
     expect(wrapper.find('.radar-panel .empty').text()).toContain('no measure matches the filters')
   })
 
+  it('opens with the highest ticked, and the Highest button ticks it alone again', async () => {
+    compareState.tool = 'vrhp'
+    const wrapper = await mountPage('bigscreen-beyond-2')
+    expect(legend(wrapper)).toEqual(['lens-fox · issue #3'])
+    expect(wrapper.findAll('tbody tr.clickable input').map((input) => (input.element as HTMLInputElement).checked)).toEqual([false, false, true])
+    expect(wrapper.text()).toContain('Ticks the widest measure (single eye) alone.')
+    await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
+    await wrapper.findAll('tbody tr.clickable')[2]?.trigger('click')
+    expect(legend(wrapper)).toEqual(['nova-wren · issue #12'])
+    await clickButton(wrapper, 'Highest')
+    expect(legend(wrapper)).toEqual(['lens-fox · issue #3'])
+    await clickButton(wrapper, 'Deep-set')
+    expect(legend(wrapper)).toEqual([])
+    await clickButton(wrapper, 'Highest')
+    expect(legend(wrapper)).toEqual(['quiet-owl · issue #5'])
+    await clickButton(wrapper, 'Stared ahead')
+    expect(wrapper.findAll('button').find((button) => button.text() === 'Highest')?.attributes('disabled')).toBeDefined()
+  })
+
+  it('says what to do when nothing is ticked', async () => {
+    compareState.tool = 'vrhp'
+    const wrapper = await mountPage('bigscreen-beyond-2')
+    await wrapper.findAll('tbody tr.clickable')[2]?.trigger('click')
+    expect(wrapper.find('.radar-panel .empty').text()).toBe('Nothing to draw: tick measures in the list below, or show the mean.')
+  })
+
+  it('adds everyone’s mean in its own colour when asked', async () => {
+    compareState.tool = 'vrhp'
+    const wrapper = await mountPage('bigscreen-beyond-2')
+    await wrapper.find('input.show-mean').setValue(true)
+    expect(legend(wrapper)).toEqual(['Everyone · mean (n=3)', 'lens-fox · issue #3'])
+    expect(wrapper.findAll('.curve.mean.series-1')).toHaveLength(1)
+    expect(wrapper.findAll('.curve.series-2:not(.mean)')).toHaveLength(1)
+    expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: average of 2 headsets of this model, as they report drawing it')
+    await wrapper.findAll('tbody tr.clickable')[2]?.trigger('click')
+    expect(legend(wrapper)).toEqual(['Everyone · mean (n=3)'])
+  })
+
   it('puts ticked measures on the radar, each with its own colour', async () => {
     compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
-    await clickButton(wrapper, 'Show older measures')
+    await wrapper.findAll('tbody tr.clickable')[2]?.trigger('click')
+    await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
     await wrapper.findAll('tbody tr.clickable')[1]?.trigger('click')
     await wrapper.findAll('tbody tr.clickable input')[2]?.trigger('change')
-    expect(wrapper.findAll('.legend li').map((item) => item.text())).toEqual([
-      'Everyone · widest measure (n=3): #3 by lens-fox',
-      'quiet-owl · issue #5',
-      'lens-fox · issue #3',
-    ])
+    expect(legend(wrapper)).toEqual(['nova-wren · issue #12', 'quiet-owl · issue #5', 'lens-fox · issue #3'])
     expect(wrapper.findAll('.curve').map((curve) => curve.classes().find((name) => name.startsWith('series-')))).toEqual([
-      'series-1',
       'series-2',
       'series-3',
+      'series-4',
     ])
-    expect(wrapper.findAll('.rendered path')).toHaveLength(2)
-    expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: average of 2 headsets of this model, as they report drawing it')
+    expect(wrapper.find('.rendered-notes').text()).not.toContain('Everyone')
     expect(wrapper.find('.rendered-notes').text()).toContain('lens-fox #3: its link gives only totals, set against its own figures')
     await clickButton(wrapper, 'What you see')
-    expect(wrapper.text()).toContain('Clear: inside the widest measure of everyone who matches the filters')
+    expect(wrapper.text()).toContain('Clear: inside the measure nova-wren sent in issue #12')
     await wrapper.findAll('.radar-panel button').find((button) => button.text() === 'lens-fox #3')?.trigger('click')
     expect(wrapper.text()).toContain('the measure lens-fox sent in issue #3')
     await wrapper.findAll('tbody tr.clickable')[1]?.trigger('click')
@@ -163,7 +212,6 @@ describe('HeadsetPage', () => {
   it('takes a ticked measure off the radar when the filters hide it', async () => {
     compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
-    await clickButton(wrapper, 'Show older measures')
     await wrapper.findAll('tbody tr.clickable')[1]?.trigger('click')
     expect(wrapper.findAll('.curve')).toHaveLength(2)
     await clickButton(wrapper, 'Almost flush')
@@ -186,14 +234,14 @@ describe('HeadsetPage', () => {
   it('stops ticking when every colour is taken', async () => {
     compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
-    await clickButton(wrapper, 'Show older measures')
     const rows = wrapper.findAll('tbody tr.clickable')
+    await rows[2]?.trigger('click')
     for (let round = 0; round < 3; round += 1) {
       for (const row of rows) await row.trigger('click')
       for (const row of rows) await row.trigger('click')
     }
     for (const row of rows) await row.trigger('click')
-    expect(wrapper.findAll('.curve')).toHaveLength(4)
+    expect(wrapper.findAll('.curve')).toHaveLength(3)
   })
 
   it('shows a kept measure of the same headset and tool', async () => {
@@ -228,6 +276,7 @@ describe('HeadsetPage', () => {
 
   it('outlines a ticked FOV Atlas measure by what its own headset reported', async () => {
     compareState.tool = 'atlas'
+    compareState.radar.showMean = true
     const wrapper = await mountPage('bigscreen-beyond-2')
     expect(wrapper.findAll('.kpi-value').map((value) => value.text().replace(/\s+/g, ' '))).toEqual([
       '35.8 %',
@@ -237,11 +286,12 @@ describe('HeadsetPage', () => {
       '4.0°',
       '3 / 3',
     ])
-    expect(wrapper.findAll('.rendered path')).toHaveLength(2)
-    expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: average of 2 headsets of this model')
-    await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
     expect(wrapper.findAll('.rendered path')).toHaveLength(4)
+    expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: average of 2 headsets of this model')
     expect(wrapper.find('.rendered-notes').text()).toContain('amber-kite #11: what the headset reported drawing while measuring')
+    await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
+    expect(wrapper.findAll('.rendered path')).toHaveLength(2)
+    expect(wrapper.find('.rendered-notes').text()).not.toContain('amber-kite')
     expect(wrapper.findAll('thead th').map((header) => header.text())).toContain('Gap')
   })
 
@@ -271,6 +321,7 @@ describe('HeadsetPage', () => {
   })
 
   it('says in plain words when the model has no average, or it fails to load', async () => {
+    compareState.radar.showMean = true
     const wrapper = await mountPage('htc-vive-pro')
     expect(wrapper.find('.rendered-average').text()).toContain('No FOV Atlas measure of this model has recorded what the headset draws yet')
     site.failing.add('data/rendered/valve-index.json')
@@ -291,6 +342,7 @@ describe('HeadsetPage', () => {
   })
 
   it('leads TestHMD figures with the model’s averaged rendered horizontal', async () => {
+    compareState.radar.showMean = true
     const wrapper = await mountPage('meta-quest-2')
     expect(wrapper.findAll('.kpi-label').map((label) => label.text())).toContain('Rendered horizontal (model average)')
     expect(wrapper.findAll('.kpi-value').at(3)?.text()).toBe('—')
