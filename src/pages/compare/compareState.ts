@@ -20,12 +20,15 @@ export interface SeriesPick {
   readonly slot: number
 }
 
+/** The lowest slot from `firstSlot` that none of `taken` holds. */
+export function freeSlot(taken: readonly SeriesPick[], firstSlot = 1): number | undefined {
+  const held = new Set(taken.map((pick) => pick.slot))
+  return Array.from({ length: seriesSlotCount - firstSlot + 1 }, (_, offset) => firstSlot + offset).find((candidate) => !held.has(candidate))
+}
+
 /** Ticks `key` into the lowest free slot from `firstSlot`; unchanged when every slot is taken. */
 export function withPick(picks: readonly SeriesPick[], key: string, firstSlot = 1): SeriesPick[] {
-  const taken = new Set(picks.map((pick) => pick.slot))
-  const slot = Array.from({ length: seriesSlotCount - firstSlot + 1 }, (_, offset) => firstSlot + offset).find(
-    (candidate) => !taken.has(candidate),
-  )
+  const slot = freeSlot(picks, firstSlot)
   return slot === undefined ? [...picks] : [...picks, { key, slot }]
 }
 
@@ -39,6 +42,11 @@ interface CompareState {
   tool: Tool | null
   /** Headsets ticked on Compare. */
   picks: SeriesPick[]
+  /**
+   * The measures standing for each ticked headset, by issue, in the radar and the table. A headset
+   * missing here gets its highest once its list loads; an empty list is the visitor's choice.
+   */
+  measures: Map<string, SeriesPick[]>
   filters: FilterChoices
   /** Each tool has its own columns. */
   columns: Record<Tool, CompareColumnId[]>
@@ -69,6 +77,7 @@ function initialState(): CompareState {
   return {
     tool: null,
     picks: [],
+    measures: new Map(),
     filters: { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] },
     columns: Object.fromEntries(tools.map((tool) => [tool, defaultColumnsFor(tool)])) as Record<Tool, CompareColumnId[]>,
     sort: { column: null, descending: true },
@@ -90,4 +99,61 @@ export function keepMeasure(submission: KeptSubmission): void {
   compareState.kept = submission
   compareState.keptOnRadar = true
   compareState.tool ??= submission.tool
+}
+
+/** Sets the measures standing for `headset`. */
+export function setMeasures(headset: string, measures: SeriesPick[]): void {
+  compareState.measures = new Map([...compareState.measures, [headset, measures]])
+}
+
+/** Picks a tool, dropping the measures ticked for another one. */
+export function chooseTool(tool: Tool): void {
+  if (compareState.tool !== tool) compareState.measures = new Map()
+  compareState.tool = tool
+}
+
+/** Every colour Compare uses: one per ticked headset, which its first measure takes, and one per further measure. */
+const takenSlots = (): SeriesPick[] => [...compareState.picks, ...[...compareState.measures.values()].flat()]
+
+/** True when no colour is left for another headset or measure. */
+export const slotsFull = (): boolean => freeSlot(takenSlots()) === undefined
+
+export function pickHeadset(headset: string): void {
+  const slot = freeSlot(takenSlots())
+  if (slot !== undefined && slotOf(compareState.picks, headset) === undefined) compareState.picks = [...compareState.picks, { key: headset, slot }]
+}
+
+export function toggleHeadset(headset: string): void {
+  if (slotOf(compareState.picks, headset) === undefined) pickHeadset(headset)
+  else keepHeadsets((kept) => kept !== headset)
+}
+
+/** Unticks the headsets `keeps` refuses, with their measures. */
+export function keepHeadsets(keeps: (headset: string) => boolean): void {
+  compareState.picks = compareState.picks.filter((pick) => keeps(pick.key))
+  compareState.measures = new Map([...compareState.measures].filter(([headset]) => keeps(headset)))
+}
+
+/** The colour a further measure of `headset` gets: the headset's own while none of its measures holds it. */
+export function nextMeasureSlot(headset: string): number | undefined {
+  const own = slotOf(compareState.picks, headset)
+  const measures = compareState.measures.get(headset) ?? []
+  return own !== undefined && !measures.some((pick) => pick.slot === own) ? own : freeSlot(takenSlots())
+}
+
+export function toggleMeasure(headset: string, issue: number): void {
+  const measures = compareState.measures.get(headset) ?? []
+  const key = String(issue)
+  if (measures.some((pick) => pick.key === key)) {
+    setMeasures(headset, measures.filter((pick) => pick.key !== key))
+    return
+  }
+  const slot = nextMeasureSlot(headset)
+  if (slot !== undefined) setMeasures(headset, [...measures, { key, slot }])
+}
+
+/** Ticks one measure alone for a ticked headset, in the headset's colour. */
+export function tickMeasureAlone(headset: string, issue: number): void {
+  const slot = slotOf(compareState.picks, headset)
+  if (slot !== undefined) setMeasures(headset, [{ key: String(issue), slot }])
 }

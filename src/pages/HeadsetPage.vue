@@ -11,7 +11,8 @@ import { compareState, seriesSlotCount, togglePick, type SeriesPick } from './co
 import CatalogInfo from './headset/CatalogInfo.vue'
 import DirectionStats from './headset/DirectionStats.vue'
 import RenderedAverageSection from './headset/RenderedAverageSection.vue'
-import SubmissionList from './headset/SubmissionList.vue'
+import MeasureListSection from './headset/MeasureListSection.vue'
+import { createMeasureList, listedEntry, loadOlder, loadUntilListed, matchingEntries, type MeasureList } from './headset/measureList.ts'
 import { useDataIndex } from './dataIndex.ts'
 import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
@@ -19,13 +20,13 @@ import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
 import { aggregateSeries, highestBasis, highestMeasureWords, keptSeries, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
 import SegmentedControl from '../components/SegmentedControl.vue'
-import { combineCells, figuresOfCombined, submissionMatches } from '../lib/fovStats.ts'
+import { combineCells, figuresOfCombined } from '../lib/fovStats.ts'
 import { catalogHeadset } from '../lib/headsets.ts'
 import { routeHref } from '../lib/hashRoute.ts'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
-import { loadAggregate, loadedValue, loadPage, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
+import { loadAggregate, loadedValue, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
-import { headsetsOf, listedEntriesOf, type Aggregate, type ListedEntry } from '../lib/submissionStore.ts'
+import { headsetsOf, type Aggregate } from '../lib/submissionStore.ts'
 
 const props = defineProps<{ readonly headset: string }>()
 
@@ -69,49 +70,23 @@ watch(
 const modelAverage = computed(() => loadedValue(average.value))
 
 const aggregate = shallowRef<Loaded<Aggregate> | null>(null)
-const entries = shallowRef<ListedEntry[]>([])
-/** The next older page to load, or -1 once every page is loaded. */
-const nextPage = ref(-1)
-const pageFailed = ref(false)
-const loadingPage = ref(false)
+/** Replaced for each headset and tool, so answers to requests made for another one land in a list nobody shows. */
+const list = shallowRef<MeasureList | null>(null)
 const picks = ref<SeriesPick[]>([])
-/** Ignores answers to requests made for another headset or tool. */
-let generation = 0
-
-async function loadOlder(): Promise<void> {
-  const currentTool = tool.value
-  if (currentTool === null || nextPage.value < 0) return
-  const started = generation
-  loadingPage.value = true
-  const loaded = await loadPage(currentTool, props.headset, nextPage.value)
-  if (started !== generation) return
-  loadingPage.value = false
-  if (!loaded.ok) {
-    pageFailed.value = true
-    return
-  }
-  pageFailed.value = false
-  entries.value = [...entries.value, ...listedEntriesOf(loaded.value)].sort((first, second) => second.issue - first.issue)
-  nextPage.value -= 1
-}
 
 watch(
   [tool, () => props.headset],
   async ([currentTool, headset]) => {
-    generation += 1
-    const started = generation
     aggregate.value = null
-    entries.value = []
+    list.value = null
     picks.value = []
-    pageFailed.value = false
-    loadingPage.value = false
-    nextPage.value = -1
     const dataIndex = loadedValue(index.value)
     if (currentTool === null || dataIndex === null) return
     const summary = headsetsOf(dataIndex, currentTool).get(headset)
-    nextPage.value = (summary?.pages ?? 0) - 1
-    const [loadedAggregate] = await Promise.all([loadAggregate(currentTool, headset), loadOlder()])
-    if (started !== generation) return
+    const opened = createMeasureList(currentTool, headset, summary?.pages ?? 0)
+    list.value = opened
+    const [loadedAggregate] = await Promise.all([loadAggregate(currentTool, headset), loadOlder(opened)])
+    if (list.value !== opened) return
     aggregate.value = loadedAggregate
     await tickHighest()
   },
@@ -129,14 +104,10 @@ const highestIssue = computed(() => (combined.value !== null && combined.value.c
 /** Ticks the highest measure alone, loading older pages until its row is listed. */
 async function tickHighest(): Promise<void> {
   const issue = highestIssue.value
-  if (issue === undefined) return
-  const started = generation
-  const listed = (): boolean => entries.value.some((listedEntry) => listedEntry.issue === issue)
-  while (!listed() && nextPage.value >= 0 && !pageFailed.value) {
-    await loadOlder()
-    if (started !== generation) return
-  }
-  if (listed()) picks.value = [{ key: String(issue), slot: firstMeasureSlot }]
+  const opened = list.value
+  if (issue === undefined || opened === null) return
+  await loadUntilListed(opened, [issue])
+  if (list.value === opened && listedEntry(opened, issue) !== undefined) picks.value = [{ key: String(issue), slot: firstMeasureSlot }]
 }
 const figures = computed(() => (combined.value === null ? null : figuresOfCombined(combined.value)))
 const totalCount = computed(() => loadedValue(aggregate.value)?.count ?? 0)
@@ -147,7 +118,7 @@ const filterCounts = computed(() =>
     : { matching: combined.value.count, total: totalCount.value, toolName: toolNameOf(tool.value) },
 )
 
-const shownEntries = computed(() => entries.value.filter(({ entry }) => submissionMatches(entry.submission, compareState.filters)))
+const shownEntries = computed(() => (list.value === null ? [] : matchingEntries(list.value, compareState.filters)))
 const slots = computed(() => new Map(picks.value.map((pick) => [Number(pick.key), pick.slot])))
 const full = computed(() => picks.value.length > seriesSlotCount - firstMeasureSlot)
 
@@ -177,7 +148,7 @@ const radarSeries = computed<RadarSeries[]>(() => {
     }),
   ]
   for (const pick of picks.value) {
-    const listed = entries.value.find(({ issue }) => String(issue) === pick.key)
+    const listed = list.value === null ? undefined : listedEntry(list.value, Number(pick.key))
     if (listed === undefined) continue
     const { submission, author } = listed.entry
     series.push(
@@ -299,7 +270,7 @@ const headlines = computed(() => {
                 <button
                   type="button"
                   class="button ghost"
-                  :disabled="highestIssue === undefined || loadingPage"
+                  :disabled="highestIssue === undefined || list?.loading !== false"
                   @click="tickHighest"
                 >
                   Highest
@@ -345,35 +316,15 @@ const headlines = computed(() => {
           <p class="small muted">
             Tick measures to put them on the radar above. The name links to the GitHub issue the measure was sent in.
           </p>
-          <SubmissionList
-            v-if="shownEntries.length > 0"
+          <MeasureListSection
+            v-if="list !== null"
             :tool="tool"
+            :list="list"
             :entries="shownEntries"
             :slots="slots"
             :full="full"
             @toggle="togglePicked"
           />
-          <p
-            v-else-if="!loadingPage && !pageFailed"
-            class="muted"
-          >
-            No loaded measure matches the filters.
-          </p>
-          <p
-            v-if="pageFailed"
-            class="problem"
-          >
-            Some measures couldn't be loaded.
-          </p>
-          <button
-            v-if="nextPage >= 0"
-            type="button"
-            class="button ghost load-older"
-            :disabled="loadingPage"
-            @click="loadOlder"
-          >
-            {{ pageFailed ? 'Try again' : 'Show older measures' }}
-          </button>
         </section>
       </template>
       <RenderedAverageSection
@@ -386,9 +337,6 @@ const headlines = computed(() => {
 </template>
 
 <style scoped>
-.load-older {
-  margin-top: 12px;
-}
 section + section {
   margin-top: 8px;
 }

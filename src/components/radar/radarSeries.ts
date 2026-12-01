@@ -38,6 +38,8 @@ export interface RadarSeries {
   readonly renderedWarning: string | null
   /** Completes "Clear: inside …" under "What you see". */
   readonly seeText: string
+  /** Draws the rendered outline even while no shape of the series is shown: a headset whose measures are their own series. */
+  readonly outlineAlone?: boolean
 }
 
 export const colourClass = (colour: RadarSeries['colour']): string => (colour === 'kept' ? 'series-kept' : `series-${String(colour)}`)
