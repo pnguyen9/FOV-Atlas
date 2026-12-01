@@ -29,7 +29,7 @@ export interface RadarSeries {
   readonly meanMeasures: EyeMeasures | null
   /** The legend's text for the mean shape. */
   readonly meanLabel: string
-  /** The measure a group's highest draws; null for a mean or a single measure, which its label names. */
+  /** The published measure the series draws, for the legend to name and link; null when its label names it, or for a group. */
   readonly drawn: DrawnMeasure | null
   /** The rendered field of view of the series' own headsets, drawn as an outline per eye. */
   readonly rendered: RenderedFrame | undefined
@@ -52,8 +52,6 @@ interface AggregateSeriesOptions {
   readonly colour: number
   /** The group's figures after the filters, or null when they couldn't be loaded. */
   readonly combined: Combined | null
-  /** False leaves the highest out, for a group drawn only through its mean. */
-  readonly highest: boolean
   readonly seeText: string
   readonly tool: Tool
   /** The model's averaged rendered field of view, a loaded null when it has none; null while loading. */
@@ -110,33 +108,17 @@ export function highestBasis(tool: Tool): string {
 
 const meanLabelOf = (name: string, matching: Combined): string => `${name} · mean (n=${String(matching.count)})`
 
-/** The shape a group draws, the published measure leading its highest; its mean when that has no angles. */
-function groupShape(name: string, matching: Combined, tool: Tool): Pick<RadarSeries, 'label' | 'measures' | 'drawn'> {
-  const count = String(matching.count)
-  const highestMeasure = matching.stats.leaders.highest
-  if (highestMeasure?.measures === undefined) {
-    return { label: meanLabelOf(name, matching), measures: meanShapeOf(matching.stats), drawn: null }
-  }
-  return {
-    label: `${name} · ${highestMeasureWords(tool)} (n=${count})`,
-    measures: highestMeasure.measures,
-    drawn: { issue: highestMeasure.issue, author: highestMeasure.author },
-  }
-}
-
 /**
- * Everyone measured on a headset who passes the filters, with the average of what the model's
- * headsets report drawing. The highest is the measure leading the `highest` ranking (see
- * `measureRanking.ts`), drawn whole, so the shape is one a person saw; the mean shape goes along
- * for the radar to draw when asked.
+ * Everyone measured on a headset who passes the filters, drawn through their mean shape, with the
+ * average of what the model's headsets report drawing.
  */
-export function aggregateSeries({ key, name, colour, combined, highest, seeText, tool, average }: AggregateSeriesOptions): RadarSeries {
+export function aggregateSeries({ key, name, colour, combined, seeText, tool, average }: AggregateSeriesOptions): RadarSeries {
   const matching = combined !== null && combined.count > 0 ? combined : null
-  const missing = { label: combined === null ? `${name} · couldn't load` : `${name} · no matching measure`, measures: null, drawn: null }
-  const shape = matching === null ? missing : highest ? groupShape(name, matching, tool) : { ...missing, label: meanLabelOf(name, matching) }
   return {
     key,
-    ...shape,
+    label: matching !== null ? meanLabelOf(name, matching) : combined === null ? `${name} · couldn't load` : `${name} · no matching measure`,
+    measures: null,
+    drawn: null,
     name,
     colour,
     meanMeasures: matching === null ? null : meanShapeOf(matching.stats),
@@ -155,10 +137,13 @@ function measureRenderedNote(who: string, submission: Pick<Submission, 'ceiling'
 
 interface MeasureSeriesOptions extends Pick<RadarSeries, 'key' | 'label' | 'name' | 'colour' | 'dashed' | 'seeText'> {
   readonly submission: Pick<Submission, 'measures' | 'ceiling'>
+  /** False draws no outline: one drawn beside its headset's group, which outlines the model's average. */
+  readonly ownOutline: boolean
+  readonly drawn?: DrawnMeasure | undefined
 }
 
-/** A single measure, with the outline of what its own headset reported drawing when it has one. */
-export function measureSeries({ key, label, name, colour, dashed, seeText, submission }: MeasureSeriesOptions): RadarSeries {
+/** A single measure, with the outline of what its own headset reported drawing when it has one and `ownOutline` asks for it. */
+export function measureSeries({ key, label, name, colour, dashed, seeText, submission, ownOutline, drawn }: MeasureSeriesOptions): RadarSeries {
   return {
     key,
     label,
@@ -168,9 +153,9 @@ export function measureSeries({ key, label, name, colour, dashed, seeText, submi
     measures: submission.measures,
     meanMeasures: null,
     meanLabel: '',
-    drawn: null,
-    rendered: renderedFrameOf(submission),
-    renderedNote: measureRenderedNote(name, submission),
+    drawn: drawn ?? null,
+    rendered: ownOutline ? renderedFrameOf(submission) : undefined,
+    renderedNote: ownOutline ? measureRenderedNote(name, submission) : '',
     renderedWarning: null,
     seeText,
   }

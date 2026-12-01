@@ -267,6 +267,21 @@ function readPages(files: DataFiles, index: DataIndex, tool: Tool, headset: stri
   })
 }
 
+/** A headset's stored pages, under one tool. */
+export interface StoredHeadset {
+  readonly tool: Tool
+  readonly headset: string
+  readonly pages: readonly Page[]
+}
+
+/** Every page the index lists, headset by headset, for every tool or only the one given. */
+export function storedPages(files: DataFiles, only?: Tool): StoredHeadset[] {
+  const index = readIndex(files)
+  return (only === undefined ? tools : [only]).flatMap((tool) =>
+    [...headsetsOf(index, tool).keys()].map((headset) => ({ tool, headset, pages: readPages(files, index, tool, headset) })),
+  )
+}
+
 function writeAggregate(files: DataFiles, tool: Tool, headset: string, pages: readonly Page[]): void {
   files.write(aggregatePath(tool, headset), serialize(aggregatePages(tool, headset, pages)))
 }
@@ -295,16 +310,13 @@ function saveContributor(files: DataFiles, author: string, issue: number, locati
  * first written or their format changes. Returns how many files were written.
  */
 export function rebuildContributors(files: DataFiles): number {
-  const index = readIndex(files)
   const byLogin = new Map<string, ContributorMeasures>()
-  for (const tool of tools) {
-    for (const headset of headsetsOf(index, tool).keys()) {
-      for (const page of readPages(files, index, tool, headset)) {
-        for (const { issue, entry } of listedEntriesOf(page)) {
-          const login = entry.author.toLowerCase()
-          const contributor = byLogin.get(login) ?? emptyContributor(entry.author)
-          byLogin.set(login, withContributorMeasure(contributor, entry.author, issue, { tool, headset, page: page.page }))
-        }
+  for (const { tool, headset, pages } of storedPages(files)) {
+    for (const page of pages) {
+      for (const { issue, entry } of listedEntriesOf(page)) {
+        const login = entry.author.toLowerCase()
+        const contributor = byLogin.get(login) ?? emptyContributor(entry.author)
+        byLogin.set(login, withContributorMeasure(contributor, entry.author, issue, { tool, headset, page: page.page }))
       }
     }
   }
@@ -325,28 +337,23 @@ export interface Backfill {
  * any page is written, so a failing `createdOf` leaves the files untouched.
  */
 export async function backfillCreated(files: DataFiles, createdOf: (issue: number) => Promise<unknown>): Promise<Backfill> {
-  const index = readIndex(files)
   const dated: number[] = []
   const undated: number[] = []
   const changedPages: Page[] = []
-  for (const tool of tools) {
-    for (const headset of headsetsOf(index, tool).keys()) {
-      for (const page of readPages(files, index, tool, headset)) {
-        let updated = page
-        for (const { issue, entry } of listedEntriesOf(page)) {
-          if (entry.created !== undefined) continue
-          const created = await createdOf(issue)
-          if (!isIssueTimestamp(created)) {
-            undated.push(issue)
-            continue
-          }
-          const { author, submission } = entry
-          updated = withEntry(updated, issue, { author, created, submission })
-          dated.push(issue)
-        }
-        if (updated !== page) changedPages.push(updated)
+  for (const page of storedPages(files).flatMap(({ pages }) => pages)) {
+    let updated = page
+    for (const { issue, entry } of listedEntriesOf(page)) {
+      if (entry.created !== undefined) continue
+      const created = await createdOf(issue)
+      if (!isIssueTimestamp(created)) {
+        undated.push(issue)
+        continue
       }
+      const { author, submission } = entry
+      updated = withEntry(updated, issue, { author, created, submission })
+      dated.push(issue)
     }
+    if (updated !== page) changedPages.push(updated)
   }
   for (const page of changedPages) files.write(pagePath(page.tool, page.headset, page.page), serializePage(page))
   return { dated, undated }
@@ -357,9 +364,8 @@ export async function backfillCreated(files: DataFiles, createdOf: (issue: numbe
  * the site's code and data must ship together. Returns how many aggregates were written.
  */
 export function rebuildAggregates(files: DataFiles): number {
-  const index = readIndex(files)
-  const headsets = tools.flatMap((tool) => [...headsetsOf(index, tool).keys()].map((headset) => ({ tool, headset })))
-  for (const { tool, headset } of headsets) writeAggregate(files, tool, headset, readPages(files, index, tool, headset))
+  const headsets = storedPages(files)
+  for (const { tool, headset, pages } of headsets) writeAggregate(files, tool, headset, pages)
   return headsets.length
 }
 
@@ -454,31 +460,26 @@ function store(files: DataFiles, issue: number, author: string, created: string 
   const lookup = readLookup(files, lookupNumberOf(issue))
   const location = locationIn(lookup, issue)
   const staysOnHeadset = location?.tool === tool && location.headset === headset
-  let index = readIndex(files)
-  let previousAuthor: string | undefined
-  let previousCreated: string | undefined
-  if (location !== null && !staysOnHeadset) {
-    const removal = removeEntry(files, index, location, issue)
-    index = removal.index
-    previousAuthor = removal.author
-    previousCreated = removal.created
-  }
+  const removal = location !== null && !staysOnHeadset ? removeEntry(files, readIndex(files), location, issue) : null
+  const index = removal?.index ?? readIndex(files)
   const pages = readPages(files, index, tool, headset)
   const differences = readsOwnEdges(tool)
     ? renderedDifferences(submission, renderedAverageOf(headset, submissionsOf(pages, issue)))
     : []
+  const holding = staysOnHeadset ? pageHolding(pages, location, issue) : null
+  /** The issue's entry as stored before, wherever it was. */
+  const previous = holding?.entry ?? removal
   const last = pages[pages.length - 1]
   const hasRoom = last !== undefined && entryCount(last) < entriesPerPage
-  let target = hasRoom ? last : emptyPage(tool, headset, pages.length)
-  if (staysOnHeadset) ({ page: target, entry: { author: previousAuthor, created: previousCreated } } = pageHolding(pages, location, issue))
-  const kept = previousCreated ?? created
-  index = savePages(files, index, pages, withEntry(target, issue, { author, ...(kept === null ? {} : { created: kept }), submission }))
-  files.write(indexPath, serialize(index))
+  const target = holding?.page ?? (hasRoom ? last : emptyPage(tool, headset, pages.length))
+  const kept = previous?.created ?? created
+  const saved = savePages(files, index, pages, withEntry(target, issue, { author, ...(kept === null ? {} : { created: kept }), submission }))
+  files.write(indexPath, serialize(saved))
   const stored = { tool, headset, page: target.page }
   writeLookup(files, withLocation(lookup, issue, stored))
   // An author who renamed their GitHub account since the first version is listed under the new login only.
-  if (previousAuthor !== undefined && previousAuthor.toLowerCase() !== author.toLowerCase()) {
-    saveContributor(files, previousAuthor, issue, null)
+  if (previous !== null && previous.author.toLowerCase() !== author.toLowerCase()) {
+    saveContributor(files, previous.author, issue, null)
   }
   saveContributor(files, author, issue, stored)
   return differences

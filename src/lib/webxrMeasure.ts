@@ -10,7 +10,7 @@
  */
 
 import type { AnswerMode } from './answerTargets.ts'
-import { quaternionOf, rotate, straightAhead, type DomQuaternion, type Quaternion } from './headFrame.ts'
+import { quaternionOf, type DomQuaternion, type Quaternion } from './headFrame.ts'
 import { highlightOf, noPressArrived, startFlow, stepFlow, type FlowState, type Stage } from './measureFlow.ts'
 import { MeasureScene, messageCorners } from './measureScene.ts'
 import {
@@ -282,6 +282,8 @@ export async function runMeasure(
   }
   const headMatrices = new Map<string, HeadMatrix>()
   const roomMatrix = new Float32Array(16)
+  /** Reused for every controller: the renderer reads it as soon as it draws. */
+  const pointerMatrix = new Float32Array(16)
   let running: Running | null = null
   let reported: FlowState | null = null
 
@@ -357,7 +359,6 @@ export async function runMeasure(
     const rays = controllerRays(frame, flow)
     scene.showProbe(probe)
     scene.showHighlight(highlightOf(flow, rays))
-    scene.showPointers(rays.map((ray) => rotate(ray, straightAhead)))
     const message = flow.stage === 'ready' ? pictureOf(noPressArrived(flow) ? 'no-press' : flow.mode) : null
     for (const view of pose.views) {
       const viewport = layer.getViewport(view)
@@ -369,7 +370,10 @@ export async function runMeasure(
       renderer.draw(viewport, headMatrix, scene.head)
       renderer.draw(viewport, roomMatrix, scene.room)
       renderer.draw(viewport, roomMatrix, scene.fill)
-      renderer.draw(viewport, roomMatrix, scene.pointers)
+      for (const ray of rays) {
+        clipMatrix(view.projectionMatrix, relativeOrientation(ray, viewOrientation), pointerMatrix)
+        renderer.draw(viewport, pointerMatrix, scene.pointer)
+      }
       if (message !== null) renderer.drawPicture(viewport, headMatrix, message.picture.image, message.corners)
     }
   }
