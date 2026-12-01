@@ -103,9 +103,8 @@ const failureMessages: Readonly<Record<MeasureFailure, string>> = {
 }
 
 const readyWords: ReadonlyMap<AnswerMode, string> = new Map([
-  ['head', 'Put your headset on, look around a little, then look at the dot and hold still until its ring fills.'],
-  ['controller', 'Put your headset on, look at the dot, then press the trigger.'],
-  ['keyboard', 'Put your headset on, look at the dot, then press Enter.'],
+  ['head', 'Put your headset on, then look at the triangle below the dot and hold until its ring fills.'],
+  ['controller', 'Put your headset on, then point the controller at the triangle below the dot and pull the trigger.'],
 ])
 
 const progressWords = computed(() => {
@@ -118,21 +117,19 @@ const progressWords = computed(() => {
 
 const noPressWords = computed(() => {
   if (phase.value.kind !== 'measuring' || phase.value.update?.noPressArrived !== true) return null
-  const what = phase.value.update.mode === 'keyboard' ? 'No key press' : 'No controller press'
-  return `${what} has reached this page yet. In the headset, look at the arrow below the dot and hold until its ring fills to answer with your head instead.`
+  return 'No trigger pull has reached this page yet. In the headset, look at the arrow below the dot and hold until its ring fills to answer with your head instead.'
 })
 
 interface ModeOption {
   readonly value: AnswerMode
   readonly label: string
   readonly how: string
-  /** About how long one answer takes, in seconds: a head hold takes longer than a press. */
+  /** About how long one answer takes, in seconds: a head hold takes longer than a trigger pull. */
   readonly secondsPerAnswer: number
 }
 const modeOptions: readonly ModeOption[] = [
   { value: 'head', label: 'Head', how: 'turn toward Yes or No and hold until the ring fills; the small arrow further down = back one answer', secondsPerAnswer: 3 },
-  { value: 'controller', label: 'Controller', how: 'trigger, A or X = Yes; B or Y = No; grip = back one answer', secondsPerAnswer: 2.5 },
-  { value: 'keyboard', label: 'Keyboard', how: 'Enter = Yes; Space = No; Backspace = back one answer', secondsPerAnswer: 2.5 },
+  { value: 'controller', label: 'Controller', how: 'point at Yes or No and pull the trigger; the small arrow further down = back one answer', secondsPerAnswer: 2.5 },
 ]
 
 const choiceOptions = computed(() => {
@@ -261,15 +258,15 @@ const leftOut = computed(() =>
             <li>Open this page in your headset's browser, or on a PC in Chrome or Edge with the headset running.</li>
             <li>Choose how you answer, then press <b>Start in the headset</b>.</li>
             <li>
-              Put the headset on and look at the dot in the middle. With <b>Head</b>, look around a little, then hold
-              still until the ring around the dot fills; otherwise press Yes (the trigger, or Enter). Nothing is asked
-              before that.
+              Put the headset on. Below the dot in the middle hangs a <b>Start</b> button, a triangle. With <b>Head</b>,
+              look at it and hold until its ring fills; with a <b>Controller</b>, point at it and pull the trigger.
+              Nothing is asked before that.
             </li>
             <li>A short line appears somewhere toward the edge, across its direction, and stays still. Keep looking at the dot.</li>
             <li>
-              Can you see the line? With <b>Head</b>, turn your head a little toward <b>Yes</b> (the tick) or
-              <b>No</b> (the cross) and hold until the ring fills; the small arrow further down goes back one answer. With
-              a <b>Controller</b> or the <b>Keyboard</b>, press Yes or No.
+              Can you see the line? Answer <b>Yes</b> (the tick) or <b>No</b> (the cross); the small arrow further down
+              goes back one answer. With <b>Head</b>, turn your head a little toward one and hold until its ring fills.
+              With a <b>Controller</b>, point at one and pull the trigger.
             </li>
             <li>The line jumps to a new spot after each answer, halving the gap each time, until it settles on the last spot you can still see.</li>
             <li>Every direction of the left eye, then of the right eye. The other eye's screen stays black meanwhile.</li>
