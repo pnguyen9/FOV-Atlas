@@ -2,9 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import HeadsetPage from '../../src/pages/HeadsetPage.vue'
-import { compareState, keepMeasure, resetCompareState } from '../../src/pages/compare/compareState'
+import { compareState, resetCompareState } from '../../src/pages/compare/compareState'
+import { addLocalMeasure, clearLocalMeasures } from '../../src/pages/compare/localMeasures'
 import { serveSite, type ServedSite } from './serveSite'
-import { siteFiles, vrhpBeyond, vrhpIndex } from './siteFixtures'
+import { siteFiles, testHmdQuest, vrhpBeyond } from './siteFixtures'
 
 let site: ServedSite
 
@@ -15,6 +16,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   resetCompareState()
+  clearLocalMeasures()
 })
 
 async function mountPage(headset: string): Promise<VueWrapper> {
@@ -282,13 +284,28 @@ describe('HeadsetPage', () => {
     expect(wrapper.findAll('.curve')).toHaveLength(3)
   })
 
-  it('shows a kept measure of the same headset and tool', async () => {
-    keepMeasure(vrhpBeyond)
+  it('lists the visitor’s own measures first, as "you", to tick, draw dashed and remove', async () => {
+    compareState.tool = 'vrhp'
+    addLocalMeasure(vrhpBeyond)
     const wrapper = await mountPage('bigscreen-beyond-2')
-    expect(wrapper.find('.legend').text()).toContain('Kept measure · Bigscreen Beyond 2 (not published)')
-    keepMeasure(vrhpIndex)
-    await flushPromises()
-    expect(wrapper.find('.legend').text()).not.toContain('Kept measure')
+    const first = wrapper.find('.measures-table tbody tr')
+    expect(first.find('td.text-cell').text()).toContain('youcompare only')
+    expect(first.find('input').attributes('aria-label')).toBe('Show your measure on the radar')
+    await first.trigger('click')
+    expect(wrapper.find('.legend').text()).toContain('you · compare only')
+    expect(wrapper.find('.curve.dashed').exists()).toBe(true)
+    await clickButton(wrapper, 'Remove')
+    expect(wrapper.find('.measures-table').text()).not.toContain('compare only')
+    expect(wrapper.find('.legend').text()).not.toContain('you')
+  })
+
+  it('offers a tool with only the visitor’s own measure of the headset, with no figures to load', async () => {
+    addLocalMeasure({ ...testHmdQuest, headset: 'bigscreen-beyond-2' })
+    const wrapper = await mountPage('bigscreen-beyond-2')
+    await clickButton(wrapper, 'TestHMD')
+    expect(site.requested).not.toContain('data/aggregates/testhmd/bigscreen-beyond-2.json')
+    expect(wrapper.find('.measures-table tbody').text()).toContain('you')
+    expect(wrapper.text()).not.toContain("figures couldn't be loaded")
   })
 
   it('says when figures or pages fail to load, and retries a page', async () => {

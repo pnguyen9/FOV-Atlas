@@ -6,6 +6,7 @@ import {
   issueOf,
   keptMeasureOf,
   lastStep,
+  savedDraft,
   setupProblems,
   stepReady,
   valuesMessage,
@@ -16,7 +17,7 @@ import {
   type ValuesProblem,
 } from '../../src/lib/measureDraft'
 import { wimfovResultLink } from '../../src/lib/wimfov'
-import { encodeVrhpPayload, wimfovPage, wimfovPoints, wimfovResultId } from './fixtures'
+import { atlasSubmission, encodeVrhpPayload, testHmdSubmission, wimfovPage, wimfovPoints, wimfovResultId } from './fixtures'
 
 const vrhpLink = (parts = {}): string =>
   `https://vrheadsetpicker.com/measure-your-fov/results?results=${encodeVrhpPayload(parts)}`
@@ -249,6 +250,42 @@ describe('keptMeasureOf', () => {
 
   it('cannot keep a WIMFOV read-only link, whose values only the Action reads', () => {
     expect(keptMeasureOf(completeDraft({ tool: 'wimfov', wimfovLink: wimfovResultLink(wimfovResultId) }))).toEqual({
+      ok: false,
+      error: 'wimfov-link',
+    })
+  })
+})
+
+describe('savedDraft', () => {
+  it('reaches the review with every answer of a complete saved measure, which comes back unchanged', () => {
+    const draft = savedDraft(atlasSubmission)
+    expect(draft).toMatchObject({ tool: 'atlas', brand: 'Bigscreen', ipd: '63.5', driverTuned: true, tuningDetails: 'Pimax Play wide mode' })
+    expect(valuesOf(draft)).toEqual({ ok: true, values: { kind: 'saved', submission: atlasSubmission } })
+    expect(vrhpPrefill(draft)).toBeNull()
+    expect(furthestStep(draft)).toBe(lastStep)
+    expect(keptMeasureOf(draft)).toEqual({ ok: true, submission: atlasSubmission })
+    expect(issueOf(draft).ok).toBe(true)
+  })
+
+  it('stops at the first answer a saved measure leaves out', () => {
+    const draft = savedDraft({ ...atlasSubmission, headset: '', face: null, tuning: null, gaze: null, ipd: null })
+    expect(draft).toMatchObject({ brand: '', headset: '', eyeDepth: null, physicallyModded: false, tuningDetails: '', gaze: null, ipd: '' })
+    expect(furthestStep(draft)).toBe(2)
+    expect(savedDraft({ ...testHmdSubmission, headset: 'other', otherHeadsetName: 'Boba 3' }).brand).toBe('other')
+  })
+
+  it('sends each tool’s values in its own form', () => {
+    const fieldsOf = (submission: Parameters<typeof savedDraft>[0]) => {
+      const issue = issueOf(savedDraft(submission))
+      if (!issue.ok) throw new Error(issue.error)
+      return issue.fields
+    }
+    const results = encodeVrhpPayload()
+    expect(fieldsOf({ ...testHmdSubmission, tool: 'vrhp', provenance: { input: 'link', linkData: results } }).measure).toContain(results)
+    expect(fieldsOf(testHmdSubmission).measure).toBe('{"horizontal":104.5,"vertical":95}')
+    const wimfovLinked = fieldsOf({ ...testHmdSubmission, tool: 'wimfov', provenance: { input: 'link', linkData: wimfovResultId } })
+    expect(wimfovLinked['wimfov-link']).toBe(wimfovResultLink(wimfovResultId))
+    expect(keptMeasureOf(savedDraft({ ...testHmdSubmission, tool: 'wimfov', provenance: { input: 'link', linkData: wimfovResultId } }))).toEqual({
       ok: false,
       error: 'wimfov-link',
     })

@@ -139,7 +139,7 @@ describe('MeasurePage', () => {
     await next()
     await wrapper.find('input[name="gaze"][value="fixed"]').setValue()
     await next()
-    expect(wrapper.find('.wizard section h2').text()).toBe('Review and send')
+    expect(wrapper.find('.wizard section h2').text()).toBe('Review')
     expect(wrapper.text()).toContain('FOV Atlas')
     const link = wrapper.findAll('a').find((anchor) => anchor.text() === 'Open on GitHub ↗')
     expect(link?.attributes('href')).toContain('tool=atlas')

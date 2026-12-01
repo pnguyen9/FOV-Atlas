@@ -31,7 +31,8 @@ const pageProps = computed(() => {
   const current = route.value
   if (current.page === 'headset') return { headset: current.headset, measure: current.measure ?? null }
   if (current.page === 'contributor') return { login: current.login }
-  if (current.page === 'compare') return { measure: current.measure, view: current.view }
+  if (current.page === 'compare') return { view: current.view }
+  if (current.page === 'submit') return { measure: current.measure }
   return current.page === 'method' ? { section: current.section } : {}
 })
 

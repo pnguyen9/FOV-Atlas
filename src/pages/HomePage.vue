@@ -3,13 +3,13 @@ import { routeHref } from '../lib/hashRoute.ts'
 
 const destinations = [
   {
-    href: routeHref({ page: 'compare', view: 'table', measure: null }),
+    href: routeHref({ page: 'compare', view: 'table' }),
     icon: '▦',
     title: 'Compare headsets',
     text: 'Pick a measuring tool, then see what people measured in each headset.',
   },
   {
-    href: routeHref({ page: 'compare', view: 'radar', measure: null }),
+    href: routeHref({ page: 'compare', view: 'radar' }),
     icon: '◎',
     title: 'Overlay shapes',
     text: 'See several headsets’ field of view on one radar.',
@@ -21,7 +21,7 @@ const destinations = [
     text: 'In your headset, right here in the browser. A few minutes, no download.',
   },
   {
-    href: routeHref({ page: 'submit' }),
+    href: routeHref({ page: 'submit', measure: null }),
     icon: '＋',
     title: 'Add a measure',
     text: 'Measured with VR Headset Picker, WIMFOV or TestHMD? Bring the result here.',

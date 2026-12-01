@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aggregateSeries, highestMeasureWords, keptSeries, measureSeries } from '../../src/components/radar/radarSeries'
+import { aggregateSeries, highestMeasureWords, measureSeries } from '../../src/components/radar/radarSeries'
 import { combineCells, meanShapeOf, type Filters } from '../../src/lib/fovStats'
 import { averagedHeadFrame, averagedPictureFrame, renderedAverageOf } from '../../src/lib/renderedAverage'
 import { renderedFrameOf } from '../../src/lib/ceiling'
@@ -112,10 +112,11 @@ describe('measureSeries', () => {
   })
 
   it.each([
-    [vrhpBeyond, 'Kept measure: its link gives only totals, set against its own figures'],
-    [wimfovBeyond, "Kept measure: the headset's report wasn't read"],
-  ])('words where a kept measure’s outline comes from', (submission, note) => {
-    expect(keptSeries(submission).renderedNote).toBe(note)
+    [vrhpBeyond, 'you: its link gives only totals, set against its own figures'],
+    [wimfovBeyond, "you: the headset's report wasn't read"],
+  ])('words where a measure’s outline comes from', (submission, note) => {
+    const series = measureSeries({ key: '-1', label: 'you', name: 'you', colour: 3, dashed: true, seeText: 'your measure', submission })
+    expect([series.renderedNote, series.dashed]).toEqual([note, true])
   })
 })
 

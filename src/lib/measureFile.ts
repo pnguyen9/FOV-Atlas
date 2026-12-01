@@ -3,7 +3,7 @@
  *
  * The format is the submission itself, tagged with a format name and version so later versions
  * can be told apart. In a link it sits base64url-encoded in the URL fragment
- * (`#compare?measure=…`), which browsers never send to any server.
+ * (`#submit?measure=…`), which browsers never send to any server.
  *
  * A kept measure comes back from anyone (a pasted link, a file from a forum), so the parser checks
  * the length, the exact shape of every object and every range through the submission rules, and
@@ -37,8 +37,8 @@ export const maximumMeasureTextLength = 8192
 export const maximumEncodedLength = Math.ceil((maximumMeasureTextLength * 4) / 3)
 /** The query parameter carrying a kept measure in a link. */
 export const measureParameter = 'measure'
-/** The Compare page's route, which a kept measure's link opens; `hashRoute.ts` reads and builds it from here. */
-export const measureRoute = 'compare'
+/** The "Add a measure" page's route, which a kept measure's link opens; `hashRoute.ts` reads and builds it from here. */
+export const measureRoute = 'submit'
 
 export interface MeasureFile {
   readonly format: typeof measureFormat
@@ -72,7 +72,7 @@ export function encodeMeasureParameter(submission: KeptSubmission): string {
   return bytesToBase64Url(new TextEncoder().encode(JSON.stringify(file)))
 }
 
-/** A link to the site's Compare page carrying the measure in its fragment. */
+/** A link to the site's "Add a measure" page carrying the measure in its fragment. */
 export function measureLink(submission: KeptSubmission, siteUrl: string): string {
   const page = siteUrl.split('#')[0] ?? siteUrl
   return `${page}#${measureRoute}?${measureParameter}=${encodeMeasureParameter(submission)}`
@@ -143,7 +143,7 @@ export function parseMeasureParameter(encoded: string): MeasureFileResult {
   return parseMeasureText(text)
 }
 
-/** The `measure` value of a link to the Compare page, or of its fragment alone. */
+/** The `measure` value of a link to the "Add a measure" page, or of its fragment alone. */
 export function measureParameterOfLink(link: string): string | null {
   const trimmed = link.trim()
   if (trimmed.length > maximumEncodedLength + 2048) return null
