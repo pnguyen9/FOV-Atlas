@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerTargets, headPointingTarget, restingHold, targetLayout } from '../../src/lib/answerTargets'
+import { answerTargets, headPointingTarget, startTarget, targetLayout } from '../../src/lib/answerTargets'
 import { degreesOf } from '../../src/lib/ceiling'
 import { angleBetween, cross, dot, headDirection, identity, normalized, straightAhead, upward, type Vector3 } from '../../src/lib/headFrame'
 import { basisAround, lineHalfLength, MeasureScene, Mesh, messageCorners, sceneLook } from '../../src/lib/measureScene'
@@ -85,22 +85,6 @@ describe('the dot and the line', () => {
   })
 })
 
-describe('the ready ring', () => {
-  it('shows a ring around the dot that fills, and nothing when hidden', () => {
-    const scene = new MeasureScene()
-    scene.showReady(0)
-    const empty = scene.ready.count
-    expect(empty).toBeGreaterThan(0)
-    scene.showReady(0.5)
-    expect(scene.ready.count).toBeGreaterThan(empty)
-    const { version } = scene.ready
-    scene.showReady(0.501)
-    expect(scene.ready.version).toBe(version)
-    scene.showReady(null)
-    expect(scene.ready.count).toBe(0)
-  })
-})
-
 describe('the targets', () => {
   it('hangs the targets in the room frame, built once', () => {
     const scene = new MeasureScene()
@@ -109,30 +93,52 @@ describe('the targets', () => {
     const { version } = scene.room
     const corners = cornersOf(scene.room)
     expect(corners.some((corner) => angleBetween(normalized(corner.position), targets[0]?.direction ?? straightAhead) < targetLayout.radius + 0.1)).toBe(true)
-    scene.showHold(restingHold)
+    scene.showHighlight(null)
     expect(scene.room.version).toBe(version)
   })
 
-  it('fills a ring as the head holds on its target, rebuilding only that fill', () => {
+  it('fills the ring of the highlighted target, rebuilding only that fill', () => {
     const scene = new MeasureScene()
     scene.placeTargets(answerTargets(identity))
     expect(scene.fill.count).toBe(0)
-    scene.showHold({ armed: true, action: 'yes', heldSeconds: 0.5 })
+    scene.showHighlight({ action: 'yes', fill: 0.5 })
     const half = scene.fill.count
     expect(half).toBeGreaterThan(0)
     const { version } = scene.fill
-    scene.showHold({ armed: true, action: 'yes', heldSeconds: 0.5 })
+    scene.showHighlight({ action: 'yes', fill: 0.501 })
     expect(scene.fill.version).toBe(version)
-    scene.showHold({ armed: true, action: 'yes', heldSeconds: 1 })
+    scene.showHighlight({ action: 'yes', fill: 1 })
     expect(scene.fill.count).toBeGreaterThan(half)
-    scene.showHold({ armed: true, action: 'head-pointing', heldSeconds: 1 })
+    scene.showHighlight({ action: 'yes', fill: 0 })
+    expect(scene.fill.count).toBe(0)
+    scene.showHighlight({ action: 'head-pointing', fill: 1 })
     expect(scene.fill.count).toBe(0)
   })
 
-  it('draws the offer of head pointing with its own symbol', () => {
+  it.each([
+    ['the offer of head pointing', headPointingTarget],
+    ['Start', startTarget],
+  ])('draws %s with its own symbol', (_, target) => {
     const scene = new MeasureScene()
-    scene.placeTargets([headPointingTarget(identity)])
+    scene.placeTargets([target(identity)])
     expect(scene.room.count).toBeGreaterThan(0)
+  })
+})
+
+describe('the pointers', () => {
+  it("shows one pointer where each controller's ray points, rebuilt only when a ray moves", () => {
+    const scene = new MeasureScene()
+    scene.showPointers([straightAhead])
+    const one = scene.pointers.count
+    expect(one).toBeGreaterThan(0)
+    expect(cornersOf(scene.pointers).every((corner) => angleBetween(normalized(corner.position), straightAhead) <= sceneLook.pointerRingRadius + 0.01)).toBe(true)
+    const { version } = scene.pointers
+    scene.showPointers([{ ...straightAhead, right: 1e-6 }])
+    expect(scene.pointers.version).toBe(version)
+    scene.showPointers([straightAhead, upward])
+    expect(scene.pointers.count).toBe(2 * one)
+    scene.showPointers([])
+    expect(scene.pointers.count).toBe(0)
   })
 })
 

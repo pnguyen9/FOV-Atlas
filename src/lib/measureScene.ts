@@ -1,12 +1,16 @@
 /**
  * What the measuring eye sees, as coloured triangles of directions: the still line, the dot to
- * look at, the ring that fills while the wearer gets ready, and the targets with their rings. The
- * other eye sees nothing once the questions start.
+ * look at, the targets with their rings, and where each controller's ray points. The other eye
+ * sees nothing once the questions start.
  *
- * The dot, the line and the ready ring move with the head (head frame), so turning the head toward
- * a target changes nothing about what is being judged. The targets stay where they hang in the
- * room (room frame); the renderer turns each frame into the view with its own matrix, so neither
- * is rebuilt when the head moves. Each part is rebuilt only when what it shows changes.
+ * The dot and the line move with the head (head frame), so turning the head toward a target
+ * changes nothing about what is being judged. The targets and the ray pointers stay where they are
+ * in the room (room frame); the renderer turns each frame into the view with its own matrix, so
+ * neither is rebuilt when the head moves. Each part is rebuilt only when what it shows changes.
+ *
+ * The scene is drawn far enough away that a controller's ray, wherever the hand holds it, meets
+ * the targets within a degree or two of where its direction alone points. So a ray is shown as a
+ * pointer in its direction, and the same direction decides which target it selects.
  *
  * The line is a short straight line across its direction: a stretch of the great circle through
  * the probed point, perpendicular to the way from straight ahead to it. Being straight, it lies
@@ -14,9 +18,10 @@
  * ahead, which is the angle stored; its ends lie slightly further out.
  */
 
-import { ringFill, type AnswerTarget, type HoldState, type TargetAction } from './answerTargets.ts'
+import type { AnswerTarget, TargetAction } from './answerTargets.ts'
 import { degreesOf, radians } from './ceiling.ts'
 import { added, cross, dot, headDirection, lengthOf, normalized, scaled, straightAhead, upward, type Vector3 } from './headFrame.ts'
+import type { Highlight } from './measureFlow.ts'
 import type { Probe } from './measureSession.ts'
 import { directions, turnOf } from './submission.ts'
 
@@ -28,8 +33,10 @@ export const sceneLook = {
   /** Across the line, in degrees: wide enough to catch the eye at the edge of what it sees. */
   lineThickness: 0.6,
   dotRadius: 0.25,
-  readyRingRadius: 1.6,
-  readyRingThickness: 0.35,
+  /** Where a controller's ray points: a dot inside a ring, in degrees. */
+  pointerDotRadius: 0.35,
+  pointerRingRadius: 1,
+  pointerRingThickness: 0.25,
   /** Around each target, its ring sits at the target's own radius. */
   ringThickness: 0.6,
   /** The symbol's size inside a ring, as a share of the ring's radius. */
@@ -49,7 +56,9 @@ const colours = {
   yes: [0.35, 0.85, 0.45],
   no: [0.95, 0.4, 0.4],
   back: [0.85, 0.85, 0.85],
+  start: [0.43, 0.61, 1],
   'head-pointing': [0.43, 0.61, 1],
+  pointer: [1, 0.85, 0.3],
 } as const satisfies Record<string, Colour>
 
 /**
@@ -217,6 +226,21 @@ const symbolStrokes: Readonly<Record<TargetAction, readonly (readonly [PlanePoin
       [-0.9, 0],
     ],
   ],
+  // A triangle pointing right, as on a play button: start.
+  start: [
+    [
+      [-0.6, 0.9],
+      [-0.6, -0.9],
+    ],
+    [
+      [-0.6, 0.9],
+      [0.9, 0],
+    ],
+    [
+      [-0.6, -0.9],
+      [0.9, 0],
+    ],
+  ],
   // A downward arrow toward the chin: point with the head.
   'head-pointing': [
     [
@@ -236,7 +260,7 @@ const symbolStrokes: Readonly<Record<TargetAction, readonly (readonly [PlanePoin
 
 const ringBands = (inner: number, outer: number) => ({ inner, outer })
 const targetRing = (target: AnswerTarget) => ringBands(target.radius - sceneLook.ringThickness, target.radius)
-const readyRing = ringBands(sceneLook.readyRingRadius - sceneLook.readyRingThickness, sceneLook.readyRingRadius)
+const pointerRing = ringBands(sceneLook.pointerRingRadius - sceneLook.pointerRingThickness, sceneLook.pointerRingRadius)
 
 /** Fills are redrawn in steps this fine, so a ring held still is not rebuilt every frame. */
 const fillSteps = 100
@@ -267,15 +291,15 @@ export function messageCorners(aspect: number): Float32Array {
 export class MeasureScene {
   /** The dot and the line, in the head frame. */
   readonly head = new Mesh()
-  /** The ring around the dot while getting ready, in the head frame. */
-  readonly ready = new Mesh()
   /** The targets, in the room frame. */
   readonly room = new Mesh()
   /** The filled part of a target's ring, in the room frame. */
   readonly fill = new Mesh()
+  /** Where each controller's ray points, in the room frame. */
+  readonly pointers = new Mesh()
 
   private shownProbe: Probe | null | undefined = undefined
-  private shownReady: number | null | undefined = undefined
+  private shownPointers = ''
   private shownFill: string | undefined = undefined
   private targets: readonly AnswerTarget[] = []
 
@@ -288,19 +312,6 @@ export class MeasureScene {
     band(this.head, headBasis, 0, sceneLook.dotRadius, 0, 360, colours.dot)
     if (probe !== null) line(this.head, probe)
     this.head.end()
-  }
-
-  /** Shows the ring around the dot filled to `fill`, or no ring. */
-  showReady(fill: number | null): void {
-    const step = fill === null ? null : fillStep(fill)
-    if (step === this.shownReady) return
-    this.shownReady = step
-    this.ready.begin()
-    if (step !== null) {
-      band(this.ready, headBasis, readyRing.inner, readyRing.outer, 0, 360, colours.ring)
-      if (step > 0) band(this.ready, headBasis, readyRing.inner, readyRing.outer, 0, (-360 * step) / fillSteps, colours.fill)
-    }
-    this.ready.end()
   }
 
   /** Hangs the targets in the room, replacing any before. */
@@ -318,13 +329,13 @@ export class MeasureScene {
     }
     this.room.end()
     this.shownFill = undefined
-    this.showHold(null)
+    this.showHighlight(null)
   }
 
-  /** Fills the ring of the target being held. */
-  showHold(hold: HoldState | null): void {
-    const target = hold === null ? undefined : this.targets.find((candidate) => candidate.action === hold.action)
-    const step = hold === null || target === undefined ? 0 : fillStep(ringFill(hold, target.action))
+  /** Fills the ring of the highlighted target as far as given. */
+  showHighlight(highlight: Highlight | null): void {
+    const target = highlight === null ? undefined : this.targets.find((candidate) => candidate.action === highlight.action)
+    const step = highlight === null || target === undefined ? 0 : fillStep(highlight.fill)
     const key = target === undefined || step === 0 ? 'empty' : `${target.action}:${String(step)}`
     if (key === this.shownFill) return
     this.shownFill = key
@@ -334,5 +345,20 @@ export class MeasureScene {
       band(this.fill, basisAround(target.direction, upward), ring.inner, ring.outer, 0, (-360 * step) / fillSteps, colours.fill)
     }
     this.fill.end()
+  }
+
+  /** Shows a pointer in each of these directions, where the controllers' rays point. */
+  showPointers(directions: readonly Vector3[]): void {
+    // Rounded far below what shows, so a still controller doesn't rebuild the pointers every frame.
+    const key = directions.map((direction) => [direction.right, direction.up, direction.back].map((value) => value.toFixed(4)).join(',')).join(';')
+    if (key === this.shownPointers) return
+    this.shownPointers = key
+    this.pointers.begin()
+    for (const direction of directions) {
+      const basis = basisAround(direction, upward)
+      band(this.pointers, basis, 0, sceneLook.pointerDotRadius, 0, 360, colours.pointer)
+      band(this.pointers, basis, pointerRing.inner, pointerRing.outer, 0, 360, colours.pointer)
+    }
+    this.pointers.end()
   }
 }

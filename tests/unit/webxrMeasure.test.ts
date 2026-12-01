@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { identity } from '../../src/lib/headFrame'
 import { readRenderedViews } from '../../src/lib/renderedViews'
-import { measureAvailability, reportsCornerMask, runMeasure, type XrSystemLike } from '../../src/lib/webxrMeasure'
+import { measureAvailability, reportsCornerMask, runMeasure, selectingSource, type XrSystemLike } from '../../src/lib/webxrMeasure'
 import { headsetMessages, type MeasureOptions } from '../../src/lib/webxrMeasure'
 import {
   answerByHead,
@@ -12,10 +12,13 @@ import {
   onBack,
   onHeadPointing,
   onNo,
+  onStart,
   onYes,
-  pressButton,
+  pullAt,
+  putOn,
   readingsOf,
   recorder,
+  readyByController,
   readyByHead,
   straightHeadset,
   turnedHeadset,
@@ -23,8 +26,6 @@ import {
 
 const byHead: MeasureOptions = { choice: 'principal', mode: 'head' }
 const byController: MeasureOptions = { choice: 'principal', mode: 'controller' }
-const byKeyboard: MeasureOptions = { choice: 'principal', mode: 'keyboard' }
-const [trigger, grip, buttonA, buttonB] = [0, 1, 4, 5]
 
 /** Answers until the measure ends, at most `limit` times. */
 function answerAll(answer: () => void, listener: ReturnType<typeof recorder>, limit = 400): void {
@@ -61,6 +62,24 @@ describe('reportsCornerMask', () => {
   })
 })
 
+describe('selectingSource', () => {
+  it('reads the controller a trigger pull came from', () => {
+    const inputSource = { targetRayMode: 'tracked-pointer', targetRaySpace: {} }
+    expect(selectingSource({ inputSource })).toBe(inputSource)
+  })
+
+  it.each([
+    ['nothing', null],
+    ['a number', 3],
+    ['no source', {}],
+    ['a null source', { inputSource: null }],
+    ['a source that is no object', { inputSource: 'right' }],
+    ['a source without a ray', { inputSource: { handedness: 'right' } }],
+  ])('reads no controller from %s', (_, event) => {
+    expect(selectingSource(event)).toBeNull()
+  })
+})
+
 describe('runMeasure', () => {
   it('measures every edge with the head and ends the session, with the rendered field of view read on the first frame', async () => {
     const session = new FakeSession()
@@ -92,19 +111,24 @@ describe('runMeasure', () => {
     expect(session.waiting).toBe(0)
   })
 
-  it('asks nothing until the wearer is ready, and places the targets from where the head faced then', async () => {
+  it('asks nothing until the wearer selects Start, and places the targets from where the head faced then', async () => {
+    // A headset lying still on a desk never starts, even pointing where Start would hang.
+    const lying = new FakeSession()
+    const lyingListener = recorder()
+    await runMeasure(environmentWith(lying), byHead, lyingListener)
+    for (let frame = 0; frame < 30; frame += 1) lying.frame(onStart)
+    expect(lastUpdate(lyingListener)?.stage).toBe('ready')
+
     const session = new FakeSession()
     const listener = recorder()
     await runMeasure(environmentWith(session), byHead, listener)
-    // A headset lying still on a desk never gets ready.
-    for (let frame = 0; frame < 30; frame += 1) session.frame(identity)
-    expect(lastUpdate(listener)?.stage).toBe('ready')
-    // Nor does a head held still looking almost straight up, which faces no clear way.
+    // Nor does a head held looking almost straight up, which faces no clear way.
+    session.frame(identity)
     for (let frame = 0; frame < 30; frame += 1) session.frame(headTurned(0, 80))
     expect(lastUpdate(listener)?.stage).toBe('ready')
-    // Ready while facing 90° to the left: Yes and No hang below that way.
-    const facingLeft = headTurned(90, 0)
-    for (let frame = 0; frame < 16; frame += 1) session.frame(facingLeft)
+    // Start follows the wearer facing 90° to the left; Yes and No then hang below that way.
+    session.frame(headTurned(90, 0))
+    for (let frame = 0; frame < 10; frame += 1) session.frame(headTurned(90, -20))
     expect(lastUpdate(listener)?.stage).toBe('asking')
     answerByHead(session, onNo)
     expect(listener.updates.filter((update) => update.stage === 'asking')).toHaveLength(1)
@@ -135,83 +159,68 @@ describe('runMeasure', () => {
     expect(listener.updates).toHaveLength(before + 1)
   })
 
-  it('answers with controller buttons, once per press, and goes back with the grip', async () => {
+  it('answers with the controller: a trigger pull selects the target its ray points at, at once', async () => {
     const session = new FakeSession()
     const listener = recorder()
     await runMeasure(environmentWith(session), byController, listener)
-    session.frame(identity)
+    putOn(session)
     expect(lastUpdate(listener)?.stage).toBe('ready')
-    pressButton(session, trigger)
+    // A pull pointing away from Start starts nothing.
+    pullAt(session, identity)
+    expect(lastUpdate(listener)?.stage).toBe('ready')
+    pullAt(session, onStart)
     expect(lastUpdate(listener)?.stage).toBe('asking')
     // Yes every time confirms each edge at what the headset draws, a few answers per edge.
-    for (let press = 0; press < 30 && lastUpdate(listener)?.done === 0; press += 1) pressButton(session, press % 2 === 0 ? trigger : buttonA)
+    for (let pull = 0; pull < 30 && lastUpdate(listener)?.done === 0; pull += 1) pullAt(session, onYes)
     expect(lastUpdate(listener)?.done).toBe(1)
-    pressButton(session, grip)
+    pullAt(session, onBack)
     expect(lastUpdate(listener)?.done).toBe(0)
     answerAll(() => {
-      pressButton(session, buttonB)
+      pullAt(session, onNo)
     }, listener)
     const [outcome] = listener.outcomes
     // Never seeing the line keeps every edge at the smallest angle asked.
     expect(outcome?.kind === 'measured' ? outcome.measure.measures.left.up : null).toBe(1)
   })
 
-  it('counts a press held down over many frames once', async () => {
+  it('selects nothing with a controller that points nowhere, or with a pull carrying no controller', async () => {
     const session = new FakeSession()
     const listener = recorder()
     await runMeasure(environmentWith(session), byController, listener)
-    session.frame(identity)
-    pressButton(session, trigger)
+    readyByController(session)
     const before = listener.updates.length
-    session.press([buttonB])
-    for (let frame = 0; frame < 10; frame += 1) session.frame(identity)
-    expect(listener.updates).toHaveLength(before + 1)
+    // Held on a target, the head selects nothing in controller mode.
+    for (let frame = 0; frame < 20; frame += 1) session.frame(onYes)
+    const source = session.pointController(null)
+    session.pull(source)
+    session.dispatch('select', {})
+    session.frame(identity)
+    expect(listener.updates).toHaveLength(before)
   })
 
-  it('answers with keys, and stops listening to them when it ends', async () => {
+  it('shows what to do in the headset before starting, and nothing once asking', async () => {
     const session = new FakeSession()
     const environment = environmentWith(session)
-    const listener = recorder()
-    const handle = await runMeasure(environment, byKeyboard, listener)
+    await runMeasure(environment, byController, recorder())
     session.frame(identity)
-    environment.pressKey('Enter')
-    session.frame(identity)
-    expect(lastUpdate(listener)?.stage).toBe('asking')
-    environment.pressKey(' ')
-    environment.pressKey('x')
-    session.frame(identity)
-    expect(lastUpdate(listener)?.done).toBe(0)
-    const answered = listener.updates.length
-    environment.pressKey('Backspace')
-    session.frame(identity)
-    expect(listener.updates.length).toBe(answered + 1)
-    handle?.stop()
-    expect(environment.keyListeners.size).toBe(0)
-  })
-
-  it('shows what to do in the headset while getting ready, and nothing once asking', async () => {
-    const session = new FakeSession()
-    const environment = environmentWith(session)
-    await runMeasure(environment, byKeyboard, recorder())
-    session.frame(identity)
-    expect(environment.textPicture).toHaveBeenCalledWith(headsetMessages.get('keyboard'))
-    // While getting ready both eyes see the dot and the message.
+    expect(environment.textPicture).toHaveBeenCalledWith(headsetMessages.get('controller'))
+    // Before the questions both eyes see the dot and the message.
     expect(environment.viewport).toHaveBeenCalledWith(1000, 0, 1000, 1000)
-    environment.pressKey('Enter')
-    session.frame(identity)
+    session.frame(headTurned(0, -5))
+    pullAt(session, onStart)
     environment.viewport.mockClear()
     session.frame(identity)
     expect(environment.viewport).not.toHaveBeenCalledWith(1000, 0, 1000, 1000)
     expect(environment.textPicture).toHaveBeenCalledTimes(1)
   })
 
-  it('offers head pointing when no key press arrives, and carries on with the head', async () => {
+  it('offers head pointing when no trigger pull arrives, and carries on with the head', async () => {
     const session = new FakeSession()
     const environment = environmentWith(session)
     const listener = recorder()
-    await runMeasure(environment, byKeyboard, listener)
+    await runMeasure(environment, byController, listener)
     for (let frame = 0; frame < 210; frame += 1) session.frame(identity)
-    expect(lastUpdate(listener)).toMatchObject({ stage: 'ready', mode: 'keyboard', noPressArrived: true })
+    expect(lastUpdate(listener)).toMatchObject({ stage: 'ready', mode: 'controller', noPressArrived: true })
     expect(environment.textPicture).toHaveBeenCalledWith(headsetMessages.get('no-press'))
     for (let frame = 0; frame < 10; frame += 1) session.frame(onHeadPointing)
     expect(lastUpdate(listener)).toMatchObject({ stage: 'asking', mode: 'head', noPressArrived: false })
@@ -227,9 +236,9 @@ describe('runMeasure', () => {
     const listener = recorder()
     await runMeasure(environmentWith(session), byController, listener)
     session.dispatch('visibilitymaskchange', { indices: new Uint32Array(0) })
-    session.frame(identity)
+    readyByController(session)
     answerAll(() => {
-      pressButton(session, trigger)
+      pullAt(session, onYes)
     }, listener)
     const [outcome] = listener.outcomes
     expect(outcome?.kind === 'measured' ? outcome.measure.cornerMask : null).toBe('unknown')
@@ -243,6 +252,19 @@ describe('runMeasure', () => {
     const before = listener.updates.length
     session.visibilityState = 'hidden'
     for (let frame = 0; frame < 20; frame += 1) session.frame(onYes)
+    expect(listener.updates).toHaveLength(before)
+  })
+
+  it('drops trigger pulls made while the headset is not showing the page', async () => {
+    const session = new FakeSession()
+    const listener = recorder()
+    await runMeasure(environmentWith(session), byController, listener)
+    readyByController(session)
+    const before = listener.updates.length
+    session.visibilityState = 'hidden'
+    pullAt(session, onYes)
+    session.visibilityState = 'visible'
+    session.frame(identity)
     expect(listener.updates).toHaveLength(before)
   })
 
@@ -260,17 +282,38 @@ describe('runMeasure', () => {
   it('draws only in the eye being measured once asking, on a cleared layer', async () => {
     const session = new FakeSession()
     const environment = environmentWith(session)
-    await runMeasure(environment, byController, recorder())
-    session.frame(identity)
-    pressButton(session, trigger)
+    await runMeasure(environment, byHead, recorder())
+    readyByHead(session)
     environment.viewport.mockClear()
     environment.drawArrays.mockClear()
     session.frame(identity)
     expect(environment.viewport).toHaveBeenCalledWith(0, 0, 2000, 1000)
     expect(environment.viewport).toHaveBeenCalledWith(0, 0, 1000, 1000)
     expect(environment.viewport).not.toHaveBeenCalledWith(1000, 0, 1000, 1000)
-    // The dot and the line; no targets outside head mode.
-    expect(environment.drawArrays).toHaveBeenCalledTimes(1)
+    // The dot and the line, and the targets.
+    expect(environment.drawArrays).toHaveBeenCalledTimes(2)
+  })
+
+  it("shows where a hand-held controller's ray points, and fills the ring of the target it points at", async () => {
+    const session = new FakeSession()
+    const environment = environmentWith(session)
+    await runMeasure(environment, byController, recorder())
+    readyByController(session)
+    const drawsPointing = (ray: typeof identity): number => {
+      session.pointController(ray)
+      environment.drawArrays.mockClear()
+      session.frame(identity)
+      return environment.drawArrays.mock.calls.length
+    }
+    // The dot and the line, the targets, and the pointer.
+    expect(drawsPointing(identity)).toBe(3)
+    // And the filled ring of Yes.
+    expect(drawsPointing(onYes)).toBe(4)
+    // A ray that isn't hand-held, as the head's gaze, draws no pointer.
+    session.inputSources = [{ targetRayMode: 'gaze', targetRaySpace: {} }]
+    environment.drawArrays.mockClear()
+    session.frame(identity)
+    expect(environment.drawArrays).toHaveBeenCalledTimes(2)
   })
 
   it('draws what stays in front of the eyes anew only when a view changes', async () => {
@@ -382,9 +425,9 @@ describe('runMeasure', () => {
     }
     const listener = recorder()
     await runMeasure(environmentWith(session), byController, listener)
-    session.frame(identity)
+    readyByController(session)
     answerAll(() => {
-      pressButton(session, trigger)
+      pullAt(session, onYes)
     }, listener)
     const [outcome] = listener.outcomes
     expect(outcome?.kind === 'measured' ? outcome.measure.cornerMask : null).toBe('on')
@@ -395,15 +438,5 @@ describe('runMeasure', () => {
     const handle = await runMeasure(environmentWith(new FakeSession(), {}, { createShader: () => null }), byHead, listener)
     expect(handle).toBeNull()
     expect(listener.outcomes).toEqual([{ kind: 'failed', reason: 'renderer-unavailable' }])
-  })
-
-  it('reads controllers without a gamepad as pressing nothing', async () => {
-    const session = new FakeSession()
-    const listener = recorder()
-    await runMeasure(environmentWith(session), byController, listener)
-    session.inputSources = [{ handedness: 'none', gamepad: null }, { handedness: 'left' }]
-    session.frame(identity)
-    session.frame(identity)
-    expect(listener.updates).toHaveLength(1)
   })
 })

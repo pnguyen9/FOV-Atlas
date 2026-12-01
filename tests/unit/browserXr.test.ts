@@ -40,23 +40,6 @@ describe('browserXr', () => {
     vi.stubGlobal('XRWebGLLayer', vi.fn())
     expect(browserMeasureEnvironment(canvasWith(null).canvas)).toBeNull()
   })
-  it('hands key presses on the page over until told to stop, holding back their scrolling and repeats', () => {
-    vi.stubGlobal('navigator', { xr: {} })
-    vi.stubGlobal('XRWebGLLayer', vi.fn())
-    const environment = browserMeasureEnvironment(canvasWith({}).canvas)
-    const keys: string[] = []
-    const stop = environment?.listenForKeys((key) => keys.push(key))
-    const space = new KeyboardEvent('keydown', { key: ' ', cancelable: true })
-    window.dispatchEvent(space)
-    expect(space.defaultPrevented).toBe(true)
-    const letter = new KeyboardEvent('keydown', { key: 'a', cancelable: true })
-    window.dispatchEvent(letter)
-    expect(letter.defaultPrevented).toBe(false)
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true }))
-    stop?.()
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
-    expect(keys).toEqual([' ', 'a'])
-  })
 
   it('draws lines of text as a picture for the headset, or none without a 2D context', () => {
     vi.stubGlobal('navigator', { xr: {} })
@@ -65,7 +48,7 @@ describe('browserXr', () => {
     const fillText = vi.fn()
     const context = { fillRect: vi.fn(), fillText }
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D)
-    const picture = environment?.textPicture(['Look at the dot', 'and hold still.'])
+    const picture = environment?.textPicture(['To start, look at the triangle below', 'and hold until its ring fills.'])
     expect(fillText).toHaveBeenCalledTimes(2)
     expect(picture?.aspect).toBeGreaterThan(1)
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)

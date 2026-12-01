@@ -1,35 +1,38 @@
 /**
- * How the wearer answers in the headset, in the way chosen before starting:
+ * How the wearer answers in the headset, in the way chosen before starting. Either way the same
+ * targets hang in the room: a Start target first, then a Yes and a No target below where the
+ * wearer faced when starting, and a smaller Back target further down between them, which undoes
+ * the last answer once there is one.
  *
- * - head: a Yes and a No target hang in the room, below where the wearer faced when ready, and
- *   the wearer turns their head toward one and holds it there until its ring fills. A smaller
- *   Back target, further down between them, undoes the last answer once there is one. WebXR reports
- *   where the head points, not where the eyes look, so the head's straight-ahead direction does
- *   the pointing. After each answer the targets wait until the head has left them, so holding
- *   still never answers twice.
- * - controller: Trigger, A or X answers Yes, B or Y answers No, Grip goes back one answer.
- * - keyboard: Enter answers Yes, Space No, Backspace goes back one answer.
+ * - head: the wearer turns their head toward a target and holds it there until its ring fills.
+ *   WebXR reports where the head points, not where the eyes look, so the head's straight-ahead
+ *   direction does the pointing. After each selection the targets wait until the head has left
+ *   them, so holding still never selects twice.
+ * - controller: the wearer points the controller's ray at a target and pulls the trigger, which
+ *   selects it at once; each pull selects once.
  *
- * Each button or key press answers once. Before the first question the wearer shows they are
- * ready: with the head, by looking around and then holding still on the centre dot; otherwise
- * with a Yes press. A headset lying on a desk does neither.
+ * The Start target appears only once the head has moved, and is placed below where the head
+ * faces then, so a headset lying on a desk never starts.
  */
 
+import { degreesOf } from './ceiling.ts'
 import { angleBetween, pitchOf, rotate, straightAhead, yawOf, yawPitchDirection, type Quaternion, type Vector3 } from './headFrame.ts'
 
-export const answerModes = ['head', 'controller', 'keyboard'] as const
+export const answerModes = ['head', 'controller'] as const
 export type AnswerMode = (typeof answerModes)[number]
 
 export type Choice = 'yes' | 'no'
 export type Command = Choice | 'back'
-/** What a target selects: an answer, going back one answer, or switching to answering with the head. */
-export type TargetAction = Command | 'head-pointing'
+/** What a target selects: starting the questions, an answer, going back one answer, or switching to answering with the head. */
+export type TargetAction = Command | 'start' | 'head-pointing'
+
+export const isCommand = (action: TargetAction): action is Command => action === 'yes' || action === 'no' || action === 'back'
 
 export interface AnswerTarget {
   readonly action: TargetAction
   /** Where the target hangs, in the room's frame. */
   readonly direction: Vector3
-  /** How close to its centre the head has to point, in degrees; its ring is drawn there. */
+  /** How close to its centre the head or the ray has to point, in degrees; its ring is drawn there. */
   readonly radius: number
 }
 
@@ -38,7 +41,7 @@ export const targetLayout = {
   sideways: 14,
   /** Below where the wearer faced. */
   below: 20,
-  /** How close to a target's centre the head has to point. */
+  /** How close to a target's centre the head or the ray has to point. */
   radius: 6,
   /** Below where the wearer faced, for the Back target: well apart from Yes and No. */
   backBelow: 33,
@@ -58,14 +61,22 @@ export function answerTargets(readyHead: Quaternion): AnswerTarget[] {
   ]
 }
 
-/** The target offering head pointing, straight below where the wearer faces, between where Yes and No will hang. */
-export function headPointingTarget(head: Quaternion): AnswerTarget {
-  return { action: 'head-pointing', direction: yawPitchDirection(yawOf(head), -targetLayout.below), radius: targetLayout.radius }
-}
+/** A target straight below where the wearer faces, between where Yes and No will hang. */
+const belowFacing = (action: TargetAction, head: Quaternion): AnswerTarget => ({
+  action,
+  direction: yawPitchDirection(yawOf(head), -targetLayout.below),
+  radius: targetLayout.radius,
+})
 
-/** The target the head points at, if any. */
-export function pointedAction(head: Quaternion, targets: readonly AnswerTarget[]): TargetAction | null {
-  const pointing = rotate(head, straightAhead)
+/** The target offering head pointing, straight below where the wearer faces. */
+export const headPointingTarget = (head: Quaternion): AnswerTarget => belowFacing('head-pointing', head)
+
+/** The Start target, straight below where the wearer faces. */
+export const startTarget = (head: Quaternion): AnswerTarget => belowFacing('start', head)
+
+/** The target pointed at by the head, or by a controller's ray, given by its rotation in the room; if any. */
+export function pointedAction(pointer: Quaternion, targets: readonly AnswerTarget[]): TargetAction | null {
+  const pointing = rotate(pointer, straightAhead)
   return targets.find((target) => angleBetween(pointing, target.direction) <= target.radius)?.action ?? null
 }
 
@@ -97,103 +108,51 @@ export function updateHold(hold: HoldState, pointed: TargetAction | null, deltaS
 export const ringFill = (hold: HoldState, action: TargetAction): number =>
   hold.action === action ? Math.min(1, hold.heldSeconds / targetLayout.holdSeconds) : 0
 
-export const readyLayout = {
-  /** How long the head has to stay still on the dot. */
-  steadySeconds: 1.5,
-  /** How far the head may drift and still count as still. */
-  steadyDegrees: 2,
-  /** How far the head has to move before holding still counts, so a headset lying on a desk never starts. */
+export const startLayout = {
+  /** How far the head has to move before the Start target appears, so a headset lying on a desk never starts. */
   wornDegrees: 3,
   /** Looking further up or down than this leaves no clear way the wearer faces, to place the targets by. */
   maximumPitch: 45,
+  /** The Start target follows the wearer once they face this far to its side, in degrees. */
+  followDegrees: 30,
 } as const
 
 /** Whether the head faces level enough to place the targets from. */
-export const facesLevel = (head: Quaternion): boolean => Math.abs(pitchOf(head)) <= readyLayout.maximumPitch
+export const facesLevel = (head: Quaternion): boolean => Math.abs(pitchOf(head)) <= startLayout.maximumPitch
 
-export interface ReadyState {
+const yawOfDirection = (direction: Vector3): number => degreesOf(Math.atan2(-direction.right, -direction.back))
+
+const yawGap = (first: number, second: number): number => Math.abs(((((first - second) % 360) + 540) % 360) - 180)
+
+/**
+ * The Start target for this frame: `current` while the wearer faces its way, otherwise one placed
+ * anew below where they face, or `current` again while the head faces no clear way.
+ */
+export function followingStartTarget(current: AnswerTarget | null, head: Quaternion): AnswerTarget | null {
+  if (!facesLevel(head)) return current
+  if (current !== null && yawGap(yawOf(head), yawOfDirection(current.direction)) <= startLayout.followDegrees) return current
+  return startTarget(head)
+}
+
+export interface WornState {
   /** Where the head pointed on the first frame. */
   readonly first: Vector3 | null
   readonly moved: boolean
-  /** Where the head pointed when it last came to rest. */
-  readonly anchor: Vector3 | null
-  readonly steadySeconds: number
 }
 
-export const notReady: ReadyState = { first: null, moved: false, anchor: null, steadySeconds: 0 }
+export const notWorn: WornState = { first: null, moved: false }
 
-/** The wait for a head held still on the dot, after `deltaSeconds` more with the head at `head`. */
-export function updateReady(state: ReadyState, head: Quaternion, deltaSeconds: number): ReadyState {
+/** Whether the head has moved since the first frame, after one more frame with the head at `head`. */
+export function updateWorn(state: WornState, head: Quaternion): WornState {
+  if (state.moved) return state
   const pointing = rotate(head, straightAhead)
   const first = state.first ?? pointing
-  const moved = state.moved || angleBetween(first, pointing) >= readyLayout.wornDegrees
-  if (!moved || !facesLevel(head)) return { first, moved, anchor: null, steadySeconds: 0 }
-  if (state.anchor === null || angleBetween(state.anchor, pointing) > readyLayout.steadyDegrees) {
-    return { first, moved, anchor: pointing, steadySeconds: 0 }
-  }
-  return { first, moved, anchor: state.anchor, steadySeconds: state.steadySeconds + Math.max(0, deltaSeconds) }
+  return { first, moved: angleBetween(first, pointing) >= startLayout.wornDegrees }
 }
 
-/** How full the ring around the dot is while the head holds still, from 0 to 1. */
-export const readyFill = (state: ReadyState): number => Math.min(1, state.steadySeconds / readyLayout.steadySeconds)
-
-export const isSteady = (state: ReadyState): boolean => state.steadySeconds >= readyLayout.steadySeconds - 1e-9
-
-/** Button positions of the WebXR standard controller layout, and what each does. */
-const buttonCommands: readonly (readonly [number, Command])[] = [
-  [0, 'yes'],
-  [4, 'yes'],
-  [5, 'no'],
-  [1, 'back'],
-]
-
-interface ButtonLike {
-  readonly pressed: boolean
-}
-
-export interface ControllerLike {
-  readonly handedness: string
-  readonly gamepad?: { readonly buttons: readonly ButtonLike[] } | null
-}
-
-/**
- * Tells new presses from held buttons, frame after frame. A button counts on the frame it goes
- * down, so every press answers once, however quickly presses follow each other.
- */
-export class ButtonPresses {
-  private readonly held = new Map<string, Set<number>>()
-  private readonly seen = new Set<string>()
-
-  /** Adds the commands of the buttons pressed since the last reading to `commands`. */
-  read(controllers: Iterable<ControllerLike>, commands: Command[]): void {
-    this.seen.clear()
-    for (const controller of controllers) {
-      const buttons = controller.gamepad?.buttons ?? []
-      let held = this.held.get(controller.handedness)
-      if (held === undefined) {
-        held = new Set()
-        this.held.set(controller.handedness, held)
-      }
-      this.seen.add(controller.handedness)
-      for (const [button, command] of buttonCommands) {
-        if (buttons.at(button)?.pressed !== true) {
-          held.delete(button)
-        } else if (!held.has(button)) {
-          held.add(button)
-          commands.push(command)
-        }
-      }
-    }
-    // A controller that went away holds nothing down.
-    for (const [hand, held] of this.held) if (!this.seen.has(hand)) held.clear()
-  }
-}
-
-const keyCommands: ReadonlyMap<string, Command> = new Map([
-  ['Enter', 'yes'],
-  [' ', 'no'],
-  ['Backspace', 'back'],
-])
-
-/** What a key does, by its `KeyboardEvent.key`, or null for any other key. */
-export const keyCommand = (key: string): Command | null => keyCommands.get(key) ?? null
+/** The targets selected by the trigger pulls since the last frame, each given by its ray's rotation, or null when the ray was lost. */
+export const pulledActions = (rays: readonly (Quaternion | null)[], targets: readonly AnswerTarget[]): TargetAction[] =>
+  rays.flatMap((ray) => {
+    const action = ray === null ? null : pointedAction(ray, targets)
+    return action === null ? [] : [action]
+  })

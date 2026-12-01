@@ -1,24 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
   answerTargets,
-  ButtonPresses,
   facesLevel,
+  followingStartTarget,
   headPointingTarget,
-  isSteady,
-  keyCommand,
-  notReady,
+  isCommand,
+  notWorn,
   pointedAction,
-  readyFill,
-  readyLayout,
+  pulledActions,
   restingHold,
   ringFill,
+  startLayout,
+  startTarget,
   targetLayout,
   updateHold,
-  updateReady,
-  type Command,
-  type ControllerLike,
+  updateWorn,
   type HoldState,
-  type ReadyState,
 } from '../../src/lib/answerTargets'
 import { identity } from '../../src/lib/headFrame'
 import { headTurned } from './xrFixtures'
@@ -105,92 +102,77 @@ describe('updateHold', () => {
   })
 })
 
-describe('updateReady', () => {
-  /** The ready state after holding `head` for `seconds`, in frames of a tenth of a second. */
-  function held(state: ReadyState, head: ReturnType<typeof headTurned>, seconds: number): ReadyState {
-    let current = state
-    for (let frame = 0; frame < Math.round(seconds * 10); frame += 1) current = updateReady(current, head, 0.1)
-    return current
-  }
+describe('isCommand', () => {
+  it('tells answers and going back from the other targets', () => {
+    expect(['yes', 'no', 'back'].every((action) => isCommand(action as 'yes'))).toBe(true)
+    expect(isCommand('start')).toBe(false)
+    expect(isCommand('head-pointing')).toBe(false)
+  })
+})
 
-  it('never gets ready while the head has not moved, as a headset lying on a desk', () => {
-    const still = held(notReady, identity, 10)
-    expect(still.moved).toBe(false)
-    expect(isSteady(still)).toBe(false)
-    expect(readyFill(still)).toBe(0)
+describe('startTarget', () => {
+  it('hangs Start straight below where the wearer faces, apart from where Yes and No will hang', () => {
+    const start = startTarget(headTurned(40, 10))
+    expect(pointedAction(headTurned(40, -targetLayout.below), [start])).toBe('start')
+    expect(pointedAction(headTurned(40 + targetLayout.sideways, -targetLayout.below), [start])).toBeNull()
+  })
+})
+
+describe('followingStartTarget', () => {
+  it('places Start below where the wearer faces, and keeps it while they face its way', () => {
+    const placed = followingStartTarget(null, headTurned(10, 0))
+    expect(placed).toEqual(startTarget(headTurned(10, 0)))
+    expect(followingStartTarget(placed, headTurned(10 + startLayout.followDegrees - 1, -20))).toBe(placed)
+    expect(followingStartTarget(placed, headTurned(10 - startLayout.followDegrees + 1, 0))).toBe(placed)
   })
 
-  it('gets ready once the head, having moved, holds still long enough', () => {
-    const moved = updateReady(updateReady(notReady, identity, 0), headTurned(readyLayout.wornDegrees + 1, 0), 0.1)
-    expect(moved.moved).toBe(true)
-    const almost = held(moved, headTurned(readyLayout.wornDegrees + 1, 0), 1.4)
-    expect(isSteady(almost)).toBe(false)
-    expect(readyFill(almost)).toBeGreaterThan(0.8)
-    expect(isSteady(updateReady(almost, headTurned(readyLayout.wornDegrees + 1, 0), 0.1))).toBe(true)
+  it('follows the wearer once they face well to its side, across the turn from left to right behind them', () => {
+    const placed = followingStartTarget(null, headTurned(170, 0))
+    expect(followingStartTarget(placed, headTurned(-170, 0))).toBe(placed)
+    const followed = followingStartTarget(placed, headTurned(170 - startLayout.followDegrees - 1, 0))
+    expect(followed).toEqual(startTarget(headTurned(170 - startLayout.followDegrees - 1, 0)))
   })
 
-  it('starts the stillness over when the head drifts too far, but not for a small tremble', () => {
-    const moved = updateReady(updateReady(notReady, identity, 0), headTurned(10, 0), 0.1)
-    const settled = held(moved, headTurned(10, 0), 1)
-    expect(updateReady(settled, headTurned(10 + readyLayout.steadyDegrees / 2, 0), 0.1).steadySeconds).toBeGreaterThan(1)
-    expect(updateReady(settled, headTurned(10 + readyLayout.steadyDegrees * 2, 0), 0.1).steadySeconds).toBe(0)
+  it('places or moves nothing while the head looks almost straight up or down', () => {
+    expect(followingStartTarget(null, headTurned(0, 80))).toBeNull()
+    const placed = followingStartTarget(null, identity)
+    expect(followingStartTarget(placed, headTurned(90, -80))).toBe(placed)
   })
+})
 
-  it('never gets ready looking almost straight up or down', () => {
-    const moved = updateReady(updateReady(notReady, identity, 0), headTurned(0, 80), 0.1)
-    expect(isSteady(held(moved, headTurned(0, 80), 5))).toBe(false)
+describe('facesLevel', () => {
+  it('needs the head within the steepest pitch that still faces a clear way', () => {
     expect(facesLevel(headTurned(0, -80))).toBe(false)
-    expect(facesLevel(headTurned(170, readyLayout.maximumPitch - 1))).toBe(true)
+    expect(facesLevel(headTurned(170, startLayout.maximumPitch - 1))).toBe(true)
   })
 })
 
-describe('ButtonPresses', () => {
-  const controller = (hand: string, ...buttons: number[]): ControllerLike => ({
-    handedness: hand,
-    gamepad: { buttons: Array.from({ length: 6 }, (_, button) => ({ pressed: buttons.includes(button) })) },
-  })
-  const read = (presses: ButtonPresses, controllers: ControllerLike[]): Command[] => {
-    const commands: Command[] = []
-    presses.read(controllers, commands)
-    return commands
-  }
-
-  it.each<[string, number, Command]>([
-    ['trigger', 0, 'yes'],
-    ['A or X', 4, 'yes'],
-    ['B or Y', 5, 'no'],
-    ['grip', 1, 'back'],
-  ])('reads the %s', (_, button, command) => {
-    expect(read(new ButtonPresses(), [controller('right', button)])).toEqual([command])
+describe('updateWorn', () => {
+  it('never counts a headset as worn while it has not moved, as one lying on a desk', () => {
+    let state = notWorn
+    for (let frame = 0; frame < 50; frame += 1) state = updateWorn(state, headTurned(0, -targetLayout.below))
+    expect(state.moved).toBe(false)
+    expect(updateWorn(state, headTurned(startLayout.wornDegrees / 2, -targetLayout.below)).moved).toBe(false)
   })
 
-  it('counts each press once, however fast presses follow, per controller', () => {
-    const presses = new ButtonPresses()
-    expect(read(presses, [controller('right', 0)])).toEqual(['yes'])
-    expect(read(presses, [controller('right', 0)])).toEqual([])
-    expect(read(presses, [controller('right', 0), controller('left', 0)])).toEqual(['yes'])
-    expect(read(presses, [controller('right'), controller('left')])).toEqual([])
-    expect(read(presses, [controller('right', 0)])).toEqual(['yes'])
-  })
-
-  it('counts a press again after its controller went away', () => {
-    const presses = new ButtonPresses()
-    read(presses, [controller('right', 5)])
-    expect(read(presses, [])).toEqual([])
-    expect(read(presses, [controller('right', 5)])).toEqual(['no'])
-  })
-
-  it('ignores the thumbstick, other buttons and controllers without buttons', () => {
-    expect(read(new ButtonPresses(), [controller('right', 2, 3)])).toEqual([])
-    expect(read(new ButtonPresses(), [{ handedness: 'none', gamepad: null }, { handedness: 'left' }])).toEqual([])
+  it('counts it as worn once the head has moved, for good', () => {
+    const moved = updateWorn(updateWorn(notWorn, identity), headTurned(startLayout.wornDegrees + 0.5, 0))
+    expect(moved.moved).toBe(true)
+    expect(updateWorn(moved, identity)).toBe(moved)
   })
 })
 
-describe('keyCommand', () => {
-  it('reads Enter as Yes, Space as No and Backspace as back, and nothing else', () => {
-    expect(keyCommand('Enter')).toBe('yes')
-    expect(keyCommand(' ')).toBe('no')
-    expect(keyCommand('Backspace')).toBe('back')
-    expect(keyCommand('a')).toBeNull()
+describe('pulledActions', () => {
+  const targets = answerTargets(identity)
+
+  it('selects, pull by pull and in order, the target each ray points at', () => {
+    const onYes = headTurned(targetLayout.sideways, -targetLayout.below)
+    const onNo = headTurned(-targetLayout.sideways, -targetLayout.below)
+    expect(pulledActions([onYes, onNo, onYes], targets)).toEqual(['yes', 'no', 'yes'])
+  })
+
+  it('selects nothing for a ray pointing away from every target, or a ray that was lost', () => {
+    expect(pulledActions([identity, null], targets)).toEqual([])
+    expect(pulledActions([], targets)).toEqual([])
   })
 })

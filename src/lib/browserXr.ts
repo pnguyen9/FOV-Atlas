@@ -1,7 +1,7 @@
 /**
  * The browser's own WebXR objects, described by the few members `webxrMeasure.ts` uses, and the
- * page's keyboard and text drawing it needs. The TypeScript DOM library doesn't describe WebXR, so
- * they are looked up here, once.
+ * text drawing it needs. The TypeScript DOM library doesn't describe WebXR, so they are looked up
+ * here, once.
  */
 
 import type { MeasureEnvironment, TextPicture, XrLayerLike, XrSessionLike, XrSystemLike } from './webxrMeasure.ts'
@@ -10,21 +10,6 @@ type LayerConstructor = new (session: XrSessionLike, gl: WebGLRenderingContext) 
 
 export function browserXr(): XrSystemLike | undefined {
   return (navigator as Navigator & { readonly xr?: XrSystemLike }).xr
-}
-
-/** Keys the measure answers with, whose own effect on the page (scrolling, a click) is held back. */
-const answerKeys = new Set(['Enter', ' ', 'Backspace'])
-
-function listenForKeys(listener: (key: string) => void): () => void {
-  const onKey = (event: KeyboardEvent): void => {
-    if (answerKeys.has(event.key)) event.preventDefault()
-    // A key held down repeats; only the first press counts.
-    if (!event.repeat) listener(event.key)
-  }
-  window.addEventListener('keydown', onKey)
-  return () => {
-    window.removeEventListener('keydown', onKey)
-  }
 }
 
 const textLook = { lineHeight: 64, font: '44px system-ui, sans-serif', width: 1024 } as const
@@ -54,5 +39,5 @@ export function browserMeasureEnvironment(canvas: HTMLCanvasElement): MeasureEnv
   const Layer = (window as Window & { readonly XRWebGLLayer?: LayerConstructor }).XRWebGLLayer
   const gl = canvas.getContext('webgl', { xrCompatible: true })
   if (xr === undefined || Layer === undefined || gl === null) return null
-  return { xr, gl, createLayer: (session, context) => new Layer(session, context), listenForKeys, textPicture }
+  return { xr, gl, createLayer: (session, context) => new Layer(session, context), textPicture }
 }
