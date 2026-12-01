@@ -2,27 +2,42 @@
 /**
  * Compare: one measuring tool at a time, then the headsets measured with it, as a table or on a
  * radar. The figures come from each headset's aggregate, filtered by the soft filters; a kept
- * measure can be set beside them when it is of the same tool.
+ * measure can be set beside them when it is of the same tool. Each ticked headset has a tab with
+ * its measure list, where the visitor picks the measures that stand for it, its highest at first.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
-import { leadingFigureOfRow, type CompareRow } from './compare/columns.ts'
+import { leadingFigureOfRow, type CompareRow, type MeasureRow } from './compare/columns.ts'
 import CompareTable from './compare/CompareTable.vue'
-import { compareState, seriesSlotCount, slotOf, togglePick, withPick } from './compare/compareState.ts'
+import {
+  chooseTool,
+  compareState,
+  keepHeadsets,
+  nextMeasureSlot,
+  pickHeadset,
+  setMeasures,
+  slotOf,
+  slotsFull,
+  tickMeasureAlone,
+  toggleHeadset,
+  toggleMeasure,
+} from './compare/compareState.ts'
 import KeptMeasureCard from './compare/KeptMeasureCard.vue'
 import { useDataIndex } from './dataIndex.ts'
+import MeasureListSection from './headset/MeasureListSection.vue'
+import { createMeasureList, listedEntry, loadOlder, loadUntilListed, matchingEntries, type MeasureList } from './headset/measureList.ts'
 import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
 import { headsetName, keptMeasureName } from '../components/measureLabels.ts'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
-import { aggregateSeries, highestMeasureWords, keptSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
+import { aggregateSeries, highestBasis, highestMeasureWords, keptSeries, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { combineCells, figuresOfCombined, figuresOfMeasure, type Combined } from '../lib/fovStats.ts'
 import { routeHref, type CompareView } from '../lib/hashRoute.ts'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
 import { loadAggregate, loadedValue, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
-import { headsetsOf, type Aggregate, type DataIndex } from '../lib/submissionStore.ts'
+import { headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '../lib/submissionStore.ts'
 
 const props = withDefaults(defineProps<{ readonly measure?: string | null; readonly view?: CompareView }>(), {
   measure: null,
@@ -67,7 +82,7 @@ async function loadTool(tool: Tool, dataIndex: DataIndex): Promise<void> {
   aggregates.value = new Map(loaded)
   averages.value = new Map(loadedAverages)
   loadedTool.value = tool
-  compareState.picks = compareState.picks.filter((pick) => headsets.includes(pick.key))
+  keepHeadsets((headset) => headsets.includes(headset))
   pickHighestWhenEmpty()
 }
 
@@ -153,26 +168,146 @@ function pickHighestWhenEmpty(): void {
     })
     .sort((first, second) => second.value - first.value)
     .slice(0, 2)
-  compareState.picks = leading.reduce((picks, { headset }) => withPick(picks, headset), compareState.picks)
+  for (const { headset } of leading) pickHeadset(headset)
 }
 
 watch(() => props.view, pickHighestWhenEmpty)
 
+/** The issue of the headset's highest measure among those the filters let through. */
+function highestIssueOf(headset: string): number | undefined {
+  const headsetCombined = combined.value.get(headset)
+  return headsetCombined !== undefined && headsetCombined !== null && headsetCombined.count > 0
+    ? headsetCombined.stats.leaders.highest?.issue
+    : undefined
+}
+
+/** Each ticked headset's measure list; a list is replaced when its tool changes, so late answers land in a list nobody shows. */
+const lists = shallowRef(new Map<string, MeasureList>())
+
+/** Loads a new list far enough to show its ticked measures, then ticks the highest of a headset nothing was chosen for. */
+async function openList(list: MeasureList): Promise<void> {
+  const { headset } = list
+  await loadOlder(list)
+  const chosen = compareState.measures.get(headset)
+  const highest = chosen === undefined ? highestIssueOf(headset) : undefined
+  const wanted = (chosen ?? []).map((pick) => Number(pick.key))
+  await loadUntilListed(list, highest === undefined ? wanted : [...wanted, highest])
+  if (lists.value.get(headset) !== list || compareState.measures.get(headset) !== undefined) return
+  if (highest !== undefined && listedEntry(list, highest) !== undefined) tickMeasureAlone(headset, highest)
+}
+
+watch(
+  [() => compareState.picks, ready],
+  () => {
+    const tool = loadedTool.value
+    const dataIndex = loadedValue(index.value)
+    const opened = new Map<string, MeasureList>()
+    if (ready.value && tool !== null && dataIndex !== null) {
+      for (const pick of compareState.picks) {
+        const existing = lists.value.get(pick.key)
+        if (existing?.tool === tool) {
+          opened.set(pick.key, existing)
+          continue
+        }
+        const list = createMeasureList(tool, pick.key, headsetsOf(dataIndex, tool).get(pick.key)?.pages ?? 0)
+        opened.set(pick.key, list)
+        void openList(list)
+      }
+    }
+    lists.value = opened
+  },
+  { immediate: true },
+)
+
+const shownEntries = computed(() => new Map([...lists.value].map(([headset, list]) => [headset, matchingEntries(list, compareState.filters)])))
+
+// A ticked measure the filters hide has no row left to untick it, so it stops standing for its headset.
+watch(shownEntries, (shown) => {
+  for (const [headset, entries] of shown) {
+    const list = lists.value.get(headset)
+    const chosen = compareState.measures.get(headset)
+    if (list === undefined || chosen === undefined) continue
+    const hidden = chosen.filter((pick) => {
+      const issue = Number(pick.key)
+      return listedEntry(list, issue) !== undefined && !entries.some((listed) => listed.issue === issue)
+    })
+    if (hidden.length > 0) setMeasures(headset, chosen.filter((pick) => !hidden.includes(pick)))
+  }
+})
+
+interface ChosenMeasure {
+  readonly headset: string
+  readonly slot: number
+  readonly listed: ListedEntry
+}
+
+/** The ticked measures whose rows are loaded, headset by headset in the order the headsets were ticked. */
+const chosenMeasures = computed<ChosenMeasure[]>(() =>
+  compareState.picks.flatMap((headsetPick) => {
+    const list = lists.value.get(headsetPick.key)
+    return (compareState.measures.get(headsetPick.key) ?? []).flatMap((pick) => {
+      const listed = list === undefined ? undefined : listedEntry(list, Number(pick.key))
+      return listed === undefined ? [] : [{ headset: headsetPick.key, slot: pick.slot, listed }]
+    })
+  }),
+)
+
+const measureRows = computed<MeasureRow[]>(() =>
+  chosenMeasures.value.map(({ headset, slot, listed }) => ({
+    key: String(listed.issue),
+    headset,
+    name: headsetName({ headset }),
+    figures: figuresOfMeasure(listed.entry.submission),
+    total: 1,
+    averaged: averageValue(headset),
+    issue: listed.issue,
+    author: listed.entry.author,
+    slot,
+  })),
+)
+
+/**
+ * Each ticked headset's mean, and the model's averaged outline beside its measures, in the
+ * headset's colour, then each measure ticked for it, in its own colour.
+ */
 const radarSeries = computed<RadarSeries[]>(() => {
   const tool = compareState.tool
   if (tool === null) return []
-  const series = compareState.picks.map((pick) => {
+  const chosen = chosenMeasures.value
+  const series = compareState.picks.flatMap((pick) => {
     const name = headsetName({ headset: pick.key })
-    return aggregateSeries({
-      key: pick.key,
-      name,
-      colour: pick.slot,
-      combined: combined.value.get(pick.key) ?? null,
-      highest: true,
-      seeText: `the ${highestMeasureWords(tool)} on the ${name}`,
-      tool,
-      average: averages.value.get(pick.key) ?? null,
+    const own = chosen.filter((measure) => measure.headset === pick.key)
+    const group: RadarSeries = {
+      ...aggregateSeries({
+        key: pick.key,
+        name,
+        colour: pick.slot,
+        combined: combined.value.get(pick.key) ?? null,
+        highest: false,
+        seeText: `the mean on the ${name}`,
+        tool,
+        average: averages.value.get(pick.key) ?? null,
+      }),
+      outlineAlone: own.length > 0,
+    }
+    const highest = highestIssueOf(pick.key)
+    const measures = own.map(({ slot, listed: { issue, entry } }): RadarSeries => {
+      const isHighest = issue === highest
+      return {
+        ...measureSeries({
+          key: String(issue),
+          label: isHighest ? `${name} · ${highestMeasureWords(tool)}` : name,
+          name: own.length > 1 ? `${name} #${String(issue)}` : name,
+          colour: slot,
+          seeText: isHighest ? `the ${highestMeasureWords(tool)} on the ${name}` : `the measure ${entry.author} sent in issue #${String(issue)} on the ${name}`,
+          submission: entry.submission,
+        }),
+        drawn: { issue, author: entry.author },
+        rendered: undefined,
+        renderedNote: '',
+      }
     })
+    return [group, ...measures]
   })
   const kept = keptSameTool.value
   return kept !== null && compareState.keptOnRadar ? [...series, keptSeries(kept)] : series
@@ -184,13 +319,32 @@ const headsetChoices = computed(() =>
     .sort((first, second) => first.name.localeCompare(second.name)),
 )
 const pickedNames = computed(() => compareState.picks.map((pick) => headsetName({ headset: pick.key })).join(', '))
-const full = computed(() => compareState.picks.length >= seriesSlotCount)
+const full = computed(() => slotsFull())
 
 /** With nothing published, the only thing to show is a kept measure. */
 const showsResults = computed(() => publishedAnything.value || compareState.kept !== null)
 
-function togglePicked(headset: string): void {
-  compareState.picks = togglePick(compareState.picks, headset)
+/** The headset whose measure list is shown; the first ticked one until another tab is chosen. */
+const chosenTab = ref<string | null>(null)
+const openTab = computed(() => compareState.picks.find((pick) => pick.key === chosenTab.value)?.key ?? compareState.picks[0]?.key ?? null)
+const tabOptions = computed(() => compareState.picks.map((pick) => ({ value: pick.key, label: headsetName({ headset: pick.key }) })))
+const tabList = computed(() => (openTab.value === null ? undefined : lists.value.get(openTab.value)))
+const openSlots = computed(
+  () => new Map((openTab.value === null ? [] : (compareState.measures.get(openTab.value) ?? [])).map((pick) => [Number(pick.key), pick.slot])),
+)
+const openFull = computed(() => openTab.value !== null && nextMeasureSlot(openTab.value) === undefined)
+
+function toggleTabMeasure(issue: number): void {
+  if (openTab.value !== null) toggleMeasure(openTab.value, issue)
+}
+
+/** Ticks the open tab's highest measure alone, loading older pages until its row is listed. */
+async function tickHighest(): Promise<void> {
+  const list = tabList.value
+  const issue = list === undefined ? undefined : highestIssueOf(list.headset)
+  if (list === undefined || issue === undefined) return
+  await loadUntilListed(list, [issue])
+  if (lists.value.get(list.headset) === list && listedEntry(list, issue) !== undefined) tickMeasureAlone(list.headset, issue)
 }
 </script>
 
@@ -201,7 +355,7 @@ function togglePicked(headset: string): void {
       {{
         view === 'radar'
           ? 'Several headsets on one radar. The further from the centre, the more you see in that direction.'
-          : 'One row per headset model. Tick headsets to show them on the radar; click a row for everything measured on it.'
+          : 'One row per headset model. Tick headsets to compare them, then pick their measures below; click a row for everything measured on it.'
       }}
     </p>
     <div class="toolbar">
@@ -213,7 +367,7 @@ function togglePicked(headset: string): void {
           :model-value="compareState.tool ?? ''"
           label="Measuring tool"
           :options="toolOptions"
-          @update:model-value="(tool) => (compareState.tool = tool as Tool)"
+          @update:model-value="(tool) => chooseTool(tool as Tool)"
         />
       </div>
       <div class="control-group">
@@ -263,7 +417,7 @@ function togglePicked(headset: string): void {
                 :class="{ on: choice.slot !== undefined }"
                 :aria-pressed="choice.slot !== undefined"
                 :disabled="full && choice.slot === undefined"
-                @click="togglePicked(choice.headset)"
+                @click="toggleHeadset(choice.headset)"
               >
                 <span
                   class="swatch"
@@ -299,7 +453,7 @@ function togglePicked(headset: string): void {
               :key="option.value"
               type="button"
               class="button"
-              @click="compareState.tool = option.value"
+              @click="chooseTool(option.value)"
             >
               {{ option.label }}
             </button>
@@ -317,6 +471,7 @@ function togglePicked(headset: string): void {
             :tool="compareState.tool"
             :rows="rows"
             :kept-row="keptRow"
+            :measure-rows="measureRows"
           />
           <p
             v-if="rows.length === 0 && publishedAnything"
@@ -339,7 +494,7 @@ function togglePicked(headset: string): void {
             <button
               type="button"
               class="button ghost"
-              @click="compareState.picks = []"
+              @click="keepHeadsets(() => false)"
             >
               Clear
             </button>
@@ -351,12 +506,59 @@ function togglePicked(headset: string): void {
           :tool="compareState.tool"
           empty-text="Nothing to draw: pick headsets on the left, or tick them in the table."
         />
+        <section
+          v-if="ready && openTab !== null && tabList !== undefined"
+          class="picked-measures"
+          aria-labelledby="picked-measures-heading"
+        >
+          <h2 id="picked-measures-heading">
+            Measures compared
+          </h2>
+          <p class="small muted">
+            Tick the measures that stand for each headset, on the radar and in the table.
+          </p>
+          <SegmentedControl
+            :model-value="openTab"
+            label="Headset"
+            :options="tabOptions"
+            @update:model-value="(headset) => (chosenTab = headset)"
+          />
+          <div class="control-group highest-row">
+            <button
+              type="button"
+              class="button ghost"
+              :disabled="highestIssueOf(openTab) === undefined || tabList.loading"
+              @click="tickHighest"
+            >
+              Highest
+            </button>
+            <span class="small muted">Ticks the {{ highestMeasureWords(tabList.tool) }} ({{ highestBasis(tabList.tool) }}) alone.</span>
+          </div>
+          <MeasureListSection
+            :tool="tabList.tool"
+            :list="tabList"
+            :entries="shownEntries.get(openTab) ?? []"
+            :slots="openSlots"
+            :full="openFull"
+            @toggle="toggleTabMeasure"
+          />
+        </section>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+.picked-measures {
+  margin-top: 24px;
+}
+.highest-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
 .tool-buttons {
   display: flex;
   flex-wrap: wrap;

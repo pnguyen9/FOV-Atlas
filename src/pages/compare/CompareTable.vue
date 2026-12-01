@@ -2,11 +2,11 @@
 /**
  * One row per headset model for the chosen tool. Ticking a row puts the headset on the radar;
  * clicking it opens the headset's page. A kept measure, when it is of the same tool, sits on top,
- * outside the sorting.
+ * outside the sorting, then the measures ticked for the headsets, sorted among themselves.
  */
 import { computed } from 'vue'
-import { columnsFor, formatCell, sortRows, type CompareColumnId, type CompareRow } from './columns.ts'
-import { compareState, seriesSlotCount, slotOf, togglePick } from './compareState.ts'
+import { columnsFor, formatCell, sortRows, type CompareColumnId, type CompareRow, type MeasureRow } from './columns.ts'
+import { compareState, seriesSlotCount, slotOf, slotsFull, toggleHeadset, toggleMeasure } from './compareState.ts'
 import { highestAdjective, highestBasis } from '../../components/radar/radarSeries.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { unitDifference, unitDifferenceWords } from '../../lib/renderedAverage.ts'
@@ -17,6 +17,7 @@ const props = defineProps<{
   readonly tool: Tool
   readonly rows: readonly CompareRow[]
   readonly keptRow: CompareRow | null
+  readonly measureRows: readonly MeasureRow[]
 }>()
 
 const columns = computed(() => columnsFor(props.tool))
@@ -28,6 +29,11 @@ const sortColumn = computed(
 const sortedRows = computed(() =>
   sortColumn.value === undefined ? [...props.rows] : sortRows(props.rows, sortColumn.value, compareState.sort.descending),
 )
+
+const sortedMeasureRows = computed(() =>
+  sortColumn.value === undefined ? [...props.measureRows] : sortRows(props.measureRows, sortColumn.value, compareState.sort.descending),
+)
+const groupSpan = computed(() => shownColumns.value.length + 2)
 
 function sortBy(id: CompareColumnId): void {
   compareState.sort =
@@ -54,16 +60,13 @@ const unitWarnings = computed(() => {
   return [...byHeadset].map(([headset, text]) => ({ headset, text }))
 })
 
-const full = computed(() => compareState.picks.length >= seriesSlotCount)
+const full = computed(() => slotsFull())
 const slotClass = (headset: string): string | undefined => {
   const slot = slotOf(compareState.picks, headset)
   return slot === undefined ? undefined : `series-${String(slot)}`
 }
 const picked = (headset: string): boolean => slotOf(compareState.picks, headset) !== undefined
 
-function togglePicked(headset: string): void {
-  compareState.picks = togglePick(compareState.picks, headset)
-}
 
 function openHeadset(headset: string): void {
   window.location.hash = routeHref({ page: 'headset', headset })
@@ -134,6 +137,50 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
             {{ formatCell(column, keptRow) }}
           </td>
         </tr>
+        <template v-if="sortedMeasureRows.length > 0">
+          <tr class="group-row">
+            <th
+              :colspan="groupSpan"
+              scope="colgroup"
+            >
+              Picked measures
+            </th>
+          </tr>
+          <tr
+            v-for="row in sortedMeasureRows"
+            :key="row.key"
+            class="measure-row"
+          >
+            <td class="pick">
+              <input
+                type="checkbox"
+                checked
+                :aria-label="`Stop comparing the measure sent by ${row.author} in issue ${row.issue}`"
+                @change="toggleMeasure(row.headset, row.issue)"
+              >
+            </td>
+            <td class="text-cell">
+              <span
+                class="swatch"
+                :class="`series-${row.slot}`"
+              /><a :href="routeHref({ page: 'headset', headset: row.headset })">{{ row.name }}</a> · {{ row.author }} #{{ row.issue }}
+            </td>
+            <td
+              v-for="column in shownColumns"
+              :key="column.id"
+            >
+              {{ formatCell(column, row) }}
+            </td>
+          </tr>
+          <tr class="group-row">
+            <th
+              :colspan="groupSpan"
+              scope="colgroup"
+            >
+              Headsets, all measures
+            </th>
+          </tr>
+        </template>
         <tr
           v-for="row in sortedRows"
           :key="row.key"
@@ -149,7 +196,7 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
               :checked="picked(row.headset)"
               :disabled="full && !picked(row.headset)"
               :aria-label="`Show ${row.name} on the radar`"
-              @change="togglePicked(row.headset)"
+              @change="toggleHeadset(row.headset)"
             >
           </td>
           <td class="text-cell">
@@ -191,7 +238,7 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
     v-if="full"
     class="small muted"
   >
-    The radar shows up to {{ seriesSlotCount }} headsets at once.
+    The radar shows up to {{ seriesSlotCount }} headsets and measures at once.
   </p>
   <h3>Columns</h3>
   <div
@@ -242,3 +289,14 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
     reference that never counts in the measured figures.
   </p>
 </template>
+
+<style scoped>
+.group-row th {
+  text-align: left;
+  font-weight: 600;
+  background: var(--surface-2);
+}
+.measure-row {
+  background: var(--accent-soft);
+}
+</style>
