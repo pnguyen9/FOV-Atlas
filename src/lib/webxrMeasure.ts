@@ -1,6 +1,6 @@
 /**
  * The thin part of the measure that touches WebXR: opening the session, reading each frame's
- * poses, views, controller buttons and key presses, and drawing. Every decision is made by the
+ * poses, views, controller rays and trigger pulls, and drawing. Every decision is made by the
  * pure modules (`renderedViews.ts`, `measureFlow.ts`, `measureSession.ts`, `answerTargets.ts`,
  * `measureScene.ts`); this only feeds them.
  *
@@ -9,9 +9,9 @@
  * always has: no camera, no room layout, no hand data.
  */
 
-import { ButtonPresses, keyCommand, readyFill, type AnswerMode, type Command, type ControllerLike } from './answerTargets.ts'
-import { quaternionOf, type DomQuaternion, type Quaternion } from './headFrame.ts'
-import { noPressArrived, startFlow, stepFlow, type FlowState, type Stage } from './measureFlow.ts'
+import type { AnswerMode } from './answerTargets.ts'
+import { quaternionOf, rotate, straightAhead, type DomQuaternion, type Quaternion } from './headFrame.ts'
+import { highlightOf, noPressArrived, startFlow, stepFlow, type FlowState, type Stage } from './measureFlow.ts'
 import { MeasureScene, messageCorners } from './measureScene.ts'
 import {
   currentProbe,
@@ -40,11 +40,20 @@ export interface XrViewerPoseLike {
   readonly transform: XrTransformLike
   readonly views: readonly XrViewLike[]
 }
-export type XrReferenceSpaceLike = object
+export type XrSpaceLike = object
+export type XrReferenceSpaceLike = XrSpaceLike
+export interface XrPoseLike {
+  readonly transform: XrTransformLike
+}
 export interface XrFrameLike {
   getViewerPose(space: XrReferenceSpaceLike): XrViewerPoseLike | null | undefined
+  getPose(space: XrSpaceLike, baseSpace: XrReferenceSpaceLike): XrPoseLike | null | undefined
 }
-export type XrInputSourceLike = ControllerLike
+export interface XrInputSourceLike {
+  /** 'tracked-pointer' for a hand-held controller; 'gaze' and 'screen' rays don't come from a hand. */
+  readonly targetRayMode: string
+  readonly targetRaySpace: XrSpaceLike
+}
 export interface XrLayerLike {
   readonly framebuffer: WebGLFramebuffer | null
   readonly framebufferWidth: number
@@ -58,7 +67,7 @@ export interface XrSessionLike {
   updateRenderState(state: { readonly baseLayer: XrLayerLike }): void
   requestAnimationFrame(callback: (time: number, frame: XrFrameLike) => void): number
   end(): Promise<void>
-  addEventListener(type: 'end' | 'visibilitymaskchange', listener: (event: unknown) => void): void
+  addEventListener(type: 'end' | 'visibilitymaskchange' | 'select', listener: (event: unknown) => void): void
 }
 export interface XrSystemLike {
   isSessionSupported(mode: 'immersive-vr'): Promise<boolean>
@@ -71,13 +80,11 @@ export interface TextPicture {
   readonly aspect: number
 }
 
-/** What the page hands over: the browser's WebXR, a WebGL context made for it, and the page's keyboard. */
+/** What the page hands over: the browser's WebXR, a WebGL context made for it, and text drawing. */
 export interface MeasureEnvironment {
   readonly xr: XrSystemLike
   readonly gl: WebGLRenderingContext
   createLayer(session: XrSessionLike, gl: WebGLRenderingContext): XrLayerLike
-  /** Hands the `key` of every key pressed on the page to `listener`, until the returned function is called. */
-  listenForKeys(listener: (key: string) => void): () => void
   /** A picture of these lines of text, to show in the headset, or null when the browser can't make one. */
   textPicture(lines: readonly string[]): TextPicture | null
 }
@@ -92,6 +99,13 @@ export async function measureAvailability(xr: XrSystemLike | undefined): Promise
   } catch {
     return 'no-headset'
   }
+}
+
+/** The input source a `select` event (a trigger pull) came from, or null for an event carrying none. */
+export function selectingSource(event: unknown): XrInputSourceLike | null {
+  if (typeof event !== 'object' || event === null || !('inputSource' in event)) return null
+  const { inputSource } = event
+  return typeof inputSource === 'object' && inputSource !== null && 'targetRaySpace' in inputSource ? (inputSource as XrInputSourceLike) : null
 }
 
 /**
@@ -123,7 +137,7 @@ export interface MeasureUpdate {
   readonly done: number
   readonly total: number
   readonly eye: Eye | null
-  /** True once a while has passed in keyboard or controller mode with no press reaching the page. */
+  /** True once a while has passed in controller mode with no trigger pull reaching the page. */
   readonly noPressArrived: boolean
 }
 
@@ -142,16 +156,15 @@ export interface MeasureOptions {
   readonly mode: AnswerMode
 }
 
-/** A long pause between frames (the headset taken off) must not count as holding still or holding a target. */
+/** A long pause between frames (the headset taken off) must not count as holding a target. */
 const longestFrameSeconds = 0.1
 
-/** What the headset shows above the dot while the wearer gets ready. */
+/** What the headset shows above the dot before the questions start. */
 type MessageName = AnswerMode | 'no-press'
 export const headsetMessages: ReadonlyMap<MessageName, readonly string[]> = new Map<MessageName, readonly string[]>([
-  ['head', ['Look around a little, then look at the dot', 'and hold still until its ring fills.']],
-  ['controller', ['Look at the dot, then press the trigger.']],
-  ['keyboard', ['Look at the dot, then press Enter.']],
-  ['no-press', ['No press has reached this page.', 'To answer with your head instead,', 'look at the arrow below and hold.']],
+  ['head', ['To start, look at the triangle below', 'and hold until its ring fills.']],
+  ['controller', ['To start, point at the triangle below', 'and pull the trigger.']],
+  ['no-press', ['No trigger pull has reached this page.', 'To answer with your head instead,', 'look at the arrow below and hold.']],
 ])
 
 /**
@@ -225,11 +238,9 @@ export async function runMeasure(
   // Read through a function: the session's end event can set it while setup awaits.
   const isEnded = (): boolean => ended
   let cornerMask: CornerMask = 'unknown'
-  let stopKeys = (): void => undefined
   const finish = (outcome: MeasureOutcome): void => {
     if (ended) return
     ended = true
-    stopKeys()
     renderer.dispose()
     listener.finished(outcome)
     session.end().catch(() => undefined)
@@ -240,6 +251,12 @@ export async function runMeasure(
   })
   session.addEventListener('visibilitymaskchange', (event) => {
     if (reportsCornerMask(event)) cornerMask = 'on'
+  })
+  /** The sources of the trigger pulls since the last frame; their rays are read on the next frame. */
+  const pulledSources: XrInputSourceLike[] = []
+  session.addEventListener('select', (event) => {
+    const source = selectingSource(event)
+    if (source !== null) pulledSources.push(source)
   })
 
   let layer: XrLayerLike
@@ -254,16 +271,6 @@ export async function runMeasure(
   }
   if (isEnded()) return null
 
-  const pendingCommands: Command[] = []
-  let keyPressed = false
-  if (mode === 'keyboard') {
-    stopKeys = environment.listenForKeys((key) => {
-      keyPressed = true
-      const command = keyCommand(key)
-      if (command !== null) pendingCommands.push(command)
-    })
-  }
-  const buttons = new ButtonPresses()
   const scene = new MeasureScene()
   const pictures = new Map<MessageName, { readonly picture: TextPicture; readonly corners: Float32Array } | null>()
   const pictureOf = (name: MessageName) => {
@@ -315,39 +322,54 @@ export async function runMeasure(
     return { flow, ceiling: read.ceiling, lastTime: null }
   }
 
-  const step = (state: Running, head: Quaternion, time: number): void => {
+  const rayOf = (frame: XrFrameLike, source: XrInputSourceLike): Quaternion | null => {
+    const pose = frame.getPose(source.targetRaySpace, space)
+    return pose === null || pose === undefined ? null : quaternionOf(pose.transform.orientation)
+  }
+
+  const step = (state: Running, head: Quaternion, time: number, frame: XrFrameLike): void => {
     const deltaSeconds = state.lastTime === null ? 0 : Math.min(longestFrameSeconds, Math.max(0, (time - state.lastTime) / 1000))
     state.lastTime = time
-    if (mode === 'controller') buttons.read(session.inputSources, pendingCommands)
-    const pressed = keyPressed
-    keyPressed = false
+    const pulls = pulledSources.map((source) => rayOf(frame, source))
+    pulledSources.length = 0
     const before = state.flow
-    // Presses made while the headset doesn't show the page are dropped: the wearer can't see what they answer.
-    if (session.visibilityState === 'visible') state.flow = stepFlow(before, { head, deltaSeconds, commands: pendingCommands, keyPressed: pressed })
-    pendingCommands.length = 0
+    // Pulls made while the headset doesn't show the page are dropped: the wearer can't see what they select.
+    if (session.visibilityState === 'visible') state.flow = stepFlow(before, { head, deltaSeconds, pulls })
     if (state.flow.targets !== before.targets) scene.placeTargets(state.flow.targets)
     report(state.flow)
   }
 
-  const draw = (state: Running, head: Quaternion, pose: XrViewerPoseLike): void => {
+  /** The rays of the hand-held controllers, while answering with them. */
+  const controllerRays = (frame: XrFrameLike, flow: FlowState): Quaternion[] => {
+    if (flow.mode === 'head') return []
+    const rays: Quaternion[] = []
+    for (const source of session.inputSources) {
+      const ray = source.targetRayMode === 'tracked-pointer' ? rayOf(frame, source) : null
+      if (ray !== null) rays.push(ray)
+    }
+    return rays
+  }
+
+  const draw = (state: Running, head: Quaternion, pose: XrViewerPoseLike, frame: XrFrameLike): void => {
     renderer.clear(layer.framebuffer, layer.framebufferWidth, layer.framebufferHeight)
     const { flow } = state
     const probe = flow.stage === 'asking' ? currentProbe(flow.progress) : null
+    const rays = controllerRays(frame, flow)
     scene.showProbe(probe)
-    scene.showReady(flow.stage === 'ready' && flow.mode === 'head' ? readyFill(flow.ready) : null)
-    scene.showHold(flow.hold)
+    scene.showHighlight(highlightOf(flow, rays))
+    scene.showPointers(rays.map((ray) => rotate(ray, straightAhead)))
     const message = flow.stage === 'ready' ? pictureOf(noPressArrived(flow) ? 'no-press' : flow.mode) : null
     for (const view of pose.views) {
       const viewport = layer.getViewport(view)
-      // While getting ready both eyes see the dot; once asking, only the eye being measured.
+      // Before the questions both eyes see the dot; once asking, only the eye being measured.
       if (viewport === null || viewport === undefined || (probe !== null && view.eye !== probe.eye)) continue
       const viewOrientation = quaternionOf(view.transform.orientation)
       const headMatrix = headMatrixOf(headMatrices, view, relativeOrientation(head, viewOrientation))
       clipMatrix(view.projectionMatrix, viewOrientation, roomMatrix)
       renderer.draw(viewport, headMatrix, scene.head)
-      renderer.draw(viewport, headMatrix, scene.ready)
       renderer.draw(viewport, roomMatrix, scene.room)
       renderer.draw(viewport, roomMatrix, scene.fill)
+      renderer.draw(viewport, roomMatrix, scene.pointers)
       if (message !== null) renderer.drawPicture(viewport, headMatrix, message.picture.image, message.corners)
     }
   }
@@ -370,12 +392,12 @@ export async function runMeasure(
     const head = quaternionOf(pose.transform.orientation)
     running ??= start(head, pose)
     if (running === null) return
-    step(running, head, time)
+    step(running, head, time, frame)
     if (isFinished(running.flow.progress)) {
       finishMeasure(running)
       return
     }
-    draw(running, head, pose)
+    draw(running, head, pose, frame)
   }
   session.requestAnimationFrame(onFrame)
 

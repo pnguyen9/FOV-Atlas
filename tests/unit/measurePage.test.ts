@@ -5,7 +5,7 @@ import MeasurePage from '../../src/pages/MeasurePage.vue'
 import { identity } from '../../src/lib/headFrame'
 import type { MeasureEnvironment, XrSystemLike } from '../../src/lib/webxrMeasure'
 import { answerModeKey } from '../../src/lib/answerModeMemory'
-import { answerByHead, environmentWith, FakeSession, frameViews, onHeadPointing, onNo, onYes, readyByHead, straightHeadset } from './xrFixtures'
+import { answerByHead, environmentWith, FakeSession, frameViews, onHeadPointing, onNo, onYes, readyByController, readyByHead, straightHeadset } from './xrFixtures'
 
 const browser = vi.hoisted(() => ({
   xr: undefined as XrSystemLike | undefined,
@@ -73,7 +73,7 @@ describe('MeasurePage', () => {
     expect(wrapper.find('[role="status"]').text()).toBe('Put your headset on.')
     session.frame(identity)
     await flushPromises()
-    expect(wrapper.find('[role="status"]').text()).toContain('look at the dot and hold still')
+    expect(wrapper.find('[role="status"]').text()).toContain('look at the triangle below the dot and hold')
     readyByHead(session)
     await flushPromises()
     expect(wrapper.find('[role="status"]').text()).toBe('0 of 16 directions done. Now the left eye.')
@@ -191,23 +191,27 @@ describe('MeasurePage', () => {
 
   it('remembers the way of answering in this browser', async () => {
     const first = await mounted(new FakeSession())
-    await first.find('input[value="keyboard"]').setValue()
-    expect(window.localStorage.getItem(answerModeKey)).toBe('keyboard')
+    await first.find('input[value="controller"]').setValue()
+    expect(window.localStorage.getItem(answerModeKey)).toBe('controller')
     first.unmount()
     const second = await mounted(new FakeSession())
-    expect((second.find('input[value="keyboard"]').element as HTMLInputElement).checked).toBe(true)
+    expect((second.find('input[value="controller"]').element as HTMLInputElement).checked).toBe(true)
   })
 
-  it('says when no key press arrives, and remembers a switch to the head made in the headset', async () => {
+  it('offers only head and controller answers', async () => {
+    const wrapper = await mounted(new FakeSession())
+    expect(wrapper.findAll('input[name="answer-mode"]').map((input) => (input.element as HTMLInputElement).value)).toEqual(['head', 'controller'])
+  })
+
+  it('says when no trigger pull arrives, and remembers a switch to the head made in the headset', async () => {
     const session = new FakeSession()
     const wrapper = await mounted(session)
-    await wrapper.find('input[value="keyboard"]').setValue()
+    await wrapper.find('input[value="controller"]').setValue()
     await startButton(wrapper)?.trigger('click')
     await flushPromises()
-    expect(environment?.keyListeners.size).toBe(1)
     for (let frame = 0; frame < 210; frame += 1) session.frame(identity)
     await flushPromises()
-    expect(wrapper.find('[role="alert"]').text()).toContain('No key press has reached this page yet')
+    expect(wrapper.find('[role="alert"]').text()).toContain('No trigger pull has reached this page yet')
     for (let frame = 0; frame < 10; frame += 1) session.frame(onHeadPointing)
     await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
@@ -215,17 +219,16 @@ describe('MeasurePage', () => {
     expect(window.localStorage.getItem(answerModeKey)).toBe('head')
   })
 
-  it('answers with the keyboard when the keys arrive', async () => {
+  it('starts with the controller when its trigger pulls arrive', async () => {
     const session = new FakeSession()
     const wrapper = await mounted(session)
-    await wrapper.find('input[value="keyboard"]').setValue()
+    await wrapper.find('input[value="controller"]').setValue()
     await startButton(wrapper)?.trigger('click')
     await flushPromises()
     session.frame(identity)
     await flushPromises()
-    expect(wrapper.find('[role="status"]').text()).toContain('then press Enter')
-    environment?.pressKey('Enter')
-    session.frame(identity)
+    expect(wrapper.find('[role="status"]').text()).toContain('pull the trigger')
+    readyByController(session)
     await flushPromises()
     expect(wrapper.find('[role="status"]').text()).toBe('0 of 16 directions done. Now the left eye.')
   })
