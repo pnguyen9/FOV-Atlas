@@ -125,20 +125,12 @@ describe('the targets', () => {
   })
 })
 
-describe('the pointers', () => {
-  it("shows one pointer where each controller's ray points, rebuilt only when a ray moves", () => {
+describe('the pointer', () => {
+  it('is a dot inside a ring around straight ahead, built once', () => {
     const scene = new MeasureScene()
-    scene.showPointers([straightAhead])
-    const one = scene.pointers.count
-    expect(one).toBeGreaterThan(0)
-    expect(cornersOf(scene.pointers).every((corner) => angleBetween(normalized(corner.position), straightAhead) <= sceneLook.pointerRingRadius + 0.01)).toBe(true)
-    const { version } = scene.pointers
-    scene.showPointers([{ ...straightAhead, right: 1e-6 }])
-    expect(scene.pointers.version).toBe(version)
-    scene.showPointers([straightAhead, upward])
-    expect(scene.pointers.count).toBe(2 * one)
-    scene.showPointers([])
-    expect(scene.pointers.count).toBe(0)
+    expect(scene.pointer.count).toBeGreaterThan(0)
+    expect(scene.pointer.version).toBe(1)
+    expect(cornersOf(scene.pointer).every((corner) => angleBetween(normalized(corner.position), straightAhead) <= sceneLook.pointerRingRadius + 0.01)).toBe(true)
   })
 })
 

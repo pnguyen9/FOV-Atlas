@@ -4,9 +4,11 @@
  * sees nothing once the questions start.
  *
  * The dot and the line move with the head (head frame), so turning the head toward a target
- * changes nothing about what is being judged. The targets and the ray pointers stay where they are
- * in the room (room frame); the renderer turns each frame into the view with its own matrix, so
- * neither is rebuilt when the head moves. Each part is rebuilt only when what it shows changes.
+ * changes nothing about what is being judged. The targets stay where they are in the room (room
+ * frame), and the pointer is built once around straight ahead and drawn in each controller ray's
+ * own frame (ray frame); the renderer turns each frame into the view with its own matrix, so
+ * nothing is rebuilt when the head or a controller moves. Each part is rebuilt only when what it
+ * shows changes.
  *
  * The scene is drawn far enough away that a controller's ray, wherever the hand holds it, meets
  * the targets within a degree or two of where its direction alone points. So a ray is shown as a
@@ -295,13 +297,18 @@ export class MeasureScene {
   readonly room = new Mesh()
   /** The filled part of a target's ring, in the room frame. */
   readonly fill = new Mesh()
-  /** Where each controller's ray points, in the room frame. */
-  readonly pointers = new Mesh()
+  /** Where a controller's ray points, in the ray frame: drawn once per controller, each with its ray's own matrix. */
+  readonly pointer = new Mesh()
 
   private shownProbe: Probe | null | undefined = undefined
-  private shownPointers = ''
   private shownFill: string | undefined = undefined
   private targets: readonly AnswerTarget[] = []
+
+  constructor() {
+    band(this.pointer, headBasis, 0, sceneLook.pointerDotRadius, 0, 360, colours.pointer)
+    band(this.pointer, headBasis, pointerRing.inner, pointerRing.outer, 0, 360, colours.pointer)
+    this.pointer.end()
+  }
 
   /** Shows the line at the probe, or the dot alone. */
   showProbe(probe: Probe | null): void {
@@ -345,20 +352,5 @@ export class MeasureScene {
       band(this.fill, basisAround(target.direction, upward), ring.inner, ring.outer, 0, (-360 * step) / fillSteps, colours.fill)
     }
     this.fill.end()
-  }
-
-  /** Shows a pointer in each of these directions, where the controllers' rays point. */
-  showPointers(directions: readonly Vector3[]): void {
-    // Rounded far below what shows, so a still controller doesn't rebuild the pointers every frame.
-    const key = directions.map((direction) => [direction.right, direction.up, direction.back].map((value) => value.toFixed(4)).join(',')).join(';')
-    if (key === this.shownPointers) return
-    this.shownPointers = key
-    this.pointers.begin()
-    for (const direction of directions) {
-      const basis = basisAround(direction, upward)
-      band(this.pointers, basis, 0, sceneLook.pointerDotRadius, 0, 360, colours.pointer)
-      band(this.pointers, basis, pointerRing.inner, pointerRing.outer, 0, 360, colours.pointer)
-    }
-    this.pointers.end()
   }
 }

@@ -40,7 +40,12 @@ export const measureParameter = 'measure'
 /** The "Add a measure" page's route, which a kept measure's link opens; `hashRoute.ts` reads and builds it from here. */
 export const measureRoute = 'submit'
 /** The route v1.2.0 put in kept-measure links; links shared then still open. */
-export const legacyMeasureRoute = 'compare'
+const legacyMeasureRoute = 'compare'
+
+const measureRoutePrefixes = [measureRoute, legacyMeasureRoute].map((route) => `${route}?`)
+
+/** Whether a fragment, without its `#`, opens the "Add a measure" page with a measure, by its route or the v1.2.0 one. */
+export const isMeasureRoutePath = (path: string): boolean => measureRoutePrefixes.some((prefix) => path.startsWith(prefix))
 
 export interface MeasureFile {
   readonly format: typeof measureFormat
@@ -150,9 +155,8 @@ export function measureParameterOfLink(link: string): string | null {
   const trimmed = link.trim()
   if (trimmed.length > maximumEncodedLength + 2048) return null
   const fragment = trimmed.slice(trimmed.indexOf('#') + 1)
-  const prefix = [measureRoute, legacyMeasureRoute].map((route) => `${route}?`).find((candidate) => fragment.startsWith(candidate))
-  if (prefix === undefined) return null
-  const parameters = [...new URLSearchParams(fragment.slice(prefix.length))]
+  if (!isMeasureRoutePath(fragment)) return null
+  const parameters = [...new URLSearchParams(fragment.slice(fragment.indexOf('?') + 1))]
   const [name, value] = parameters[0] ?? []
   return parameters.length === 1 && name === measureParameter && value !== undefined ? value : null
 }

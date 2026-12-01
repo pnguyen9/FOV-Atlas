@@ -327,7 +327,7 @@ describe('ComparePage radar', () => {
     // Either eye: the four edges both eyes have, each eye's own diagonal set beside them.
     expect(points()).toBe(8)
     expect(oneEyeLetters()).toEqual(['L', 'R', 'L', 'R'])
-    expect(wrapper.find('.curve .one-eye title').text()).toContain('down-left')
+    expect(wrapper.find('.curve .one-eye title').text()).toContain('Down-left')
     expect(wrapper.find('.curve .one-eye title').text()).toContain('left eye only')
     // Pointing at a dot shows its own angle; a mouse leaving hides it, a finger lifting keeps it till the next tap.
     const tooltip = (): string | null => (wrapper.find('.tooltip').exists() ? wrapper.find('.tooltip text').text() : null)

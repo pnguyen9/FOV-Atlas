@@ -268,7 +268,6 @@ const radarSeries = computed<RadarSeries[]>(() => {
         name,
         colour: pick.slot,
         combined: combined.value.get(pick.key) ?? null,
-        highest: false,
         seeText: `the mean on the ${name}`,
         tool,
         average: averages.value.get(pick.key) ?? null,
@@ -277,27 +276,23 @@ const radarSeries = computed<RadarSeries[]>(() => {
     }
     const highest = highestIssueOf(pick.key)
     const measures = own.map(({ slot, listed: { issue, entry } }): RadarSeries => {
-      if (isLocalIssue(issue)) {
-        return {
-          ...measureSeries({ key: String(issue), label: `${name} · you`, name: `${name} · you`, colour: slot, dashed: true, seeText: `your measure on the ${name}`, submission: entry.submission }),
-          rendered: undefined,
-          renderedNote: '',
-        }
-      }
+      const local = isLocalIssue(issue)
       const isHighest = issue === highest
-      return {
-        ...measureSeries({
-          key: String(issue),
-          label: isHighest ? `${name} · ${highestMeasureWords(tool)}` : name,
-          name: own.length > 1 ? `${name} #${String(issue)}` : name,
-          colour: slot,
-          seeText: isHighest ? `the ${highestMeasureWords(tool)} on the ${name}` : `the measure ${entry.author} sent in issue #${String(issue)} on the ${name}`,
-          submission: entry.submission,
-        }),
-        drawn: { issue, author: entry.author },
-        rendered: undefined,
-        renderedNote: '',
-      }
+      return measureSeries({
+        key: String(issue),
+        label: local ? `${name} · you` : isHighest ? `${name} · ${highestMeasureWords(tool)}` : name,
+        name: local ? `${name} · you` : own.length > 1 ? `${name} #${String(issue)}` : name,
+        colour: slot,
+        dashed: local,
+        seeText: local
+          ? `your measure on the ${name}`
+          : isHighest
+            ? `the ${highestMeasureWords(tool)} on the ${name}`
+            : `the measure ${entry.author} sent in issue #${String(issue)} on the ${name}`,
+        submission: entry.submission,
+        ownOutline: false,
+        drawn: local ? undefined : { issue, author: entry.author },
+      })
     })
     return [group, ...measures]
   })
