@@ -76,7 +76,7 @@ function clearAll(): void {
   >
     <h2>Filters</h2>
     <p class="small muted">
-      Keep measures that match any ticked choice in each group, and every group.
+      Shows the measures that match a ticked choice in every group.
     </p>
     <div
       v-for="group in groups"

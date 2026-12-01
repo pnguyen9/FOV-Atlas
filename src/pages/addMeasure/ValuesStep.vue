@@ -124,8 +124,8 @@ const vrhpRows = computed(() => {
           v-if="values?.kind === 'wimfov-link'"
           class="success"
         >
-          Read-only link accepted. Your browser can't open WIMFOV's pages from here, so the values are read from
-          WIMFOV when the GitHub issue is processed, and there is no preview.
+          Read-only link accepted. The values are read from WIMFOV once the GitHub issue is sent, so there is no
+          preview here.
         </p>
       </template>
       <template v-else>

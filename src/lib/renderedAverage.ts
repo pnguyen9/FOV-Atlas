@@ -194,7 +194,7 @@ export function unitDifference(average: RenderedAverage): number | null {
   return widest === null ? null : widest.max - widest.min
 }
 
-export const unitDifferenceWords = (difference: number): string => `Units of this model differ by up to ${formatDegrees(difference)}`
+export const unitDifferenceWords = (difference: number): string => `Headsets of this model differ by up to ${formatDegrees(difference)}`
 
 /** Further from the model's average than this, a new measure's headset gets a maintainer's look. */
 export const differsFromAverageDegrees = 4

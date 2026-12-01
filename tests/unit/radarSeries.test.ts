@@ -112,7 +112,7 @@ describe('measureSeries', () => {
   })
 
   it.each([
-    [vrhpBeyond, 'you: its link gives only totals, set against its own figures'],
+    [vrhpBeyond, 'you: its link gives only rendered totals, not an outline'],
     [wimfovBeyond, "you: the headset's report wasn't read"],
   ])('words where a measure’s outline comes from', (submission, note) => {
     const series = measureSeries({ key: '-1', label: 'you', name: 'you', colour: 3, dashed: true, seeText: 'your measure', submission })

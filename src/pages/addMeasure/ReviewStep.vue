@@ -79,7 +79,7 @@ function problemText(result: IssueResult): string {
       <p>
         The button opens a GitHub page with everything filled in: press “Create” there and it is sent.
         <template v-if="readsWimfovLater">
-          The values are read from the WIMFOV link at that point.
+          The values are then read from the WIMFOV link.
         </template>
       </p>
       <ul class="small">
@@ -116,7 +116,7 @@ function problemText(result: IssueResult): string {
         v-if="!listedHeadset"
         class="muted"
       >
-        Compare only needs a headset from the list: a model the list lacks has nowhere to show yet.
+        Compare only works with a headset from the list: an unlisted model has no page or table row to show it in yet.
       </p>
       <template v-else-if="added === null">
         <p class="muted">
@@ -170,7 +170,7 @@ function problemText(result: IssueResult): string {
       v-else-if="kept.error === 'wimfov-link'"
       class="muted"
     >
-      A WIMFOV read-only link holds no values this page can read. To compare only, go back to Values and paste the
+      This page can't read the values behind a WIMFOV read-only link. To compare only, go back to Values and paste the
       points of the result.
     </p>
     <p

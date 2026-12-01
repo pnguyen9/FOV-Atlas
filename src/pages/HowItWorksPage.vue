@@ -62,9 +62,8 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
     </p>
     <p>
       A measure gives an angle for each direction: left, right, up, down, and for some tools the diagonals in between.
-      Joined together, these angles draw the shape of what you see. On the radar, the highest of a headset is the one
-      measure ahead of all the others that match your filters, drawn whole, so its shape is one somebody actually saw.
-      The mean takes the average angle in each direction.
+      Joined together, these angles draw the shape of what you see. On the radar, a headset's highest is its best
+      measure among those that match your filters, and its mean is the average angle in each direction.
     </p>
     <p ref="highest">
       With FOV Atlas and WIMFOV, which measure many directions for each eye, the highest is the measure that shows the
@@ -144,11 +143,12 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
       <li><b>WIMFOV and TestHMD</b> carry no report from the headset.</li>
     </ul>
     <p>
-      What FOV Atlas measures read is also averaged for each headset model, leaving out measures with driver tuning.
-      This average comes from the headsets themselves, not from what anyone saw, so it serves as a reference for FOV
-      Atlas, VR Headset Picker and TestHMD, which all follow the same definition: a dotted outline on the radar, optional
-      columns on Compare, and a section on each headset page. WIMFOV uses another standard and doesn't show it. When
-      units of a model report noticeably different pictures, the headset page says by how much.
+      For each headset model, the rendered field of view read by FOV Atlas measures is also averaged, leaving out
+      driver-tuned measures. This average comes from the headsets themselves, not from what anyone saw, so it serves as
+      a reference for FOV Atlas, VR Headset Picker and TestHMD, which all use the same definition: a dotted outline on
+      the radar, optional columns on Compare, and a section on each headset page. WIMFOV uses another standard and
+      doesn't show it. When headsets of one model report noticeably different pictures, the headset page says by how
+      much.
     </p>
 
     <h2>Driver tuning</h2>
@@ -204,13 +204,12 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
       <p>FOV Atlas stands on the work and ideas of others:</p>
       <ul>
         <li>
-          The way FOV Atlas measures is heavily inspired by the measure of
+          The way FOV Atlas measures is heavily inspired by
           <a
             href="https://vrheadsetpicker.com/"
             target="_blank"
             rel="noopener noreferrer"
-          >VR Headset Picker</a>: a
-          great way of doing it.
+          >VR Headset Picker</a>'s, a great way of doing it.
         </li>
         <li>
           Showing a field of view as a radar chart is inspired by
