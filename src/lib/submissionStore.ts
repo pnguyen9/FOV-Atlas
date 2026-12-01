@@ -3,7 +3,8 @@
  * the site loads one at a time, and an aggregate of all of them, which is all the compare pages
  * need to load. `index.json` lists each headset's count and number of pages, and the issue
  * lookups, kept for the Action only, say where each issue is stored, so it never has to read
- * other headsets.
+ * other headsets. A contributor file per person lists where each of their measures is stored, for
+ * the page that shows everything one person sent.
  *
  * An aggregate is split into cells, one per combination of the soft filters with a closed set of
  * values (face fit, tuning, gaze). Each cell keeps count, sum, sum of squares and max per direction
@@ -22,6 +23,7 @@ import {
   eyeDepths,
   gazes,
   isHeadsetId,
+  loginPattern,
   noseBridges,
   tools,
   type Direction,
@@ -66,8 +68,11 @@ export const formatVersion = 1
 /** The version of the aggregates, which carry each cell's first measures (see `Leader`). */
 export const aggregateVersion = 3
 
-/** A GitHub login, as the issue author of an accepted measure. */
-export const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/
+/**
+ * Where a person's measures are listed, one file per GitHub login. Logins are case-insensitive on
+ * GitHub, so the file is named after the lowercase login and any spelling of it finds the file.
+ */
+export const contributorPath = (login: string): string => `${dataRoot}/contributors/${login.toLowerCase()}.json`
 
 export interface StoredEntry {
   /** The issue author's public GitHub login, shown next to the measure. */
@@ -112,6 +117,18 @@ export interface IssueLookup {
   readonly lookup: number
   /** Keyed by issue number. */
   readonly issues: Readonly<Record<string, Location>>
+}
+
+/**
+ * Every published measure of one person, across tools and headsets, so that the site shows them
+ * all after reading one small file and the pages it names.
+ */
+export interface ContributorMeasures {
+  readonly version: typeof formatVersion
+  /** The login as GitHub spells it on the person's latest stored measure. */
+  readonly author: string
+  /** Keyed by issue number. */
+  readonly measures: Readonly<Record<string, Location>>
 }
 
 /** `count`, `sum` and `sumsq` add up across cells; `max` combines by taking the largest. */
@@ -261,6 +278,7 @@ export const emptyPage = (tool: Tool, headset: string, page: number): Page => ({
 })
 export const emptyLookup = (lookup: number): IssueLookup => ({ version: formatVersion, lookup, issues: {} })
 export const emptyIndex = (): DataIndex => ({ version: formatVersion, headsets: {} })
+export const emptyContributor = (author: string): ContributorMeasures => ({ version: formatVersion, author, measures: {} })
 
 export function withEntry(page: Page, issue: number, entry: StoredEntry): Page {
   return { ...page, entries: Object.fromEntries([...Object.entries(page.entries), [String(issue), entry]]) }
@@ -270,10 +288,29 @@ export function withoutEntry(page: Page, issue: number): Page {
   return { ...page, entries: Object.fromEntries(Object.entries(page.entries).filter(([key]) => key !== String(issue))) }
 }
 
+/** Issue locations with one set or, for null, dropped; ordered by issue number. */
+function withIssueLocation(
+  issues: Readonly<Record<string, Location>>,
+  issue: number,
+  location: Location | null,
+): Record<string, Location> {
+  const kept = Object.entries(issues).filter(([key]) => key !== String(issue))
+  if (location !== null) kept.push([String(issue), location])
+  return Object.fromEntries(kept.sort(([first], [second]) => Number(first) - Number(second)))
+}
+
 export function withLocation(lookup: IssueLookup, issue: number, location: Location | null): IssueLookup {
-  const issues = Object.entries(lookup.issues).filter(([key]) => key !== String(issue))
-  if (location !== null) issues.push([String(issue), location])
-  return { ...lookup, issues: Object.fromEntries(issues.sort(([first], [second]) => Number(first) - Number(second))) }
+  return { ...lookup, issues: withIssueLocation(lookup.issues, issue, location) }
+}
+
+/** The person's measures with one issue moved, added or, for null, dropped, under the author's current spelling. */
+export function withContributorMeasure(
+  contributor: ContributorMeasures,
+  author: string,
+  issue: number,
+  location: Location | null,
+): ContributorMeasures {
+  return { ...contributor, author, measures: withIssueLocation(contributor.measures, issue, location) }
 }
 
 const issuePattern = /^[1-9]\d*$/
@@ -304,12 +341,34 @@ export function parseLookup(json: string, lookupNumber: number): IssueLookup | n
   if (lookup?.version !== formatVersion || lookup.lookup !== lookupNumber) return null
   const issues: unknown = lookup.issues
   if (!isPlainObject(issues)) return null
-  const issuesValid = Object.entries(issues).every(([issue, location]) => {
-    if (!issuePattern.test(issue) || lookupNumberOf(Number(issue)) !== lookupNumber || !isPlainObject(location)) return false
-    const { tool, headset, page } = location
-    return tools.includes(tool as Tool) && typeof headset === 'string' && isHeadsetId(headset) && isCount(page)
-  })
+  const issuesValid = Object.entries(issues).every(
+    ([issue, location]) => issuePattern.test(issue) && lookupNumberOf(Number(issue)) === lookupNumber && isLocation(location),
+  )
   return issuesValid ? (lookup as IssueLookup) : null
+}
+
+function isLocation(value: unknown): value is Location {
+  if (!isPlainObject(value) || Object.keys(value).length !== 3) return false
+  const { tool, headset, page } = value
+  return tools.includes(tool as Tool) && typeof headset === 'string' && isHeadsetId(headset) && isCount(page)
+}
+
+/** A person never sends anywhere near this many measures; caps the pages one file makes the site load. */
+export const maximumContributorMeasures = 1000
+
+/**
+ * Read by the Action and by the site, which loads the pages it names, so every location is
+ * checked in full, and the file must belong to `login` in any spelling.
+ */
+export function parseContributor(json: string, login: string): ContributorMeasures | null {
+  const contributor = parseJson(json) as Partial<ContributorMeasures> | null | undefined
+  if (contributor?.version !== formatVersion || Object.keys(contributor).length !== 3) return null
+  const { author, measures } = contributor
+  if (typeof author !== 'string' || !loginPattern.test(author) || author.toLowerCase() !== login.toLowerCase()) return null
+  if (!isPlainObject(measures)) return null
+  const entries = Object.entries(measures)
+  const measuresValid = entries.every(([issue, location]) => issuePattern.test(issue) && isLocation(location))
+  return measuresValid && entries.length <= maximumContributorMeasures ? (contributor as ContributorMeasures) : null
 }
 
 /** The index names the headset files to read, so its ids and numbers are checked in full. */
@@ -521,3 +580,6 @@ export const serializePage = ({ version, tool, headset, page, entries }: Page): 
 
 export const serializeLookup = ({ version, lookup, issues }: IssueLookup): string =>
   serializeByLine({ version, lookup }, 'issues', issues)
+
+export const serializeContributor = ({ version, author, measures }: ContributorMeasures): string =>
+  serializeByLine({ version, author }, 'measures', measures)

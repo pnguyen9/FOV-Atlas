@@ -18,6 +18,9 @@ describe('parseRoute', () => {
     ['#method/credits', { page: 'method', section: 'credits' }],
     ['#method/highest', { page: 'method', section: 'highest' }],
     ['#headset/bigscreen-beyond-2', { page: 'headset', headset: 'bigscreen-beyond-2' }],
+    ['#headset/bigscreen-beyond-2/wimfov/12', { page: 'headset', headset: 'bigscreen-beyond-2', measure: { tool: 'wimfov', issue: 12 } }],
+    ['#contributor/Lens-Fox', { page: 'contributor', login: 'Lens-Fox' }],
+    [`#contributor/${'a'.repeat(39)}`, { page: 'contributor', login: 'a'.repeat(39) }],
   ])('reads %j', (hash, expected) => {
     expect(parseRoute(hash)).toEqual(expected)
   })
@@ -35,6 +38,18 @@ describe('parseRoute', () => {
     ['a headset page with an empty headset', '#headset/'],
     ['a malformed headset id', '#headset/Beyond 2'],
     ['a headset id with a path after it', '#headset/bigscreen-beyond-2/x'],
+    ['a ticked measure of an unknown tool', '#headset/bigscreen-beyond-2/hmdq/12'],
+    ['a ticked measure without an issue', '#headset/bigscreen-beyond-2/wimfov'],
+    ['a ticked measure with issue zero', '#headset/bigscreen-beyond-2/wimfov/0'],
+    ['a ticked measure with a padded issue', '#headset/bigscreen-beyond-2/wimfov/012'],
+    ['a ticked measure with an issue far too large', '#headset/bigscreen-beyond-2/wimfov/1234567890'],
+    ['a ticked measure with a path after it', '#headset/bigscreen-beyond-2/wimfov/12/x'],
+    ['a contributor page without a login', '#contributor'],
+    ['a contributor page with an empty login', '#contributor/'],
+    ['a login with a space', '#contributor/lens fox'],
+    ['a login starting with a hyphen', '#contributor/-lens'],
+    ['a login longer than GitHub allows', `#contributor/${'a'.repeat(40)}`],
+    ['a login with a path after it', '#contributor/lens-fox/x'],
     ['an address far too long', `#compare?measure=${'a'.repeat(20_000)}`],
   ])('refuses %s', (_description, hash) => {
     expect(parseRoute(hash)).toEqual({ page: 'not-found' })
@@ -51,6 +66,8 @@ describe('routeHref', () => {
     [{ page: 'compare', view: 'radar', measure: null }, '#compare/radar'],
     [{ page: 'compare', view: 'table', measure: 'abc-_' }, '#compare?measure=abc-_'],
     [{ page: 'headset', headset: 'meta-quest-3' }, '#headset/meta-quest-3'],
+    [{ page: 'headset', headset: 'meta-quest-3', measure: { tool: 'atlas', issue: 7 } }, '#headset/meta-quest-3/atlas/7'],
+    [{ page: 'contributor', login: 'Lens-Fox' }, '#contributor/Lens-Fox'],
     [{ page: 'not-found' }, '#home'],
   ])('links %j to %s', (route, href) => {
     expect(routeHref(route)).toBe(href)
@@ -58,6 +75,8 @@ describe('routeHref', () => {
 
   it.each<Route>([
     { page: 'headset', headset: 'pimax-crystal' },
+    { page: 'headset', headset: 'pimax-crystal', measure: { tool: 'vrhp', issue: 31 } },
+    { page: 'contributor', login: 'quiet-owl' },
     { page: 'compare', view: 'table', measure: 'eyJ2IjoxfQ' },
     { page: 'compare', view: 'radar', measure: null },
     { page: 'method', section: 'credits' },
@@ -67,8 +86,9 @@ describe('routeHref', () => {
 })
 
 describe('navigationPageOf', () => {
-  it('marks Compare for a headset page and nothing for a missing page', () => {
+  it('marks Compare for headset and contributor pages and nothing for a missing page', () => {
     expect(navigationPageOf({ page: 'headset', headset: 'htc-vive' })).toBe('compare')
+    expect(navigationPageOf({ page: 'contributor', login: 'lens-fox' })).toBe('compare')
     expect(navigationPageOf({ page: 'not-found' })).toBeNull()
     expect(navigationPageOf({ page: 'submit' })).toBe('submit')
   })

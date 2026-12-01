@@ -26,35 +26,42 @@ import {
   type RenderedDifference,
 } from './renderedAverage.ts'
 import { formatDegrees } from './degrees.ts'
-import { readsOwnEdges, toolNameOf, tools, type Submission, type TextField, type Tool } from './submission.ts'
+import { loginPattern, readsOwnEdges, toolNameOf, tools, type Submission, type TextField, type Tool } from './submission.ts'
 import {
   aggregatePages,
   aggregatePath,
+  contributorPath,
+  emptyContributor,
   emptyIndex,
   emptyLookup,
   emptyPage,
   entriesPerPage,
   headsetsOf,
   indexPath,
-  loginPattern,
+  listedEntriesOf,
   lookupNumberOf,
   lookupPath,
   pagePath,
+  parseContributor,
   parseIndex,
   parseLookup,
   parsePage,
   serialize,
+  serializeContributor,
   serializeLookup,
   serializePage,
+  withContributorMeasure,
   withEntry,
   withLocation,
   withoutEntry,
   withRendered,
   withSummary,
+  type ContributorMeasures,
   type DataIndex,
   type IssueLookup,
   type Location,
   type Page,
+  type StoredEntry,
 } from './submissionStore.ts'
 
 /** The repository's data files, relative to its root. */
@@ -254,6 +261,47 @@ function writeAggregate(files: DataFiles, tool: Tool, headset: string, pages: re
   files.write(aggregatePath(tool, headset), serialize(aggregatePages(tool, headset, pages)))
 }
 
+function readContributor(files: DataFiles, author: string): ContributorMeasures {
+  const path = contributorPath(author)
+  const json = files.read(path)
+  const contributor = json === null ? emptyContributor(author) : parseContributor(json, author)
+  if (contributor === null) throw new Error(`${path} is corrupt`)
+  return contributor
+}
+
+function writeContributor(files: DataFiles, contributor: ContributorMeasures): void {
+  const path = contributorPath(contributor.author)
+  if (Object.keys(contributor.measures).length === 0) files.remove(path)
+  else files.write(path, serializeContributor(contributor))
+}
+
+/** Records where the author's issue is now stored, or drops it for null. */
+function saveContributor(files: DataFiles, author: string, issue: number, location: Location | null): void {
+  writeContributor(files, withContributorMeasure(readContributor(files, author), author, issue, location))
+}
+
+/**
+ * Rebuilds every person's contributor file from the published pages, for when the files are
+ * first written or their format changes. Returns how many files were written.
+ */
+export function rebuildContributors(files: DataFiles): number {
+  const index = readIndex(files)
+  const byLogin = new Map<string, ContributorMeasures>()
+  for (const tool of tools) {
+    for (const headset of headsetsOf(index, tool).keys()) {
+      for (const page of readPages(files, index, tool, headset)) {
+        for (const { issue, entry } of listedEntriesOf(page)) {
+          const login = entry.author.toLowerCase()
+          const contributor = byLogin.get(login) ?? emptyContributor(entry.author)
+          byLogin.set(login, withContributorMeasure(contributor, entry.author, issue, { tool, headset, page: page.page }))
+        }
+      }
+    }
+  }
+  for (const contributor of byLogin.values()) writeContributor(files, contributor)
+  return byLogin.size
+}
+
 /**
  * Rebuilds every headset's aggregate from its pages, for when the aggregate format changes and
  * the site's code and data must ship together. Returns how many aggregates were written.
@@ -309,26 +357,38 @@ function saveRendered(files: DataFiles, index: DataIndex, headset: string, pages
   return withRendered(index, headset, average.count)
 }
 
-function pageHolding(pages: readonly Page[], location: Location, issue: number): Page {
+/** The page the lookup names for the issue, and the issue's entry on it. */
+function pageHolding(pages: readonly Page[], location: Location, issue: number): { readonly page: Page; readonly entry: StoredEntry } {
   const page = pages[location.page]
-  if (page?.entries[String(issue)] === undefined) {
+  const entry = page?.entries[String(issue)]
+  if (page === undefined || entry === undefined) {
     throw new Error(`${lookupPath(lookupNumberOf(issue))} points issue ${String(issue)} to a page without it`)
   }
-  return page
+  return { page, entry }
 }
 
-/** Takes the issue's entry off its page; returns the index for the caller to write. */
-function removeEntry(files: DataFiles, index: DataIndex, location: Location, issue: number): DataIndex {
+interface Removal {
+  /** For the caller to write. */
+  readonly index: DataIndex
+  /** The login stored with the removed entry. */
+  readonly author: string
+}
+
+/** Takes the issue's entry off its page. */
+function removeEntry(files: DataFiles, index: DataIndex, location: Location, issue: number): Removal {
   const pages = readPages(files, index, location.tool, location.headset)
-  return savePages(files, index, pages, withoutEntry(pageHolding(pages, location, issue), issue))
+  const { page, entry } = pageHolding(pages, location, issue)
+  return { index: savePages(files, index, pages, withoutEntry(page, issue)), author: entry.author }
 }
 
 function removeIssue(files: DataFiles, issue: number): boolean {
   const lookup = readLookup(files, lookupNumberOf(issue))
   const location = locationIn(lookup, issue)
   if (location === null) return false
-  files.write(indexPath, serialize(removeEntry(files, readIndex(files), location, issue)))
+  const removal = removeEntry(files, readIndex(files), location, issue)
+  files.write(indexPath, serialize(removal.index))
   writeLookup(files, withLocation(lookup, issue, null))
+  saveContributor(files, removal.author, issue, null)
   return true
 }
 
@@ -343,17 +403,25 @@ function store(files: DataFiles, issue: number, author: string, submission: Subm
   const location = locationIn(lookup, issue)
   const staysOnHeadset = location?.tool === tool && location.headset === headset
   let index = readIndex(files)
-  if (location !== null && !staysOnHeadset) index = removeEntry(files, index, location, issue)
+  let previousAuthor: string | undefined
+  if (location !== null && !staysOnHeadset) ({ index, author: previousAuthor } = removeEntry(files, index, location, issue))
   const pages = readPages(files, index, tool, headset)
   const differences = readsOwnEdges(tool)
     ? renderedDifferences(submission, renderedAverageOf(headset, submissionsOf(pages, issue)))
     : []
   const last = pages[pages.length - 1]
   const hasRoom = last !== undefined && entryCount(last) < entriesPerPage
-  const target = staysOnHeadset ? pageHolding(pages, location, issue) : hasRoom ? last : emptyPage(tool, headset, pages.length)
+  let target = hasRoom ? last : emptyPage(tool, headset, pages.length)
+  if (staysOnHeadset) ({ page: target, entry: { author: previousAuthor } } = pageHolding(pages, location, issue))
   index = savePages(files, index, pages, withEntry(target, issue, { author, submission }))
   files.write(indexPath, serialize(index))
-  writeLookup(files, withLocation(lookup, issue, { tool, headset, page: target.page }))
+  const stored = { tool, headset, page: target.page }
+  writeLookup(files, withLocation(lookup, issue, stored))
+  // An author who renamed their GitHub account since the first version is listed under the new login only.
+  if (previousAuthor !== undefined && previousAuthor.toLowerCase() !== author.toLowerCase()) {
+    saveContributor(files, previousAuthor, issue, null)
+  }
+  saveContributor(files, author, issue, stored)
   return differences
 }
 

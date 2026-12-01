@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { renderIssueBody, type IssueError } from '../../src/lib/issueForm'
-import { messageFor, readEvent, rebuildAggregates, runAction, type ActionEvent, type DataFiles } from '../../src/lib/submissionAction'
+import { messageFor, readEvent, rebuildAggregates, rebuildContributors, runAction, type ActionEvent, type DataFiles } from '../../src/lib/submissionAction'
 import {
   aggregatePath,
+  contributorPath,
   emptyPage,
   entriesPerPage,
   indexPath,
   lookupPath,
   pagePath,
+  parseContributor,
   parsePage,
   serialize,
   serializePage,
@@ -542,5 +544,69 @@ describe('rebuildAggregates', () => {
 
   it('writes nothing without an index', () => {
     expect(rebuildAggregates(memoryFiles())).toBe(0)
+  })
+})
+
+describe('contributor files', () => {
+  const measuresOf = (files: MemoryFiles, login: string): unknown =>
+    parseContributor(files.contents.get(contributorPath(login)) ?? '', login)?.measures ?? null
+  const valveBody = renderIssueBody(issueFieldsOf({ ...testHmdSubmission, headset: 'valve-index' }))
+  const atlasLocation = { tool: 'atlas', headset: 'bigscreen-beyond-2', page: 0 }
+
+  it('lists where each of a person’s measures is stored, following a move to another headset', () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody, 42), files)
+    runAction(submissionEvent(atlasBody, 43), files)
+    expect(measuresOf(files, 'someone')).toEqual({ 42: atlasLocation, 43: atlasLocation })
+    runAction(submissionEvent(valveBody, 42), files)
+    expect(measuresOf(files, 'someone')).toEqual({ 42: { tool: 'testhmd', headset: 'valve-index', page: 0 }, 43: atlasLocation })
+  })
+
+  it('drops a withdrawn measure, and the file with the person’s last one', () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody, 42), files)
+    runAction(submissionEvent(atlasBody, 43), files)
+    runAction(withdrawEvent(42), files)
+    expect(measuresOf(files, 'someone')).toEqual({ 43: atlasLocation })
+    runAction(withdrawEvent(43), files)
+    expect(files.contents.has(contributorPath('someone'))).toBe(false)
+  })
+
+  it('moves a measure to the new login of an author who renamed their account, on edit and on withdrawal', () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody, 42), files)
+    runAction(submissionEvent(atlasBody, 43), files)
+    runAction({ kind: 'submission', issue: 42, author: 'Renamed', body: atlasBody }, files)
+    expect(measuresOf(files, 'someone')).toEqual({ 43: atlasLocation })
+    expect(measuresOf(files, 'renamed')).toEqual({ 42: atlasLocation })
+    runAction({ kind: 'submission', issue: 43, author: 'Renamed', body: valveBody }, files)
+    expect(files.contents.has(contributorPath('someone'))).toBe(false)
+    runAction({ kind: 'withdraw', issue: 43, author: 'other-name' }, files)
+    expect(measuresOf(files, 'renamed')).toEqual({ 42: atlasLocation })
+  })
+
+  it('keeps the file when the login only changes case', () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody, 42), files)
+    runAction({ kind: 'submission', issue: 42, author: 'SomeOne', body: atlasBody }, files)
+    expect(parseContributor(files.contents.get(contributorPath('someone')) ?? '', 'someone')?.author).toBe('SomeOne')
+  })
+
+  it('refuses a corrupt contributor file', () => {
+    const files = memoryFiles({ [contributorPath('someone')]: '{' })
+    expect(() => runAction(submissionEvent(atlasBody, 42), files)).toThrow(`${contributorPath('someone')} is corrupt`)
+  })
+
+  it('rebuilds every person’s file from the pages', () => {
+    const files = memoryFiles()
+    runAction(submissionEvent(atlasBody, 1), files)
+    runAction({ kind: 'submission', issue: 2, author: 'Other', body: valveBody }, files)
+    runAction(submissionEvent(valveBody, 3), files)
+    const built = files.contents.get(contributorPath('someone'))
+    files.remove(contributorPath('someone'))
+    files.write(contributorPath('other'), 'stale')
+    expect(rebuildContributors(files)).toBe(2)
+    expect(files.contents.get(contributorPath('someone'))).toBe(built)
+    expect(measuresOf(files, 'other')).toEqual({ 2: { tool: 'testhmd', headset: 'valve-index', page: 0 } })
   })
 })

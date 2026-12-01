@@ -6,10 +6,16 @@
 
 import {
   aggregatePages,
+  contributorPath,
+  emptyContributor,
   emptyPage,
+  listedEntriesOf,
   serialize,
+  serializeContributor,
   serializePage,
+  withContributorMeasure,
   withEntry,
+  type ContributorMeasures,
   type Page,
   type StoredEntry,
 } from '../../src/lib/submissionStore.ts'
@@ -223,6 +229,7 @@ export function siteFiles(): Map<string, string> {
   const files = new Map<string, string>()
   const headsets = new Map<Tool, Map<string, { count: number; pages: number }>>()
   const rendered = new Map<string, number>()
+  const contributors = new Map<string, ContributorMeasures>()
   for (const { tool, headset, pages } of headsetData) {
     const average =
       tool === 'atlas' ? renderedAverageOf(headset, pages.flatMap((page) => Object.values(page.entries).map((entry) => entry.submission))) : null
@@ -232,10 +239,19 @@ export function siteFiles(): Map<string, string> {
     }
     const aggregate = aggregatePages(tool, headset, pages)
     files.set(`data/aggregates/${tool}/${headset}.json`, serialize(aggregate))
-    for (const page of pages) files.set(`data/submissions/${tool}/${headset}/${String(page.page)}.json`, serializePage(page))
+    for (const page of pages) {
+      files.set(`data/submissions/${tool}/${headset}/${String(page.page)}.json`, serializePage(page))
+      for (const { issue, entry } of listedEntriesOf(page)) {
+        const contributor = contributors.get(entry.author) ?? emptyContributor(entry.author)
+        contributors.set(entry.author, withContributorMeasure(contributor, entry.author, issue, { tool, headset, page: page.page }))
+      }
+    }
     const byHeadset = headsets.get(tool) ?? new Map<string, { count: number; pages: number }>()
     byHeadset.set(headset, { count: aggregate.count, pages: pages.length })
     headsets.set(tool, byHeadset)
+  }
+  for (const contributor of contributors.values()) {
+    files.set(contributorPath(contributor.author).replace('public/', ''), serializeContributor(contributor))
   }
   headsets.get('vrhp')?.set('htc-vive', { count: 1, pages: 1 })
   const index = {

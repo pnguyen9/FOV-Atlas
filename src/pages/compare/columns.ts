@@ -7,10 +7,10 @@
  */
 
 import { formatDegrees } from '../../lib/degrees.ts'
-import type { Figures, Summary } from '../../lib/fovStats.ts'
+import { figuresOfMeasure, type Figures, type Summary } from '../../lib/fovStats.ts'
 import { eyePairFigures, leadingFigureOf, type EyePair } from '../../lib/measureRanking.ts'
 import { renderedMean, type RenderedAverage, type RenderedValueName } from '../../lib/renderedAverage.ts'
-import type { Tool } from '../../lib/submission.ts'
+import type { Submission, Tool } from '../../lib/submission.ts'
 import { hasViewArea } from '../../lib/viewArea.ts'
 import type { FigureName } from '../../lib/submissionStore.ts'
 
@@ -459,6 +459,18 @@ export function cellParts(column: Column, row: CompareRow): string[] {
   if (column.pair === undefined) return [formatCell(column, row)]
   const [left, right] = column.pair
   return [formatDegrees(left(row)), formatDegrees(right(row))]
+}
+
+/**
+ * A single measure's cells in its tool's measure list columns, each in parts; every part but the
+ * last ends with the separator, so a narrow cell wraps only between them.
+ */
+export function measureListCells(submission: Submission): string[][] {
+  const row: CompareRow = { key: submission.headset, headset: submission.headset, name: '', figures: figuresOfMeasure(submission), total: 1 }
+  return measureListColumnsFor(submission.tool).map((column) => {
+    const parts = cellParts(column, row)
+    return parts.map((text, partIndex) => (partIndex < parts.length - 1 ? `${text} /` : text))
+  })
 }
 
 /** Rows ordered by a column; rows without that figure go last either way. */
