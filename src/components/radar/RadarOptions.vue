@@ -1,9 +1,8 @@
 <script setup lang="ts">
-/** How the radar draws its shapes: which eye, which statistic, and the rendered outline when the tool has one. */
+/** How the radar draws its shapes: which eye, the mean, and the rendered outline when the tool has one. */
 import SegmentedControl from '../SegmentedControl.vue'
-import { highestBasis, highestMeasureWords } from './radarSeries.ts'
 import { compareState } from '../../pages/compare/compareState.ts'
-import type { EyeChoice, Statistic } from '../../lib/fovStats.ts'
+import type { EyeChoice } from '../../lib/fovStats.ts'
 import { angleOriginOf, measuresBothEyesAtOnce, readsOwnEdges, showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
 
 defineProps<{ readonly tool: Tool }>()
@@ -13,14 +12,6 @@ const eyeOptions: readonly { value: EyeChoice; label: string }[] = [
   { value: 'right', label: 'Right' },
   { value: 'union', label: 'Union' },
   { value: 'overlap', label: 'Overlap' },
-]
-const statisticOptions: readonly { value: Statistic; label: string }[] = [
-  { value: 'highest', label: 'Highest' },
-  { value: 'mean', label: 'Mean' },
-]
-const renderedOptions: readonly { value: 'show' | 'hide'; label: string }[] = [
-  { value: 'show', label: 'Show' },
-  { value: 'hide', label: 'Hide' },
 ]
 </script>
 
@@ -46,43 +37,30 @@ const renderedOptions: readonly { value: 'show' | 'hide'; label: string }[] = [
     </p>
   </div>
   <div class="control-group">
-    <div class="field-label">
-      Statistic
-    </div>
-    <SegmentedControl
-      v-model="compareState.radar.statistic"
-      label="Statistic"
-      :options="statisticOptions"
-    />
-    <p class="small muted hint">
-      Highest: the {{ highestMeasureWords(tool) }} ({{ highestBasis(tool) }}), drawn whole as that person measured it,
-      never pieced together from several.
-      Mean: the mean angle in each direction.
-    </p>
-    <label
-      v-if="compareState.radar.statistic === 'highest'"
-      class="also-mean"
-    >
+    <label class="check">
       <input
-        v-model="compareState.radar.alsoMean"
+        v-model="compareState.radar.showMean"
+        class="show-mean"
         type="checkbox"
       >
-      Also show the average
+      Mean
     </label>
+    <p class="small muted hint">
+      Dash-dotted: the mean angle in each direction of the measures that match the filters.
+    </p>
   </div>
   <div
     v-if="showsRenderedAverage(tool)"
     class="control-group"
   >
-    <div class="field-label">
+    <label class="check">
+      <input
+        v-model="compareState.radar.showRendered"
+        class="show-rendered"
+        type="checkbox"
+      >
       Rendered field of view
-    </div>
-    <SegmentedControl
-      :model-value="compareState.radar.showRendered ? 'show' : 'hide'"
-      label="Rendered field of view"
-      :options="renderedOptions"
-      @update:model-value="(choice) => (compareState.radar.showRendered = choice === 'show')"
-    />
+    </label>
     <p class="small muted hint">
       A dotted outline around each eye's picture, where headsets report they stop drawing: nobody sees past it. For a
       headset model, it's the average its FOV Atlas measures read{{
@@ -95,11 +73,10 @@ const renderedOptions: readonly { value: 'show' | 'hide'; label: string }[] = [
 </template>
 
 <style scoped>
-.also-mean {
+.check {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 8px;
   font-size: 14px;
 }
 </style>
