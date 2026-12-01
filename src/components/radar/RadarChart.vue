@@ -3,11 +3,12 @@
  * The radar: each shape's distance from the centre is the angle from straight ahead, the same in
  * every direction. With a scene, the window shape is cut out of it: clear inside, dimmed outside.
  */
-import { computed, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import { formatDegrees } from '../../lib/degrees.ts'
 import { largestAngle } from '../../lib/fovStats.ts'
 import {
   directionPoint,
+  dotLabel,
   plotRadius,
   radarHalfSize,
   radialScale,
@@ -18,6 +19,9 @@ import {
   shapePath,
   shapePoints,
   spokesOf,
+  tooltipBox,
+  tooltipFontSize,
+  type TooltipBox,
 } from '../../lib/radarGeometry.ts'
 import { photoLimitDegrees, sceneOf, sceneShapes, type SceneName } from '../../lib/scene.ts'
 import type { EyeMeasure } from '../../lib/submission.ts'
@@ -48,23 +52,49 @@ const spokes = spokesOf()
 /** How far outside its dot the eye letter of a one-eye angle sits. */
 const oneEyeLabelGap = 11
 
+/** The label shown beside a dot while it is pointed at, coloured like its curve. */
+interface DotTip {
+  readonly colourClass: string
+  readonly text: string
+  readonly box: TooltipBox
+}
+
 const drawnCurves = computed(() =>
   props.curves.map((curve) => ({
     ...curve,
     ...shapeCurve(curve.shape, scale.value),
-    points: shapePoints(curve.shape, scale.value),
+    points: shapePoints(curve.shape, scale.value).map((point) => {
+      const text = dotLabel(point.direction, point.degrees)
+      const tip: DotTip = { colourClass: curve.colourClass, text, box: tooltipBox(point, text) }
+      return { ...point, tip }
+    }),
     oneEyeDots: curve.oneEye.map(({ eye, direction, degrees }) => {
       const distance = scale.value(degrees)
+      const dot = directionPoint(direction, distance)
+      const text = dotLabel(direction, degrees, eye)
       return {
         key: `${eye}-${direction}`,
-        dot: directionPoint(direction, distance),
+        dot,
         label: directionPoint(direction, distance + oneEyeLabelGap),
         letter: eye === 'left' ? 'L' : 'R',
         title: `${curve.label}, ${direction}: ${formatDegrees(degrees)}, ${eye} eye only`,
+        tip: { colourClass: curve.colourClass, text, box: tooltipBox(dot, text) } satisfies DotTip,
       }
     }),
   })),
 )
+
+const pointedTip = ref<DotTip | null>(null)
+watch(drawnCurves, () => {
+  pointedTip.value = null
+})
+/**
+ * A touch pointer leaves as soon as the finger lifts, so a tapped dot keeps its label until the
+ * next tap on the chart; a mouse or pen keeps it only while over the dot.
+ */
+function leaveDot(event: PointerEvent): void {
+  if (event.pointerType !== 'touch') pointedTip.value = null
+}
 const drawnOutlines = computed(() =>
   props.outlines.map((outline) => ({ ...outline, paths: outline.outlines.map((points) => outlinePath(points, scale.value)) })),
 )
@@ -93,6 +123,7 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
     :viewBox="viewBox"
     role="img"
     aria-label="Field of view radar: the further from the centre, the more is seen in that direction"
+    @pointerdown.capture="pointedTip = null"
   >
     <template v-if="sceneView !== null">
       <defs>
@@ -224,21 +255,40 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
         :class="{ unmeasured: !span.measured }"
         :d="span.path"
       />
-      <circle
+      <g
         v-for="point in curve.points"
         :key="point.direction"
-        :cx="point.screenX"
-        :cy="point.screenY"
-        r="4"
+        class="point"
+        @pointerenter="pointedTip = point.tip"
+        @pointerdown="pointedTip = point.tip"
+        @pointerleave="leaveDot"
       >
         <title>{{ curve.label }}, {{ point.direction }}: {{ formatDegrees(point.degrees) }}</title>
-      </circle>
+        <circle
+          class="hit"
+          :cx="point.screenX"
+          :cy="point.screenY"
+        />
+        <circle
+          :cx="point.screenX"
+          :cy="point.screenY"
+          r="4"
+        />
+      </g>
       <g
         v-for="oneEyeDot in curve.oneEyeDots"
         :key="oneEyeDot.key"
         class="one-eye"
+        @pointerenter="pointedTip = oneEyeDot.tip"
+        @pointerdown="pointedTip = oneEyeDot.tip"
+        @pointerleave="leaveDot"
       >
         <title>{{ oneEyeDot.title }}</title>
+        <circle
+          class="hit"
+          :cx="oneEyeDot.dot.screenX"
+          :cy="oneEyeDot.dot.screenY"
+        />
         <circle
           :cx="oneEyeDot.dot.screenX"
           :cy="oneEyeDot.dot.screenY"
@@ -261,6 +311,25 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
       class="centre"
       r="2.5"
     />
+    <g
+      v-if="pointedTip !== null"
+      class="tooltip"
+      :class="pointedTip.colourClass"
+      aria-hidden="true"
+    >
+      <rect
+        :x="pointedTip.box.left"
+        :y="pointedTip.box.top"
+        :width="pointedTip.box.width"
+        :height="pointedTip.box.height"
+        rx="4"
+      />
+      <text
+        :x="pointedTip.box.textX"
+        :y="pointedTip.box.textY"
+        :font-size="tooltipFontSize"
+      >{{ pointedTip.text }}</text>
+    </g>
   </svg>
 </template>
 
@@ -305,6 +374,14 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
 .curve .area {
   fill: none;
   stroke: none;
+}
+/* Only the dots answer the pointer, so a shape drawn over another never hides its dots. */
+.curve .area,
+.curve .edge,
+.rendered path,
+.both-eyes,
+.tooltip {
+  pointer-events: none;
 }
 .curve.filled .area {
   fill: var(--series);
@@ -380,5 +457,30 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
 }
 .centre {
   fill: var(--text);
+}
+.tooltip rect {
+  fill: var(--surface);
+  stroke: var(--series);
+  stroke-width: 1.5;
+}
+.tooltip text {
+  fill: var(--text);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+/*
+ * An invisible disc around each dot, after the dot styles so it stays invisible on every kind of
+ * dot. A mouse gets a small one, so that a dot close to another curve's stays reachable; a finger
+ * gets one wide enough to hit.
+ */
+.curve circle.hit {
+  r: 6px;
+  fill: transparent;
+  stroke: none;
+}
+@media (pointer: coarse) {
+  .curve circle.hit {
+    r: 12px;
+  }
 }
 </style>
