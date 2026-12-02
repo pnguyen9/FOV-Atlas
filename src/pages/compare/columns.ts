@@ -7,6 +7,7 @@
  */
 
 import { formatDegrees } from '../../lib/degrees.ts'
+import { sortByValue } from '../../lib/listSort.ts'
 import { figuresOfMeasure, type Figures, type Summary } from '../../lib/fovStats.ts'
 import { eyePairFigures, leadingFigureOf, type EyePair } from '../../lib/measureRanking.ts'
 import { renderedMean, type RenderedAverage, type RenderedValueName } from '../../lib/renderedAverage.ts'
@@ -462,26 +463,28 @@ export function cellParts(column: Column, row: CompareRow): string[] {
   return [formatDegrees(left(row)), formatDegrees(right(row))]
 }
 
+/** A single measure's cell in a measure list column: its text in parts, and what it sorts by. */
+export interface MeasureListCell {
+  readonly parts: readonly string[]
+  readonly value: number | undefined
+}
+
 /**
- * A single measure's cells in its tool's measure list columns, each in parts; every part but the
- * last ends with the separator, so a narrow cell wraps only between them.
+ * A single measure's cells in its tool's measure list columns; every part of a cell but the last
+ * ends with the separator, so a narrow cell wraps only between them.
  */
-export function measureListCells(submission: Submission): string[][] {
+export function measureListCells(submission: Submission): MeasureListCell[] {
   const row: CompareRow = { key: submission.headset, headset: submission.headset, name: '', figures: figuresOfMeasure(submission), total: 1 }
   return measureListColumnsFor(submission.tool).map((column) => {
     const parts = cellParts(column, row)
-    return parts.map((text, partIndex) => (partIndex < parts.length - 1 ? `${text} /` : text))
+    return { parts: parts.map((text, partIndex) => (partIndex < parts.length - 1 ? `${text} /` : text)), value: column.value(row) }
   })
 }
 
-/** Rows ordered by a column; rows without that figure go last either way. */
-export function sortRows<Row extends CompareRow>(rows: readonly Row[], column: Column, descending: boolean): Row[] {
-  return [...rows].sort((first, second) => {
-    const firstValue = column.value(first)
-    const secondValue = column.value(second)
-    if (firstValue === undefined || secondValue === undefined) {
-      return Number(firstValue === undefined) - Number(secondValue === undefined) || first.name.localeCompare(second.name)
-    }
-    return (descending ? secondValue - firstValue : firstValue - secondValue) || first.name.localeCompare(second.name)
-  })
-}
+/** Rows ordered by a column; rows without that figure go last either way, and equal rows by name. */
+export const sortRows = <Row extends CompareRow>(rows: readonly Row[], column: Column, descending: boolean): Row[] =>
+  sortByValue(
+    [...rows].sort((first, second) => first.name.localeCompare(second.name)),
+    column.value,
+    descending,
+  )

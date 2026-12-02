@@ -143,7 +143,7 @@ const groups = computed(() =>
                   v-for="(figure, figureIndex) in row.figures"
                   :key="figureIndex"
                 >
-                  {{ figure.join(' ') }}
+                  {{ figure.parts.join(' ') }}
                 </td>
                 <td class="text-cell">
                   {{ row.tuning }}

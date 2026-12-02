@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import { columnsFor, formatCell, sortRows, type CompareColumnId, type CompareRow, type MeasureRow } from './columns.ts'
 import { compareState, seriesSlotCount, slotOf, slotsFull, toggleHeadset, toggleMeasure } from './compareState.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
+import { nextSort, sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
 import { unitDifference, unitDifferenceWords } from '../../lib/renderedAverage.ts'
 import { angleOriginOf, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { hasViewArea } from '../../lib/viewArea.ts'
@@ -33,9 +34,11 @@ const sortedMeasureRows = computed(() =>
 )
 const groupSpan = computed(() => shownColumns.value.length + 2)
 
+/** The sort the table shows: a column the tool lacks gives way to the first shown one. */
+const shownSort = computed(() => ({ column: sortColumn.value?.id ?? null, descending: compareState.sort.descending }))
+
 function sortBy(id: CompareColumnId): void {
-  compareState.sort =
-    sortColumn.value?.id === id ? { column: id, descending: !compareState.sort.descending } : { column: id, descending: true }
+  compareState.sort = nextSort(shownSort.value, id, true)
 }
 
 function toggleColumn(id: CompareColumnId): void {
@@ -69,14 +72,6 @@ function openHeadset(headset: string): void {
   window.location.hash = routeHref({ page: 'headset', headset })
 }
 
-const sortMark = (id: CompareColumnId): string => {
-  if (sortColumn.value?.id !== id) return ''
-  return compareState.sort.descending ? ' ▾' : ' ▴'
-}
-const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined => {
-  if (sortColumn.value?.id !== id) return undefined
-  return compareState.sort.descending ? 'descending' : 'ascending'
-}
 </script>
 
 <template>
@@ -101,13 +96,13 @@ const ariaSort = (id: CompareColumnId): 'ascending' | 'descending' | undefined =
             :key="column.id"
             scope="col"
             :title="column.title"
-            :aria-sort="ariaSort(column.id)"
+            :aria-sort="sortDirectionOf(shownSort, column.id)"
           >
             <button
               type="button"
               @click="sortBy(column.id)"
             >
-              {{ column.label }}{{ sortMark(column.id) }}
+              {{ column.label }}{{ sortMarkOf(shownSort, column.id) }}
             </button>
           </th>
         </tr>

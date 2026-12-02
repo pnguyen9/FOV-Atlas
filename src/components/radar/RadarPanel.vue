@@ -2,9 +2,9 @@
 /**
  * The radar card shared by Compare and the headset pages: the chart, its legend, and the "What
  * you see" view, where a generic scene is drawn in the chart's own projection and seen through one
- * series' shape.
+ * series' shape. Pointing at a legend entry draws its line bolder on the chart.
  */
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import RadarChart from './RadarChart.vue'
 import SegmentedControl from '../SegmentedControl.vue'
 import { colourClass, type ChartCurve, type ChartOutline, type RadarSeries } from './radarSeries.ts'
@@ -137,6 +137,15 @@ const renderedNotes = computed(() =>
   ),
 )
 
+/** The key of the series pointed at in the legend or the outline notes, which the chart draws bolder. */
+const highlighted = ref<string | null>(null)
+const pointAt = (key: string): void => {
+  highlighted.value = key
+}
+const pointAway = (): void => {
+  highlighted.value = null
+}
+
 function closeOnEscape(event: KeyboardEvent): void {
   if (event.key === 'Escape') compareState.radar.enlarged = false
 }
@@ -195,12 +204,17 @@ onBeforeUnmount(() => {
         :curves="curves"
         :outlines="outlines"
         v-bind="sceneProps"
+        :highlighted="highlighted"
       />
       <ul class="legend">
         <li
           v-for="curve in curves"
           :key="curve.key"
           :class="curve.colourClass"
+          @pointerenter="pointAt(curve.key)"
+          @pointerleave="pointAway"
+          @focusin="pointAt(curve.key)"
+          @focusout="pointAway"
         >
           <svg
             v-if="curve.mean"
@@ -276,6 +290,8 @@ onBeforeUnmount(() => {
             v-for="note in renderedNotes"
             :key="note.key"
             :class="note.colour"
+            @pointerenter="pointAt(note.key)"
+            @pointerleave="pointAway"
           >
             <span
               class="legend-line dotted"

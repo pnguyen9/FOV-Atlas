@@ -10,6 +10,7 @@ import type { EyeChoice, FilterChoices } from '../../lib/fovStats.ts'
 import type { SceneName } from '../../lib/scene.ts'
 import { tools, type Tool } from '../../lib/submission.ts'
 import { defaultColumnsFor, type CompareColumnId } from './columns.ts'
+import { unsorted, type ListSort } from '../../lib/listSort.ts'
 
 /** Colours a chart can tell apart; a further series would have to repeat one. */
 export const seriesSlotCount = 8
@@ -55,7 +56,9 @@ interface CompareState {
    * Null, or a column the tool lacks, sorts by the first shown column: by default the figure the
    * tool ranks its highest measure by.
    */
-  sort: { column: CompareColumnId | null; descending: boolean }
+  sort: ListSort<CompareColumnId>
+  /** The order of the measure lists, on the headset pages and in Compare's tabs alike. */
+  measureSort: ListSort
   radar: {
     eye: EyeChoice
     /** When on, each group's mean shape is drawn too, dash-dotted. */
@@ -77,6 +80,7 @@ function initialState(): CompareState {
     filters: { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] },
     columns: Object.fromEntries(tools.map((tool) => [tool, defaultColumnsFor(tool)])) as Record<Tool, CompareColumnId[]>,
     sort: { column: null, descending: true },
+    measureSort: unsorted,
     radar: { eye: 'union', showMean: false, showRendered: true, view: 'shape', scene: 'room', through: null, enlarged: false },
   }
 }
