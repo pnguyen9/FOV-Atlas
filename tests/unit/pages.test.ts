@@ -36,7 +36,7 @@ describe('HowItWorksPage', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(1)
     expect(scrollIntoView.mock.contexts[0]).toBe(wrapper.find('section').element)
     await wrapper.setProps({ section: 'highest' })
-    expect((scrollIntoView.mock.contexts[1] as HTMLElement | undefined)?.textContent).toContain('the highest is the measure that shows the')
+    expect((scrollIntoView.mock.contexts[1] as HTMLElement | undefined)?.textContent).toContain('their highest is the measure in which both eyes see')
   })
 
   it('keeps every tool apart', () => {
@@ -44,7 +44,7 @@ describe('HowItWorksPage', () => {
   })
 
   it('separates driver tuning from fit', () => {
-    expect(text).toContain('They never change how the headset fits a face')
+    expect(text).toContain("doesn't change how the headset fits your face")
   })
 
   it('phrases filters about fit and explains withdrawing', () => {

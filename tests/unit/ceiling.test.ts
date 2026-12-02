@@ -89,8 +89,8 @@ describe('words', () => {
   it('names where the rendered field of view comes from', () => {
     expect(ceilingWords(atlasBeyond)).toBe('Read while measuring')
     expect(ceilingWords(vrhpBeyond)).toBe('From the tool’s link')
-    expect(ceilingWords(vrhpIndex)).toBe('Not reported')
-    expect(ceilingWords(testHmdQuest)).toBe('Not reported')
+    expect(ceilingWords(vrhpIndex)).toBe('Not recorded')
+    expect(ceilingWords(testHmdQuest)).toBe('Not recorded')
   })
   it('says what is known of the corner mask, never asking', () => {
     expect(cornerMaskWords(atlasBeyond)).toBe('corner mask detected')

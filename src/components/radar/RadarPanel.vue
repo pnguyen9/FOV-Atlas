@@ -234,9 +234,9 @@ onBeforeUnmount(() => {
         v-if="showsMeans"
         class="small muted line-key"
       >
-        Solid: one measure, as it was measured. Dash-dot: the mean of what people measured in each direction.<template v-if="renderedNotes.length > 0">
-          Dotted: what the headsets report drawing.
-        </template>
+        Solid lines are single measures, dash-dotted lines the mean in each direction{{
+          renderedNotes.length > 0 ? ', and dotted lines the rendered field of view' : ''
+        }}.
       </p>
       <p
         v-if="showsUnmeasured || showsOneEye"
@@ -249,7 +249,8 @@ onBeforeUnmount(() => {
           <span
             class="legend-line unmeasured"
             aria-hidden="true"
-          />Short dashes: not measured by {{ toolName }}. The line there only joins the measured points around it.
+          />Short dashes mark directions {{ toolName }} doesn't measure: the line there just joins the measured points on
+          either side.
         </span>
         <span
           v-if="showsOneEye"
@@ -261,14 +262,15 @@ onBeforeUnmount(() => {
           >L</span><span
             class="one-eye-key"
             aria-hidden="true"
-          >R</span> Measured on one eye only: union and overlap use only the directions measured on both eyes.
+          >R</span> Angles measured on one eye only. Union and overlap use only the directions measured on both
+          eyes.
         </span>
       </p>
       <div
         v-if="renderedNotes.length > 0"
         class="small muted rendered-notes"
       >
-        <p>Rendered field of view, dotted around each eye's picture:</p>
+        <p>The dotted outlines show the rendered field of view around each eye's picture:</p>
         <ul>
           <li
             v-for="note in renderedNotes"
@@ -289,9 +291,10 @@ onBeforeUnmount(() => {
         v-if="seeing && through !== undefined"
         class="small muted"
       >
-        You're looking straight ahead. Clear: inside {{ through.seeText }} ({{ eyeWords[eyeMode] }}). Dimmed: outside it.
-        Each ring is 10° further from straight ahead, so straight edges bend as in a fisheye photo. The cockpit is a 360°
-        photo; the living room and the grid void are sketches.
+        The scene as you'd see it through {{ through.seeText }} ({{ eyeWords[eyeMode] }}), with your eyes fixed on the
+        centre: the clear part is what you'd see, the dimmed part is cut off. Each ring is 10° further out, so the
+        picture bends like a fisheye photo. The cockpit is a real 360° photo; the living room and the grid void are
+        sketches.
       </p>
     </template>
     <div

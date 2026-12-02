@@ -253,9 +253,9 @@ describe('ComparePage radar', () => {
     expect(wrapper.find('.legend a').attributes('href')).toBe('https://github.com/pnguyen9/FOV-Atlas/issues/4')
     expect(wrapper.findAll('.rendered path')).toHaveLength(2)
     expect(wrapper.find('.rendered-notes').text()).toContain(
-      'Valve Index: average of 2 headsets of this model, as they report drawing it. Headsets of this model differ by up to 10.0°.',
+      'Valve Index: model average over 2 FOV Atlas measures. Headsets of this model differ by up to 10.0°.',
     )
-    expect(wrapper.text()).toContain('seen from the centre of each picture as VR Headset Picker measures')
+    expect(wrapper.text()).toContain('taken from the centre of each picture as VR Headset Picker does')
   })
 
   it('says when a VR Headset Picker model has no averaged pictures', async () => {
@@ -266,7 +266,7 @@ describe('ComparePage radar', () => {
     compareState.picks = [{ key: 'valve-index', slot: 1 }]
     await flushPromises()
     expect(wrapper.findAll('.rendered path')).toHaveLength(0)
-    expect(wrapper.find('.rendered-notes').text()).toContain('Valve Index: no FOV Atlas measure of this model has read what it draws yet')
+    expect(wrapper.find('.rendered-notes').text()).toContain('Valve Index: no average yet: it needs a FOV Atlas measure without driver tuning')
   })
 
   it('tells a model average that failed to load from a model without one', async () => {
@@ -277,9 +277,9 @@ describe('ComparePage radar', () => {
     await flushPromises()
     expect(wrapper.findAll('.rendered path')).toHaveLength(0)
     expect(wrapper.find('.rendered-notes').text()).toContain(
-      "Valve Index: the model's averaged rendered field of view couldn't be loaded. Try again in a moment",
+      "Valve Index: the model's average rendered field of view couldn't be loaded. Try again in a moment",
     )
-    expect(wrapper.find('.rendered-notes').text()).not.toContain('no FOV Atlas measure')
+    expect(wrapper.find('.rendered-notes').text()).not.toContain('no average yet')
   })
 
   it('outlines each eye’s picture for FOV Atlas by the model’s average', async () => {
@@ -288,7 +288,7 @@ describe('ComparePage radar', () => {
     compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
     await flushPromises()
     expect(wrapper.findAll('.rendered path')).toHaveLength(2)
-    expect(wrapper.find('.rendered-notes').text()).toContain('Bigscreen Beyond 2: average of 2 headsets of this model, as they report drawing it')
+    expect(wrapper.find('.rendered-notes').text()).toContain('Bigscreen Beyond 2: model average over 2 FOV Atlas measures')
     expect(wrapper.find('.rendered-notes').text()).not.toContain('Headsets of this model differ')
     await clickButton(wrapper, 'Left')
     expect(wrapper.findAll('.rendered path')).toHaveLength(1)
@@ -341,8 +341,8 @@ describe('ComparePage radar', () => {
     await wrapper.find('.radar-chart').trigger('pointerdown')
     expect(tooltip()).toBeNull()
     expect(wrapper.findAll('.curve .edge.unmeasured')).toHaveLength(2)
-    expect(key()).toContain('Short dashes: not measured by VR Headset Picker.')
-    expect(key()).toContain('Measured on one eye only')
+    expect(key()).toContain("Short dashes mark directions VR Headset Picker doesn't measure")
+    expect(key()).toContain('Angles measured on one eye only')
     await clickButton(wrapper, 'Overlap')
     expect(points()).toBe(8)
     expect(oneEyeLetters()).toHaveLength(4)
@@ -364,11 +364,11 @@ describe('ComparePage radar', () => {
     expect(wrapper.findAll('.curve.mean .edge.unmeasured')).toHaveLength(2)
     expect(wrapper.findAll('.legend .legend-mean')).toHaveLength(2)
     expect(wrapper.find('.legend').text()).toContain('Bigscreen Beyond 2 · mean (n=3)')
-    expect(wrapper.find('.line-key').text()).toContain('Solid: one measure, as it was measured.')
-    expect(wrapper.find('.line-key').text()).toContain('Dash-dot: the mean of what people measured in each direction.')
-    expect(wrapper.find('.line-key').text()).toContain('Dotted: what the headsets report drawing.')
+    expect(wrapper.find('.line-key').text()).toBe(
+      'Solid lines are single measures, dash-dotted lines the mean in each direction, and dotted lines the rendered field of view.',
+    )
     await wrapper.find('input.show-rendered').setValue(false)
-    expect(wrapper.find('.line-key').text()).not.toContain('Dotted')
+    expect(wrapper.find('.line-key').text()).toBe('Solid lines are single measures, dash-dotted lines the mean in each direction.')
     await clickButton(wrapper, 'What you see')
     expect(wrapper.findAll('.curve.mean')).toHaveLength(0)
     await clickButton(wrapper, 'Shape')
@@ -383,13 +383,13 @@ describe('ComparePage radar', () => {
     expect(wrapper.find('.scene').exists()).toBe(true)
     expect(wrapper.find('.both-eyes').exists()).toBe(true)
     expect(wrapper.findAll('.both-eyes.unmeasured')).toHaveLength(1)
-    expect(wrapper.text()).toContain('Clear: inside the widest measure on the Valve Index (what either eye sees)')
+    expect(wrapper.text()).toContain('through the widest measure on the Valve Index (what either eye sees)')
     await wrapper.findAll('.radar-panel button').find((button) => button.text() === 'Bigscreen Beyond 2')?.trigger('click')
     expect(wrapper.text()).toContain('widest measure on the Bigscreen Beyond 2')
     expect(wrapper.find('.curve.emphasised').classes()).toContain('series-2')
     expect(wrapper.find('.scene image').exists()).toBe(false)
     expect(wrapper.find('.scene path').exists()).toBe(true)
-    expect(wrapper.text()).toContain('The cockpit is a 360° photo; the living room and the grid void are sketches.')
+    expect(wrapper.text()).toContain('The cockpit is a real 360° photo; the living room and the grid void are sketches.')
     await clickButton(wrapper, 'Cockpit')
     expect(wrapper.find('.scene image').attributes('href')).toBe('/scenes/cockpit.webp')
     await clickButton(wrapper, 'Grid void')
@@ -491,11 +491,11 @@ describe('ComparePage picked measures', () => {
     expect(wrapper.findAll('.curve')).toHaveLength(2)
     expect(wrapper.find('.legend').text()).toContain('Bigscreen Beyond 2 · widest measure: #3 by lens-fox')
     expect(wrapper.find('.legend').text()).toContain('Bigscreen Beyond 2: #12 by nova-wren')
-    expect(wrapper.find('.rendered-notes').text()).toContain('Bigscreen Beyond 2: average of')
+    expect(wrapper.find('.rendered-notes').text()).toContain('Bigscreen Beyond 2: model average over')
     await clickButton(wrapper, 'What you see')
     expect(wrapper.findAll('.radar-panel .segmented button').map((button) => button.text())).toContain('Bigscreen Beyond 2 #12')
     await clickButton(wrapper, 'Bigscreen Beyond 2 #12')
-    expect(wrapper.text()).toContain('Clear: inside the measure nova-wren sent in issue #12 on the Bigscreen Beyond 2')
+    expect(wrapper.text()).toContain('through the measure nova-wren sent in issue #12 on the Bigscreen Beyond 2')
     await clickButton(wrapper, 'Shape')
     await tickInTab(wrapper, 'lens-fox')
     expect(compareState.measures.get('bigscreen-beyond-2')).toEqual([{ key: '12', slot: 2 }])

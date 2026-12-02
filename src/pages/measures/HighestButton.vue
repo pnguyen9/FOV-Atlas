@@ -18,7 +18,7 @@ const emit = defineEmits<{ tick: [] }>()
       Highest
     </button>
     <p class="small muted hint">
-      Ticks only the {{ highestMeasureWords(tool) }}, by {{ highestBasis(tool) }}.
+      Ticks only the {{ highestMeasureWords(tool) }}, judged by {{ highestBasis(tool) }}.
     </p>
   </div>
 </template>

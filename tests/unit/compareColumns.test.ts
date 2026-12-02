@@ -155,7 +155,7 @@ describe('measure list columns', () => {
       ['Height L / R', 'Height of the left eye / the right eye', ['96.9°', '96.7°']],
       [
         'Gap L / R',
-        'Width of each eye’s picture, as the link reports it, minus the width measured; left eye / right eye',
+        'Rendered width of each eye’s picture, as the link gives it, minus the width measured; left eye / right eye',
         ['0.0°', '0.9°'],
       ],
     ])

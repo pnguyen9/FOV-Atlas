@@ -72,7 +72,7 @@ async function openFile(event: Event): Promise<void> {
       <p class="small">
         {{ toolNameOf(opened.tool) }}<template v-if="opened.headset !== ''">
           on the {{ headsetName(opened) }}
-        </template>. Check the answers below, then send it or compare only.
+        </template>. Check the answers below, then publish it or compare only.
       </p>
       <button
         type="button"

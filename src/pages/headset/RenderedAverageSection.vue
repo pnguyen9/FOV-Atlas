@@ -42,7 +42,7 @@ const warning = computed(() => {
     aria-labelledby="rendered-average-heading"
   >
     <h2 id="rendered-average-heading">
-      Averaged rendered field of view
+      Average rendered field of view
     </h2>
     <p
       v-if="average === null"
@@ -54,27 +54,27 @@ const warning = computed(() => {
       v-else-if="!average.ok"
       class="problem"
     >
-      The averaged rendered field of view couldn't be loaded. Try again in a moment.
+      The average rendered field of view couldn't be loaded. Try again in a moment.
     </p>
     <p
       v-else-if="loadedAverage === null"
       class="muted"
     >
-      No FOV Atlas measure of this model has recorded what the headset draws yet, so there is nothing to compare
-      measures with here. Measures with driver tuning don't count, because tuning changes what is drawn.
+      No average yet: it needs a FOV Atlas measure of this model without driver tuning, since tuning changes what the
+      headset draws.
     </p>
     <template v-else>
       <p class="small muted">
-        What headsets of this model report they draw, averaged over {{ loadedAverage.count }}
-        {{ loadedAverage.count === 1 ? 'FOV Atlas measure' : 'FOV Atlas measures' }} without driver tuning. It comes
-        from the headsets themselves, not from what anyone saw, so FOV Atlas, VR Headset Picker and TestHMD measures are
-        set against it. Each value is the mean ± its spread (standard deviation).
+        What headsets of this model draw for each eye, the most anyone can see with them, averaged over
+        {{ loadedAverage.count }} {{ loadedAverage.count === 1 ? 'FOV Atlas measure' : 'FOV Atlas measures' }} without
+        driver tuning. It's the reference for FOV Atlas, VR Headset Picker and TestHMD measures. Each figure is the mean
+        ± its spread (standard deviation).
       </p>
       <p
         v-if="warning !== null"
         class="note unit-warning"
       >
-        {{ warning }}: they don't all report drawing the same picture.
+        {{ warning }}: they don't all draw the same picture.
       </p>
       <div class="table-wrap">
         <table class="data-table">
@@ -84,7 +84,7 @@ const warning = computed(() => {
                 class="text-cell"
                 scope="col"
               >
-                Value
+                Figure
               </th>
               <th scope="col">
                 Mean ± σ

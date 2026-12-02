@@ -100,7 +100,7 @@ describe('MeasurePage', () => {
     await flushPromises()
     session.frame(identity, { views: frameViews(straightHeadset, identity).slice(0, 1) })
     await flushPromises()
-    expect(wrapper.find('.problem').text()).toContain("didn't report a picture for each eye")
+    expect(wrapper.find('.problem').text()).toContain("didn't give a separate picture for each eye")
   })
 
   it('opens Finish your measure with what was seen and what the headset draws', async () => {
@@ -173,7 +173,7 @@ describe('MeasurePage', () => {
     const wrapper = await mounted(session)
     await measureEverything(wrapper, session)
     const keep = wrapper.find('.keep-now')
-    expect(keep.text()).toContain('Keep it without publishing')
+    expect(keep.text()).toContain('Save it without publishing')
     expect(keep.findAll('button').map((button) => button.text())).toEqual(['Copy as a link', 'Copy as text'])
     expect(keep.find('a').attributes('download')).toBe('fov-atlas-measure-atlas.json')
     await wrapper.find('select').setValue('Bigscreen')

@@ -129,12 +129,12 @@ const figureColumn = (id: CompareColumnId, label: string, title: string, value: 
 })
 
 const gapTitle = (figure: string): string =>
-  `Smallest gap between a measure's ${figure} and what that measurer's own headset reports drawing`
+  `Smallest gap between a measure's ${figure} and the rendered ${figure} of the measurer's own headset`
 
 /** Words for a pair column whose two figures come from one measure. */
 const fromOneMeasure = (which: string): string => `both from one measure, the one with ${which}`
 
-const averageSource = ', averaged over the model’s FOV Atlas measures; a reference, not part of the measured figures'
+const averageSource = ', averaged over the model’s FOV Atlas measures without driver tuning'
 const averagedValue =
   (name: RenderedValueName) =>
   (row: CompareRow): number | undefined =>
@@ -234,20 +234,20 @@ const allColumns: readonly Column[] = [
   figureColumn(
     'renderedHorizontal',
     'Rendered horizontal',
-    'What the measurers’ own headsets report drawing from edge to edge, both eyes together (the highest of them)',
+    'Rendered field of view of the measurers’ own headsets, both eyes edge to edge (the highest of them)',
     summaryValue('renderedHorizontal', highest),
   ),
   figureColumn('renderedGap', 'Gap to rendered', gapTitle('horizontal'), smallestGap('horizontalPastRendered')),
   measurePairColumn(
     'renderedWidth',
     'Rendered width',
-    `Width of each eye’s picture, as the link reports it, ${fromOneMeasure('the widest picture of a single eye')}`,
+    `Rendered width of each eye’s picture, as the link gives it, ${fromOneMeasure('the widest picture of a single eye')}`,
     'renderedWidth',
   ),
   measurePairColumn(
     'renderedHeight',
     'Rendered height',
-    `Height of each eye’s picture, as the link reports it, ${fromOneMeasure('the tallest picture of a single eye')}`,
+    `Rendered height of each eye’s picture, as the link gives it, ${fromOneMeasure('the tallest picture of a single eye')}`,
     'renderedHeight',
   ),
   measurePairColumn('widthGap', 'Width gap', `${gapTitle('width')}, ${fromOneMeasure('the smallest gap of a single eye')}`, 'widthPastRendered', turnedAround),
@@ -255,46 +255,46 @@ const allColumns: readonly Column[] = [
   figureColumn(
     'linkOverlap',
     'Rendered overlap (link)',
-    'Width both eyes’ pictures share, exactly as the link reports it (the highest of the measures)',
+    'Rendered width both eyes’ pictures share, exactly as the link gives it (the highest of the measures)',
     summaryValue('renderedOverlap', highest),
   ),
   figureColumn(
     'averagedHorizontal',
     'Rendered horizontal (model average)',
-    `Both eyes together, edge to edge, as headsets of this model report drawing it${averageSource}`,
+    `Rendered horizontal, both eyes edge to edge${averageSource}`,
     averagedValue('horizontal'),
   ),
   figureColumn(
     'averagedGap',
     'Gap to model average',
-    'How far the widest horizontal measure stays inside the model’s averaged rendered horizontal',
+    'How far the widest horizontal measure stays inside the model’s average rendered horizontal',
     averagedGap('horizontal', summaryValue('horizontal', highest)),
   ),
   eyePairColumn(
     'averagedWidth',
     'Rendered width (model average)',
-    `Width of each eye’s picture as headsets of this model report drawing it${averageSource}`,
+    `Rendered width of each eye’s picture${averageSource}`,
     averagedValue('leftWidth'),
     averagedValue('rightWidth'),
   ),
   eyePairColumn(
     'averagedHeight',
     'Rendered height (model average)',
-    `Height of each eye’s picture as headsets of this model report drawing it${averageSource}`,
+    `Rendered height of each eye’s picture${averageSource}`,
     averagedValue('leftHeight'),
     averagedValue('rightHeight'),
   ),
   measurePairColumn(
     'averagedWidthGap',
     'Width gap to model average',
-    'How far each eye of the measure in “Highest width” stays inside the model’s averaged rendered width',
+    'How far each eye of the measure in “Highest width” stays inside the model’s average rendered width',
     'width',
     (figure, eye) => averagedGap(eye === 'left' ? 'leftWidth' : 'rightWidth', figure),
   ),
   measurePairColumn(
     'averagedHeightGap',
     'Height gap to model average',
-    'How far each eye of the measure in “Highest height” stays inside the model’s averaged rendered height',
+    'How far each eye of the measure in “Highest height” stays inside the model’s average rendered height',
     'height',
     (figure, eye) => averagedGap(eye === 'left' ? 'leftHeight' : 'rightHeight', figure),
   ),
@@ -381,7 +381,7 @@ const toolWords: ReadonlyMap<Tool, ReadonlyMap<CompareColumnId, Pick<Column, 'la
         'renderedHorizontal',
         {
           label: 'Rendered horizontal (link)',
-          title: 'Both eyes together, edge to edge, exactly as the link reports the headset draws it (the highest of the measures)',
+          title: 'Rendered horizontal, both eyes edge to edge, exactly as the link gives it (the highest of the measures)',
         },
       ],
     ]),
@@ -437,7 +437,7 @@ const measureListWords: ColumnWords = new Map([
     'widthGap',
     {
       label: 'Gap L / R',
-      title: 'Width of each eye’s picture, as the link reports it, minus the width measured; left eye / right eye',
+      title: 'Rendered width of each eye’s picture, as the link gives it, minus the width measured; left eye / right eye',
     },
   ],
 ])

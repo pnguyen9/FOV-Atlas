@@ -186,7 +186,7 @@ const errorMessages: Readonly<Record<FixedError, string>> = {
   'wimfov-points-invalid': 'The WIMFOV points must be `left|right`, with 16 comma-separated values per eye.',
   'wimfov-angle-out-of-range': 'A WIMFOV value is above 180°.',
   'wimfov-link-not-read-only':
-    'Only the WIMFOV read-only link (`https://andreasaronsson.com/!apps/wimfov/?id=…`) is accepted. Never post your WIMFOV edit link in public: anyone holding it can change or delete your result. If you posted it here, remove it from the issue.',
+    'Only the WIMFOV read-only link (`https://andreasaronsson.com/!apps/wimfov/?id=…`) is accepted. Never post your WIMFOV edit link in public: anyone with it can change or delete your result. If you posted it here, remove it from the issue.',
   'wimfov-page-too-large': 'The WIMFOV link did not lead to a WIMFOV result page.',
   'wimfov-page-unrecognised': 'The WIMFOV link did not lead to a WIMFOV result page.',
   'wimfov-page-id-mismatch': 'The WIMFOV result page is for a different result than the link.',
@@ -212,7 +212,7 @@ const errorMessages: Readonly<Record<FixedError, string>> = {
   'unexpected-direction': 'The measure has a direction this tool does not measure.',
   'angle-out-of-range': 'An angle is negative, above 180°, or has more than two decimals.',
   'testhmd-not-symmetric': 'The TestHMD values must split evenly over both sides.',
-  'ceiling-not-allowed': 'This tool cannot carry a rendered field of view of that kind.',
+  'ceiling-not-allowed': 'Measures from this tool can’t include a rendered field of view of that kind.',
   'ceiling-out-of-range': 'The rendered field of view is out of range.',
   'corner-mask-not-allowed': 'The corner-mask state does not fit this measure.',
   'input-not-allowed': 'This tool cannot be entered that way.',
@@ -493,7 +493,7 @@ function differenceSentence({ name, value, mean, count }: RenderedDifference): s
 const differencesNote = (differences: readonly RenderedDifference[]): string =>
   differences.length === 0
     ? ''
-    : ` Note for the maintainers: what this headset reports drawing differs by more than ${String(differsFromAverageDegrees)}° from the average of this model's other measures, which may be a different version of the model or a mistake. ${differences.map(differenceSentence).join('; ')}. The measure is published anyway.`
+    : ` Note for the maintainers: this headset's rendered field of view differs by more than ${String(differsFromAverageDegrees)}° from the average of this model's other measures. It may be a different version of the model, or a mistake: ${differences.map(differenceSentence).join('; ')}. The measure is published anyway.`
 
 const keptNote = ' The version accepted earlier stays published until a valid edit replaces it.'
 
@@ -502,7 +502,7 @@ export function runAction(event: ActionEvent, files: DataFiles, options: ParseOp
     return removeIssue(files, event.issue)
       ? {
           outcome: 'withdrawn',
-          message: 'Your measure has been removed from FOV Atlas. It disappears from the site with the next deploy.',
+          message: 'Your measure has been removed from FOV Atlas. It disappears from the site at the next update.',
           commitMessage: `Withdraw submission #${String(event.issue)}`,
           renderedDiffers: false,
         }
@@ -512,7 +512,7 @@ export function runAction(event: ActionEvent, files: DataFiles, options: ParseOp
   if (!parsed.ok) {
     return {
       outcome: 'invalid',
-      message: `This submission could not be accepted: ${messageFor(parsed.error)} Edit the issue to fix it; it is checked again after every edit.${locationOf(files, event.issue) === null ? '' : keptNote}`,
+      message: `This measure couldn't be accepted: ${messageFor(parsed.error)} Edit the issue to fix it; it's checked again after every edit.${locationOf(files, event.issue) === null ? '' : keptNote}`,
       commitMessage: '',
       renderedDiffers: false,
     }
@@ -521,7 +521,7 @@ export function runAction(event: ActionEvent, files: DataFiles, options: ParseOp
   if (submission.headset === otherHeadset) {
     return {
       outcome: 'new-headset',
-      message: `Thanks! Everything else in this submission is valid, but its headset is not in the FOV Atlas catalog yet. A maintainer will check the model by hand and add it to the catalog; until then this issue stays open and the measure is not published.${locationOf(files, event.issue) === null ? '' : keptNote}`,
+      message: `Thanks! Everything else is valid, but this headset isn't in the FOV Atlas list yet. A maintainer will check the model and add it to the list; until then this issue stays open and the measure isn't published.${locationOf(files, event.issue) === null ? '' : keptNote}`,
       commitMessage: '',
       renderedDiffers: false,
     }
@@ -529,7 +529,7 @@ export function runAction(event: ActionEvent, files: DataFiles, options: ParseOp
   const differences = store(files, event.issue, event.author, event.created, submission)
   return {
     outcome: 'accepted',
-    message: `Thanks! Your ${toolNameOf(submission.tool)} measure of \`${submission.headset}\` is stored and appears on the site with the next deploy. Comment \`${withdrawCommand}\` here at any time to remove it.${differencesNote(differences)}`,
+    message: `Thanks! Your ${toolNameOf(submission.tool)} measure of \`${submission.headset}\` is accepted and appears on the site at the next update. Comment \`${withdrawCommand}\` here at any time to remove it.${differencesNote(differences)}`,
     commitMessage: `Store submission #${String(event.issue)} (${submission.tool}/${submission.headset})`,
     renderedDiffers: differences.length > 0,
   }

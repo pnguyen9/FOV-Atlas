@@ -310,7 +310,7 @@ const headlines = computed(() => {
             Individual measures
           </h2>
           <p class="small muted">
-            Tick measures to put them on the radar above. A name leads to everything that person sent, the number to the GitHub issue.
+            Tick measures to put them on the radar above. A name opens everything that person sent; the number opens the GitHub issue.
           </p>
           <MeasureListSection
             v-if="list !== null"

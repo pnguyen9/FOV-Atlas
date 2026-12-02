@@ -332,7 +332,7 @@ describe('runAction', () => {
     const files = memoryFiles()
     const result = runAction(submissionEvent(otherBody), files)
     expect(result).toMatchObject({ outcome: 'new-headset', commitMessage: '' })
-    expect(result.message).toContain('check the model by hand')
+    expect(result.message).toContain('A maintainer will check the model')
     expect(result.message).not.toContain('Boba')
     expect(result.message).not.toContain('accepted earlier')
     expect(files.contents.size).toBe(0)

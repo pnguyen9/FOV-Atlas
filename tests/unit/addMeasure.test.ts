@@ -62,7 +62,7 @@ describe('AddMeasurePage', () => {
   it('says up front that a GitHub account is needed and how to withdraw', () => {
     const text = mount(AddMeasurePage).text()
     expect(text).toContain('free GitHub account')
-    expect(text).toContain('No GitHub account? Choose “Compare only” at the last step')
+    expect(text).toContain('No account? Choose “Compare only” at the last step')
     expect(text).toContain('/withdraw')
     expect(mount(AddMeasurePage).find('a[href="https://github.com/signup"]').exists()).toBe(true)
   })
@@ -140,7 +140,7 @@ describe('ValuesStep', () => {
 
   it('refuses a WIMFOV edit link with the reason', () => {
     const { wrapper } = mountStep(ValuesStep, { tool: 'wimfov', wimfovLink: 'https://andreasaronsson.com/!apps/wimfov/?edit=12ab' })
-    expect(wrapper.find('.problem').text()).toContain('anyone holding it can change or delete')
+    expect(wrapper.find('.problem').text()).toContain('anyone with it can change or delete')
   })
 
   it('previews pasted WIMFOV points', async () => {
@@ -368,7 +368,7 @@ describe('ReviewStep compare only', () => {
 
   it('needs a headset from the list, though the measure can still be saved', () => {
     const { wrapper } = mountStep(ReviewStep, { ...listed, brand: 'other', headset: 'other', otherHeadsetName: 'Boba 3' })
-    expect(wrapper.text()).toContain('Compare only works with a headset from the list')
+    expect(wrapper.text()).toContain('Compare only needs a headset from the list')
     expect(wrapper.find('a[download]').exists()).toBe(true)
   })
 })

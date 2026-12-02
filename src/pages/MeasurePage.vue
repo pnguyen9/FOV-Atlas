@@ -94,11 +94,11 @@ function discard(): void {
 const failureMessages: Readonly<Record<MeasureFailure, string>> = {
   'session-refused': "The headset didn't open. Check that it is connected and awake, then try again.",
   'renderer-unavailable': "This browser couldn't start drawing in the headset.",
-  'views-missing': "The headset didn't report a picture for each eye, which the measure needs.",
-  'projection-unreadable': 'The headset reported its pictures in a way this site cannot read yet.',
-  'ceiling-out-of-range': 'The headset reported its pictures in a way this site cannot read yet.',
+  'views-missing': "The headset didn't give a separate picture for each eye, which the measure needs.",
+  'projection-unreadable': "This site can't read how this headset describes its pictures yet.",
+  'ceiling-out-of-range': "This site can't read how this headset describes its pictures yet.",
   'edges-unsettled':
-    'In at least one direction the answers kept changing, so its edge could not be found. Start again, and answer only whether you see the line.',
+    "In at least one direction the answers kept changing, so the edge couldn't be found. Start again, and answer only whether you see the line.",
 }
 
 const readyWords: ReadonlyMap<AnswerMode, string> = new Map([
@@ -116,7 +116,7 @@ const progressWords = computed(() => {
 
 const noPressWords = computed(() => {
   if (phase.value.kind !== 'measuring' || phase.value.update?.noPressArrived !== true) return null
-  return 'No trigger pull has reached this page yet. In the headset, look at the arrow below the dot and hold until its ring fills to answer with your head instead.'
+  return 'No trigger pull has reached this page yet. To answer with your head instead, look at the downward arrow below the dot in the headset and hold until its ring fills.'
 })
 
 interface ModeOption {
@@ -164,7 +164,7 @@ const leftOut = computed(() =>
     <template v-if="phase.kind === 'finishing'">
       <h1>Finish your measure</h1>
       <p class="muted">
-        Your FOV Atlas measure is done. A few questions, then you publish it, or keep it without publishing.
+        Your measure is done. Answer a few questions, then publish it, or save it without publishing.
         <a
           class="button ghost"
           :href="routeHref({ page: 'submit', measure: null })"
@@ -184,12 +184,11 @@ const leftOut = computed(() =>
         v-if="keptNow !== null"
         class="card keep-now"
       >
-        <h2>Keep it without publishing</h2>
+        <h2>Save it without publishing</h2>
         <p class="small muted">
-          No GitHub account, or not ready to publish? Keep the measure, now or at any step below, and open it later
-          on “Add a measure” to send it or compare only. It includes the headset and face fit once you've answered
-          them. Nothing is sent anywhere: a link keeps the measure after the “#”, the part of an address browsers never
-          send.
+          No GitHub account, or not ready yet? Save the measure, now or at any step below, and open it later on “Add a
+          measure” to publish it or compare only. It includes every answer you've given so far. Nothing is sent
+          anywhere: the link holds the measure after the “#”, a part of the address browsers never send.
         </p>
         <KeepMeasureButtons :submission="keptNow" />
       </section>
@@ -207,8 +206,8 @@ const leftOut = computed(() =>
         <section class="card">
           <h2>What your headset draws</h2>
           <p class="small muted">
-            How far your headset draws the picture for each eye, from straight ahead, read from the browser while you
-            measured. Nobody can see past it.
+            Your headset's rendered field of view: how far it draws the picture for each eye, from straight ahead. It's
+            the most you could see, and your measure shows how much of it you actually got.
           </p>
           <div class="table-wrap">
             <table>
@@ -239,9 +238,9 @@ const leftOut = computed(() =>
             Corner mask: <b>{{ maskDetected ? 'detected' : 'not reported' }}</b>
           </p>
           <p class="small muted">
-            Some headsets leave the corners of each picture dark. When the browser says so, the measure records it.
+            Some headsets leave the corners of each picture dark. When the browser says so, your measure records it.
             <template v-if="!maskDetected">
-              “Not reported” means the browser didn't say whether they are.
+              “Not reported” means the browser didn't say either way.
             </template>
           </p>
         </section>
@@ -258,9 +257,9 @@ const leftOut = computed(() =>
             <li>Open this page in your headset's browser, or on a PC in Chrome or Edge with the headset running.</li>
             <li>Choose how you answer, then press <b>Start in the headset</b>.</li>
             <li>
-              Put the headset on. Below the dot in the middle hangs a <b>Start</b> button, a triangle. With <b>Head</b>,
+              Put the headset on. Below the dot in the middle is a <b>Start</b> button, a triangle. With <b>Head</b>,
               look at it and hold until its ring fills; with a <b>Controller</b>, point at it and pull the trigger.
-              Nothing is asked before that.
+              The questions start only then.
             </li>
             <li>A short line appears somewhere toward the edge, across its direction, and stays still. Keep looking at the dot.</li>
             <li>
@@ -272,8 +271,8 @@ const leftOut = computed(() =>
             <li>The left eye goes first, then the right eye. The other eye's screen stays black meanwhile.</li>
           </ol>
           <p class="small muted">
-            The page also reads how far your headset draws the picture for each eye, so your measure carries its own
-            limit. Nothing is sent anywhere while you measure.
+            The page also reads your headset's rendered field of view, how far it draws the picture for each eye, so you
+            can see how much of it you get. Nothing is sent anywhere while you measure.
           </p>
         </section>
         <section class="card">

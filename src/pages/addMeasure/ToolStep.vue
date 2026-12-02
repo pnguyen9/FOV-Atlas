@@ -22,7 +22,7 @@ const toolLinks: Readonly<Record<ImportTool, string>> = {
   <fieldset class="step-fieldset">
     <legend><h2>Which tool did you measure with?</h2></legend>
     <p class="muted">
-      Numbers from one tool are only ever shown next to numbers from the same tool: each tool is its own standard.
+      Each tool is its own standard, so your measure is only ever compared with measures from the same tool.
     </p>
     <div class="option-grid">
       <label
@@ -53,8 +53,8 @@ const toolLinks: Readonly<Record<ImportTool, string>> = {
           rel="noopener noreferrer"
         >{{ toolNameOf(tool) }}</a>{{ toolIndex < importTools.length - 1 ? ', ' : '.' }}
       </template>
-      Or <a :href="routeHref({ page: 'measure' })">measure here with FOV Atlas</a>: when you finish, it asks the last
-      few questions itself.
+      Or <a :href="routeHref({ page: 'measure' })">measure right here with FOV Atlas</a>, which asks the same questions
+      when you finish.
     </p>
   </fieldset>
 </template>

@@ -58,7 +58,7 @@ function problemText(result: IssueResult): string {
   if (result.ok) return ''
   if (result.error === 'url-too-long') return 'This measure is too long for a GitHub link. Shorten the note or the details.'
   if (result.error === 'incomplete') return 'A step above is not complete yet.'
-  return `This measure doesn't pass the checks every submission goes through (${result.error}). Go back and check the values.`
+  return `This measure doesn't pass the checks every measure goes through (${result.error}). Go back and check the values.`
 }
 </script>
 
@@ -74,10 +74,10 @@ function problemText(result: IssueResult): string {
         <dd>{{ row.value }}</dd>
       </div>
     </dl>
-    <h3>Submit to GitHub</h3>
+    <h3>Publish on GitHub</h3>
     <template v-if="issue.ok">
       <p>
-        The button opens a GitHub page with everything filled in: press “Create” there and it is sent.
+        The button opens a GitHub issue with everything filled in: press “Create” there to publish it.
         <template v-if="readsWimfovLater">
           The values are then read from the WIMFOV link.
         </template>
@@ -85,7 +85,7 @@ function problemText(result: IssueResult): string {
       <ul class="small">
         <li>Everything on the issue is public, and the GitHub name it is posted under is shown next to the measure.</li>
         <li>To remove it later, comment <code>/withdraw</code> on the issue.</li>
-        <li>The issue can be edited afterwards: every edit is checked again.</li>
+        <li>You can edit the issue afterwards; every edit is checked again.</li>
       </ul>
       <p>
         <a
@@ -116,7 +116,7 @@ function problemText(result: IssueResult): string {
         v-if="!listedHeadset"
         class="muted"
       >
-        Compare only works with a headset from the list: an unlisted model has no page or table row to show it in yet.
+        Compare only needs a headset from the list: an unlisted model has no page or table row to show it in yet.
       </p>
       <template v-else-if="added === null">
         <p class="muted">
@@ -162,7 +162,7 @@ function problemText(result: IssueResult): string {
         </div>
       </template>
       <p class="small muted">
-        To compare with it again after a reload, save it, then open it on this page:
+        To compare it again after a reload, save it, then open it on this page:
       </p>
       <KeepMeasureButtons :submission="kept.submission" />
     </template>
