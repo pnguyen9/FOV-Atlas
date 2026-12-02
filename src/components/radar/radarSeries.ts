@@ -64,9 +64,9 @@ const warningOf = (average: RenderedAverage | null): string | null => {
 }
 
 function missingAverageNote(name: string, average: Loaded<RenderedAverage | null> | null): string {
-  if (average === null) return `${name}: loading the model's averaged rendered field of view…`
-  if (!average.ok) return `${name}: the model's averaged rendered field of view couldn't be loaded. Try again in a moment`
-  return `${name}: no FOV Atlas measure of this model has read what it draws yet`
+  if (average === null) return `${name}: loading the model's average rendered field of view…`
+  if (!average.ok) return `${name}: the model's average rendered field of view couldn't be loaded. Try again in a moment`
+  return `${name}: no average yet: it needs a FOV Atlas measure without driver tuning`
 }
 
 /**
@@ -82,13 +82,13 @@ function averagedOutline(
   if (!showsRenderedAverage(tool)) return { rendered: undefined, renderedNote: '', renderedWarning: null }
   const average = loadedValue(loaded)
   const rendered = angleOriginOf(tool) === 'picture' ? averagedPictureFrame(average) : averagedHeadFrame(average)
-  const headsets = average?.count ?? 0
+  const measureCount = average?.count ?? 0
   return {
     rendered,
     renderedNote:
       rendered === undefined
         ? missingAverageNote(name, loaded)
-        : `${name}: average of ${String(headsets)} ${headsets === 1 ? 'headset' : 'headsets'} of this model, as they report drawing it`,
+        : `${name}: model average over ${String(measureCount)} ${measureCount === 1 ? 'FOV Atlas measure' : 'FOV Atlas measures'}`,
     renderedWarning: warningOf(average),
   }
 }
@@ -130,9 +130,9 @@ export function aggregateSeries({ key, name, colour, combined, seeText, tool, av
 
 /** Words for where a single measure's outline comes from. */
 function measureRenderedNote(who: string, submission: Pick<Submission, 'ceiling'>): string {
-  if (submission.ceiling.source === 'measured') return `${who}: what the headset reported drawing while measuring`
-  if (submission.ceiling.source === 'link') return `${who}: its link gives only rendered totals, not an outline`
-  return `${who}: the headset's report wasn't read`
+  if (submission.ceiling.source === 'measured') return `${who}: read from the headset while measuring`
+  if (submission.ceiling.source === 'link') return `${who}: the link gives only totals, no outline`
+  return `${who}: not recorded with this measure`
 }
 
 interface MeasureSeriesOptions extends Pick<RadarSeries, 'key' | 'label' | 'name' | 'colour' | 'dashed' | 'seeText'> {

@@ -40,8 +40,8 @@ const destinations = [
     <div class="hero">
       <h1>How much do people really see in each VR headset?</h1>
       <p class="muted">
-        The field of view people actually see in VR headsets, measured by the people wearing them, with how the
-        headset fits their face and how it is set up.
+        Field of view measured by the people wearing the headsets, with how each headset fits their face and how it's
+        set up.
       </p>
     </div>
     <div class="destinations">

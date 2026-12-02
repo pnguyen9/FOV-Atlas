@@ -108,7 +108,7 @@ const vrhpRows = computed(() => {
       <template v-if="draft.wimfovInput === 'link'">
         <p class="muted">
           On your WIMFOV result page, copy the read-only link, the one ending in “?id=…”. Never paste the edit link:
-          the GitHub issue is public, and anyone holding the edit link can change or delete the result.
+          the GitHub issue is public, and anyone with the edit link can change or delete your result.
         </p>
         <label class="field">
           <span class="field-label">Read-only link</span>
@@ -124,7 +124,7 @@ const vrhpRows = computed(() => {
           v-if="values?.kind === 'wimfov-link'"
           class="success"
         >
-          Read-only link accepted. The values are read from WIMFOV once the GitHub issue is sent, so there is no
+          Read-only link accepted. Its values are read from WIMFOV once the GitHub issue is created, so there's no
           preview here.
         </p>
       </template>
@@ -153,8 +153,8 @@ const vrhpRows = computed(() => {
     <template v-else-if="draft.tool === 'testhmd'">
       <h2>TestHMD angles</h2>
       <p class="muted">
-        Type the two angles TestHMD showed. It moves a dot out to both sides at once, with both eyes open, so it gives
-        one horizontal and one vertical angle, and no diagonals or overlap.
+        Type the two angles TestHMD showed. It measures with both eyes open, so it gives one horizontal and one
+        vertical angle, with no diagonals or overlap.
       </p>
       <div class="inline-fields">
         <label class="field">

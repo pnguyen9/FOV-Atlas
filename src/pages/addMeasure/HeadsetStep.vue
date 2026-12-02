@@ -32,8 +32,8 @@ function onBrandChange(event: Event): void {
   <div>
     <h2>Which headset?</h2>
     <p class="muted">
-      Pick it here even when the tool named it: a tool's own name for the headset can be wrong (WIMFOV reports a
-      Pimax Dream Air as “Pimax Crystal”).
+      Pick it here even if the tool named it: tools sometimes get the name wrong (WIMFOV calls a Pimax Dream Air a
+      “Pimax Crystal”).
     </p>
     <p
       v-if="prefilled"

@@ -52,7 +52,7 @@ body:
       label: WIMFOV read-only link
       description: |
         Only the read-only link, `https://andreasaronsson.com/!apps/wimfov/?id=…`. Never paste your
-        WIMFOV edit link here: this issue is public, and anyone holding that link can change or
+        WIMFOV edit link here: this issue is public, and anyone with that link can change or
         delete your result.
   - type: input
     id: eye-depth

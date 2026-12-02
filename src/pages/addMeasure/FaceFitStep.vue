@@ -10,8 +10,8 @@ const draft = useDraft()
   <div>
     <h2>How does the headset sit on your face?</h2>
     <p class="muted">
-      How close the eyes get to the lenses depends on the face, so this is what people filter on most, to find
-      measures from people whose headset probably fits them the same way. Look at yourself from the side.
+      How close your eyes get to the lenses depends on your face. These two answers let others find measures from
+      faces like their own. Look at yourself from the side.
     </p>
     <fieldset class="step-fieldset">
       <legend><h3>Eyes vs brow</h3></legend>

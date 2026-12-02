@@ -21,38 +21,37 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
 
     <h2>Why this site exists</h2>
     <p>
-      About to buy a VR headset, how do you get a good idea of the field of view you'll actually get? Today, you can't
-      really.
+      About to buy a VR headset? It's hard to know how much field of view you'll actually get.
     </p>
     <ul>
       <li>
-        <b>What's drawn isn't what you see.</b>
+        <b>The headset sets the ceiling.</b> What a headset draws for each eye, its rendered field of view as
         <a
           href="https://github.com/risa2000/hmdq"
           target="_blank"
           rel="noopener noreferrer"
-        >hmdq</a> reads what a
-        headset reports it draws: its rendered field of view. Nobody sees more than that, and what reaches the eyes is
-        usually less.
+        >hmdq</a> reads it,
+        is the most anyone can see with it. How much of it actually reaches your eyes depends on
+        your face.
       </li>
       <li>
         <b>The tools disagree.</b> Each measuring tool decides differently when you've reached the edge, so the same
-        person in the same headset gets different numbers from each.
+        person in the same headset gets a different number from each tool.
       </li>
       <li>
-        <b>Faces differ.</b> Deep-set eyes or a flat face, the nose, the facial interface and its cushion: all of them
-        change how close the eyes sit to the lenses, and so how much they see. One person's result can be far out of
-        reach for someone else.
+        <b>Faces differ.</b> Deep-set eyes, a flat face, the nose, the facial interface and its cushion all change how
+        close your eyes sit to the lenses, and so how much you see. One person's result can be far out of reach for
+        someone else.
       </li>
       <li>
         <b>Pooled results mislead.</b> When every measure is mixed together, a single one can put a headset at the top
-        of a ranking, while an even bigger one on another headset gets lost in the mass.
+        of a ranking, while an even bigger one on another headset gets lost in the crowd.
       </li>
     </ul>
     <p>
-      So here, everyone adds their measure with the tool they used and a few simple details about their face and
-      setup. You then look at measures from people whose headset probably fits them the way it fits you, one tool at a
-      time: the average, how much it varies, and the highest anyone has measured.
+      So here, each measure comes with the tool it was taken with and a few simple details about the face and setup.
+      You look at measures from people whose headset probably fits them the way it fits you, one tool at a time: the
+      mean, how much it varies, and the highest anyone has measured.
     </p>
 
     <h2>What is measured</h2>
@@ -63,13 +62,13 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
     <p>
       A measure gives an angle for each direction: left, right, up, down, and for some tools the diagonals in between.
       Joined together, these angles draw the shape of what you see. On the radar, a headset's highest is its best
-      measure among those that match your filters, and its mean is the average angle in each direction.
+      measure among those matching your filters, and its mean is the average angle in each direction.
     </p>
     <p ref="highest">
-      With FOV Atlas and WIMFOV, which measure many directions for each eye, the highest is the measure that shows the
-      largest area with both eyes, given as a share of a half sphere. A view that is wider but shorter can show less
-      overall, so the widest is not always the one that sees the most. With VR Headset Picker and TestHMD, which give
-      too few directions to draw that whole shape, the highest is the widest.
+      FOV Atlas and WIMFOV measure many directions for each eye, so their highest is the measure in which both eyes see
+      the largest area, given as a share of a half sphere. A wider but shorter view can show less overall, so the
+      widest measure isn't always the one that sees the most. VR Headset Picker and TestHMD measure too few directions
+      to draw that whole shape, so their highest is simply the widest.
     </p>
 
     <h2>One tool at a time</h2>
@@ -95,7 +94,7 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
           rel="noopener noreferrer"
         >WIMFOV</a></b> lets you push
         the marker out yourself, as far as you like: where you stop is up to you. It measures sixteen directions per
-        eye, so its shape shows best what you see.
+        eye, which gives the most detailed shape.
       </li>
       <li>
         <b><a
@@ -122,40 +121,41 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
       <li><b>Overlap</b>: the part both eyes see at once. That's where things look 3D.</li>
       <li>
         <b>Width and height of each eye</b>: VR Headset Picker measures each eye from the centre of that eye's picture,
-        not from straight ahead. Some headsets turn each eye's picture outward, and then a left eye's angle and a right
-        eye's angle don't start from the same place, so its figures are given for each eye on its own.
+        not from straight ahead. On headsets that turn each eye's picture outward, the two eyes' angles then start from
+        different places, so its figures are given for each eye separately.
       </li>
     </ul>
 
     <h2>What the headset draws</h2>
     <p>
-      Each measure is set against the rendered field of view of the headset it was taken with: what that headset
-      reports it draws. Nobody can see past it, so it's the most anyone can get with that headset and its settings.
+      Every headset draws a picture for each eye, and how far that picture reaches is its rendered field of view. That's
+      the ceiling, the most anyone can see with that headset and its settings. A measure shows how much of it a real
+      face actually gets.
     </p>
     <ul>
       <li>
-        <b>FOV Atlas</b> reads it while you measure. The radar draws it as a dotted outline around each eye's picture.
+        <b>FOV Atlas</b> reads it while you measure, so each measure comes with its own headset's rendered field of view.
+        The radar shows it as a dotted outline around each eye's picture.
       </li>
       <li>
-        <b>VR Headset Picker</b> links carry it too. Each eye's width and height are set against that same eye's
-        picture, and the horizontal and overlap of both eyes are shown exactly as the link gives them.
+        <b>VR Headset Picker</b> links carry it too: Compare shows each eye's measured width and height next to that
+        eye's rendered ones, and the rendered horizontal and overlap exactly as the link gives them.
       </li>
-      <li><b>WIMFOV and TestHMD</b> carry no report from the headset.</li>
+      <li><b>WIMFOV and TestHMD</b> results don't include it.</li>
     </ul>
     <p>
-      For each headset model, the rendered field of view read by FOV Atlas measures is also averaged, leaving out
-      driver-tuned measures. This average comes from the headsets themselves, not from what anyone saw, so it serves as
-      a reference for FOV Atlas, VR Headset Picker and TestHMD, which all use the same definition: a dotted outline on
-      the radar, optional columns on Compare, and a section on each headset page. WIMFOV uses another standard and
-      doesn't show it. When headsets of one model report noticeably different pictures, the headset page says by how
-      much.
+      For each headset model, FOV Atlas also averages the rendered field of view of its FOV Atlas measures without
+      driver tuning. FOV Atlas, VR Headset Picker and TestHMD take their angles the same way as hmdq, so their measures
+      show this average as a reference: a dotted outline on the radar, optional columns on Compare, and a section on
+      each headset page. WIMFOV takes its angles its own way, so it doesn't show it. When headsets of one model draw
+      noticeably different pictures, the headset page says by how much.
     </p>
 
     <h2>Driver tuning</h2>
     <p>
-      Driver settings change how much the headset draws: they change its rendered field of view. They never change
-      how the headset fits a face. Only the shape of the face, the facial interface and its cushion change how close
-      the eyes sit to the lenses.
+      Driver tuning changes how much the headset draws, and so its rendered field of view. It doesn't change how the
+      headset fits your face: only the face itself, the facial interface and its cushion change how close your eyes
+      sit to the lenses.
     </p>
 
     <h2>Why the face matters</h2>
@@ -177,21 +177,21 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
       </li>
     </ul>
 
-    <h2>Sending a measure</h2>
+    <h2>Publishing a measure</h2>
     <p>
-      Measures are sent as GitHub issues, so it takes a free
+      Measures are published as GitHub issues, so it takes a free
       <a
         href="https://github.com/signup"
         target="_blank"
         rel="noopener noreferrer"
-      >GitHub account</a>. The GitHub
-      name a measure is posted under is shown next to it, and a <code>/withdraw</code> comment on the issue removes it
-      at any time. <a :href="routeHref({ page: 'submit', measure: null })">Add a measure</a>.
+      >GitHub account</a>. Your
+      GitHub name is shown next to your measure, and a <code>/withdraw</code> comment on the issue removes it at any
+      time. <a :href="routeHref({ page: 'submit', measure: null })">Add a measure</a>.
     </p>
     <p>
-      No GitHub account? You can still measure and choose “Compare only”: your measure shows next to the others, as
-      “you”, until you leave or reload the page. Save it as a link, a text or a file to open it again later. It just
-      isn't published.
+      No GitHub account? You can still measure and choose “Compare only”: your measure shows next to the others, marked
+      “you”, until you leave or reload the page. Save it as a link, as text or as a file to open it again later. Nothing
+      is published.
     </p>
 
     <section
@@ -238,7 +238,7 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
           The headset list follows VR Headset Picker's names for each model, so its links can preselect the headset.
         </li>
         <li>
-          The rendered field of view, what a headset itself reports it draws for each eye, is defined as in
+          The rendered field of view, what a headset draws for each eye, follows the definition of
           <a
             href="https://github.com/risa2000/hmdq"
             target="_blank"

@@ -33,7 +33,7 @@ const eyeOptions: readonly { value: EyeChoice; label: string }[] = [
       :options="eyeOptions"
     />
     <p class="small muted hint">
-      Union: what either eye sees. Overlap: what both eyes see at once.
+      Union is what either eye sees, overlap what both eyes see at once.
     </p>
   </div>
   <div class="control-group">
@@ -46,7 +46,7 @@ const eyeOptions: readonly { value: EyeChoice; label: string }[] = [
       Mean
     </label>
     <p class="small muted hint">
-      A dash-dotted line: the mean angle in each direction over the measures that match the filters.
+      Adds a dash-dotted line through the mean angle in each direction, over the measures matching the filters.
     </p>
   </div>
   <div
@@ -62,11 +62,11 @@ const eyeOptions: readonly { value: EyeChoice; label: string }[] = [
       Rendered field of view
     </label>
     <p class="small muted hint">
-      A dotted outline where headsets report they stop drawing each eye's picture: nobody sees past it. For a headset
-      model, it's the average reported in its FOV Atlas measures{{
-        angleOriginOf(tool) === 'picture' ? `, seen from the centre of each picture as ${toolNameOf(tool)} measures` : ''
+      Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that
+      headset. For a headset, it's the model's average from FOV Atlas measures{{
+        angleOriginOf(tool) === 'picture' ? `, taken from the centre of each picture as ${toolNameOf(tool)} does` : ''
       }}.<template v-if="readsOwnEdges(tool)">
-        A single measure shows what its own headset reported.
+        For a single measure, it's what that measure's own headset drew.
       </template>
     </p>
   </div>

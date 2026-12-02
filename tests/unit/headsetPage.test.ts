@@ -155,7 +155,7 @@ describe('HeadsetPage', () => {
     const wrapper = await mountPage('bigscreen-beyond-2')
     expect(legend(wrapper)).toEqual(['lens-fox · issue #3'])
     expect(wrapper.findAll('tbody tr.clickable input').map((input) => (input.element as HTMLInputElement).checked)).toEqual([false, false, true])
-    expect(wrapper.text()).toContain('Ticks only the widest measure, by the width of one eye.')
+    expect(wrapper.text()).toContain('Ticks only the widest measure, judged by the width of one eye.')
     await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
     await wrapper.findAll('tbody tr.clickable')[2]?.trigger('click')
     expect(legend(wrapper)).toEqual(['nova-wren · issue #12'])
@@ -221,7 +221,7 @@ describe('HeadsetPage', () => {
     expect(legend(wrapper)).toEqual(['Everyone · mean (n=3)', 'lens-fox · issue #3'])
     expect(wrapper.findAll('.curve.mean.series-1')).toHaveLength(1)
     expect(wrapper.findAll('.curve.series-2:not(.mean)')).toHaveLength(1)
-    expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: average of 2 headsets of this model, as they report drawing it')
+    expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: model average over 2 FOV Atlas measures')
     await wrapper.findAll('tbody tr.clickable')[2]?.trigger('click')
     expect(legend(wrapper)).toEqual(['Everyone · mean (n=3)'])
   })
@@ -240,9 +240,9 @@ describe('HeadsetPage', () => {
       'series-4',
     ])
     expect(wrapper.find('.rendered-notes').text()).not.toContain('Everyone')
-    expect(wrapper.find('.rendered-notes').text()).toContain('lens-fox #3: its link gives only rendered totals, not an outline')
+    expect(wrapper.find('.rendered-notes').text()).toContain('lens-fox #3: the link gives only totals, no outline')
     await clickButton(wrapper, 'What you see')
-    expect(wrapper.text()).toContain('Clear: inside the measure nova-wren sent in issue #12')
+    expect(wrapper.text()).toContain('through the measure nova-wren sent in issue #12')
     await wrapper.findAll('.radar-panel button').find((button) => button.text() === 'lens-fox #3')?.trigger('click')
     expect(wrapper.text()).toContain('the measure lens-fox sent in issue #3')
     await wrapper.findAll('tbody tr.clickable')[1]?.trigger('click')
@@ -342,8 +342,8 @@ describe('HeadsetPage', () => {
       '3 / 3',
     ])
     expect(wrapper.findAll('.rendered path')).toHaveLength(4)
-    expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: average of 2 headsets of this model')
-    expect(wrapper.find('.rendered-notes').text()).toContain('amber-kite #11: what the headset reported drawing while measuring')
+    expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: model average over 2 FOV Atlas measures')
+    expect(wrapper.find('.rendered-notes').text()).toContain('amber-kite #11: read from the headset while measuring')
     await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
     expect(wrapper.findAll('.rendered path')).toHaveLength(2)
     expect(wrapper.find('.rendered-notes').text()).not.toContain('amber-kite')
@@ -355,7 +355,7 @@ describe('HeadsetPage', () => {
     const wrapper = await mountPage('valve-index')
     const catalog = wrapper.find('[aria-labelledby="catalog-heading"]')
     expect(catalog.text().replace(/\s+/g, ' ')).toBe('About this model BrandValveModelValve Index')
-    expect(wrapper.text()).toContain('Not reported')
+    expect(wrapper.text()).toContain('Not recorded')
     expect(wrapper.findAll('a').some((link) => link.attributes('href')?.includes('hmdgdb') === true)).toBe(false)
   })
 
@@ -378,13 +378,13 @@ describe('HeadsetPage', () => {
   it('says in plain words when the model has no average, or it fails to load', async () => {
     compareState.radar.showMean = true
     const wrapper = await mountPage('htc-vive-pro')
-    expect(wrapper.find('.rendered-average').text()).toContain('No FOV Atlas measure of this model has recorded what the headset draws yet')
+    expect(wrapper.find('.rendered-average').text()).toContain('No average yet: it needs a FOV Atlas measure of this model without driver tuning')
     site.failing.add('data/rendered/valve-index.json')
     await wrapper.setProps({ headset: 'valve-index' })
     expect(wrapper.find('.rendered-average').text()).toContain('Loading…')
     await flushPromises()
     expect(wrapper.find('.rendered-average .problem').text()).toContain("couldn't be loaded")
-    expect(wrapper.find('.rendered-notes').text()).toContain("Everyone: the model's averaged rendered field of view couldn't be loaded")
+    expect(wrapper.find('.rendered-notes').text()).toContain("Everyone: the model's average rendered field of view couldn't be loaded")
   })
 
   it('shows no averaged rendered field of view on the WIMFOV tab', async () => {
@@ -401,6 +401,6 @@ describe('HeadsetPage', () => {
     const wrapper = await mountPage('meta-quest-2')
     expect(wrapper.findAll('.kpi-label').map((label) => label.text())).toContain('Rendered horizontal (model average)')
     expect(wrapper.findAll('.kpi-value').at(3)?.text()).toBe('—')
-    expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: no FOV Atlas measure of this model has read what it draws yet')
+    expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: no average yet: it needs a FOV Atlas measure without driver tuning')
   })
 })

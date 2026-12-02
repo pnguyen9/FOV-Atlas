@@ -82,7 +82,8 @@ const groups = computed(() =>
     </p>
     <template v-else>
       <p class="muted">
-        Every measure {{ name }} sent, by measuring tool. A headset opens with the measure ticked on its radar.
+        Every measure {{ name }} sent, grouped by measuring tool. Click a headset to open it with the measure ticked on
+        its radar.
       </p>
       <section
         v-for="group in groups"

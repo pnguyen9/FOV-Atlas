@@ -111,7 +111,7 @@ export function pictureOutline(edges: EdgeAngles, turn: number, eye: 'left' | 'r
 export function ceilingWords(submission: Submission): string {
   if (submission.ceiling.source === 'measured') return 'Read while measuring'
   if (submission.ceiling.source === 'link') return 'From the tool’s link'
-  return 'Not reported'
+  return 'Not recorded'
 }
 
 export function cornerMaskWords(submission: Submission): string {

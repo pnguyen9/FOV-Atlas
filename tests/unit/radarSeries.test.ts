@@ -27,7 +27,7 @@ describe('aggregateSeries', () => {
   it('outlines a group with its model’s averaged pictures, from the head', () => {
     const series = groupOf('atlas', atlasBeyond, { ok: true, value: average })
     expect(series.rendered).toEqual(averagedHeadFrame(average))
-    expect(series.renderedNote).toBe('Beyond: average of 2 headsets of this model, as they report drawing it')
+    expect(series.renderedNote).toBe('Beyond: model average over 2 FOV Atlas measures')
     expect(series.label).toBe('Beyond · mean (n=1)')
   })
 
@@ -43,9 +43,9 @@ describe('aggregateSeries', () => {
   })
 
   it.each([
-    ['while it loads', null, "Beyond: loading the model's averaged rendered field of view…"],
-    ['when it fails', { ok: false, error: 'network' } as const, "Beyond: the model's averaged rendered field of view couldn't be loaded. Try again in a moment"],
-    ['when the model has none', { ok: true, value: null } as const, 'Beyond: no FOV Atlas measure of this model has read what it draws yet'],
+    ['while it loads', null, "Beyond: loading the model's average rendered field of view…"],
+    ['when it fails', { ok: false, error: 'network' } as const, "Beyond: the model's average rendered field of view couldn't be loaded. Try again in a moment"],
+    ['when the model has none', { ok: true, value: null } as const, 'Beyond: no average yet: it needs a FOV Atlas measure without driver tuning'],
   ])('says why there is no outline %s', (_description, loaded, note) => {
     const series = groupOf('atlas', atlasBeyond, loaded)
     expect(series.rendered).toBeUndefined()
@@ -71,7 +71,7 @@ describe('measureSeries', () => {
   it('outlines a single measure with what its own headset reported', () => {
     const series = measureSeries({ key: '7', label: 'someone · issue #7', name: 'someone #7', colour: 2, seeText: 'it', submission: atlasBeyond, ownOutline: true })
     expect(series.rendered).toEqual(renderedFrameOf(atlasBeyond))
-    expect(series.renderedNote).toBe('someone #7: what the headset reported drawing while measuring')
+    expect(series.renderedNote).toBe('someone #7: read from the headset while measuring')
     expect([series.meanMeasures, series.meanLabel, series.drawn]).toEqual([null, '', null])
   })
 
@@ -82,8 +82,8 @@ describe('measureSeries', () => {
   })
 
   it.each([
-    [vrhpBeyond, 'you: its link gives only rendered totals, not an outline'],
-    [wimfovBeyond, "you: the headset's report wasn't read"],
+    [vrhpBeyond, 'you: the link gives only totals, no outline'],
+    [wimfovBeyond, 'you: not recorded with this measure'],
   ])('words where a measure’s outline comes from', (submission, note) => {
     const series = measureSeries({ key: '-1', label: 'you', name: 'you', colour: 3, dashed: true, seeText: 'your measure', submission, ownOutline: true })
     expect([series.renderedNote, series.dashed]).toEqual([note, true])

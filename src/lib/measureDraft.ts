@@ -227,7 +227,7 @@ const valuesMessages = new Map<ValuesProblem, string>(Object.entries({
   'vrhp-headset-name-invalid': "The headset name in the link can't be read.",
   'vrhp-headset-id-invalid': "The headset in the link can't be read.",
   'wimfov-edit-link':
-    'This is not the read-only link. It may be your private edit link: anyone holding it can change or delete your result, and the GitHub issue is public. On your WIMFOV result page, copy the read-only link, the one ending in “?id=…”.',
+    'This is not the read-only link. It may be your private edit link: anyone with it can change or delete your result, and the GitHub issue is public. On your WIMFOV result page, copy the read-only link, the one ending in “?id=…”.',
   'wimfov-not-a-link': 'Paste the read-only link of your WIMFOV result: https://andreasaronsson.com/!apps/wimfov/?id=…',
   'wimfov-link-not-read-only': 'Paste the read-only link of your WIMFOV result.',
   'wimfov-points-invalid':

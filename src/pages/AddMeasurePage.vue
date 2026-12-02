@@ -33,18 +33,18 @@ const openSaved = (saved: KeptSubmission): void => { startWith(savedDraft(saved)
     <h1>Add a measure</h1>
     <p class="muted">
       Measured with VR Headset Picker, WIMFOV or TestHMD, or saved a measure from FOV Atlas? Bring it here in a few
-      steps, then send it to GitHub or compare only.
+      steps, then publish it or compare only.
     </p>
     <div class="note">
-      Sending a measure needs a free GitHub account: measures are published as GitHub issues, which is also how they
-      are removed later, with a <code>/withdraw</code> comment on the issue.
+      Publishing a measure needs a free GitHub account: measures are published as GitHub issues, and a
+      <code>/withdraw</code> comment on the issue removes yours later.
       <a
         href="https://github.com/signup"
         target="_blank"
         rel="noopener noreferrer"
       >Create an account</a>
-      before starting if you don't have one. No GitHub account? Choose “Compare only” at the last step: your measure
-      shows next to the others until you leave or reload the page.
+      before you start if you don't have one. No account? Choose “Compare only” at the last step: your measure shows
+      next to the others until you leave or reload the page.
     </div>
     <SavedMeasureCard
       :from-link="measure"

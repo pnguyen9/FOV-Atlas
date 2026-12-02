@@ -164,7 +164,7 @@ type MessageName = AnswerMode | 'no-press'
 export const headsetMessages: ReadonlyMap<MessageName, readonly string[]> = new Map<MessageName, readonly string[]>([
   ['head', ['To start, look at the triangle below', 'and hold until its ring fills.']],
   ['controller', ['To start, point at the triangle below', 'and pull the trigger.']],
-  ['no-press', ['No trigger pull has reached this page.', 'To answer with your head instead,', 'look at the arrow below and hold.']],
+  ['no-press', ['No trigger pull has reached this page.', 'To answer with your head instead,', 'look at the downward arrow below the dot and hold.']],
 ])
 
 /**
