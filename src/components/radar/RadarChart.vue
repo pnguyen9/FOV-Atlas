@@ -34,6 +34,8 @@ const props = defineProps<{
   readonly window: EyeMeasure | null
   /** What both eyes see at once, marked over the scene. */
   readonly bothEyes: EyeMeasure | null
+  /** The key of the curve or outline pointed at in the legend, drawn bolder while the others fade. */
+  readonly highlighted?: string | null
 }>()
 
 const clipId = useId()
@@ -82,6 +84,13 @@ const drawnCurves = computed(() =>
     }),
   })),
 )
+
+/** The highlighted key while something drawn has it: a legend entry can outlive its curve for a moment. */
+const lit = computed(() => {
+  const key = props.highlighted ?? null
+  return props.curves.some((curve) => curve.key === key) || props.outlines.some((outline) => outline.key === key) ? key : null
+})
+const litClass = (key: string): { lit: boolean; faded: boolean } => ({ lit: lit.value === key, faded: lit.value !== null && lit.value !== key })
 
 const pointedTip = ref<DotTip | null>(null)
 watch(drawnCurves, () => {
@@ -229,7 +238,7 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
       v-for="outline in drawnOutlines"
       :key="`rendered-${outline.key}`"
       class="rendered"
-      :class="outline.colourClass"
+      :class="[outline.colourClass, litClass(outline.key)]"
     >
       <path
         v-for="(path, pathIndex) in outline.paths"
@@ -241,7 +250,11 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
       v-for="curve in drawnCurves"
       :key="curve.key"
       class="curve"
-      :class="[curve.colourClass, { filled: curve.filled, dashed: curve.dashed, emphasised: curve.emphasised, mean: curve.mean }]"
+      :class="[
+        curve.colourClass,
+        litClass(curve.key),
+        { filled: curve.filled, dashed: curve.dashed, emphasised: curve.emphasised, mean: curve.mean },
+      ]"
     >
       <path
         class="area"
@@ -399,6 +412,20 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
 .curve.emphasised .edge {
   stroke-width: 3;
 }
+.curve,
+.rendered {
+  transition: opacity 0.15s;
+}
+.faded {
+  opacity: 0.3;
+}
+.curve.lit .edge {
+  stroke-width: 3.6;
+}
+.rendered.lit path {
+  stroke-width: 2.6;
+  opacity: 1;
+}
 .curve .edge.unmeasured {
   stroke-width: 1.6;
   stroke-dasharray: 4 4;
@@ -413,6 +440,10 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
 .curve.mean .edge.unmeasured {
   stroke-width: 1.3;
   opacity: 0.5;
+}
+.curve.lit.mean .edge,
+.curve.lit .edge.unmeasured {
+  stroke-width: 2.6;
 }
 .curve.mean circle {
   display: none;

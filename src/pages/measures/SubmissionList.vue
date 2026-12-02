@@ -4,7 +4,8 @@
  * public GitHub name the measure came from, leading to everything that person sent, followed by
  * the issue it was sent in, the day it was opened and, for a measure sent as a link, the tool's own
  * page of the result: the site has no accounts, so people find their own measures by name. The
- * visitor's own compare-only measures (see `localMeasures.ts`) say "you" and can be removed.
+ * visitor's own compare-only measures (see `localMeasures.ts`) say "you" and can be removed. Each
+ * header sorts the list by its column, and the header tick box ticks or unticks every row at once.
  */
 import { computed } from 'vue'
 import { eyeDepthOptions, faceFitOptionOf, noseBridgeOptions, type FaceFitOption } from '../../components/faceFit.ts'
@@ -13,9 +14,11 @@ import { ceilingWords, cornerMaskWords } from '../../lib/ceiling.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import type { EyeDepth, NoseBridge, Tool } from '../../lib/submission.ts'
 import { tuningOf, type ListedEntry, type StoredEntry } from '../../lib/submissionStore.ts'
-import { measureListCells, measureListColumnsFor } from '../compare/columns.ts'
+import { measureListCells, measureListColumnsFor, type MeasureListCell } from '../compare/columns.ts'
+import { compareState } from '../compare/compareState.ts'
 import IssueLink from './IssueLink.vue'
-import { measureNamingOf, removeLocalMeasure } from './localMeasures.ts'
+import { nextSort, sortByValue, sortDirectionOf, sortMarkOf, type SortValue } from '../../lib/listSort.ts'
+import { measureNamingOf, removeLocalMeasure, type MeasureNaming } from './localMeasures.ts'
 import { sentDetailsOf, type SentDetails } from './sentDetails.ts'
 import ToolResultLink from './ToolResultLink.vue'
 
@@ -28,11 +31,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ toggle: [issue: number] }>()
 
-const columns = computed(() => measureListColumnsFor(props.tool))
-
 interface EntryCells extends SentDetails {
-  /** Per figure column, its parts (see `measureListCells`). */
-  readonly figures: readonly (readonly string[])[]
+  readonly figures: readonly MeasureListCell[]
   readonly eyeDepth: FaceFitOption<EyeDepth> | undefined
   readonly noseBridge: FaceFitOption<NoseBridge> | undefined
 }
@@ -54,9 +54,68 @@ function cellsOf(entry: StoredEntry): EntryCells {
   return cells
 }
 
-const rows = computed(() =>
+interface Row extends EntryCells {
+  readonly issue: number
+  readonly entry: StoredEntry
+  readonly naming: MeasureNaming
+}
+
+const rows = computed<Row[]>(() =>
   props.entries.map((listed) => ({ issue: listed.issue, entry: listed.entry, naming: measureNamingOf(listed), ...cellsOf(listed.entry) })),
 )
+
+interface HeaderColumn {
+  readonly id: string
+  readonly label: string
+  readonly title?: string | undefined
+  /** Words, left-aligned and sorted A to Z first; figures sort largest first. */
+  readonly words: boolean
+  readonly value: (row: Row) => SortValue
+}
+
+/** The rank of a face-fit answer in its options, so face fits sort from one end of the scale to the other. */
+const rankOf = <Value extends string>(options: readonly FaceFitOption<Value>[], option: FaceFitOption<Value> | undefined): number | undefined =>
+  option === undefined ? undefined : options.indexOf(option)
+
+const headerColumns = computed<HeaderColumn[]>(() => [
+  { id: 'sender', label: 'Sent by', words: true, value: (row) => row.naming.sender },
+  { id: 'eyeDepth', label: 'Eyes vs brow', words: true, value: (row) => rankOf(eyeDepthOptions, row.eyeDepth) },
+  { id: 'noseBridge', label: 'Nose bridge', words: true, value: (row) => rankOf(noseBridgeOptions, row.noseBridge) },
+  { id: 'tuning', label: 'Tuning', words: true, value: (row) => tuningLabelOf(tuningOf(row.entry.submission)) },
+  { id: 'gaze', label: 'Gaze', words: true, value: (row) => gazeLabelOf(row.entry.submission.gaze) },
+  { id: 'ipd', label: 'IPD', words: false, value: (row) => row.entry.submission.ipd ?? undefined },
+  ...measureListColumnsFor(props.tool).map(
+    (column, columnIndex): HeaderColumn => ({
+      id: column.id,
+      label: column.label,
+      title: column.title,
+      words: false,
+      value: (row) => row.figures.at(columnIndex)?.value,
+    }),
+  ),
+  { id: 'rendered', label: 'Rendered', words: true, value: (row) => ceilingWords(row.entry.submission) },
+  { id: 'facialInterface', label: 'Facial interface', words: true, value: (row) => row.entry.submission.facialInterface || undefined },
+])
+
+/** A column the tool's list lacks keeps the list's own order. */
+const sortColumn = computed(() => headerColumns.value.find((column) => column.id === compareState.measureSort.column))
+const sortedRows = computed(() =>
+  sortColumn.value === undefined ? rows.value : sortByValue(rows.value, sortColumn.value.value, compareState.measureSort.descending),
+)
+
+function sortBy(column: HeaderColumn): void {
+  compareState.measureSort = nextSort(compareState.measureSort, column.id, !column.words)
+}
+
+const tickedRows = computed(() => sortedRows.value.filter((row) => props.slots.has(row.issue)))
+const tickAllLabel = computed(() =>
+  tickedRows.value.length > 0 ? 'Take every measure off the radar' : 'Show the measures on the radar, from the top of the list while colours last',
+)
+
+/** Unticks every ticked row, or with none ticked, ticks them from the top until no colour is left. */
+function toggleAll(): void {
+  for (const row of tickedRows.value.length > 0 ? tickedRows.value : sortedRows.value) emit('toggle', row.issue)
+}
 </script>
 
 <template>
@@ -69,65 +128,36 @@ const rows = computed(() =>
             scope="col"
           >
             <span class="visually-hidden">On the radar</span>
+            <input
+              type="checkbox"
+              :checked="tickedRows.length > 0 && tickedRows.length === rows.length"
+              :indeterminate="tickedRows.length > 0 && tickedRows.length < rows.length"
+              :disabled="tickedRows.length === 0 && full"
+              :aria-label="tickAllLabel"
+              :title="tickAllLabel"
+              @change="toggleAll"
+            >
           </th>
           <th
-            class="text-cell"
-            scope="col"
-          >
-            Sent by
-          </th>
-          <th
-            class="text-cell"
-            scope="col"
-          >
-            Eyes vs brow
-          </th>
-          <th
-            class="text-cell"
-            scope="col"
-          >
-            Nose bridge
-          </th>
-          <th
-            class="text-cell"
-            scope="col"
-          >
-            Tuning
-          </th>
-          <th
-            class="text-cell"
-            scope="col"
-          >
-            Gaze
-          </th>
-          <th scope="col">
-            IPD
-          </th>
-          <th
-            v-for="column in columns"
+            v-for="column in headerColumns"
             :key="column.id"
+            :class="{ 'text-cell': column.words }"
             scope="col"
             :title="column.title"
+            :aria-sort="sortDirectionOf(compareState.measureSort, column.id)"
           >
-            {{ column.label }}
-          </th>
-          <th
-            class="text-cell"
-            scope="col"
-          >
-            Rendered
-          </th>
-          <th
-            class="text-cell"
-            scope="col"
-          >
-            Facial interface
+            <button
+              type="button"
+              @click="sortBy(column)"
+            >
+              {{ column.label }}{{ sortMarkOf(compareState.measureSort, column.id) }}
+            </button>
           </th>
         </tr>
       </thead>
       <tbody>
         <tr
-          v-for="{ issue, entry, naming, figures, eyeDepth, noseBridge, created, toolLink } in rows"
+          v-for="{ issue, entry, naming, figures, eyeDepth, noseBridge, created, toolLink } in sortedRows"
           :key="issue"
           class="clickable"
           :class="{ picked: slots.has(issue) }"
@@ -210,10 +240,10 @@ const rows = computed(() =>
           <td
             v-for="(figure, figureIndex) in figures"
             :key="figureIndex"
-            :class="{ 'eye-pair': figure.length > 1 }"
+            :class="{ 'eye-pair': figure.parts.length > 1 }"
           >
             <span
-              v-for="(value, valueIndex) in figure"
+              v-for="(value, valueIndex) in figure.parts"
               :key="valueIndex"
               class="figure-value"
             >{{ value }}</span>
