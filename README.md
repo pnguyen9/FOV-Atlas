@@ -10,8 +10,8 @@ expect. [hmdq](https://github.com/risa2000/hmdq) tells what a headset renders, t
 see with it, but how much of it reaches your eyes depends on your face, and the tools measuring it disagree:
 VR Headset Picker and TestHMD follow hmdq's convention but measure differently, WIMFOV uses its own
 standard, and VRChat worlds follow no clear one. On top of that, faces differ: deep-set eyes or a
-flat face, nose, facial interface and cushion all change the eye relief, and so the results, while
-driver tuning changes how much is rendered. My own measures with a Pimax Dream Air are far more
+flat face, the nose, the facial interface and the cushion all change how far your eyes sit from the
+lenses, and so the results. Driver tuning changes how much gets rendered in the first place. My own measures with a Pimax Dream Air are far more
 optimistic than most people should expect, and on sites pooling every measure together, a single
 submission of mine once made the Vive Pro 1 the headset with the biggest overlap, while an even
 bigger one on the Dream Air got lost in the mass.
@@ -46,11 +46,11 @@ that photo reprojected and is shared under the same licence.
 I described the problem and gave some technical specifications. The entire coding was done by
 Claude Code, and the whole design and navigation of the site were its suggestions.
 
-The headset catalog follows [VR Headset Picker](https://vrheadsetpicker.com)'s model ids, so its
-share links can preselect the headset. The rendered field of view, what a headset itself reports
-it draws for each eye, is defined as in [hmdq](https://github.com/risa2000/hmdq) by Richard Musil;
-each measure is set against the rendered field of view of the headset it was taken with. What
-FOV Atlas measures read from their headsets is also averaged per model, as a reference for the
+The headset catalog uses [VR Headset Picker](https://vrheadsetpicker.com)'s model ids, so its
+share links can preselect the headset. The rendered field of view, what a headset reports it draws
+for each eye, is defined as in [hmdq](https://github.com/risa2000/hmdq) by Richard Musil. Each
+measure is compared with what its own headset reported drawing. What FOV Atlas measures read from
+their headsets is also averaged per model: an estimate of what each model draws, shown with the
 tools that follow hmdq's definition.
 
 ## License
