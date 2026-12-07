@@ -32,26 +32,23 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
           rel="noopener noreferrer"
         >hmdq</a> reads it,
         is the most anyone can see with it. How much of it actually reaches your eyes depends on
-        your face.
+        your face. Driver tuning also changes how much gets drawn in the first place.
       </li>
       <li>
-        <b>The tools disagree.</b> Each measuring tool decides differently when you've reached the edge, so the same
-        person in the same headset gets a different number from each tool.
+        <b>The tools disagree.</b> VR Headset Picker and TestHMD take their angles the same way as hmdq, but each
+        measures differently, and WIMFOV uses its own standard. The same person in the same headset gets a different
+        number from each tool.
       </li>
       <li>
-        <b>Faces differ.</b> Deep-set eyes, a flat face, the nose, the facial interface and its cushion all change how
-        close your eyes sit to the lenses, and so how much you see. One person's result can be far out of reach for
-        someone else.
-      </li>
-      <li>
-        <b>Pooled results mislead.</b> When every measure is mixed together, a single one can put a headset at the top
-        of a ranking, while an even bigger one on another headset gets lost in the crowd.
+        <b>Every face differs.</b> Deep-set eyes, a flat face, a high nose and the facial interface that comes with the
+        headset all change how far your eyes sit from the lenses, and so how much you see. One person's result can be
+        far out of reach for someone else.
       </li>
     </ul>
     <p>
-      So here, each measure comes with the tool it was taken with and a few simple details about the face and setup.
-      You look at measures from people whose headset probably fits them the way it fits you, one tool at a time: the
-      mean, how much it varies, and the highest anyone has measured.
+      So here, people add their own measures, each with the tool it was taken with and a few simple details about the
+      face and setup. You filter them and compare what people whose headset probably fits them the way it fits you
+      have measured, one tool at a time: the mean, how much it varies, and the highest anyone has measured.
     </p>
 
     <h2>What is measured</h2>
@@ -73,7 +70,7 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
 
     <h2>One tool at a time</h2>
     <p>
-      Each measuring tool is its own standard, a bit like shoe sizes from different brands. So you always pick one
+      Each measuring tool gives its own numbers, a bit like shoe sizes from different brands. So you always pick one
       tool, and everything you see comes from that tool only. Numbers from different tools are never shown together,
       never converted into one another and never averaged.
     </p>

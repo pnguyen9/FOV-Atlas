@@ -7,18 +7,18 @@ people wearing them, with what fits their face and setup.
 
 As a random person about to buy a VR headset, I had no good way to know what field of view to
 expect. [hmdq](https://github.com/risa2000/hmdq) tells what a headset renders, the most anyone can
-see with it, but how much of it reaches your eyes depends on your face, and the tools measuring it disagree:
-VR Headset Picker and TestHMD follow hmdq's convention but measure differently, WIMFOV uses its own
-standard, and VRChat worlds follow no clear one. On top of that, faces differ: deep-set eyes or a
-flat face, the nose, the facial interface and the cushion all change how far your eyes sit from the
-lenses, and so the results. Driver tuning changes how much gets rendered in the first place. My own measures with a Pimax Dream Air are far more
-optimistic than most people should expect, and on sites pooling every measure together, a single
-submission of mine once made the Vive Pro 1 the headset with the biggest overlap, while an even
-bigger one on the Dream Air got lost in the mass.
+see with it, but how much of it reaches your eyes depends on your face, and the tools measuring it
+disagree: VR Headset Picker and TestHMD follow the same standard as hmdq but both use a different
+measuring method, WIMFOV uses its own standard, and VRChat worlds are even more unclear. On top of
+that, every face differs: a deep-set pair of eyes, a flat face, a high nose, and the type of facial
+interface and cushion that come with the headset all change how far your eyes sit from the lenses,
+and as such the perceived field of view. Driver tuning also changes how much gets rendered in the
+first place.
 
-So FOV Atlas keeps every measuring tool apart, and lets people filter by face fit and setup to get
-a better idea of how much they can expect from a headset that probably fits them the same way: the
-average, how much it varies, and the highest anyone has measured.
+The purpose of FOV Atlas is to let people add their own measures, filter every result based on
+several criteria, one measuring tool at a time, and compare the results in order to get a better
+idea of what to expect from a headset: the average, how much it varies, and the highest anyone has
+measured, among people whose faces are probably similar to yours.
 
 ## Lending me a headset
 
