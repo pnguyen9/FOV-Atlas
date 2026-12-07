@@ -20,6 +20,15 @@ So FOV Atlas keeps every measuring tool apart, and lets people filter by face fi
 a better idea of how much they can expect from a headset that probably fits them the same way: the
 average, how much it varies, and the highest anyone has measured.
 
+## Lending me a headset
+
+In the unlikely event you wanna see what I can possibly measure with another headset I don't own
+(e.g. Quest 3, Pimax Crystal 50PPD, etc.), when compared to the headsets with supposedly much
+smaller field of view (Bigscreen Beyond, Pimax Dream Air), feel free to loan me your unit. I'm not
+a professional tech reviewer, and I cannot afford to purchase them all, even if I'm very curious as
+to what my perceived field of view would look like. However, to avoid any damage during transit or
+package loss and such, it's best if you can personally bring it.
+
 ## Development
 
 Requires the Node version in `.nvmrc` (`nvm use`).
