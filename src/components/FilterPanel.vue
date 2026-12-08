@@ -6,7 +6,7 @@
 import { computed } from 'vue'
 import { eyeDepthOptions, noseBridgeOptions } from './faceFit.ts'
 import { gazeLabelOf, tuningLabelOf } from './measureLabels.ts'
-import { compareState } from '../pages/compare/compareState.ts'
+import { useCompareState } from '../state/compareState.ts'
 import type { FilterChoices } from '../lib/fovStats.ts'
 import { tunings } from '../lib/submissionStore.ts'
 import { gazes } from '../lib/submission.ts'
@@ -15,6 +15,8 @@ defineProps<{
   /** Measures passing the filters and all measures, or null before a tool is picked. */
   readonly counts: { readonly matching: number; readonly total: number; readonly toolName: string } | null
 }>()
+
+const compareState = useCompareState()
 
 interface Group {
   readonly key: keyof FilterChoices

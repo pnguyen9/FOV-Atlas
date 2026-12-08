@@ -9,11 +9,13 @@ import { submissionMatches, type FilterChoices } from '../../lib/fovStats.ts'
 import { loadPage } from '../../lib/siteData.ts'
 import type { Tool } from '../../lib/submission.ts'
 import { listedEntriesOf, type ListedEntry } from '../../lib/submissionStore.ts'
-import { isLocalIssue, localEntriesOf } from './localMeasures.ts'
+import { isLocalIssue } from '../../state/localMeasures.ts'
 
 export interface MeasureList {
   readonly tool: Tool
   readonly headset: string
+  /** The visitor's own measures of the tool and headset, newest first. */
+  readonly localEntries: () => readonly ListedEntry[]
   /** The published measures loaded so far, newest first. */
   published: readonly ListedEntry[]
   /** The next older page to load, or -1 once every page is loaded. */
@@ -24,8 +26,8 @@ export interface MeasureList {
 }
 
 /** A list with nothing loaded yet; `pages` is how many the index says the headset has. */
-export const createMeasureList = (tool: Tool, headset: string, pages: number): MeasureList =>
-  shallowReactive({ tool, headset, published: [], nextPage: pages - 1, failed: false, pending: null })
+export const createMeasureList = (tool: Tool, headset: string, pages: number, localEntries: () => readonly ListedEntry[]): MeasureList =>
+  shallowReactive({ tool, headset, localEntries, published: [], nextPage: pages - 1, failed: false, pending: null })
 
 export const isLoading = (list: MeasureList): boolean => list.pending !== null
 
@@ -49,7 +51,7 @@ export function loadOlder(list: MeasureList): Promise<void> {
 }
 
 /** Every measure the list shows, filters aside: the visitor's own, then the published ones loaded so far. */
-export const listedEntries = (list: MeasureList): ListedEntry[] => [...localEntriesOf(list.tool, list.headset), ...list.published]
+export const listedEntries = (list: MeasureList): ListedEntry[] => [...list.localEntries(), ...list.published]
 
 export const listedEntry = (list: MeasureList, issue: number): ListedEntry | undefined =>
   listedEntries(list).find((listed) => listed.issue === issue)

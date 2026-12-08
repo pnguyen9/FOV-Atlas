@@ -2,25 +2,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import HeadsetPage from '../../src/pages/HeadsetPage.vue'
-import { compareState, resetCompareState } from '../../src/pages/compare/compareState'
-import { addLocalMeasure, clearLocalMeasures } from '../../src/pages/measures/localMeasures'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles, testHmdQuest, vrhpBeyond } from './siteFixtures'
+import { freshVisitState, type VisitState } from './visitState'
 
 let site: ServedSite
+let visit: VisitState
 
 beforeEach(() => {
   site = serveSite(siteFiles())
+  visit = freshVisitState()
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  resetCompareState()
-  clearLocalMeasures()
 })
 
 async function mountPage(headset: string): Promise<VueWrapper> {
-  const wrapper = mount(HeadsetPage, { props: { headset } })
+  const wrapper = mount(HeadsetPage, { global: { provide: visit.provide }, props: { headset } })
   await flushPromises()
   return wrapper
 }
@@ -48,7 +47,7 @@ describe('HeadsetPage', () => {
   })
 
   it('says when nothing is published for the headset, still showing the model', async () => {
-    const wrapper = mount(HeadsetPage, { props: { headset: 'htc-vive-pro' } })
+    const wrapper = mount(HeadsetPage, { global: { provide: visit.provide }, props: { headset: 'htc-vive-pro' } })
     expect(wrapper.text()).toContain('Loading the measures')
     await flushPromises()
     expect(wrapper.text()).toContain('No measures of this headset are published yet.')
@@ -62,7 +61,7 @@ describe('HeadsetPage', () => {
   })
 
   it('opens on the tool picked on Compare, then on the one picked here', async () => {
-    compareState.tool = 'wimfov'
+    visit.compareState.tool = 'wimfov'
     const wrapper = await mountPage('bigscreen-beyond-2')
     expect(wrapper.find('.segmented button.on').text()).toBe('WIMFOV')
     expect(wrapper.findAll('.segmented')[0]?.findAll('button').map((button) => button.text())).toEqual([
@@ -122,14 +121,14 @@ describe('HeadsetPage', () => {
   })
 
   it('loads older measures page by page when the highest needs none of them', async () => {
-    compareState.tool = 'vrhp'
-    compareState.filters.gaze = ['free']
-    compareState.filters.eyeDepth = ['almost-flush']
+    visit.compareState.tool = 'vrhp'
+    visit.compareState.filters.gaze = ['free']
+    visit.compareState.filters.eyeDepth = ['almost-flush']
     const wrapper = await mountPage('bigscreen-beyond-2')
     expect(authors(wrapper)).toEqual([])
     expect(wrapper.findAll('.curve')).toHaveLength(0)
-    compareState.filters.gaze = []
-    compareState.filters.eyeDepth = []
+    visit.compareState.filters.gaze = []
+    visit.compareState.filters.eyeDepth = []
     await flushPromises()
     expect(authors(wrapper)).toEqual(['nova-wren'])
     await clickButton(wrapper, 'Show older measures')
@@ -138,7 +137,7 @@ describe('HeadsetPage', () => {
   })
 
   it('filters the figures and the list alike', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     await clickButton(wrapper, 'Deep-set')
     expect(authors(wrapper)).toEqual(['quiet-owl'])
@@ -151,7 +150,7 @@ describe('HeadsetPage', () => {
   })
 
   it('opens with the highest ticked, and the Highest button ticks it alone again', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     expect(legend(wrapper)).toEqual(['lens-fox · issue #3'])
     expect(wrapper.findAll('tbody tr.clickable input').map((input) => (input.element as HTMLInputElement).checked)).toEqual([false, false, true])
@@ -170,8 +169,8 @@ describe('HeadsetPage', () => {
   })
 
   it('opens on the tool of the measure a link names, with that measure ticked alone', async () => {
-    compareState.tool = 'wimfov'
-    const wrapper = mount(HeadsetPage, { props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 5 } } })
+    visit.compareState.tool = 'wimfov'
+    const wrapper = mount(HeadsetPage, { global: { provide: visit.provide }, props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 5 } } })
     await flushPromises()
     expect(wrapper.find('.segmented button.on').text()).toBe('VR Headset Picker')
     expect(legend(wrapper)).toEqual(['quiet-owl · issue #5'])
@@ -182,13 +181,13 @@ describe('HeadsetPage', () => {
   })
 
   it('ticks the highest when the measure a link names is not published', async () => {
-    const wrapper = mount(HeadsetPage, { props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 99 } } })
+    const wrapper = mount(HeadsetPage, { global: { provide: visit.provide }, props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 99 } } })
     await flushPromises()
     expect(legend(wrapper)).toEqual(['lens-fox · issue #3'])
   })
 
   it('links each name to everything the person sent, the number to the issue, and the measure to its tool', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     const cells = wrapper.findAll('tbody tr.clickable').map((row) => row.findAll('td')[1])
     expect(cells[0]?.findAll('a').map((link) => [link.text(), link.attributes('href')])).toEqual([
@@ -202,20 +201,20 @@ describe('HeadsetPage', () => {
   })
 
   it('shows neither date nor tool link when the data has none', async () => {
-    compareState.tool = 'wimfov'
+    visit.compareState.tool = 'wimfov'
     const wrapper = await mountPage('bigscreen-beyond-2')
     expect(wrapper.findAll('tbody tr.clickable')[0]?.find('.sent-details').exists()).toBe(false)
   })
 
   it('says what to do when nothing is ticked', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     await wrapper.findAll('tbody tr.clickable')[2]?.trigger('click')
     expect(wrapper.find('.radar-panel .empty').text()).toBe('Nothing to draw: tick measures in the list below, or show the mean.')
   })
 
   it('adds everyone’s mean in its own colour when asked', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     await wrapper.find('input.show-mean').setValue(true)
     expect(legend(wrapper)).toEqual(['Everyone · mean (n=3)', 'lens-fox · issue #3'])
@@ -227,7 +226,7 @@ describe('HeadsetPage', () => {
   })
 
   it('puts ticked measures on the radar, each with its own colour', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     await wrapper.findAll('tbody tr.clickable')[2]?.trigger('click')
     await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
@@ -250,7 +249,7 @@ describe('HeadsetPage', () => {
   })
 
   it('takes a ticked measure off the radar when the filters hide it', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     await wrapper.findAll('tbody tr.clickable')[1]?.trigger('click')
     expect(wrapper.findAll('.curve')).toHaveLength(2)
@@ -262,7 +261,7 @@ describe('HeadsetPage', () => {
   })
 
   it('says it is loading until the figures arrive', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     await wrapper.findAll('.segmented button').find((button) => button.text() === 'WIMFOV')?.trigger('click')
     expect(wrapper.text()).toContain('Loading the WIMFOV measures…')
@@ -272,7 +271,7 @@ describe('HeadsetPage', () => {
   })
 
   it('stops ticking when every colour is taken', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     const rows = wrapper.findAll('tbody tr.clickable')
     await rows[2]?.trigger('click')
@@ -285,8 +284,8 @@ describe('HeadsetPage', () => {
   })
 
   it('lists the visitor’s own measures first, as "you", to tick, draw dashed and remove', async () => {
-    compareState.tool = 'vrhp'
-    addLocalMeasure(vrhpBeyond)
+    visit.compareState.tool = 'vrhp'
+    visit.localMeasures.addLocalMeasure(vrhpBeyond)
     const wrapper = await mountPage('bigscreen-beyond-2')
     const first = wrapper.find('.measures-table tbody tr')
     expect(first.find('td.text-cell').text()).toContain('youcompare only')
@@ -300,7 +299,7 @@ describe('HeadsetPage', () => {
   })
 
   it('offers a tool with only the visitor’s own measure of the headset, with no figures to load', async () => {
-    addLocalMeasure({ ...testHmdQuest, headset: 'bigscreen-beyond-2' })
+    visit.localMeasures.addLocalMeasure({ ...testHmdQuest, headset: 'bigscreen-beyond-2' })
     const wrapper = await mountPage('bigscreen-beyond-2')
     await clickButton(wrapper, 'TestHMD')
     expect(site.requested).not.toContain('data/aggregates/testhmd/bigscreen-beyond-2.json')
@@ -309,7 +308,7 @@ describe('HeadsetPage', () => {
   })
 
   it('says when figures or pages fail to load, and retries a page', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     site.failing.add('data/aggregates/vrhp/bigscreen-beyond-2.json')
     site.failing.add('data/submissions/vrhp/bigscreen-beyond-2/1.json')
     const wrapper = await mountPage('bigscreen-beyond-2')
@@ -321,8 +320,8 @@ describe('HeadsetPage', () => {
   })
 
   it('ignores answers that arrive after another headset was opened', async () => {
-    compareState.tool = 'vrhp'
-    const wrapper = mount(HeadsetPage, { props: { headset: 'bigscreen-beyond-2' } })
+    visit.compareState.tool = 'vrhp'
+    const wrapper = mount(HeadsetPage, { global: { provide: visit.provide }, props: { headset: 'bigscreen-beyond-2' } })
     await flushPromises()
     await wrapper.setProps({ headset: 'valve-index' })
     await flushPromises()
@@ -330,8 +329,8 @@ describe('HeadsetPage', () => {
   })
 
   it('outlines a ticked FOV Atlas measure by what its own headset reported', async () => {
-    compareState.tool = 'atlas'
-    compareState.radar.showMean = true
+    visit.compareState.tool = 'atlas'
+    visit.compareState.radar.showMean = true
     const wrapper = await mountPage('bigscreen-beyond-2')
     expect(wrapper.findAll('.kpi-value').map((value) => value.text().replace(/\s+/g, ' '))).toEqual([
       '35.8 %',
@@ -351,7 +350,7 @@ describe('HeadsetPage', () => {
   })
 
   it('lists the model by brand and name only', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('valve-index')
     const catalog = wrapper.find('[aria-labelledby="catalog-heading"]')
     expect(catalog.text().replace(/\s+/g, ' ')).toBe('About this model BrandValveModelValve Index')
@@ -376,7 +375,7 @@ describe('HeadsetPage', () => {
   })
 
   it('says in plain words when the model has no average, or it fails to load', async () => {
-    compareState.radar.showMean = true
+    visit.compareState.radar.showMean = true
     const wrapper = await mountPage('htc-vive-pro')
     expect(wrapper.find('.rendered-average').text()).toContain('No average yet: it needs a FOV Atlas measure of this model without driver tuning')
     site.failing.add('data/rendered/valve-index.json')
@@ -388,7 +387,7 @@ describe('HeadsetPage', () => {
   })
 
   it('shows no averaged rendered field of view on the WIMFOV tab', async () => {
-    compareState.tool = 'wimfov'
+    visit.compareState.tool = 'wimfov'
     const wrapper = await mountPage('bigscreen-beyond-2')
     expect(wrapper.find('.segmented button.on').text()).toBe('WIMFOV')
     expect(wrapper.find('.rendered-average').exists()).toBe(false)
@@ -397,14 +396,14 @@ describe('HeadsetPage', () => {
   })
 
   it('leads TestHMD figures with the model’s averaged rendered horizontal', async () => {
-    compareState.radar.showMean = true
+    visit.compareState.radar.showMean = true
     const wrapper = await mountPage('meta-quest-2')
     expect(wrapper.findAll('.kpi-label').map((label) => label.text())).toContain('Rendered horizontal (model average)')
     expect(wrapper.findAll('.kpi-value').at(3)?.text()).toBe('—')
     expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: no average yet: it needs a FOV Atlas measure without driver tuning')
   })
   it('sorts the measures by the header clicked, turning around on a second click', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     expect(authors(wrapper)).toEqual(['nova-wren', 'quiet-owl', 'lens-fox'])
     await clickButton(wrapper, 'Sent by')
@@ -428,7 +427,7 @@ describe('HeadsetPage', () => {
   })
 
   it('ticks every measure from the header box, and unticks them all', async () => {
-    compareState.tool = 'vrhp'
+    visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('bigscreen-beyond-2')
     const tickAll = () => wrapper.find<HTMLInputElement>('.measures-table thead input')
     expect(tickAll().element.indeterminate).toBe(true)
@@ -446,8 +445,8 @@ describe('HeadsetPage', () => {
   })
 
   it('ticks from the top of the list until every colour is taken', async () => {
-    compareState.tool = 'vrhp'
-    for (let added = 0; added < 6; added += 1) addLocalMeasure(vrhpBeyond)
+    visit.compareState.tool = 'vrhp'
+    for (let added = 0; added < 6; added += 1) visit.localMeasures.addLocalMeasure(vrhpBeyond)
     const wrapper = await mountPage('bigscreen-beyond-2')
     const tickAll = () => wrapper.find<HTMLInputElement>('.measures-table thead input')
     await tickAll().trigger('change')
@@ -461,8 +460,8 @@ describe('HeadsetPage', () => {
   })
 
   it('draws the line pointed at in the legend bolder and fades the others', async () => {
-    compareState.tool = 'atlas'
-    compareState.radar.showMean = true
+    visit.compareState.tool = 'atlas'
+    visit.compareState.radar.showMean = true
     const wrapper = await mountPage('bigscreen-beyond-2')
     const items = wrapper.findAll('.legend li')
     await items[1]?.trigger('pointerenter')
@@ -482,7 +481,7 @@ describe('HeadsetPage', () => {
   })
 
   it('fades nothing when the legend entry pointed at is no longer drawn', async () => {
-    compareState.tool = 'atlas'
+    visit.compareState.tool = 'atlas'
     const wrapper = await mountPage('bigscreen-beyond-2')
     const issue = /#(\d+)/.exec(legend(wrapper)[0] ?? '')?.[1] ?? ''
     const rowOf = (ticked: boolean) =>

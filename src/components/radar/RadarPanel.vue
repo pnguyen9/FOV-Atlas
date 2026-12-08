@@ -8,7 +8,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import RadarChart from './RadarChart.vue'
 import SegmentedControl from '../SegmentedControl.vue'
 import { colourClass, type ChartCurve, type ChartOutline, type RadarSeries } from './radarSeries.ts'
-import { compareState } from '../../pages/compare/compareState.ts'
+import { useCompareState } from '../../state/compareState.ts'
 import { pictureOutline } from '../../lib/ceiling.ts'
 import { eyeModeFor, eyeView, type EyeMode } from '../../lib/fovStats.ts'
 import { issueUrl } from '../../lib/issueForm.ts'
@@ -22,6 +22,8 @@ const props = defineProps<{
   /** Shown when there is nothing to draw. */
   readonly emptyText: string
 }>()
+
+const compareState = useCompareState()
 
 const eyeMode = computed(() => eyeModeFor(props.tool, compareState.radar.eye))
 

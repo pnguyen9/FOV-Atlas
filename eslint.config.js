@@ -30,4 +30,14 @@ export default defineConfigWithVueTs(
       'id-length': ['error', { min: 2, exceptions: ['_'] }],
     },
   },
+  {
+    // Shared components and the library serve every page, so they never reach into one.
+    files: ['src/components/**', 'src/lib/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['**/pages/**'], message: 'Shared code takes what it needs from src/state or src/lib.' }] },
+      ],
+    },
+  },
 )

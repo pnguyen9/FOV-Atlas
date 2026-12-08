@@ -2,28 +2,27 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ComparePage from '../../src/pages/ComparePage.vue'
-import { compareState, resetCompareState } from '../../src/pages/compare/compareState'
-import { addLocalMeasure, clearLocalMeasures, compareLocalMeasure } from '../../src/pages/measures/localMeasures'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles, testHmdQuest, vrhpBeyond, vrhpIndex } from './siteFixtures'
+import { freshVisitState, type VisitState } from './visitState'
 
 let site: ServedSite
+let visit: VisitState
 
 enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   site = serveSite(siteFiles())
+  visit = freshVisitState()
   window.location.hash = '#compare'
 })
 
 afterEach(() => {
   vi.unstubAllGlobals()
-  resetCompareState()
-  clearLocalMeasures()
 })
 
 async function mountPage(view: 'table' | 'radar' = 'table'): Promise<VueWrapper> {
-  const wrapper = mount(ComparePage, { props: { view } })
+  const wrapper = mount(ComparePage, { global: { provide: visit.provide }, props: { view } })
   await flushPromises()
   return wrapper
 }
@@ -45,7 +44,7 @@ async function clickButton(wrapper: VueWrapper, text: string): Promise<void> {
 const rowNames = (wrapper: VueWrapper): string[] =>
   wrapper.findAll('tbody tr').map((row) => row.find('.text-cell').text().replace(/\s+/g, ' '))
 
-const slotsOf = (headset: string): number[] => (compareState.measures.get(headset) ?? []).map((pick) => pick.slot)
+const slotsOf = (headset: string): number[] => (visit.compareState.measures.get(headset) ?? []).map((pick) => pick.slot)
 
 const cellsOf = (wrapper: VueWrapper, rowIndex: number): string[] =>
   wrapper.findAll('tbody tr').at(rowIndex)?.findAll('td').slice(2).map((cell) => cell.text()) ?? []
@@ -53,7 +52,7 @@ const cellsOf = (wrapper: VueWrapper, rowIndex: number): string[] =>
 describe('ComparePage data', () => {
   it('says when nothing is published yet', async () => {
     site.files.clear()
-    const wrapper = mount(ComparePage)
+    const wrapper = mount(ComparePage, { global: { provide: visit.provide } })
     expect(wrapper.text()).toContain('Loading the measures')
     await flushPromises()
     expect(wrapper.text().split('No measures are published yet')).toHaveLength(2)
@@ -64,7 +63,7 @@ describe('ComparePage data', () => {
 
   it('shows the visitor’s own measures when nothing is published yet', async () => {
     site.files.clear()
-    compareLocalMeasure(addLocalMeasure(vrhpBeyond))
+    visit.localMeasures.compareLocalMeasure(visit.localMeasures.addLocalMeasure(vrhpBeyond))
     const wrapper = await mountPage()
     expect(wrapper.text().split('No measures are published yet')).toHaveLength(2)
     expect(wrapper.findAll('.measure-row')).toHaveLength(1)
@@ -72,7 +71,7 @@ describe('ComparePage data', () => {
   })
 
   it('shows no layout until the index has loaded', () => {
-    const wrapper = mount(ComparePage)
+    const wrapper = mount(ComparePage, { global: { provide: visit.provide } })
     expect(wrapper.find('.side-layout').exists()).toBe(false)
   })
 
@@ -126,7 +125,7 @@ describe('ComparePage data', () => {
     await wrapper.findAll('.segmented button')[1]?.trigger('click')
     await wrapper.findAll('.segmented button')[2]?.trigger('click')
     await flushPromises()
-    expect(compareState.tool).toBe('wimfov')
+    expect(visit.compareState.tool).toBe('wimfov')
     expect(rowNames(wrapper)).toEqual(['Bigscreen Beyond 2'])
     expect(wrapper.find('.match-count').text()).toContain('1 of 1 WIMFOV')
   })
@@ -136,9 +135,9 @@ describe('ComparePage data', () => {
     await pickTool(wrapper, 'VR Headset Picker')
     await wrapper.findAll('.segmented button')[2]?.trigger('click')
     await wrapper.setProps({ view: 'radar' })
-    expect(compareState.picks).toEqual([])
+    expect(visit.compareState.picks).toEqual([])
     await flushPromises()
-    expect(compareState.picks).toEqual([{ key: 'bigscreen-beyond-2', slot: 1 }])
+    expect(visit.compareState.picks).toEqual([{ key: 'bigscreen-beyond-2', slot: 1 }])
   })
 
   it('says it is loading a tool until its figures arrive', async () => {
@@ -176,10 +175,10 @@ describe('ComparePage table', () => {
     expect(cellsOf(wrapper, 0).slice(-2)).toEqual(['—', '—'])
     expect(cellsOf(wrapper, 1).slice(-2)).toEqual(['109.2°', '84.3°'])
     expect(wrapper.text()).not.toContain('Highest horizontal')
-    compareState.columns.vrhp = ['count']
+    visit.compareState.columns.vrhp = ['count']
     await flushPromises()
     await clickButton(wrapper, 'Measures')
-    expect(compareState.columns.vrhp).toEqual(['count'])
+    expect(visit.compareState.columns.vrhp).toEqual(['count'])
     await pickTool(wrapper, 'FOV Atlas')
     expect(wrapper.findAll('th button').map((button) => button.text())).toEqual([
       'Area ▾',
@@ -206,15 +205,15 @@ describe('ComparePage table', () => {
     expect(rowNames(wrapper)).toContain('Valve Indexno match')
     await clickButton(wrapper, 'In between')
     await clickButton(wrapper, 'Almost flush')
-    expect(compareState.filters.eyeDepth).toEqual([])
+    expect(visit.compareState.filters.eyeDepth).toEqual([])
     await clickButton(wrapper, 'Looked around')
     expect(wrapper.find('.match-count').text()).toContain('1 of 4')
     await clickButton(wrapper, 'Reset to “Any”')
-    expect(compareState.filters.gaze).toEqual([])
+    expect(visit.compareState.filters.gaze).toEqual([])
     await clickButton(wrapper, 'Low')
     const anyChip = wrapper.findAll('.chip').filter((chip) => chip.text() === 'Any')[1]
     await anyChip?.trigger('click')
-    expect(compareState.filters.noseBridge).toEqual([])
+    expect(visit.compareState.filters.noseBridge).toEqual([])
   })
 
   it('opens a headset’s page from its row', async () => {
@@ -230,12 +229,12 @@ describe('ComparePage table', () => {
     await wrapper.findAll('tbody input[type="checkbox"]')[1]?.trigger('change')
     expect(wrapper.find('.pick-bar').text()).toContain('1 selected: Bigscreen Beyond 2')
     expect(wrapper.findAll('tbody .swatch')[1]?.classes()).toContain('series-1')
-    compareState.picks = Array.from({ length: 8 }, (_, pickIndex) => ({ key: `headset-${String(pickIndex)}`, slot: pickIndex + 1 }))
+    visit.compareState.picks = Array.from({ length: 8 }, (_, pickIndex) => ({ key: `headset-${String(pickIndex)}`, slot: pickIndex + 1 }))
     await flushPromises()
     expect(wrapper.text()).toContain('The radar shows up to 8 headsets and measures at once.')
     expect(wrapper.findAll('tbody input[type="checkbox"]')[0]?.attributes('disabled')).toBeDefined()
     await clickButton(wrapper, 'Clear')
-    expect(compareState.picks).toEqual([])
+    expect(visit.compareState.picks).toEqual([])
   })
 })
 
@@ -263,7 +262,7 @@ describe('ComparePage radar', () => {
     site.files.set('data/index.json', JSON.stringify({ ...index, rendered: { 'bigscreen-beyond-2': 2 } }))
     const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
-    compareState.picks = [{ key: 'valve-index', slot: 1 }]
+    visit.compareState.picks = [{ key: 'valve-index', slot: 1 }]
     await flushPromises()
     expect(wrapper.findAll('.rendered path')).toHaveLength(0)
     expect(wrapper.find('.rendered-notes').text()).toContain('Valve Index: no average yet: it needs a FOV Atlas measure without driver tuning')
@@ -273,7 +272,7 @@ describe('ComparePage radar', () => {
     site.failing.add('data/rendered/valve-index.json')
     const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
-    compareState.picks = [{ key: 'valve-index', slot: 1 }]
+    visit.compareState.picks = [{ key: 'valve-index', slot: 1 }]
     await flushPromises()
     expect(wrapper.findAll('.rendered path')).toHaveLength(0)
     expect(wrapper.find('.rendered-notes').text()).toContain(
@@ -285,7 +284,7 @@ describe('ComparePage radar', () => {
   it('outlines each eye’s picture for FOV Atlas by the model’s average', async () => {
     const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'FOV Atlas')
-    compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
+    visit.compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
     await flushPromises()
     expect(wrapper.findAll('.rendered path')).toHaveLength(2)
     expect(wrapper.find('.rendered-notes').text()).toContain('Bigscreen Beyond 2: model average over 2 FOV Atlas measures')
@@ -302,17 +301,17 @@ describe('ComparePage radar', () => {
     await pickTool(wrapper, 'VR Headset Picker')
     await clickButton(wrapper, 'Radar')
     expect(window.location.hash).toBe('#compare/radar')
-    expect(compareState.picks).toEqual([])
+    expect(visit.compareState.picks).toEqual([])
     await wrapper.setProps({ view: 'radar' })
-    expect(compareState.picks.map((pick) => pick.key)).toEqual(['valve-index', 'bigscreen-beyond-2'])
+    expect(visit.compareState.picks.map((pick) => pick.key)).toEqual(['valve-index', 'bigscreen-beyond-2'])
     await clickButton(wrapper, 'Valve Index')
-    expect(compareState.picks.map((pick) => pick.key)).toEqual(['bigscreen-beyond-2'])
+    expect(visit.compareState.picks.map((pick) => pick.key)).toEqual(['bigscreen-beyond-2'])
   })
 
   it('draws nothing for headsets with no matching measure', async () => {
     const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'FOV Atlas')
-    compareState.filters.eyeDepth = ['deep-set']
+    visit.compareState.filters.eyeDepth = ['deep-set']
     await flushPromises()
     expect(wrapper.find('.empty').text()).toContain('Nothing to draw')
     expect(wrapper.find('.radar-panel').text()).not.toContain('Bigscreen Beyond 2 · no matching')
@@ -355,7 +354,7 @@ describe('ComparePage radar', () => {
   it('also shows each headset’s mean beside its highest when asked, saying which line is which', async () => {
     const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
-    expect(compareState.radar.showMean).toBe(false)
+    expect(visit.compareState.radar.showMean).toBe(false)
     expect(wrapper.findAll('.curve.mean')).toHaveLength(0)
     await wrapper.find('input.show-mean').setValue(true)
     expect(wrapper.findAll('.curve.mean')).toHaveLength(2)
@@ -393,7 +392,7 @@ describe('ComparePage radar', () => {
     await clickButton(wrapper, 'Cockpit')
     expect(wrapper.find('.scene image').attributes('href')).toBe('/scenes/cockpit.webp')
     await clickButton(wrapper, 'Grid void')
-    expect(compareState.radar.scene).toBe('void')
+    expect(visit.compareState.radar.scene).toBe('void')
     expect(wrapper.find('.scene image').exists()).toBe(false)
     await clickButton(wrapper, 'Right')
     expect(wrapper.find('.both-eyes').exists()).toBe(false)
@@ -406,16 +405,16 @@ describe('ComparePage radar', () => {
     expect(wrapper.find('.radar-panel').classes()).toContain('enlarged')
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
     await flushPromises()
-    expect(compareState.radar.enlarged).toBe(true)
+    expect(visit.compareState.radar.enlarged).toBe(true)
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await flushPromises()
-    expect(compareState.radar.enlarged).toBe(false)
+    expect(visit.compareState.radar.enlarged).toBe(false)
     await clickButton(wrapper, '⤢ Enlarge')
     await clickButton(wrapper, '✕ Close')
-    expect(compareState.radar.enlarged).toBe(false)
+    expect(visit.compareState.radar.enlarged).toBe(false)
     await clickButton(wrapper, '⤢ Enlarge')
     wrapper.unmount()
-    expect(compareState.radar.enlarged).toBe(false)
+    expect(visit.compareState.radar.enlarged).toBe(false)
   })
 
   it('draws a tool that measures both eyes at once as one shape', async () => {
@@ -482,7 +481,7 @@ describe('ComparePage picked measures', () => {
     await tickHeadset(wrapper, 'Bigscreen Beyond 2')
     await flushPromises()
     await tickInTab(wrapper, 'nova-wren')
-    expect(compareState.measures.get('bigscreen-beyond-2')).toEqual([
+    expect(visit.compareState.measures.get('bigscreen-beyond-2')).toEqual([
       { key: '3', slot: 1 },
       { key: '12', slot: 2 },
     ])
@@ -498,21 +497,21 @@ describe('ComparePage picked measures', () => {
     expect(wrapper.text()).toContain('through the measure nova-wren sent in issue #12 on the Bigscreen Beyond 2')
     await clickButton(wrapper, 'Shape')
     await tickInTab(wrapper, 'lens-fox')
-    expect(compareState.measures.get('bigscreen-beyond-2')).toEqual([{ key: '12', slot: 2 }])
+    expect(visit.compareState.measures.get('bigscreen-beyond-2')).toEqual([{ key: '12', slot: 2 }])
     await tickInTab(wrapper, 'quiet-owl')
     expect(slotsOf('bigscreen-beyond-2')).toEqual([2, 1])
     await wrapper.setProps({ view: 'table' })
     await wrapper.findAll('.measure-row input')[0]?.trigger('change')
     await flushPromises()
-    expect(compareState.measures.get('bigscreen-beyond-2')).toHaveLength(1)
+    expect(visit.compareState.measures.get('bigscreen-beyond-2')).toHaveLength(1)
     await clickButton(wrapper, 'Highest')
-    expect(compareState.measures.get('bigscreen-beyond-2')).toEqual([{ key: '3', slot: 1 }])
+    expect(visit.compareState.measures.get('bigscreen-beyond-2')).toEqual([{ key: '3', slot: 1 }])
   })
 
   it('draws only the outline and the mean of a headset with nothing ticked', async () => {
     const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')
-    compareState.measures = new Map([...compareState.measures, ['valve-index', []]])
+    visit.compareState.measures = new Map([...visit.compareState.measures, ['valve-index', []]])
     await flushPromises()
     expect(wrapper.find('.legend').text()).not.toContain('Valve Index')
     expect(wrapper.find('.rendered-notes').text()).not.toContain('Valve Index')
@@ -521,14 +520,14 @@ describe('ComparePage picked measures', () => {
   })
 
   it('loads older pages for a ticked measure, and drops one the filters hide', async () => {
-    compareState.tool = 'vrhp'
-    compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
-    compareState.measures = new Map([['bigscreen-beyond-2', [{ key: '5', slot: 1 }]]])
+    visit.compareState.tool = 'vrhp'
+    visit.compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
+    visit.compareState.measures = new Map([['bigscreen-beyond-2', [{ key: '5', slot: 1 }]]])
     const wrapper = await mountPage()
     expect(measureRowNames(wrapper)).toEqual(['Bigscreen Beyond 2 · quiet-owl #5'])
-    compareState.filters.eyeDepth = ['almost-flush']
+    visit.compareState.filters.eyeDepth = ['almost-flush']
     await flushPromises()
-    expect(compareState.measures.get('bigscreen-beyond-2')).toEqual([])
+    expect(visit.compareState.measures.get('bigscreen-beyond-2')).toEqual([])
     expect(wrapper.find('.measure-row').exists()).toBe(false)
   })
 
@@ -537,16 +536,16 @@ describe('ComparePage picked measures', () => {
     await pickTool(wrapper, 'VR Headset Picker')
     await tickHeadset(wrapper, 'Valve Index')
     await flushPromises()
-    expect(compareState.measures.size).toBe(1)
+    expect(visit.compareState.measures.size).toBe(1)
     await pickTool(wrapper, 'VR Headset Picker')
-    expect(compareState.measures.size).toBe(1)
+    expect(visit.compareState.measures.size).toBe(1)
     await clickButton(wrapper, 'Clear')
-    expect(compareState.measures.size).toBe(0)
+    expect(visit.compareState.measures.size).toBe(0)
     await tickHeadset(wrapper, 'Valve Index')
     await flushPromises()
-    expect(compareState.measures.get('valve-index')).toEqual([{ key: '4', slot: 1 }])
+    expect(visit.compareState.measures.get('valve-index')).toEqual([{ key: '4', slot: 1 }])
     await pickTool(wrapper, 'FOV Atlas')
-    expect(compareState.measures.get('valve-index')).toEqual([{ key: '14', slot: 1 }])
+    expect(visit.compareState.measures.get('valve-index')).toEqual([{ key: '14', slot: 1 }])
   })
 
   it('says when a headset’s measures fail to load, and tries again', async () => {
@@ -556,7 +555,7 @@ describe('ComparePage picked measures', () => {
     await tickHeadset(wrapper, 'Valve Index')
     await flushPromises()
     expect(tabSection(wrapper).text()).toContain("Some measures couldn't be loaded.")
-    expect(compareState.measures.has('valve-index')).toBe(false)
+    expect(visit.compareState.measures.has('valve-index')).toBe(false)
     site.failing.delete('data/submissions/vrhp/valve-index/0.json')
     await clickButton(wrapper, 'Try again')
     expect(tabAuthors(wrapper)).toEqual(['amber-kite'])
@@ -567,7 +566,7 @@ describe('ComparePage local measures', () => {
   const tabSection = (wrapper: VueWrapper) => wrapper.find('.picked-measures')
 
   it('shows one beside its headset’s highest, never in the figures', async () => {
-    compareLocalMeasure(addLocalMeasure(vrhpBeyond))
+    visit.localMeasures.compareLocalMeasure(visit.localMeasures.addLocalMeasure(vrhpBeyond))
     const wrapper = await mountPage()
     expect(wrapper.findAll('.measure-row').map((row) => row.find('.text-cell').text().replace(/\s+/g, ' '))).toEqual([
       'Bigscreen Beyond 2 · you',
@@ -579,16 +578,16 @@ describe('ComparePage local measures', () => {
   })
 
   it('draws it dashed on the radar, named "you"', async () => {
-    compareLocalMeasure(addLocalMeasure(vrhpIndex))
+    visit.localMeasures.compareLocalMeasure(visit.localMeasures.addLocalMeasure(vrhpIndex))
     const wrapper = await mountPage('radar')
     expect(wrapper.find('.curve.dashed').exists()).toBe(true)
     expect(wrapper.find('.legend').text()).toContain('Valve Index · you')
   })
 
   it('gives a headset with only the visitor’s measure of the tool a row with its model’s average, until it is removed', async () => {
-    compareLocalMeasure(addLocalMeasure({ ...testHmdQuest, headset: 'valve-index' }))
+    visit.localMeasures.compareLocalMeasure(visit.localMeasures.addLocalMeasure({ ...testHmdQuest, headset: 'valve-index' }))
     const wrapper = await mountPage()
-    expect(compareState.tool).toBe('testhmd')
+    expect(visit.compareState.tool).toBe('testhmd')
     expect(site.requested).not.toContain('data/aggregates/testhmd/valve-index.json')
     const headsetRows = (): string[] => wrapper.find('table').findAll('tbody tr.clickable').map((row) => row.find('.text-cell').text())
     expect(headsetRows()).toContain('Valve Indexno match')
@@ -598,10 +597,10 @@ describe('ComparePage local measures', () => {
   })
 
   it('leaves the visitor’s choice alone once a published measure is ticked beside it', async () => {
-    const issue = addLocalMeasure(vrhpBeyond)
-    compareState.tool = 'vrhp'
-    compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
-    compareState.measures = new Map([['bigscreen-beyond-2', [{ key: String(issue), slot: 2 }, { key: '3', slot: 1 }]]])
+    const issue = visit.localMeasures.addLocalMeasure(vrhpBeyond)
+    visit.compareState.tool = 'vrhp'
+    visit.compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
+    visit.compareState.measures = new Map([['bigscreen-beyond-2', [{ key: String(issue), slot: 2 }, { key: '3', slot: 1 }]]])
     await mountPage()
     expect(slotsOf('bigscreen-beyond-2')).toEqual([2, 1])
   })

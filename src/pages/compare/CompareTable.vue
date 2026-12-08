@@ -6,18 +6,21 @@
  */
 import { computed } from 'vue'
 import { columnsFor, formatCell, sortRows, type CompareColumnId, type CompareRow, type MeasureRow } from './columns.ts'
-import { compareState, seriesSlotCount, slotOf, slotsFull, toggleHeadset, toggleMeasure } from './compareState.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { nextSort, sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
 import { unitDifference, unitDifferenceWords } from '../../lib/renderedAverage.ts'
 import { angleOriginOf, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { hasViewArea } from '../../lib/viewArea.ts'
+import { seriesSlotCount, slotOf, useCompareState } from '../../state/compareState.ts'
 
 const props = defineProps<{
   readonly tool: Tool
   readonly rows: readonly CompareRow[]
   readonly measureRows: readonly MeasureRow[]
 }>()
+
+const compareState = useCompareState()
+const { slotsFull, toggleHeadset, toggleMeasure } = compareState
 
 const columns = computed(() => columnsFor(props.tool))
 const shownIds = computed(() => compareState.columns[props.tool])

@@ -4,6 +4,8 @@ import { navigation, navigationPageOf, routeHref, useHashRoute } from './lib/has
 import HomePage from './pages/HomePage.vue'
 import HowItWorksPage from './pages/HowItWorksPage.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
+import { createCompareState, provideCompareState } from './state/compareState.ts'
+import { createLocalMeasures, provideLocalMeasures } from './state/localMeasures.ts'
 
 // The pages that measure, add or compare load when first opened, so the home page doesn't wait for them.
 const AddMeasurePage = defineAsyncComponent(() => import('./pages/AddMeasurePage.vue'))
@@ -11,6 +13,10 @@ const ComparePage = defineAsyncComponent(() => import('./pages/ComparePage.vue')
 const ContributorPage = defineAsyncComponent(() => import('./pages/ContributorPage.vue'))
 const HeadsetPage = defineAsyncComponent(() => import('./pages/HeadsetPage.vue'))
 const MeasurePage = defineAsyncComponent(() => import('./pages/MeasurePage.vue'))
+
+const compareState = createCompareState()
+provideCompareState(compareState)
+provideLocalMeasures(createLocalMeasures(compareState))
 
 const route = useHashRoute(window)
 const currentNavigation = computed(() => navigationPageOf(route.value))

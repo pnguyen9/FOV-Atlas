@@ -14,7 +14,7 @@ import { renderedMean, type RenderedAverage, type RenderedValueName } from '../.
 import type { Submission, Tool } from '../../lib/submission.ts'
 import { hasViewArea } from '../../lib/viewArea.ts'
 import type { FigureName } from '../../lib/submissionStore.ts'
-import type { MeasureNaming } from '../measures/localMeasures.ts'
+import type { MeasureNaming } from '../../state/localMeasures.ts'
 
 export interface CompareRow {
   /** The headset id, or the issue of a picked measure. */

@@ -14,7 +14,7 @@ import { issueOf, keptMeasureOf, type IssueResult } from '../../lib/measureDraft
 import { toolNameOf } from '../../lib/submission.ts'
 import KeepMeasureButtons from './KeepMeasureButtons.vue'
 import { startOverKey, useDraft } from './draftContext.ts'
-import { addLocalMeasure, compareLocalMeasure } from '../measures/localMeasures.ts'
+import { useLocalMeasures } from '../../state/localMeasures.ts'
 
 const draft = useDraft()
 const issue = computed(() => issueOf(draft))
@@ -25,6 +25,7 @@ const kept = computed(() => keptMeasureOf(draft))
 /** A model the catalog lacks has no headset page or Compare row to show the measure in. */
 const listedHeadset = computed(() => draft.headset !== otherHeadset)
 const startOver = inject(startOverKey, null)
+const { addLocalMeasure, compareLocalMeasure } = useLocalMeasures()
 
 /** The number the measure was added under, once added. */
 const added = ref<number | null>(null)

@@ -8,12 +8,11 @@ import ReviewStep from '../../src/pages/addMeasure/ReviewStep.vue'
 import SetupStep from '../../src/pages/addMeasure/SetupStep.vue'
 import ValuesStep from '../../src/pages/addMeasure/ValuesStep.vue'
 import { draftKey, startOverKey, useDraft } from '../../src/pages/addMeasure/draftContext'
-import { compareState, resetCompareState } from '../../src/pages/compare/compareState'
-import { clearLocalMeasures, localEntriesOf } from '../../src/pages/measures/localMeasures'
 import { emptyDraft, type MeasureDraft } from '../../src/lib/measureDraft'
 import { encodeMeasureParameter, encodeMeasureText, maximumMeasureTextLength, parseMeasureInput, parseMeasureText } from '../../src/lib/measureFile'
 import { wimfovResultLink } from '../../src/lib/wimfov'
 import { atlasSubmission, encodeVrhpPayload, testHmdSubmission, wimfovPoints, wimfovResultId } from './fixtures'
+import { freshVisitState, type VisitState } from './visitState'
 
 const vrhpLink = (parts = {}): string =>
   `https://vrheadsetpicker.com/measure-your-fov/results?results=${encodeVrhpPayload(parts)}`
@@ -24,7 +23,8 @@ function mountStep(
   startOver?: () => void,
 ): { wrapper: VueWrapper; draft: MeasureDraft } {
   const draft = reactive({ ...emptyDraft(), ...changes })
-  const provide = startOver === undefined ? { [draftKey as symbol]: draft } : { [draftKey as symbol]: draft, [startOverKey as symbol]: startOver }
+  const steps = startOver === undefined ? { [draftKey as symbol]: draft } : { [draftKey as symbol]: draft, [startOverKey as symbol]: startOver }
+  const provide = { ...visit.provide, ...steps }
   const wrapper = mount(component, { global: { provide } })
   return { wrapper, draft }
 }
@@ -47,33 +47,33 @@ async function fillFaceAndSetup(wrapper: VueWrapper): Promise<void> {
 // jsdom has no object URLs; the review step creates one for "Save as a file".
 const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:measure')
 const revokeObjectURL = vi.fn<(url: string) => void>()
+let visit: VisitState
 beforeEach(() => {
+  visit = freshVisitState()
   createObjectURL.mockClear()
   revokeObjectURL.mockClear()
   Object.assign(URL, { createObjectURL, revokeObjectURL })
 })
 afterEach(() => {
   vi.unstubAllGlobals()
-  clearLocalMeasures()
-  resetCompareState()
 })
 
 describe('AddMeasurePage', () => {
   it('says up front that a GitHub account is needed and how to withdraw', () => {
-    const text = mount(AddMeasurePage).text()
+    const text = mount(AddMeasurePage, { global: { provide: visit.provide } }).text()
     expect(text).toContain('free GitHub account')
     expect(text).toContain('No account? Choose “Compare only” at the last step')
     expect(text).toContain('/withdraw')
-    expect(mount(AddMeasurePage).find('a[href="https://github.com/signup"]').exists()).toBe(true)
+    expect(mount(AddMeasurePage, { global: { provide: visit.provide } }).find('a[href="https://github.com/signup"]').exists()).toBe(true)
   })
 
   it('offers only the tools whose results are imported', () => {
-    const wrapper = mount(AddMeasurePage)
+    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
     expect(wrapper.findAll('input[name="tool"]').map((input) => input.attributes('value'))).toEqual(['vrhp', 'wimfov', 'testhmd'])
   })
 
   it('walks a VR Headset Picker link to a prefilled GitHub issue', async () => {
-    const wrapper = mount(AddMeasurePage, { attachTo: document.body })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide }, attachTo: document.body })
     expect(nextButton(wrapper)?.attributes('disabled')).toBeDefined()
     expect(wrapper.findAll('.step-list button')[1]?.attributes('disabled')).toBeDefined()
     await wrapper.find('input[value="vrhp"]').setValue()
@@ -101,7 +101,7 @@ describe('AddMeasurePage', () => {
   })
 
   it('goes back, and jumps only to steps already reachable', async () => {
-    const wrapper = mount(AddMeasurePage)
+    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
     await wrapper.find('input[value="testhmd"]').setValue()
     await next(wrapper)
     await wrapper.findAll('.step-buttons button')[0]?.trigger('click')
@@ -346,7 +346,7 @@ describe('ReviewStep compare only', () => {
     const { wrapper } = mountStep(ReviewStep, listed, startOver)
     expect(wrapper.text()).toContain('It disappears when you reload or leave the page.')
     await buttonNamed(wrapper, 'Compare only').trigger('click')
-    expect(localEntriesOf('testhmd', 'bigscreen-beyond-2')).toHaveLength(1)
+    expect(visit.localMeasures.localEntriesOf('testhmd', 'bigscreen-beyond-2')).toHaveLength(1)
     expect(wrapper.find('[role="status"]').text()).toBe('Added. Where next?')
     const [table, radar] = wrapper.findAll('.next-buttons a')
     expect([table?.attributes('href'), radar?.attributes('href')]).toEqual(['#compare', '#compare/radar'])
@@ -354,8 +354,8 @@ describe('ReviewStep compare only', () => {
       event.preventDefault()
     })
     await table?.trigger('click')
-    expect(compareState.tool).toBe('testhmd')
-    expect(compareState.picks.map((pick) => pick.key)).toEqual(['bigscreen-beyond-2'])
+    expect(visit.compareState.tool).toBe('testhmd')
+    expect(visit.compareState.picks.map((pick) => pick.key)).toEqual(['bigscreen-beyond-2'])
     await buttonNamed(wrapper, 'Add another').trigger('click')
     expect(startOver).toHaveBeenCalled()
   })
@@ -382,7 +382,7 @@ describe('AddMeasurePage with a saved measure', () => {
 
   it('opens one from the address on its review, once, and starts over', async () => {
     const measure = encodeMeasureParameter(atlasSubmission)
-    const wrapper = mount(AddMeasurePage, { props: { measure } })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide }, props: { measure } })
     await flushPromises()
     expect(card(wrapper).text()).toContain('FOV Atlas on the Bigscreen Beyond 2.')
     expect(heading(wrapper)).toBe('Review')
@@ -394,14 +394,14 @@ describe('AddMeasurePage with a saved measure', () => {
   })
 
   it('asks what a saved measure leaves out, from pasted text', async () => {
-    const wrapper = mount(AddMeasurePage)
+    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
     await open(wrapper, encodeMeasureText({ ...testHmdSubmission, headset: '', face: null }))
     expect(card(wrapper).text()).toContain('TestHMD.')
     expect(heading(wrapper)).toBe('Which headset?')
   })
 
   it('says why a paste or a link can’t be opened', async () => {
-    const wrapper = mount(AddMeasurePage, { props: { measure: 'abc+' } })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide }, props: { measure: 'abc+' } })
     expect(wrapper.find('[role="alert"]').text()).toContain('The link is damaged')
     await open(wrapper, 'https://example.org/#submit?other=1')
     expect(wrapper.find('[role="alert"]').text()).toContain('(no-measure-in-link)')
@@ -410,7 +410,7 @@ describe('AddMeasurePage with a saved measure', () => {
   })
 
   it('opens a saved file, refusing one far too large', async () => {
-    const wrapper = mount(AddMeasurePage)
+    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
     const input = wrapper.find('input[type="file"]')
     const choose = async (file: File | null): Promise<void> => {
       Object.defineProperty(input.element, 'files', { value: file === null ? [] : [file], configurable: true })

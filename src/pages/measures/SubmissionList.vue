@@ -15,10 +15,10 @@ import { routeHref } from '../../lib/hashRoute.ts'
 import type { EyeDepth, NoseBridge, Tool } from '../../lib/submission.ts'
 import { tuningOf, type ListedEntry, type StoredEntry } from '../../lib/submissionStore.ts'
 import { measureListCells, measureListColumnsFor, type MeasureListCell } from '../compare/columns.ts'
-import { compareState } from '../compare/compareState.ts'
 import IssueLink from './IssueLink.vue'
 import { nextSort, sortByValue, sortDirectionOf, sortMarkOf, type SortValue } from '../../lib/listSort.ts'
-import { measureNamingOf, removeLocalMeasure, type MeasureNaming } from './localMeasures.ts'
+import { useCompareState } from '../../state/compareState.ts'
+import { measureNamingOf, useLocalMeasures, type MeasureNaming } from '../../state/localMeasures.ts'
 import { sentDetailsOf, type SentDetails } from './sentDetails.ts'
 import ToolResultLink from './ToolResultLink.vue'
 
@@ -30,6 +30,9 @@ const props = defineProps<{
   readonly full: boolean
 }>()
 const emit = defineEmits<{ toggle: [issue: number] }>()
+
+const compareState = useCompareState()
+const { removeLocalMeasure } = useLocalMeasures()
 
 interface EntryCells extends SentDetails {
   readonly figures: readonly MeasureListCell[]

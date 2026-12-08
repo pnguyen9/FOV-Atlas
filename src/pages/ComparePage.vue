@@ -8,22 +8,8 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { leadingFigureOfRow, type CompareRow, type MeasureRow } from './compare/columns.ts'
 import CompareTable from './compare/CompareTable.vue'
-import {
-  chooseTool,
-  compareState,
-  keepHeadsets,
-  nextMeasureSlot,
-  pickHeadset,
-  setMeasures,
-  slotOf,
-  slotsFull,
-  tickMeasureAlone,
-  toggleHeadset,
-  toggleMeasure,
-} from './compare/compareState.ts'
 import { useDataIndex } from './dataIndex.ts'
 import HighestButton from './measures/HighestButton.vue'
-import { hasLocalMeasures, isLocalIssue, localHeadsetsOf, measuredHeadsetsOf, measureNamingOf } from './measures/localMeasures.ts'
 import MeasureListSection from './measures/MeasureListSection.vue'
 import { createMeasureList, listedEntry, loadOlder, loadUntilListed, type MeasureList } from './measures/measureList.ts'
 import { useMeasurePicks } from './measures/useMeasurePicks.ts'
@@ -40,10 +26,15 @@ import type { RenderedAverage } from '../lib/renderedAverage.ts'
 import { loadedValue, loadFigures, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
 import { headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '../lib/submissionStore.ts'
+import { slotOf, useCompareState } from '../state/compareState.ts'
+import { isLocalIssue, measureNamingOf, useLocalMeasures } from '../state/localMeasures.ts'
 
 const props = withDefaults(defineProps<{ readonly view?: CompareView }>(), { view: 'table' })
 
 const index = useDataIndex()
+const compareState = useCompareState()
+const { chooseTool, keepHeadsets, nextMeasureSlot, pickHeadset, setMeasures, slotsFull, tickMeasureAlone, toggleHeadset, toggleMeasure } = compareState
+const { hasLocalMeasures, localEntriesOf, localHeadsetsOf, measuredHeadsetsOf } = useLocalMeasures()
 
 const toolOptions = tools.map((tool) => ({ value: tool, label: toolNameOf(tool) }))
 const viewOptions = [
@@ -193,7 +184,7 @@ watch(
           opened.set(pick.key, existing)
           continue
         }
-        const list = createMeasureList(tool, pick.key, headsetsOf(dataIndex, tool).get(pick.key)?.pages ?? 0)
+        const list = createMeasureList(tool, pick.key, headsetsOf(dataIndex, tool).get(pick.key)?.pages ?? 0, () => localEntriesOf(tool, pick.key))
         opened.set(pick.key, list)
         void openList(list)
       }

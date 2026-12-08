@@ -4,11 +4,14 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ContributorPage from '../../src/pages/ContributorPage.vue'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles } from './siteFixtures'
+import { freshVisitState, type VisitState } from './visitState'
 
 let site: ServedSite
+let visit: VisitState
 
 beforeEach(() => {
   site = serveSite(siteFiles())
+  visit = freshVisitState()
 })
 
 afterEach(() => {
@@ -16,7 +19,7 @@ afterEach(() => {
 })
 
 async function mountPage(login: string): Promise<VueWrapper> {
-  const wrapper = mount(ContributorPage, { props: { login } })
+  const wrapper = mount(ContributorPage, { global: { provide: visit.provide }, props: { login } })
   await flushPromises()
   return wrapper
 }
@@ -54,7 +57,7 @@ describe('ContributorPage', () => {
   })
 
   it('says so plainly for a person without measures', async () => {
-    const wrapper = mount(ContributorPage, { props: { login: 'nobody' } })
+    const wrapper = mount(ContributorPage, { global: { provide: visit.provide }, props: { login: 'nobody' } })
     expect(wrapper.text()).toContain('Loading the measures')
     await flushPromises()
     expect(wrapper.find('h1').text()).toBe('nobody')
@@ -69,7 +72,7 @@ describe('ContributorPage', () => {
   })
 
   it('shows the person the address names now, ignoring an earlier answer that arrives late', async () => {
-    const wrapper = mount(ContributorPage, { props: { login: 'amber-kite' } })
+    const wrapper = mount(ContributorPage, { global: { provide: visit.provide }, props: { login: 'amber-kite' } })
     await wrapper.setProps({ login: 'fern-moth' })
     await flushPromises()
     expect(wrapper.find('h1').text()).toBe('fern-moth')

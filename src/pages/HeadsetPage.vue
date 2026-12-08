@@ -7,12 +7,10 @@
  */
 import { computed, ref, shallowRef, watch } from 'vue'
 import { formatCell, headlineColumnsFor, type CompareRow } from './compare/columns.ts'
-import { compareState, seriesSlotCount, togglePick, type SeriesPick } from './compare/compareState.ts'
 import CatalogInfo from './headset/CatalogInfo.vue'
 import DirectionStats from './headset/DirectionStats.vue'
 import RenderedAverageSection from './headset/RenderedAverageSection.vue'
 import HighestButton from './measures/HighestButton.vue'
-import { measuredHeadsetsOf, measureNamingOf } from './measures/localMeasures.ts'
 import MeasureListSection from './measures/MeasureListSection.vue'
 import { createMeasureList, listedEntry, loadOlder, type MeasureList } from './measures/measureList.ts'
 import { useMeasurePicks } from './measures/useMeasurePicks.ts'
@@ -30,6 +28,8 @@ import type { RenderedAverage } from '../lib/renderedAverage.ts'
 import { loadedValue, loadFigures, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
 import { headsetsOf, type Aggregate } from '../lib/submissionStore.ts'
+import { seriesSlotCount, togglePick, useCompareState, type SeriesPick } from '../state/compareState.ts'
+import { measureNamingOf, useLocalMeasures } from '../state/localMeasures.ts'
 
 const props = withDefaults(defineProps<{ readonly headset: string; readonly measure?: LinkedMeasure | null }>(), { measure: null })
 
@@ -39,6 +39,8 @@ const firstMeasureSlot = 2
 const catalog = computed(() => catalogHeadset(props.headset))
 
 const index = useDataIndex()
+const compareState = useCompareState()
+const { localEntriesOf, measuredHeadsetsOf } = useLocalMeasures()
 
 const availableTools = computed(() => {
   const dataIndex = loadedValue(index.value)
@@ -112,7 +114,9 @@ watch(
     picks.value = []
     const dataIndex = loadedValue(index.value)
     if (currentTool === null || dataIndex === null) return
-    const opened = createMeasureList(currentTool, headset, headsetsOf(dataIndex, currentTool).get(headset)?.pages ?? 0)
+    const opened = createMeasureList(currentTool, headset, headsetsOf(dataIndex, currentTool).get(headset)?.pages ?? 0, () =>
+      localEntriesOf(currentTool, headset),
+    )
     list.value = opened
     const [loadedAggregate] = await Promise.all([loadFigures(dataIndex, currentTool, headset), loadOlder(opened)])
     if (list.value !== opened) return

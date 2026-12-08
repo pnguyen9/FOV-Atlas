@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /** How the radar draws its shapes: which eye, the mean, and the rendered outline when the tool has one. */
 import SegmentedControl from '../SegmentedControl.vue'
-import { compareState } from '../../pages/compare/compareState.ts'
+import { useCompareState } from '../../state/compareState.ts'
 import type { EyeChoice } from '../../lib/fovStats.ts'
 import { angleOriginOf, measuresBothEyesAtOnce, readsOwnEdges, showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
 
 defineProps<{ readonly tool: Tool }>()
+
+const compareState = useCompareState()
 
 const eyeOptions: readonly { value: EyeChoice; label: string }[] = [
   { value: 'left', label: 'Left' },

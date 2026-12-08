@@ -5,9 +5,9 @@
  */
 
 import { computed, watch, type ComputedRef } from 'vue'
-import { compareState, type SeriesPick } from '../compare/compareState.ts'
 import type { ListedEntry } from '../../lib/submissionStore.ts'
-import { isLocalIssue } from './localMeasures.ts'
+import { useCompareState, type SeriesPick } from '../../state/compareState.ts'
+import { isLocalIssue } from '../../state/localMeasures.ts'
 import { isLoading, listedEntry, loadUntilListed, matchingEntries, type MeasureList } from './measureList.ts'
 
 /** Where a page keeps the ticks of each headset's list. */
@@ -38,6 +38,7 @@ export interface MeasurePicksControls {
 }
 
 export function useMeasurePicks({ lists, highestOf, picks }: MeasurePicksOptions): MeasurePicksControls {
+  const compareState = useCompareState()
   const shownEntries = computed(() => new Map([...lists()].map(([headset, list]) => [headset, matchingEntries(list, compareState.filters)])))
 
   const isOpen = (list: MeasureList): boolean => lists().get(list.headset) === list
