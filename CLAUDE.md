@@ -16,6 +16,45 @@ Node version in `.nvmrc` (`nvm use`).
   The tag is the whole release: no GitHub release page, no release files, no local release folder.
   The only build output kept anywhere is the Pages artifact, which expires after one day.
 
+## Architecture
+
+Dependencies point inward: pages → components → state → lib. ESLint (`eslint.config.js`) enforces
+the import bans below; `tests/unit/importCycles.test.ts` fails on any import cycle, type-only ones
+included.
+
+- **`src/lib`:** pure domain logic, unit tested. Returns codes and numbers, never English; it may
+  not import `src/i18n` or `src/pages`.
+- **`src/state`:** per-visit state from `create*()` factories (`createCompareState`,
+  `createLocalMeasures`), provided and injected under `InjectionKey`s (`provide*()`/`use*()`).
+  No module singletons. May not import `src/i18n` or `src/pages`.
+- **`src/components`:** shared views; may not import `src/pages`.
+- **`src/pages`:** each page is a view; its logic sits in presenter composables beside it
+  (`compare/useComparePresenter.ts`, `measure/useMeasureRun.ts`, `measures/useMeasurePicks.ts`,
+  `useKeyedLoad` in `toolFigures.ts`), tested without the template.
+- **Composition roots:** `src/main.ts` binds the outside world once: `fetch` (through
+  `createPublishedFiles`), WebXR and browser storage (the `MeasureBrowser` under
+  `measureBrowserKey`, loading `lib/browserXr` lazily) and the messages. `src/App.vue` creates and
+  provides the per-visit state. `fetch` is a restricted global everywhere else in `src`.
+- **Data access:** pages and components call `useDataSource()` (`src/state/dataSource.ts`, which
+  wraps the provided files in `createDataSource`) and the Measure page `useMeasureBrowser()`;
+  importing `createDataSource`, `createPublishedFiles`, `browserXr` or `browserStorage` there is a
+  lint error. Tests build the same state with `tests/unit/visitState.ts` (`freshVisitState`,
+  `providedMessages`, `providedMeasureBrowser`) and serve files from memory with
+  `tests/unit/serveSite.ts` (`serveSite`); they never stub the global `fetch` or use `vi.mock`.
+- **Size guards:** `max-lines` 500, `max-lines-per-function` 250, `complexity` 30 over `src`
+  (generated messages exempt). Split a file that hits one; don't raise the limit.
+- **Messages:** every word a template shows comes from `messages/en.json`: flat dotted keys,
+  ICU MessageFormat with named parameters and CLDR plurals, an `"@key"` entry describing a key or
+  group. Run `npm run messages` and commit `src/i18n/generated/`; views read them with
+  `useMessages()`. `vue/no-bare-strings-in-template` fails on a bare word in any `.vue` file but
+  `src/pages/HowItWorksPage.vue`, a long explanation kept as one page per language.
+  - Lib hands out codes; the view picks a whole message per code, never concatenating sentence
+    pieces (`src/i18n/sentences.ts` combines whole messages). The comment on `wordsFor` in
+    `src/i18n/messages.ts` says how each layer maps a code to its words.
+  - A link or a bold figure inside a sentence: cut the message with `aroundValue`/`aroundValues`
+    (bold values render through `components/ValuesInBold.vue`), and add each new cut message and
+    parameter to the hand-kept `cutMessages` list in `tests/unit/sentences.test.ts`.
+
 ## Rules
 
 - **Measuring tools are a hard partition.** Every stat, ranking and aggregate is per tool. Nothing
