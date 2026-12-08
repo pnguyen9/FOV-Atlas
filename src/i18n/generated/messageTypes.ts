@@ -976,7 +976,7 @@ export interface Messages {
       readonly intro: string
       readonly discard: string
       readonly account: string
-      /** {link} is the link worded by createAccountLink, to GitHub's sign-up page. */
+      /** Follows measure.finish.account in the same note, so "one" is a GitHub account. {link} is the link worded by measure.finish.createAccountLink, to GitHub's sign-up page. */
       readonly createAccount: (parameters: { readonly link: string | number }) => string
       readonly createAccountLink: string
       readonly keepHeading: string

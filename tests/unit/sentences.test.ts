@@ -91,6 +91,11 @@ describe('aroundValues', () => {
     expect(cut).toEqual({ runs: [{ before: '', value: 'two' }, { before: ' then ', value: 'one' }], after: '.' })
   })
 
+  it('gives a value a run of its own each time a language repeats it', () => {
+    const cut = aroundValues(({ first }) => `${first} and ${first} again.`, { first: 'one' })
+    expect(cut).toEqual({ runs: [{ before: '', value: 'one' }, { before: ' and ', value: 'one' }], after: ' again.' })
+  })
+
   it('keeps the whole message after the values when a language leaves them out', () => {
     expect(aroundValues(() => 'No value here', { first: 'one' })).toEqual({ runs: [], after: 'No value here' })
   })

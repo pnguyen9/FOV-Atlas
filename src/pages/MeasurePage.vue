@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { formatDegrees } from '../lib/degrees.ts'
-import { wordsFor, type MeasureMessages } from '../i18n/messages.ts'
-import { aroundValue, aroundValues, leftOutSentence } from '../i18n/sentences.ts'
+import { wordsFor } from '../i18n/messages.ts'
+import { aroundValue, leftOutSentence } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import MeasurePreview from '../components/MeasurePreview.vue'
 import ValuesInBold from '../components/ValuesInBold.vue'
-import { answerModes, type AnswerMode } from '../lib/answerTargets.ts'
+import { answerModes } from '../lib/answerTargets.ts'
 import { routeHref } from '../lib/hashRoute.ts'
 import { finishSteps } from '../lib/measureDraft.ts'
 import KeepMeasureButtons from './addMeasure/KeepMeasureButtons.vue'
 import StepWizard from './addMeasure/StepWizard.vue'
+import { answerModeChoicesWords, howItGoesWords } from './measure/measurePageWords.ts'
 import { useMeasureRun } from './measure/useMeasureRun.ts'
 
 const words = useMessages().measure
@@ -39,21 +40,11 @@ const progressWords = computed(() => {
   return current.eye === null ? words.directionsDone(current) : words.directionsDoneForEye({ ...current, eye: current.eye })
 })
 
-const answerModeLabels = { head: words.answerModes.head.label, controller: words.answerModes.controller.label }
-const howItGoes = {
-  choose: aroundValue((button) => words.howItGoes.choose({ button })),
-  putOn: aroundValues(words.howItGoes.putOn, { start: words.howItGoes.startTarget, ...answerModeLabels }),
-  answer: aroundValues(words.howItGoes.answer, { yes: words.howItGoes.yes, no: words.howItGoes.no, ...answerModeLabels }),
-}
+const howItGoes = howItGoesWords(words)
 const createAccount = aroundValue((link) => words.finish.createAccount({ link }))
 const cornerMaskLine = aroundValue((state) => words.results.cornerMask({ state }))
 const otherTool = aroundValue((link) => words.otherTool({ link }))
-/** An answer mode to choose: its name, shown in bold, and the words of the choice around it. */
-const choiceOf = ({ label, how }: MeasureMessages['answerModes'][AnswerMode]) => ({
-  label,
-  ...aroundValue((value) => words.start.answerModeChoice({ label: value, how })),
-})
-const answerModeChoices = { head: choiceOf(words.answerModes.head), controller: choiceOf(words.answerModes.controller) }
+const answerModeChoices = answerModeChoicesWords(words)
 </script>
 
 <template>

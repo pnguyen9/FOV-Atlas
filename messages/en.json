@@ -814,7 +814,7 @@
   "measure.finish.intro": "Your measure is done. Answer a few questions, then publish it, or save it without publishing.",
   "measure.finish.discard": "Discard it",
   "measure.finish.account": "Publishing needs a free GitHub account: that is also how you remove your measure later.",
-  "@measure.finish.createAccount": "{link} is the link worded by createAccountLink, to GitHub's sign-up page.",
+  "@measure.finish.createAccount": "Follows measure.finish.account in the same note, so \"one\" is a GitHub account. {link} is the link worded by measure.finish.createAccountLink, to GitHub's sign-up page.",
   "measure.finish.createAccount": "{link} if you don't have one.",
   "measure.finish.createAccountLink": "Create one",
   "measure.finish.keepHeading": "Save it without publishing",

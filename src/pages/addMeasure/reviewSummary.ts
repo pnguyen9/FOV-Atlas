@@ -25,7 +25,7 @@ export interface SummaryRow {
 }
 
 /** The groups of messages the summary words its answers with. */
-export type SummaryWords = Pick<Messages, 'addMeasure' | 'measureLabels'>
+type SummaryWords = Pick<Messages, 'addMeasure' | 'measureLabels'>
 
 /** The answered questions in the form's order; an empty answer leaves its question out. */
 export function summaryRows(messages: SummaryWords, draft: MeasureDraft): SummaryRow[] {

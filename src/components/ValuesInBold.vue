@@ -6,10 +6,8 @@ defineProps<{ readonly message: AroundValues }>()
 </script>
 
 <template>
-  <template
+  <span><template
     v-for="(run, runIndex) in message.runs"
     :key="runIndex"
-  >
-    {{ run.before }}<b>{{ run.value }}</b>
-  </template>{{ message.after }}
+  >{{ run.before }}<b>{{ run.value }}</b></template>{{ message.after }}</span>
 </template>
