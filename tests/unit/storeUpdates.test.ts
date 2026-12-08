@@ -3,7 +3,7 @@ import { emptyContributor, emptyIndex, emptyLookup, emptyPage } from '../../src/
 import { withContributorMeasure, withEntry, withLocation, withoutEntry, withRendered, withSummary } from '../../src/lib/storeUpdates'
 import { atlasSubmission } from './fixtures'
 
-describe('entries', () => {
+describe('withEntry / withoutEntry', () => {
   it('adds, replaces and removes entries by issue number', () => {
     const page = withEntry(emptyPage('atlas', 'bigscreen-beyond-2', 0), 12, { author: 'someone', submission: atlasSubmission })
     const replaced = withEntry(page, 12, { author: 'someone', submission: { ...atlasSubmission, ipd: 60 } })
@@ -43,7 +43,7 @@ describe('withContributorMeasure', () => {
   })
 })
 
-describe('index', () => {
+describe('withSummary / withRendered', () => {
   it('summarises submissions per tool and headset, dropping empty ones', () => {
     const first = withSummary(emptyIndex(), 'vrhp', 'valve-index', { count: 2, pages: 1 })
     const second = withSummary(first, 'vrhp', 'bigscreen-beyond-2', { count: 1, pages: 1 })

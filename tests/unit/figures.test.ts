@@ -70,7 +70,6 @@ describe('figuresOf', () => {
   })
 })
 
-
 describe('signedFigures', () => {
   it('names the gaps to the rendered field of view, the only figures below zero', () => {
     expect(signedFigures).toEqual([

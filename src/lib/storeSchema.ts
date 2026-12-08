@@ -1,12 +1,7 @@
 /**
- * Submissions as the site serves them, per tool and headset: the accepted issues split into pages
- * the site loads one at a time, and an aggregate of all of them, which is all the compare pages
- * need to load. `index.json` lists each headset's count and number of pages, and the issue
- * lookups, kept for the Action only, say where each issue is stored, so it never has to read
- * other headsets. A contributor file per person lists where each of their measures is stored, for
- * the page that shows everything one person sent.
- *
- * The shapes of these files, their empty values, and the parsers that read them back.
+ * The shapes of the store's files and their versions, their empty values, the key of an
+ * aggregate's cells, and the parsers that read the files back. Where each file lives and who
+ * reads it is in `storeLayout.ts`.
  */
 
 import type { FigureName } from './figures.ts'

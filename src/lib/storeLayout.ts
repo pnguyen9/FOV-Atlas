@@ -1,8 +1,12 @@
 /**
- * Where the store's data files sit in the repository and how submissions are split across them:
- * per tool and headset, in pages of `entriesPerPage` entries, with issue lookups of
- * `issuesPerLookup` issues and one contributor file per person. Tools never share a file, so
- * nothing combines across tools.
+ * Where the store's data files sit in the repository and how submissions are split across them.
+ * Per tool and headset, the accepted issues fill pages of `entriesPerPage` entries that the site
+ * loads one at a time, and an aggregate of all of them holds everything the compare pages need.
+ * `index.json` lists each headset's count and number of pages. The issue lookups, of
+ * `issuesPerLookup` issues each and kept for the Action only, say where each issue is stored, so
+ * the Action never has to read other headsets. A contributor file per person lists where each of
+ * their measures is stored, for the page that shows everything one person sent. Tools never share
+ * a file, so nothing combines across tools.
  */
 
 import type { Tool } from './submission.ts'
