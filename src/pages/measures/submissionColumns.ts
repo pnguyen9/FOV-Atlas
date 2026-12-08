@@ -4,11 +4,12 @@
  * list by its column.
  */
 
-import { wordsFor, type Messages } from '../../i18n/messages.ts'
-import { tuningOf, type ListedEntry, type StoredEntry } from '../../lib/storeSchema.ts'
-import { eyeDepths, noseBridges, type Tool } from '../../lib/submission.ts'
+import type { Messages } from '../../i18n/messages.ts'
+import type { ListedEntry, StoredEntry } from '../../lib/storeSchema.ts'
+import type { Submission, Tool } from '../../lib/submission.ts'
 import { measureNamingOf, type MeasureNaming } from '../../state/localMeasures.ts'
 import { measureListCells, measureListSortColumnsFor, type MeasureListCell, type MeasureListSortColumn } from '../columns.ts'
+import { attributeColumnsOf, renderedColumnOf } from './attributeColumns.ts'
 import { sentDetailsOf, type SentDetails } from './sentDetails.ts'
 
 interface EntryCells extends SentDetails {
@@ -51,19 +52,14 @@ export type SubmissionListWords = Pick<Messages, 'measureList' | 'ceiling' | 'me
 /** The sender's name as the list shows it: the GitHub login, or the visitor's own word. */
 export const senderNameOf = (naming: MeasureNaming, words: Messages['measureList']): string => (naming.local ? words.you : naming.sender)
 
-/** The list's columns for the tool, in table order; face fits sort from one end of their scale to the other. */
-export function submissionColumnsFor(tool: Tool, { measureList, ceiling, measureLabels }: SubmissionListWords): SubmissionColumn[] {
-  const labels = measureList.columns
-  const attributes = measureLabels.attributes
+/** The list's columns for the tool, in table order. */
+export function submissionColumnsFor(tool: Tool, words: SubmissionListWords): SubmissionColumn[] {
+  const submissionOf = (row: SubmissionRow): Submission => row.entry.submission
   return [
-    { id: 'sender', label: labels.sender, words: true, value: (row) => senderNameOf(row.naming, measureList) },
-    { id: 'eyeDepth', label: attributes.eyeDepth, words: true, value: (row) => eyeDepths.indexOf(row.entry.submission.face.eyeDepth) },
-    { id: 'noseBridge', label: attributes.noseBridge, words: true, value: (row) => noseBridges.indexOf(row.entry.submission.face.noseBridge) },
-    { id: 'tuning', label: attributes.tuning, words: true, value: (row) => wordsFor(measureLabels.tunings, tuningOf(row.entry.submission)) },
-    { id: 'gaze', label: attributes.gaze, words: true, value: (row) => wordsFor(measureLabels.gazes, row.entry.submission.gaze) },
-    { id: 'ipd', label: labels.ipd, words: false, value: (row) => row.entry.submission.ipd ?? undefined },
-    ...measureListSortColumnsFor<SubmissionRow>(tool, measureList),
-    { id: 'rendered', label: labels.rendered, words: true, value: (row) => wordsFor(ceiling.source, row.entry.submission.ceiling.source) },
-    { id: 'facialInterface', label: labels.facialInterface, words: true, value: (row) => row.entry.submission.facialInterface || undefined },
+    { id: 'sender', label: words.measureList.columns.sender, words: true, value: (row) => senderNameOf(row.naming, words.measureList) },
+    ...attributeColumnsOf(submissionOf, words),
+    ...measureListSortColumnsFor<SubmissionRow>(tool, words.measureList),
+    renderedColumnOf(submissionOf, words),
+    { id: 'facialInterface', label: words.measureList.columns.facialInterface, words: true, value: (row) => submissionOf(row).facialInterface || undefined },
   ]
 }

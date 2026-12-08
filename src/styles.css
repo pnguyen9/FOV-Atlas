@@ -466,6 +466,15 @@ input.short {
   cursor: pointer;
   padding: 0;
 }
+/* Wrapping headers and words, and closer columns, keep a list of single measures within the page's main column. */
+.measures-table th,
+.measures-table td {
+  padding-inline: 7px;
+}
+.measures-table th,
+.measures-table .text-cell {
+  white-space: normal;
+}
 .data-table tr.clickable {
   cursor: pointer;
 }

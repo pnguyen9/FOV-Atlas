@@ -314,7 +314,7 @@ export interface Messages {
     /** The last step: the answers once more, then publishing on GitHub or comparing only. */
     readonly review: {
       readonly heading: string
-      /** The name of each answer in the summary; the face-fit and setup attributes take theirs from measureLabels.attributes. */
+      /** The name of each answer in the summary, also naming the measurer's own text in a contributor's table details; the face-fit and setup attributes take theirs from measureLabels.attributes. */
       readonly labels: {
         readonly tool: string
         readonly headset: string
@@ -853,6 +853,13 @@ export interface Messages {
     readonly noMatch: string
     /** In place of one tool's table when the filters hide every measure in it. */
     readonly toolNoMatch: string
+    /** A row's details, shown on demand beside its columns; the labels of the measurer's own text come from addMeasure.review.labels. */
+    readonly details: {
+      /** The accessible name of a row's details button: the measure of {headset}, a headset's name, sent in GitHub issue {issue}. */
+      readonly show: (parameters: { readonly headset: string | number; readonly issue: string | number }) => string
+      /** The headset's name as the measuring tool gave it, shown when it differs from the catalogue's. */
+      readonly reportedHeadset: string
+    }
   }
   /** The Measure page, before, during and right after measuring. */
   readonly measure: {

@@ -96,6 +96,65 @@ describe('useContributorPresenter', () => {
     expect(visit.compareState.measureSort).toEqual({ column: null, descending: false })
   })
 
+  it('sorts by the attributes the filters choose by, words A to Z first and the IPD largest first', async () => {
+    const presenter = await startPresenter()
+    presenter.sortBy(columnOf(presenter, 'tuning'))
+    expect(presenter.sort.value).toEqual({ column: 'tuning', descending: false })
+    expect(issuesByTool(presenter)[0]).toEqual(['atlas', [11, 13]])
+    presenter.sortBy(columnOf(presenter, 'tuning'))
+    expect(issuesByTool(presenter)[0]).toEqual(['atlas', [13, 11]])
+    for (const id of ['eyeDepth', 'noseBridge', 'gaze', 'rendered']) {
+      presenter.sortBy(columnOf(presenter, id))
+      expect(presenter.sort.value).toEqual({ column: id, descending: false })
+      expect(issuesByTool(presenter)).toEqual([
+        ['atlas', [13, 11]],
+        ['vrhp', [4]],
+      ])
+    }
+    presenter.sortBy(columnOf(presenter, 'ipd'))
+    expect(presenter.sort.value).toEqual({ column: 'ipd', descending: true })
+  })
+
+  it('shows a row’s details while a mouse points at its button, and keeps them open once pressed until pressed again', async () => {
+    const { details } = await startPresenter()
+    expect(details.isOpen(13)).toBe(false)
+    details.pointAt(13, 'mouse')
+    expect([details.isOpen(13), details.isOpen(11)]).toEqual([true, false])
+    details.leave(11, 'mouse')
+    expect(details.isOpen(13)).toBe(true)
+    details.leave(13, 'mouse')
+    expect(details.isOpen(13)).toBe(false)
+    details.pointAt(13, 'pen')
+    details.toggle(13)
+    details.leave(13, 'pen')
+    expect(details.isOpen(13)).toBe(true)
+    details.toggle(11)
+    expect([details.isOpen(13), details.isOpen(11)]).toEqual([true, true])
+    details.pointAt(13, 'mouse')
+    details.toggle(13)
+    expect([details.isOpen(13), details.isOpen(11)]).toEqual([false, true])
+  })
+
+  it('opens a row’s details on a tap alone, since a touch pointer leaves as the finger lifts', async () => {
+    const { details } = await startPresenter()
+    details.pointAt(4, 'touch')
+    expect(details.isOpen(4)).toBe(false)
+    details.toggle(4)
+    details.leave(4, 'touch')
+    expect(details.isOpen(4)).toBe(true)
+  })
+
+  it('closes a row’s details on Escape, whether pressed open or pointed at', async () => {
+    const { details } = await startPresenter()
+    details.toggle(13)
+    details.pointAt(13, 'mouse')
+    details.close(13)
+    expect(details.isOpen(13)).toBe(false)
+    details.pointAt(11, 'mouse')
+    details.close(13)
+    expect(details.isOpen(11)).toBe(true)
+  })
+
   it('filters each tool’s table apart, keeping the empty table and counting per tool', async () => {
     const presenter = await startPresenter()
     presenter.filters.value = { ...presenter.filters.value, tuning: ['tuned'] }

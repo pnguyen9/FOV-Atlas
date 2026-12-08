@@ -9,12 +9,14 @@
  */
 import { computed } from 'vue'
 import { swatchClassOf } from '../../components/seriesColour.ts'
-import { cornerMaskReportOf } from '../../lib/ceiling.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import type { Tool } from '../../lib/submission.ts'
-import { tuningOf, type ListedEntry } from '../../lib/storeSchema.ts'
+import type { ListedEntry } from '../../lib/storeSchema.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
+import AttributeCells from './AttributeCells.vue'
+import FigureCells from './FigureCells.vue'
 import IssueLink from './IssueLink.vue'
+import RenderedCell from './RenderedCell.vue'
 import { sortAfterClick, sortRowsBy } from '../../lib/listSort.ts'
 import SortableHeader from '../../components/SortableHeader.vue'
 import { useCompareState } from '../../state/compareState.ts'
@@ -34,9 +36,7 @@ const emit = defineEmits<{ toggle: [issue: number] }>()
 
 const compareState = useCompareState()
 const messages = useMessages()
-const ceilingWords = messages.ceiling
 const words = messages.measureList
-const labels = messages.measureLabels
 const { removeLocalMeasure } = useLocalMeasures()
 
 const rowsOf = createSubmissionRows()
@@ -147,43 +147,9 @@ function toggleAll(): void {
               />
             </span>
           </td>
-          <td
-            class="text-cell"
-            :title="labels.eyeDepthHints[entry.submission.face.eyeDepth]"
-          >
-            {{ labels.eyeDepths[entry.submission.face.eyeDepth] }}
-          </td>
-          <td
-            class="text-cell"
-            :title="labels.noseBridgeHints[entry.submission.face.noseBridge]"
-          >
-            {{ labels.noseBridges[entry.submission.face.noseBridge] }}
-          </td>
-          <td class="text-cell long-text">
-            {{ labels.tunings[tuningOf(entry.submission)] }}
-            <span
-              v-if="entry.submission.tuning.details"
-              class="details small muted"
-            >{{ entry.submission.tuning.details }}</span>
-          </td>
-          <td class="text-cell">
-            {{ labels.gazes[entry.submission.gaze] }}
-          </td>
-          <td>{{ entry.submission.ipd === null ? '—' : words.ipd({ ipd: entry.submission.ipd }) }}</td>
-          <td
-            v-for="(figure, figureIndex) in figures"
-            :key="figureIndex"
-            :class="{ 'eye-pair': figure.parts.length > 1 }"
-          >
-            <span
-              v-for="(value, valueIndex) in figure.parts"
-              :key="valueIndex"
-              class="figure-value"
-            >{{ value }}</span>
-          </td>
-          <td class="text-cell">
-            {{ ceilingWords.source[entry.submission.ceiling.source] }}<span class="tag">{{ ceilingWords.cornerMask[cornerMaskReportOf(entry.submission)] }}</span>
-          </td>
+          <AttributeCells :submission="entry.submission" />
+          <FigureCells :figures="figures" />
+          <RenderedCell :submission="entry.submission" />
           <td
             class="text-cell long-text"
             :title="entry.submission.note || undefined"
@@ -197,28 +163,9 @@ function toggleAll(): void {
 </template>
 
 <style scoped>
-/* Wrapping headers and words, and closer columns, keep the table within the page's main column. */
-.measures-table th,
-.measures-table td {
-  padding-inline: 7px;
-}
-.measures-table th,
-.measures-table .text-cell,
-.measures-table .eye-pair {
-  white-space: normal;
-}
-.figure-value {
-  display: inline-block;
-}
-.figure-value + .figure-value {
-  margin-left: 0.25em;
-}
-/* Tuning details and facial interfaces are free text people write to tell their measures apart, so they are shown whole. */
+/* Facial interfaces are free text people write to tell their measures apart, so they are shown whole. */
 .long-text {
   min-width: 11em;
-}
-.details {
-  display: block;
 }
 tr.picked {
   background: var(--accent-soft);

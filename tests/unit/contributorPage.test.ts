@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { clickButton } from './pageQueries'
 import ContributorPage from '../../src/pages/ContributorPage.vue'
+import type { Page } from '../../src/lib/storeSchema'
+import { serializePage } from '../../src/lib/storeSerialization'
+import type { Submission } from '../../src/lib/submission'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles } from './siteFixtures'
 import { freshVisitState, type VisitState } from './visitState'
@@ -32,8 +35,16 @@ const sectionOf = (wrapper: VueWrapper, toolName: string) => {
 
 const rowsOf = (wrapper: VueWrapper, toolName: string): string[][] =>
   sectionOf(wrapper, toolName)
-    .findAll('tbody tr')
+    .findAll('tbody tr:not(.details-row)')
     .map((row) => row.findAll('td').map((cell) => cell.text()))
+
+/** Changes the measure of `issue` in the served page at `path`. */
+function changeSubmission(path: string, issue: number, change: Partial<Submission>): void {
+  const page = JSON.parse(site.files.get(path) ?? '') as Page
+  const entry = page.entries[String(issue)]
+  if (entry === undefined) throw new Error(`no issue ${String(issue)} in ${path}`)
+  site.files.set(path, serializePage({ ...page, entries: { ...page.entries, [String(issue)]: { ...entry, submission: { ...entry.submission, ...change } } } }))
+}
 
 const headsetsOf = (wrapper: VueWrapper, toolName: string): (string | undefined)[] => rowsOf(wrapper, toolName).map((cells) => cells[0])
 
@@ -42,14 +53,14 @@ describe('ContributorPage', () => {
     const wrapper = await mountPage('Amber-Kite')
     expect(wrapper.find('h1').text()).toBe('amber-kite')
     expect(toolHeadings(wrapper)).toEqual(['FOV Atlas', 'VR Headset Picker'])
-    expect(rowsOf(wrapper, 'FOV Atlas').map((cells) => [cells[0], cells.at(-3), cells.at(-2), cells.at(-1)])).toEqual([
+    expect(rowsOf(wrapper, 'FOV Atlas').map((cells) => [cells[0], cells[3], cells.at(-2), cells.at(-1)])).toEqual([
       ['Valve Index', 'Stock', '2026-11-26', '#13'],
       ['Bigscreen Beyond 2', 'Driver tuned', '—', '#11'],
     ])
     expect(rowsOf(wrapper, 'VR Headset Picker')[0]?.at(-2)).toBe('2026-11-20')
     expect(wrapper.find('a.tool-link').text()).toBe('open in VR Headset Picker')
     expect(wrapper.findAll('thead')[1]?.text()).toContain('Width L / R')
-    expect(rowsOf(wrapper, 'VR Headset Picker')[0]?.[1]).toMatch(/° \/ .*°/)
+    expect(rowsOf(wrapper, 'VR Headset Picker')[0]?.[6]).toMatch(/°.*\/.*°/)
     const links = wrapper.findAll('tbody a').map((link) => link.attributes('href'))
     expect(links).toEqual([
       '#headset/valve-index/atlas/13',
@@ -61,6 +72,16 @@ describe('ContributorPage', () => {
       'https://vrheadsetpicker.com/measure-your-fov/results?results=BAeG',
     ])
     expect(wrapper.findAll('a.tool-link').map((link) => link.attributes('rel'))).toEqual(['noopener noreferrer'])
+  })
+
+  it('shows each attribute the filters choose by, worded and hinted as a headset page’s list does', async () => {
+    const wrapper = await mountPage('amber-kite')
+    const headers = sectionOf(wrapper, 'FOV Atlas').findAll('th').map((header) => header.text())
+    expect(headers.slice(0, 6)).toEqual(['Headset', 'Eyes vs brow', 'Nose bridge', 'Tuning', 'Gaze', 'IPD'])
+    expect(headers.slice(-3)).toEqual(['Rendered', 'Sent', 'Issue'])
+    expect(rowsOf(wrapper, 'FOV Atlas')[1]?.slice(1, 6)).toEqual(['Almost flush', 'In between', 'Driver tuned', 'Stared ahead', '65 mm'])
+    expect(sectionOf(wrapper, 'FOV Atlas').find('tbody td[title]').attributes('title')).toBe('Eyes and brow almost level')
+    expect(rowsOf(wrapper, 'FOV Atlas')[1]?.at(-3)).toBe('Read while measuringcorner mask detected')
   })
 
   it('says so plainly for a person without measures', async () => {
@@ -121,5 +142,73 @@ describe('ContributorPage', () => {
     await clickButton(wrapper, 'Reset to “Any”')
     expect(toolHeadings(wrapper)).toEqual(['FOV Atlas', 'VR Headset Picker'])
     expect(visit.contributorState.filters.tuning).toEqual([])
+  })
+
+  describe('a row’s details', () => {
+    const infoButton = (wrapper: VueWrapper, issue: number) => wrapper.get(`button[aria-controls="measure-details-${String(issue)}"]`)
+    const detailsRow = (wrapper: VueWrapper, issue: number) => wrapper.get(`#measure-details-${String(issue)}`)
+
+    it('has a labelled info button per row with details, closed at first', async () => {
+      const wrapper = await mountPage('amber-kite')
+      expect(wrapper.findAll('button.info-button').map((button) => button.attributes('aria-label'))).toEqual([
+        'Details of the Valve Index measure in issue 13',
+        'Details of the Bigscreen Beyond 2 measure in issue 11',
+        'Details of the Valve Index measure in issue 4',
+      ])
+      expect(infoButton(wrapper, 11).attributes('aria-expanded')).toBe('false')
+      expect(detailsRow(wrapper, 11).attributes('hidden')).toBeDefined()
+    })
+
+    it('opens on a click, showing the measurer’s own text, and closes on a second click', async () => {
+      const wrapper = await mountPage('amber-kite')
+      await infoButton(wrapper, 11).trigger('click')
+      expect(infoButton(wrapper, 11).attributes('aria-expanded')).toBe('true')
+      expect(detailsRow(wrapper, 11).attributes('hidden')).toBeUndefined()
+      expect(detailsRow(wrapper, 11).findAll('dt').map((term) => term.text())).toEqual(['Tuning details', 'Facial interface and cushion'])
+      expect(detailsRow(wrapper, 11).findAll('dd').map((text) => text.text())).toEqual(['Wide mode', 'Studioform 3 mm cushion'])
+      expect(detailsRow(wrapper, 11).find('td').attributes('colspan')).toBe(String(sectionOf(wrapper, 'FOV Atlas').findAll('th').length))
+      expect(detailsRow(wrapper, 13).attributes('hidden')).toBeDefined()
+      await infoButton(wrapper, 11).trigger('click')
+      expect(infoButton(wrapper, 11).attributes('aria-expanded')).toBe('false')
+    })
+
+    it('closes on Escape from the keyboard, leaving the focus on its button', async () => {
+      const wrapper = mount(ContributorPage, { global: { provide: visit.provide }, props: { login: 'amber-kite' }, attachTo: document.body })
+      await flushPromises()
+      const button = infoButton(wrapper, 13)
+      ;(button.element as HTMLButtonElement).focus()
+      await button.trigger('click')
+      expect(detailsRow(wrapper, 13).attributes('hidden')).toBeUndefined()
+      await button.trigger('keydown', { key: 'Escape' })
+      expect(button.attributes('aria-expanded')).toBe('false')
+      expect(detailsRow(wrapper, 13).attributes('hidden')).toBeDefined()
+      expect(document.activeElement).toBe(button.element)
+      wrapper.unmount()
+    })
+
+    it('shows while a mouse points at its button, and on a tap alone on a touch screen', async () => {
+      const wrapper = await mountPage('amber-kite')
+      await infoButton(wrapper, 4).trigger('pointerenter', { pointerType: 'mouse' })
+      expect(detailsRow(wrapper, 4).attributes('hidden')).toBeUndefined()
+      await infoButton(wrapper, 4).trigger('pointerleave', { pointerType: 'mouse' })
+      expect(detailsRow(wrapper, 4).attributes('hidden')).toBeDefined()
+      await infoButton(wrapper, 4).trigger('pointerenter', { pointerType: 'touch' })
+      expect(detailsRow(wrapper, 4).attributes('hidden')).toBeDefined()
+      await infoButton(wrapper, 4).trigger('click')
+      await infoButton(wrapper, 4).trigger('pointerleave', { pointerType: 'touch' })
+      expect(detailsRow(wrapper, 4).attributes('hidden')).toBeUndefined()
+    })
+
+    it('shows a sender’s markup as text, and no button for a measure without details', async () => {
+      const markup = '<img src=x onerror="alert(1)">'
+      changeSubmission('data/submissions/vrhp/valve-index/0.json', 4, { facialInterface: '', note: '' })
+      changeSubmission('data/submissions/atlas/valve-index/0.json', 13, { note: markup })
+      const wrapper = await mountPage('amber-kite')
+      expect(wrapper.find('button[aria-controls="measure-details-4"]').exists()).toBe(false)
+      expect(wrapper.find('#measure-details-4').exists()).toBe(false)
+      await infoButton(wrapper, 13).trigger('click')
+      expect(detailsRow(wrapper, 13).findAll('dd').at(-1)?.text()).toBe(markup)
+      expect(detailsRow(wrapper, 13).find('img').exists()).toBe(false)
+    })
   })
 })

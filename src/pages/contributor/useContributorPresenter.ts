@@ -2,11 +2,12 @@
  * The Contributor page's logic, apart from its template: one person's measures, loaded by GitHub
  * login, in one table per measuring tool, through the page's own soft filters and in the order the
  * visitor picks by clicking a column's header. Each table counts and sorts its own tool's measures
- * only.
+ * only. A row with details shows them on demand (`rowDetails.ts`).
  */
 
 import { computed, shallowRef, type ComputedRef, type ShallowRef, type WritableComputedRef } from 'vue'
 import { contributorGroupsOf, type ContributorColumn, type ContributorGroup, type ContributorRow } from './contributorGroups.ts'
+import { createRowDetails, type RowDetails } from './rowDetails.ts'
 import { useKeyedLoad } from '../keyedLoad.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { filtersActive, submissionMatches, type FilterChoices, type FilterCounts } from '../../lib/fovStats.ts'
@@ -46,6 +47,8 @@ export interface ContributorPresenter {
   readonly sort: ComputedRef<ListSort>
   /** Sorts every table by `column`, or turns its order around when it already sorts them. */
   readonly sortBy: (column: ContributorColumn) => void
+  /** Which rows show their details. */
+  readonly details: RowDetails
 }
 
 export function useContributorPresenter({ login }: ContributorPresenterOptions): ContributorPresenter {
@@ -96,5 +99,5 @@ export function useContributorPresenter({ login }: ContributorPresenterOptions):
     contributorState.sort = sortAfterClick(contributorState.sort, column)
   }
 
-  return { loaded, name, none, tables, filters, filtering, allHidden, sort, sortBy }
+  return { loaded, name, none, tables, filters, filtering, allHidden, sort, sortBy, details: createRowDetails() }
 }

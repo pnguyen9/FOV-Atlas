@@ -240,7 +240,7 @@
 
   "@addMeasure.review": "The last step: the answers once more, then publishing on GitHub or comparing only.",
   "addMeasure.review.heading": "Review",
-  "@addMeasure.review.labels": "The name of each answer in the summary; the face-fit and setup attributes take theirs from measureLabels.attributes.",
+  "@addMeasure.review.labels": "The name of each answer in the summary, also naming the measurer's own text in a contributor's table details; the face-fit and setup attributes take theirs from measureLabels.attributes.",
   "addMeasure.review.labels.tool": "Tool",
   "addMeasure.review.labels.headset": "Headset",
   "addMeasure.review.labels.tuningDetails": "Tuning details",
@@ -706,6 +706,11 @@
   "contributor.noMatch": "None of this person's measures match the filters.",
   "@contributor.toolNoMatch": "In place of one tool's table when the filters hide every measure in it.",
   "contributor.toolNoMatch": "No measure with this tool matches the filters.",
+  "@contributor.details": "A row's details, shown on demand beside its columns; the labels of the measurer's own text come from addMeasure.review.labels.",
+  "@contributor.details.show": "The accessible name of a row's details button: the measure of {headset}, a headset's name, sent in GitHub issue {issue}.",
+  "contributor.details.show": "Details of the {headset} measure in issue {issue}",
+  "@contributor.details.reportedHeadset": "The headset's name as the measuring tool gave it, shown when it differs from the catalogue's.",
+  "contributor.details.reportedHeadset": "Named by the tool",
 
   "@measure": "The Measure page, before, during and right after measuring.",
   "measure.heading": "Measure my field of view",

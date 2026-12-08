@@ -736,6 +736,10 @@ export const messages: Messages = {
     },
     noMatch: "None of this person's measures match the filters.",
     toolNoMatch: "No measure with this tool matches the filters.",
+    details: {
+      show: (parameters) => "Details of the " + String(parameters.headset) + " measure in issue " + String(parameters.issue),
+      reportedHeadset: "Named by the tool",
+    },
   },
   measure: {
     heading: "Measure my field of view",
