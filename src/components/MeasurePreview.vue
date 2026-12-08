@@ -6,12 +6,15 @@
  * ahead, up at the top and the wearer's left on the left.
  */
 import { computed } from 'vue'
+import { useMessages } from '../i18n/useMessages.ts'
 import { largestAngle } from '../lib/fovStats.ts'
 import { radialScale, ringsOf, shapePoints } from '../lib/radarGeometry.ts'
 import { bothEyeFiguresOf } from '../lib/figures.ts'
 import type { EyeMeasure, EyeMeasures } from '../lib/submission.ts'
 
 const props = defineProps<{ readonly measures: EyeMeasures }>()
+
+const words = useMessages().measurePreview
 
 const radius = 90
 const ringStepDegrees = 30
@@ -30,9 +33,9 @@ const outlines = computed(() => ({ left: outline(props.measures.left), right: ou
 const figures = computed(() => {
   const binocular = bothEyeFiguresOf(props.measures)
   return [
-    { label: 'Horizontal', value: binocular.horizontal },
-    { label: 'Vertical', value: binocular.vertical },
-    { label: 'Overlap', value: binocular.overlap },
+    { label: words.figures.horizontal, value: binocular.horizontal },
+    { label: words.figures.vertical, value: binocular.vertical },
+    { label: words.figures.overlap, value: binocular.overlap },
   ].filter((figure) => figure.value !== undefined)
 })
 </script>
@@ -42,7 +45,7 @@ const figures = computed(() => {
     <svg
       viewBox="-100 -100 200 200"
       role="img"
-      aria-label="Shape of the measure, left eye and right eye"
+      :aria-label="words.label"
     >
       <circle
         v-for="ring in rings"
@@ -74,9 +77,9 @@ const figures = computed(() => {
       />
     </svg>
     <figcaption>
-      <span class="legend left-eye">Left eye</span>
-      <span class="legend right-eye">Right eye</span>
-      <span class="muted small">Rings every {{ ringStepDegrees }}°</span>
+      <span class="legend left-eye">{{ words.leftEye }}</span>
+      <span class="legend right-eye">{{ words.rightEye }}</span>
+      <span class="muted small">{{ words.rings({ degrees: ringStepDegrees }) }}</span>
     </figcaption>
     <dl class="figures">
       <div

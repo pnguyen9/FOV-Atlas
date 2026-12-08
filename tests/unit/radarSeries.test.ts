@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { aggregateSeries, highestMeasureWords, measureSeries } from '../../src/components/radar/radarSeries'
+import { messages } from '../../src/i18n/generated/en'
+import { aggregateSeries, highestBasisOf, highestKindOf, measureSeries } from '../../src/components/radar/radarSeries'
 import { combineCells, meanShapeOf, type Filters } from '../../src/lib/fovStats'
 import { averagedHeadFrame, averagedPictureFrame, renderedAverageOf } from '../../src/lib/renderedAverage'
 import { renderedFrameOf } from '../../src/lib/ceiling'
@@ -9,6 +10,7 @@ import { emptyPage } from '../../src/lib/storeSchema'
 import { withEntry } from '../../src/lib/storeUpdates'
 import { atlasBeyond, atlasBeyondSecond, vrhpBeyond, wimfovBeyond } from './siteFixtures'
 
+const words = messages.radar.series
 const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }
 const average = renderedAverageOf('bigscreen-beyond-2', [atlasBeyond, atlasBeyondSecond])
 const combinedOf = (tool: Tool, submission: typeof atlasBeyond) =>
@@ -16,6 +18,7 @@ const combinedOf = (tool: Tool, submission: typeof atlasBeyond) =>
 
 const groupOf = (tool: Tool, submission: typeof atlasBeyond, loaded: Parameters<typeof aggregateSeries>[0]['average']) =>
   aggregateSeries({
+    words,
     key: 'beyond',
     name: 'Beyond',
     colour: 1,
@@ -56,13 +59,13 @@ describe('aggregateSeries', () => {
 
   it('draws a group only through its mean', () => {
     const combined = combinedOf('vrhp', vrhpBeyond)
-    const series = aggregateSeries({ key: 'beyond', name: 'Beyond', colour: 1, combined, seeText: '', tool: 'vrhp', average: null })
+    const series = aggregateSeries({ words, key: 'beyond', name: 'Beyond', colour: 1, combined, seeText: '', tool: 'vrhp', average: null })
     expect([series.label, series.measures, series.drawn]).toEqual(['Beyond · mean (n=1)', null, null])
     expect([series.meanLabel, series.meanMeasures]).toEqual(['Beyond · mean (n=1)', meanShapeOf(combined.stats)])
   })
 
   it('says when no measure matches, or when the figures could not be loaded', () => {
-    const options = { key: 'beyond', name: 'Beyond', colour: 1, seeText: '', tool: 'atlas', average: null } as const
+    const options = { words, key: 'beyond', name: 'Beyond', colour: 1, seeText: '', tool: 'atlas', average: null } as const
     const empty = aggregateSeries({ ...options, combined: { count: 0, stats: { left: {}, right: {}, figures: {}, leaders: {} } } })
     expect([empty.label, empty.measures, empty.meanMeasures, empty.meanLabel]).toEqual(['Beyond · no matching measure', null, null, ''])
     expect(aggregateSeries({ ...options, combined: null }).label).toBe("Beyond · couldn't load")
@@ -71,7 +74,7 @@ describe('aggregateSeries', () => {
 
 describe('measureSeries', () => {
   it('outlines a single measure with what its own headset reported', () => {
-    const series = measureSeries({ key: '7', label: 'someone · issue #7', name: 'someone #7', colour: 2, seeText: 'it', submission: atlasBeyond, ownOutline: true })
+    const series = measureSeries({ words, key: '7', label: 'someone · issue #7', name: 'someone #7', colour: 2, seeText: 'it', submission: atlasBeyond, ownOutline: true })
     expect(series.rendered).toEqual(renderedFrameOf(atlasBeyond))
     expect(series.renderedNote).toBe('someone #7: read from the headset while measuring')
     expect([series.meanMeasures, series.meanLabel, series.drawn]).toEqual([null, '', null])
@@ -79,7 +82,7 @@ describe('measureSeries', () => {
 
   it('draws no outline of its own beside its group, and names the measure it draws', () => {
     const drawn = { issue: 7, author: 'someone' }
-    const series = measureSeries({ key: '7', label: 'Beyond', name: 'Beyond', colour: 2, seeText: 'it', submission: atlasBeyond, ownOutline: false, drawn })
+    const series = measureSeries({ words, key: '7', label: 'Beyond', name: 'Beyond', colour: 2, seeText: 'it', submission: atlasBeyond, ownOutline: false, drawn })
     expect([series.rendered, series.renderedNote, series.drawn]).toEqual([undefined, '', drawn])
   })
 
@@ -87,14 +90,24 @@ describe('measureSeries', () => {
     [vrhpBeyond, 'you: the link gives only totals, no outline'],
     [wimfovBeyond, 'you: not recorded with this measure'],
   ])('words where a measure’s outline comes from', (submission, note) => {
-    const series = measureSeries({ key: '-1', label: 'you', name: 'you', colour: 3, dashed: true, seeText: 'your measure', submission, ownOutline: true })
+    const series = measureSeries({ words, key: '-1', label: 'you', name: 'you', colour: 3, dashed: true, seeText: 'your measure', submission, ownOutline: true })
     expect([series.renderedNote, series.dashed]).toEqual([note, true])
   })
 })
 
-describe('highestMeasureWords', () => {
-  it('names the highest by what it is chosen by: the area or the width', () => {
-    expect(highestMeasureWords('wimfov')).toBe('largest measure')
-    expect(highestMeasureWords('testhmd')).toBe('widest measure')
+describe('highestKindOf and highestBasisOf', () => {
+  it('choose the highest by the area both eyes see, one eye’s width, or the horizontal', () => {
+    expect([highestKindOf('wimfov'), highestBasisOf('wimfov')]).toEqual(['largest', 'area'])
+    expect([highestKindOf('vrhp'), highestBasisOf('vrhp')]).toEqual(['widest', 'pictureWidth'])
+    expect([highestKindOf('testhmd'), highestBasisOf('testhmd')]).toEqual(['widest', 'horizontal'])
+  })
+
+  it('word the highest button’s hint', () => {
+    expect(messages.measureList.highest.hint({ kind: highestKindOf('wimfov'), basis: highestBasisOf('wimfov') })).toBe(
+      'Ticks only the largest measure, judged by the area both eyes see.',
+    )
+    expect(messages.measureList.highest.hint({ kind: highestKindOf('vrhp'), basis: highestBasisOf('vrhp') })).toBe(
+      'Ticks only the widest measure, judged by the width of one eye.',
+    )
   })
 })

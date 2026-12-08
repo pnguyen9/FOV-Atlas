@@ -25,6 +25,40 @@ const measureBrowserImport = {
   message: 'Reach the browser with `useMeasureBrowser()` from src/state/measureBrowser.ts; only src/main.ts binds it.',
 }
 
+// The templates whose words all come from messages/en.json, so a bare word in one is a missed message.
+// src/pages/HowItWorksPage.vue stays one page per language and never joins this list.
+const migratedTemplates = [
+  'src/App.vue',
+  'src/FramedNotice.vue',
+  'src/components/DataIndexState.vue',
+  'src/components/FilterPanel.vue',
+  'src/components/MeasurePreview.vue',
+  'src/components/radar/RadarChart.vue',
+  'src/components/radar/RadarOptions.vue',
+  'src/components/radar/RadarPanel.vue',
+  'src/pages/ComparePage.vue',
+  'src/pages/HomePage.vue',
+  'src/pages/NotFoundPage.vue',
+  'src/pages/compare/CompareTable.vue',
+  'src/pages/measures/HighestButton.vue',
+]
+
+// Symbols and the site's name read the same in every language.
+const bareStringAllowlist = [
+  ...['(', ')', ',', '.', '&', '+', '-', '=', '*', '/', '#', '%', '!', '?', ':', '[', ']', '{', '}', '<', '>'],
+  ...['·', '•', '‐', '–', '—', '−', '|', '°'],
+  '/^(?:FOV|Atlas|FOV Atlas)$/',
+]
+
+// The rule's own attributes, and the props that become a control's accessible name or visible text.
+const bareStringAttributes = {
+  '/.+/': ['title', 'aria-label', 'aria-placeholder', 'aria-roledescription', 'aria-valuetext'],
+  input: ['placeholder'],
+  img: ['alt'],
+  SegmentedControl: ['label'],
+  RadarPanel: ['empty-text'],
+}
+
 export default defineConfigWithVueTs(
   { ignores: ['dist/**', 'coverage/**', 'docs/mockup/**'] },
   pluginVue.configs['flat/recommended-error'],
@@ -87,5 +121,9 @@ export default defineConfigWithVueTs(
   {
     files: ['src/pages/**'],
     rules: { 'no-restricted-imports': ['error', { patterns: [dataSourceImport, measureBrowserImport] }] },
+  },
+  {
+    files: migratedTemplates,
+    rules: { 'vue/no-bare-strings-in-template': ['error', { allowlist: bareStringAllowlist, attributes: bareStringAttributes }] },
   },
 )

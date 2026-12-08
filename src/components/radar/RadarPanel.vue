@@ -22,9 +22,9 @@ import {
 import type { RadarSeries } from './radarSeries.ts'
 import { useCompareState } from '../../state/compareState.ts'
 import { wordsFor } from '../../i18n/messages.ts'
-import { unitDifferenceSentence } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { eyeModeFor, type EyeMode } from '../../lib/fovStats.ts'
+import { formatDegrees } from '../../lib/degrees.ts'
+import { eyeModeFor } from '../../lib/fovStats.ts'
 import { issueUrl } from '../../lib/issueForm.ts'
 import { sceneNames, type SceneName } from '../../lib/scene.ts'
 import { showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
@@ -37,7 +37,7 @@ const props = defineProps<{
 }>()
 
 const compareState = useCompareState()
-const messages = useMessages()
+const words = useMessages().radar
 
 const eyeMode = computed(() => eyeModeFor(props.tool, compareState.radar.eye))
 
@@ -61,25 +61,17 @@ const toolName = computed(() => toolNameOf(props.tool))
 const showsUnmeasured = computed(() => showsUnmeasuredIn(curves.value, sceneProps.value.bothEyes))
 const showsOneEye = computed(() => showsOneEyeIn(curves.value))
 
-const eyeWords: Readonly<Record<EyeMode, string>> = {
-  union: 'what either eye sees',
-  together: 'both eyes together',
-  overlap: 'only what both eyes see',
-  left: 'left eye',
-  right: 'right eye',
-}
-
 const viewOptions = [
-  { value: 'shape', label: 'Shape' },
-  { value: 'see', label: 'What you see' },
+  { value: 'shape', label: words.views.shape },
+  { value: 'see', label: words.views.see },
 ] as const
-const sceneOptions = sceneNames.map((name: SceneName) => ({ value: name, label: wordsFor(messages.radar.sceneNames, name) }))
+const sceneOptions = sceneNames.map((name: SceneName) => ({ value: name, label: wordsFor(words.sceneNames, name) }))
 const throughOptions = computed(() => withShapes.value.map((item) => ({ value: item.key, label: item.name })))
 
 const renderedNotes = computed(() =>
   renderedNotesOf(outlined.value).map((note) => ({
     ...note,
-    warning: note.unitDifference === null ? null : unitDifferenceSentence(messages.renderedAverage, note.unitDifference),
+    warning: note.unitDifference === null ? null : words.unitWarning({ degrees: formatDegrees(note.unitDifference) }),
   })),
 )
 
@@ -108,27 +100,27 @@ onBeforeUnmount(() => {
   <section
     class="card radar-panel"
     :class="{ enlarged: compareState.radar.enlarged }"
-    aria-label="Radar"
+    :aria-label="words.panel"
   >
     <div class="view-bar">
       <SegmentedControl
         v-model="compareState.radar.view"
-        label="Show the radar as"
+        :label="words.showAs"
         :options="viewOptions"
       />
       <SegmentedControl
         v-if="compareState.radar.view === 'see'"
         v-model="compareState.radar.scene"
-        label="Scene"
+        :label="words.scene"
         :options="sceneOptions"
       />
       <button
         type="button"
         class="button ghost"
-        :title="compareState.radar.enlarged ? 'Back to the page (Esc)' : 'Fill the window'"
+        :title="compareState.radar.enlarged ? words.closeTitle : words.enlargeTitle"
         @click="compareState.radar.enlarged = !compareState.radar.enlarged"
       >
-        {{ compareState.radar.enlarged ? '✕ Close' : '⤢ Enlarge' }}
+        {{ compareState.radar.enlarged ? words.close : words.enlarge }}
       </button>
     </div>
     <div
@@ -136,11 +128,11 @@ onBeforeUnmount(() => {
       class="control-group"
     >
       <div class="field-label">
-        Looking through
+        {{ words.lookingThrough }}
       </div>
       <SegmentedControl
         :model-value="through?.key ?? ''"
-        label="Looking through"
+        :label="words.lookingThrough"
         :options="throughOptions"
         @update:model-value="(key) => (compareState.radar.through = key)"
       />
@@ -180,23 +172,21 @@ onBeforeUnmount(() => {
           />{{ curve.label }}<span v-if="curve.drawn !== null">: <a
             :href="issueUrl(curve.drawn.issue)"
             rel="noopener noreferrer"
-            :title="`GitHub issue #${curve.drawn.issue}`"
-          >#{{ curve.drawn.issue }} by {{ curve.drawn.author }}</a></span>
+            :title="words.issueTitle({ issue: curve.drawn.issue })"
+          >{{ words.drawnBy({ issue: curve.drawn.issue, author: curve.drawn.author }) }}</a></span>
         </li>
         <li v-if="sceneProps.bothEyes !== null">
           <span
             class="legend-line both-eyes"
             aria-hidden="true"
-          />Seen by both eyes at once (3D)
+          />{{ words.bothEyesKey }}
         </li>
       </ul>
       <p
         v-if="showsMeans"
         class="small muted line-key"
       >
-        Solid lines are single measures, dash-dotted lines the mean in each direction{{
-          renderedNotes.length > 0 ? ', and dotted lines the rendered field of view' : ''
-        }}.
+        {{ renderedNotes.length > 0 ? words.lineKeyWithRendered : words.lineKey }}
       </p>
       <p
         v-if="showsUnmeasured || showsOneEye"
@@ -209,8 +199,7 @@ onBeforeUnmount(() => {
           <span
             class="legend-line unmeasured"
             aria-hidden="true"
-          />Short dashes mark directions {{ toolName }} doesn't measure: the line there just joins the measured points on
-          either side.
+          />{{ words.unmeasuredKey({ tool: toolName }) }}
         </span>
         <span
           v-if="showsOneEye"
@@ -219,18 +208,17 @@ onBeforeUnmount(() => {
           <span
             class="one-eye-key"
             aria-hidden="true"
-          >L</span><span
+          >{{ words.eyeLetters.left }}</span><span
             class="one-eye-key"
             aria-hidden="true"
-          >R</span> Angles measured on one eye only. Union and overlap use only the directions measured on both
-          eyes.
+          >{{ words.eyeLetters.right }}</span> {{ words.oneEyeKey }}
         </span>
       </p>
       <div
         v-if="renderedNotes.length > 0"
         class="small muted rendered-notes"
       >
-        <p>The dotted outlines show the rendered field of view around each eye's picture:</p>
+        <p>{{ words.renderedNotesIntro }}</p>
         <ul>
           <li
             v-for="note in renderedNotes"
@@ -245,7 +233,7 @@ onBeforeUnmount(() => {
             />{{ note.text }}<span
               v-if="note.warning !== null"
               class="unit-warning"
-            >. {{ note.warning }}.</span>
+            >{{ note.warning }}</span>
           </li>
         </ul>
       </div>
@@ -253,10 +241,7 @@ onBeforeUnmount(() => {
         v-if="seeing && through !== undefined"
         class="small muted"
       >
-        The scene as you'd see it through {{ through.seeText }} ({{ eyeWords[eyeMode] }}), with your eyes fixed on the
-        centre: the clear part is what you'd see, the dimmed part is cut off. Each ring is 10° further out, so the
-        picture bends like a fisheye photo. The cockpit is a real 360° photo; the living room and the grid void are
-        sketches.
+        {{ words.sceneNote({ through: through.seeText, eyes: words.eyeWords[eyeMode] }) }}
       </p>
     </template>
     <div

@@ -15,6 +15,7 @@ import type { Submission, Tool } from '../../lib/submission.ts'
 import type { FigureName } from '../../lib/figures.ts'
 import type { MeasureNaming } from '../../state/localMeasures.ts'
 import { withArea, type CompareColumnId } from '../../lib/compareColumnIds.ts'
+import { wordsFor, type Messages } from '../../i18n/messages.ts'
 
 export interface CompareRow {
   /** The headset id, or the issue of a picked measure. */
@@ -37,18 +38,25 @@ export interface MeasureRow extends CompareRow {
 }
 
 
-export interface Column {
+/** A column's figure: what it sorts by and what its cells show, before any words. */
+export interface FigureColumn {
   readonly id: CompareColumnId
-  readonly label: string
-  readonly title: string
   readonly unit: '°' | '%' | ''
   /** What the column sorts by. */
   readonly value: (row: CompareRow) => number | undefined
   /** The cell's text, when it shows more than `value`. */
   readonly display?: (row: CompareRow) => string
   /** The left and right eye's figures of a column showing both in one cell. */
-  readonly pair?: readonly [Column['value'], Column['value']]
+  readonly pair?: readonly [FigureColumn['value'], FigureColumn['value']]
 }
+
+/** The header of a column and what it says on hover. */
+interface ColumnWords {
+  readonly label: string
+  readonly title: string
+}
+
+export interface Column extends FigureColumn, ColumnWords {}
 
 const summaryOf = (row: CompareRow, figure: FigureName): Summary | undefined =>
   new Map(Object.entries(row.figures?.summaries ?? {})).get(figure)
@@ -81,34 +89,21 @@ export function leadingFigureOfRow(tool: Tool, row: CompareRow): number | undefi
 
 /** A gap between a measure and what its own headset draws: its "past rendered" turned around. */
 const turnedAround =
-  (value: Column['value']): Column['value'] =>
+  (value: FigureColumn['value']): FigureColumn['value'] =>
   (row) => {
     const past = value(row)
     return past === undefined ? undefined : -past
   }
 
-const figureColumn = (id: CompareColumnId, label: string, title: string, value: Column['value'], unit: Column['unit'] = '°'): Column => ({
-  id,
-  label,
-  title,
-  unit,
-  value,
-})
+const figureColumn = (id: CompareColumnId, value: FigureColumn['value'], unit: FigureColumn['unit'] = '°'): FigureColumn => ({ id, unit, value })
 
-const gapTitle = (figure: string): string =>
-  `Smallest gap between a measure's ${figure} and the rendered ${figure} of the measurer's own headset`
-
-/** Words for a pair column whose two figures come from one measure. */
-const fromOneMeasure = (which: string): string => `both from one measure, the one with ${which}`
-
-const averageSource = ', averaged over the model’s FOV Atlas measures without driver tuning'
 const averagedValue =
   (name: RenderedValueName) =>
   (row: CompareRow): number | undefined =>
     renderedMean(row.averaged, name)
 /** The model's average minus the measured figure: above zero while the measure stays inside it. */
 const averagedGap =
-  (name: RenderedValueName, measured: Column['value']) =>
+  (name: RenderedValueName, measured: FigureColumn['value']) =>
   (row: CompareRow): number | undefined => {
     const average = renderedMean(row.averaged, name)
     const value = measured(row)
@@ -119,11 +114,9 @@ const averagedGap =
  * Both eyes' figure in one cell, left then right, which keeps per-eye tables narrow. It sorts by
  * the mean of the two, or by the one present.
  */
-function eyePairColumn(id: CompareColumnId, label: string, title: string, left: Column['value'], right: Column['value']): Column {
+function eyePairColumn(id: CompareColumnId, left: FigureColumn['value'], right: FigureColumn['value']): FigureColumn {
   return {
     id,
-    label: `${label} L / R`,
-    title: `${title}; left eye / right eye, sorted by the mean of both`,
     unit: '°',
     value: (row) => {
       const present = [left(row), right(row)].filter((value) => value !== undefined)
@@ -143,128 +136,49 @@ function eyePairColumn(id: CompareColumnId, label: string, title: string, left: 
  */
 function measurePairColumn(
   id: CompareColumnId,
-  label: string,
-  title: string,
   pair: EyePair,
-  cellOf: (figure: Column['value'], eye: 'left' | 'right') => Column['value'] = (figure) => figure,
-): Column {
+  cellOf: (figure: FigureColumn['value'], eye: 'left' | 'right') => FigureColumn['value'] = (figure) => figure,
+): FigureColumn {
   const [left, right] = eyePairFigures(pair)
   const figureOf =
-    (name: FigureName): Column['value'] =>
+    (name: FigureName): FigureColumn['value'] =>
     (row) =>
       row.figures?.sources.get(pair)?.get(name)
-  return eyePairColumn(id, label, title, cellOf(figureOf(left), 'left'), cellOf(figureOf(right), 'right'))
+  return eyePairColumn(id, cellOf(figureOf(left), 'left'), cellOf(figureOf(right), 'right'))
 }
 
-const allColumns: readonly Column[] = [
-  figureColumn(
-    'area',
-    'Area',
-    'Share of a half sphere seen with both eyes, in the highest measure: the one with the largest area',
-    (row) => row.figures?.sources.get('highest')?.get('area'),
-    '%',
-  ),
-  figureColumn(
-    'highestHorizontal',
-    'Highest horizontal',
-    'Widest measure from the left edge of the left eye to the right edge of the right eye',
-    summaryValue('horizontal', highest),
-  ),
-  figureColumn('highestVertical', 'Highest vertical', 'Tallest measure, top to bottom, of the taller eye', summaryValue('vertical', highest)),
-  measurePairColumn('highestWidth', 'Highest width', `Each eye’s width, left edge to right edge, ${fromOneMeasure('the widest single eye')}`, 'width'),
-  measurePairColumn('highestHeight', 'Highest height', `Each eye’s height, top to bottom, ${fromOneMeasure('the tallest single eye')}`, 'height'),
-  figureColumn('diagonal', 'Diagonal (outer)', 'Highest angle toward an outer corner, away from the nose, of either eye', (row) => row.figures?.diagonal),
-  figureColumn('highestOverlap', 'Overlap °', 'Highest width both eyes see at once', summaryValue('overlap', highest)),
-  {
-    id: 'overlapShare',
-    label: 'Overlap %',
-    title: 'Mean overlap as a share of the mean horizontal',
-    unit: '%',
-    value: (row) => row.figures?.overlapShare,
-  },
-  figureColumn(
-    'overlapArea',
-    'Overlap area',
-    'Share of a half sphere both eyes see at once (the largest of the measures)',
-    summaryValue('overlapArea', highest),
-    '%',
-  ),
-  { id: 'count', label: 'Measures', title: 'Measures matching the filters', unit: '', value: (row) => row.figures?.count },
-  figureColumn('meanHorizontal', 'Mean horizontal', 'Mean horizontal', summaryValue('horizontal', mean)),
-  figureColumn('sigmaHorizontal', 'σ horizontal', 'Spread (standard deviation) of the horizontal measures', summaryValue('horizontal', sigma)),
-  figureColumn('meanVertical', 'Mean vertical', 'Mean vertical', summaryValue('vertical', mean)),
-  figureColumn('sigmaVertical', 'σ vertical', 'Spread (standard deviation) of the vertical measures', summaryValue('vertical', sigma)),
-  figureColumn('meanOverlap', 'Mean overlap', 'Mean overlap', summaryValue('overlap', mean)),
-  figureColumn('sigmaOverlap', 'σ overlap', 'Spread (standard deviation) of the overlap measures', summaryValue('overlap', sigma)),
-  eyePairColumn('meanWidth', 'Mean width', 'Mean width of each eye', summaryValue('leftWidth', mean), summaryValue('rightWidth', mean)),
-  eyePairColumn('meanHeight', 'Mean height', 'Mean height of each eye', summaryValue('leftHeight', mean), summaryValue('rightHeight', mean)),
-  figureColumn(
-    'renderedHorizontal',
-    'Rendered horizontal',
-    'Rendered field of view of the measurers’ own headsets, both eyes edge to edge (the highest of them)',
-    summaryValue('renderedHorizontal', highest),
-  ),
-  figureColumn('renderedGap', 'Gap to rendered', gapTitle('horizontal'), smallestGap('horizontalPastRendered')),
-  measurePairColumn(
-    'renderedWidth',
-    'Rendered width',
-    `Rendered width of each eye’s picture, as the link gives it, ${fromOneMeasure('the widest picture of a single eye')}`,
-    'renderedWidth',
-  ),
-  measurePairColumn(
-    'renderedHeight',
-    'Rendered height',
-    `Rendered height of each eye’s picture, as the link gives it, ${fromOneMeasure('the tallest picture of a single eye')}`,
-    'renderedHeight',
-  ),
-  measurePairColumn('widthGap', 'Width gap', `${gapTitle('width')}, ${fromOneMeasure('the smallest gap of a single eye')}`, 'widthPastRendered', turnedAround),
-  measurePairColumn('heightGap', 'Height gap', `${gapTitle('height')}, ${fromOneMeasure('the smallest gap of a single eye')}`, 'heightPastRendered', turnedAround),
-  figureColumn(
-    'linkOverlap',
-    'Rendered overlap (link)',
-    'Rendered width both eyes’ pictures share, exactly as the link gives it (the highest of the measures)',
-    summaryValue('renderedOverlap', highest),
-  ),
-  figureColumn(
-    'averagedHorizontal',
-    'Rendered horizontal (model average)',
-    `Rendered horizontal, both eyes edge to edge${averageSource}`,
-    averagedValue('horizontal'),
-  ),
-  figureColumn(
-    'averagedGap',
-    'Gap to model average',
-    'How far the widest horizontal measure stays inside the model’s average rendered horizontal',
-    averagedGap('horizontal', summaryValue('horizontal', highest)),
-  ),
-  eyePairColumn(
-    'averagedWidth',
-    'Rendered width (model average)',
-    `Rendered width of each eye’s picture${averageSource}`,
-    averagedValue('leftWidth'),
-    averagedValue('rightWidth'),
-  ),
-  eyePairColumn(
-    'averagedHeight',
-    'Rendered height (model average)',
-    `Rendered height of each eye’s picture${averageSource}`,
-    averagedValue('leftHeight'),
-    averagedValue('rightHeight'),
-  ),
-  measurePairColumn(
-    'averagedWidthGap',
-    'Width gap to model average',
-    'How far each eye of the measure in “Highest width” stays inside the model’s average rendered width',
-    'width',
-    (figure, eye) => averagedGap(eye === 'left' ? 'leftWidth' : 'rightWidth', figure),
-  ),
-  measurePairColumn(
-    'averagedHeightGap',
-    'Height gap to model average',
-    'How far each eye of the measure in “Highest height” stays inside the model’s average rendered height',
-    'height',
-    (figure, eye) => averagedGap(eye === 'left' ? 'leftHeight' : 'rightHeight', figure),
-  ),
+const allColumns: readonly FigureColumn[] = [
+  figureColumn('area', (row) => row.figures?.sources.get('highest')?.get('area'), '%'),
+  figureColumn('highestHorizontal', summaryValue('horizontal', highest)),
+  figureColumn('highestVertical', summaryValue('vertical', highest)),
+  measurePairColumn('highestWidth', 'width'),
+  measurePairColumn('highestHeight', 'height'),
+  figureColumn('diagonal', (row) => row.figures?.diagonal),
+  figureColumn('highestOverlap', summaryValue('overlap', highest)),
+  figureColumn('overlapShare', (row) => row.figures?.overlapShare, '%'),
+  figureColumn('overlapArea', summaryValue('overlapArea', highest), '%'),
+  figureColumn('count', (row) => row.figures?.count, ''),
+  figureColumn('meanHorizontal', summaryValue('horizontal', mean)),
+  figureColumn('sigmaHorizontal', summaryValue('horizontal', sigma)),
+  figureColumn('meanVertical', summaryValue('vertical', mean)),
+  figureColumn('sigmaVertical', summaryValue('vertical', sigma)),
+  figureColumn('meanOverlap', summaryValue('overlap', mean)),
+  figureColumn('sigmaOverlap', summaryValue('overlap', sigma)),
+  eyePairColumn('meanWidth', summaryValue('leftWidth', mean), summaryValue('rightWidth', mean)),
+  eyePairColumn('meanHeight', summaryValue('leftHeight', mean), summaryValue('rightHeight', mean)),
+  figureColumn('renderedHorizontal', summaryValue('renderedHorizontal', highest)),
+  figureColumn('renderedGap', smallestGap('horizontalPastRendered')),
+  measurePairColumn('renderedWidth', 'renderedWidth'),
+  measurePairColumn('renderedHeight', 'renderedHeight'),
+  measurePairColumn('widthGap', 'widthPastRendered', turnedAround),
+  measurePairColumn('heightGap', 'heightPastRendered', turnedAround),
+  figureColumn('linkOverlap', summaryValue('renderedOverlap', highest)),
+  figureColumn('averagedHorizontal', averagedValue('horizontal')),
+  figureColumn('averagedGap', averagedGap('horizontal', summaryValue('horizontal', highest))),
+  eyePairColumn('averagedWidth', averagedValue('leftWidth'), averagedValue('rightWidth')),
+  eyePairColumn('averagedHeight', averagedValue('leftHeight'), averagedValue('rightHeight')),
+  measurePairColumn('averagedWidthGap', 'width', (figure, eye) => averagedGap(eye === 'left' ? 'leftWidth' : 'rightWidth', figure)),
+  measurePairColumn('averagedHeightGap', 'height', (figure, eye) => averagedGap(eye === 'left' ? 'leftHeight' : 'rightHeight', figure)),
 ]
 
 const bothEyeColumns: readonly CompareColumnId[] = [
@@ -323,36 +237,26 @@ const toolColumns: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
   ],
 ])
 
-/** A column's words for a tool whose figure comes from elsewhere. */
-const toolWords: ReadonlyMap<Tool, ReadonlyMap<CompareColumnId, Pick<Column, 'label' | 'title'>>> = new Map([
-  [
-    'vrhp',
-    new Map([
-      [
-        'renderedHorizontal',
-        {
-          label: 'Rendered horizontal (link)',
-          title: 'Rendered horizontal, both eyes edge to edge, exactly as the link gives it (the highest of the measures)',
-        },
-      ],
-    ]),
-  ],
-])
-
-type ColumnWords = ReadonlyMap<CompareColumnId, Pick<Column, 'label' | 'title'>>
+/** The Compare table's words for a column, with a tool's own words for a column whose figure comes from elsewhere. */
+function compareWordsOf(tool: Tool, words: Messages['compare']): (id: CompareColumnId) => ColumnWords {
+  return (id) => {
+    if (tool === 'vrhp' && id === 'renderedHorizontal') return words.linkColumns.renderedHorizontal
+    return { label: wordsFor(words.columnLabels, id), title: wordsFor(words.columnTitles, id) }
+  }
+}
 
 const columnsById = new Map(allColumns.map((column) => [column.id, column]))
-const columnsOf = (ids: readonly CompareColumnId[], words: ColumnWords | undefined): Column[] =>
+const figureColumnsOf = (ids: readonly CompareColumnId[]): FigureColumn[] =>
   ids.flatMap((id) => {
     const column = columnsById.get(id)
-    const own = words?.get(id)
-    if (column === undefined) return []
-    return [own === undefined ? column : { ...column, ...own }]
+    return column === undefined ? [] : [column]
   })
+const columnsOf = (ids: readonly CompareColumnId[], wordsOf: (id: CompareColumnId) => ColumnWords): Column[] =>
+  figureColumnsOf(ids).map((column) => ({ ...column, ...wordsOf(column.id) }))
 
 /** Every column the tool's figures can fill, in table order. */
-export const columnsFor = (tool: Tool): Column[] =>
-  columnsOf(withArea(tool, toolColumns.get(tool) ?? [], ['area', 'overlapArea']), toolWords.get(tool))
+export const columnsFor = (tool: Tool, words: Messages['compare']): Column[] =>
+  columnsOf(withArea(tool, toolColumns.get(tool) ?? [], ['area', 'overlapArea']), compareWordsOf(tool, words))
 
 const headlineIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
   ['atlas', ['highestHorizontal', 'meanHorizontal', 'renderedHorizontal', 'renderedGap']],
@@ -362,7 +266,8 @@ const headlineIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
 ])
 
 /** The few figures a headset page leads with for the tool. */
-export const headlineColumnsFor = (tool: Tool): Column[] => columnsOf(withArea(tool, headlineIds.get(tool) ?? []), toolWords.get(tool))
+export const headlineColumnsFor = (tool: Tool, words: Messages['compare']): Column[] =>
+  columnsOf(withArea(tool, headlineIds.get(tool) ?? []), compareWordsOf(tool, words))
 
 const measureListIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
   ['atlas', ['highestHorizontal', 'highestVertical', 'highestOverlap', 'renderedGap']],
@@ -370,29 +275,17 @@ const measureListIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
   ['wimfov', ['highestHorizontal', 'highestVertical', 'highestOverlap']],
   ['testhmd', ['highestHorizontal', 'highestVertical']],
 ])
+const measureListFigureColumnsFor = (tool: Tool): FigureColumn[] => figureColumnsOf(withArea(tool, measureListIds.get(tool) ?? []))
 
-/** Short words for a headset page's list, where each row is a single measure. */
-const measureListWords: ColumnWords = new Map([
-  ['area', { label: 'Area', title: 'Share of a half sphere seen with both eyes' }],
-  ['highestHorizontal', { label: 'Horiz.', title: 'Horizontal, both eyes' }],
-  ['highestVertical', { label: 'Vert.', title: 'Vertical, the taller eye' }],
-  ['highestOverlap', { label: 'Overlap', title: 'Width both eyes see at once' }],
-  ['renderedGap', { label: 'Gap', title: 'Rendered horizontal of this headset minus the horizontal measured' }],
-  ['highestWidth', { label: 'Width L / R', title: 'Width of the left eye / the right eye' }],
-  ['highestHeight', { label: 'Height L / R', title: 'Height of the left eye / the right eye' }],
-  [
-    'widthGap',
-    {
-      label: 'Gap L / R',
-      title: 'Rendered width of each eye’s picture, as the link gives it, minus the width measured; left eye / right eye',
-    },
-  ],
-])
+/** The figures a headset page lists for each single measure of the tool, in short words. */
+export const measureListColumnsFor = (tool: Tool, { figureLabels, figureTitles }: Messages['measureList']): Column[] =>
+  measureListFigureColumnsFor(tool).map((column) => ({
+    ...column,
+    label: wordsFor<string>(figureLabels, column.id),
+    title: wordsFor<string>(figureTitles, column.id),
+  }))
 
-/** The figures a headset page lists for each single measure of the tool. */
-export const measureListColumnsFor = (tool: Tool): Column[] => columnsOf(withArea(tool, measureListIds.get(tool) ?? []), measureListWords)
-
-export function formatCell(column: Column, row: CompareRow): string {
+export function formatCell(column: FigureColumn, row: CompareRow): string {
   if (column.display !== undefined) return column.display(row)
   const value = column.value(row)
   if (value === undefined) return '—'
@@ -400,7 +293,7 @@ export function formatCell(column: Column, row: CompareRow): string {
 }
 
 /** A cell's text in parts: the left and right eye's figures apart for a column showing both, else the one text. */
-export function cellParts(column: Column, row: CompareRow): string[] {
+export function cellParts(column: FigureColumn, row: CompareRow): string[] {
   if (column.pair === undefined) return [formatCell(column, row)]
   const [left, right] = column.pair
   return [formatDegrees(left(row)), formatDegrees(right(row))]
@@ -418,14 +311,14 @@ export interface MeasureListCell {
  */
 export function measureListCells(submission: Submission): MeasureListCell[] {
   const row: CompareRow = { key: submission.headset, headset: submission.headset, name: '', figures: figuresOfMeasure(submission), total: 1 }
-  return measureListColumnsFor(submission.tool).map((column) => {
+  return measureListFigureColumnsFor(submission.tool).map((column) => {
     const parts = cellParts(column, row)
     return { parts: parts.map((text, partIndex) => (partIndex < parts.length - 1 ? `${text} /` : text)), value: column.value(row) }
   })
 }
 
 /** Rows ordered by a column; rows without that figure go last either way, and equal rows by name. */
-export const sortRows = <Row extends CompareRow>(rows: readonly Row[], column: Column, descending: boolean): Row[] =>
+export const sortRows = <Row extends CompareRow>(rows: readonly Row[], column: FigureColumn, descending: boolean): Row[] =>
   sortByValue(
     [...rows].sort((first, second) => first.name.localeCompare(second.name)),
     column.value,

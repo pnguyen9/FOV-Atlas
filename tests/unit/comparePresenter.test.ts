@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createApp, effectScope, ref, shallowRef, type EffectScope } from 'vue'
+import { messages } from '../../src/i18n/generated/en'
+import { messagesKey } from '../../src/i18n/useMessages'
 import { useComparePresenter, type ComparePresenter } from '../../src/pages/compare/useComparePresenter'
 import type { CompareView } from '../../src/lib/hashRoute'
 import type { Loaded } from '../../src/lib/publishedFiles'
@@ -32,6 +34,7 @@ function runWithVisit<Result>(composable: () => Result): Result {
   app.provide(compareStateKey, visit.compareState)
   app.provide(localMeasuresKey, visit.localMeasures)
   app.provide(publishedFilesKey, site.publishedFiles)
+  app.provide(messagesKey, messages)
   const scope = effectScope()
   scopes.push(scope)
   const result = app.runWithContext(() => scope.run(composable))

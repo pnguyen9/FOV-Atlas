@@ -67,7 +67,7 @@ describe('createSubmissionRows', () => {
 
 describe('submissionColumnsFor', () => {
   it('heads the list’s own columns with the messages, and the tool’s figures with their short words', () => {
-    const figureColumns = measureListColumnsFor('vrhp')
+    const figureColumns = measureListColumnsFor('vrhp', messages.measureList)
     expect(columns.map((column) => column.label)).toEqual([
       'Sent by',
       'Eyes vs brow',

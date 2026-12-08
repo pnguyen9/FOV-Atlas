@@ -21,6 +21,7 @@ import FilterPanel from '../components/FilterPanel.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
 import { aggregateSeries, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
+import { useMessages } from '../i18n/useMessages.ts'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { combineCells, figuresOfCombined, highestIssueOf } from '../lib/fovStats.ts'
 import { catalogHeadset } from '../lib/headsets.ts'
@@ -43,6 +44,7 @@ const catalog = computed(() => catalogHeadset(props.headset))
 const index = useDataIndex()
 const dataSource = useDataSource()
 const compareState = useCompareState()
+const messages = useMessages()
 const { localEntriesOf, measuredHeadsetsOf } = useLocalMeasures()
 
 const availableTools = computed(() => {
@@ -157,6 +159,7 @@ const radarSeries = computed<RadarSeries[]>(() => {
   if (currentTool === null) return []
   const series: RadarSeries[] = [
     aggregateSeries({
+      words: messages.radar.series,
       key: 'everyone',
       name: 'Everyone',
       colour: 1,
@@ -172,6 +175,7 @@ const radarSeries = computed<RadarSeries[]>(() => {
     const { local, sender, issue, phrase } = measureNamingOf(listed)
     series.push(
       measureSeries({
+        words: messages.radar.series,
         key: pick.key,
         label: issue === null ? `${sender} · compare only` : `${sender} · issue #${String(issue)}`,
         name: issue === null ? sender : `${sender} #${String(issue)}`,
@@ -202,7 +206,7 @@ const headlines = computed(() => {
     total: totalCount.value,
     averaged: modelAverage.value,
   }
-  return headlineColumnsFor(tool.value).map((column) => ({ id: column.id, label: column.label, title: column.title, value: formatCell(column, row) }))
+  return headlineColumnsFor(tool.value, messages.compare).map((column) => ({ id: column.id, label: column.label, title: column.title, value: formatCell(column, row) }))
 })
 </script>
 

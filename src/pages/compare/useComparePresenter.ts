@@ -11,7 +11,8 @@ import { createMeasureList, listedEntry, loadOlder, loadUntilListed, type Measur
 import { useMeasurePicks } from '../measures/useMeasurePicks.ts'
 import { loadToolFigures, useKeyedLoad } from '../toolFigures.ts'
 import { headsetName } from '../../components/measureLabels.ts'
-import { aggregateSeries, highestMeasureWords, measureSeries, type RadarSeries } from '../../components/radar/radarSeries.ts'
+import { aggregateSeries, highestKindOf, measureSeries, type RadarSeries } from '../../components/radar/radarSeries.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 import { combineCells, figuresOfCombined, figuresOfMeasure, highestIssueOf, type Combined } from '../../lib/fovStats.ts'
 import type { CompareView } from '../../lib/hashRoute.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
@@ -84,6 +85,8 @@ interface ChosenMeasure {
 export function useComparePresenter({ index, view }: ComparePresenterOptions): ComparePresenter {
   const compareState = useCompareState()
   const dataSource = useDataSource()
+  const messages = useMessages()
+  const seriesWords = messages.compare.series
   const { keepHeadsets, nextMeasureSlot, pickHeadset, setMeasures, slotsFull, tickMeasureAlone, toggleMeasure } = compareState
   const { hasLocalMeasures, localEntriesOf, localHeadsetsOf, measuredHeadsetsOf } = useLocalMeasures()
 
@@ -270,27 +273,31 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
       const own = chosen.filter((measure) => measure.headset === pick.key)
       const group: RadarSeries = {
         ...aggregateSeries({
+          words: messages.radar.series,
           key: pick.key,
           name,
           colour: pick.slot,
           combined: combined.value.get(pick.key) ?? null,
-          seeText: `the mean on the ${name}`,
+          seeText: seriesWords.meanSee({ name }),
           tool,
           average: averages.value.get(pick.key) ?? null,
         }),
         outlineAlone: own.length > 0,
       }
       const highest = highestOf(pick.key)
+      const kind = highestKindOf(tool)
       const measures = own.map(({ slot, listed }): RadarSeries => {
         const { local, sender, issue, phrase } = measureNamingOf(listed)
         const isHighest = issue === highest
+        const yours = seriesWords.yours({ name })
         return measureSeries({
+          words: messages.radar.series,
           key: String(listed.issue),
-          label: local ? `${name} · ${sender}` : isHighest ? `${name} · ${highestMeasureWords(tool)}` : name,
-          name: local ? `${name} · ${sender}` : own.length > 1 ? `${name} #${String(listed.issue)}` : name,
+          label: local ? yours : isHighest ? seriesWords.highestLabel({ name, kind }) : name,
+          name: local ? yours : own.length > 1 ? seriesWords.numbered({ name, issue: listed.issue }) : name,
           colour: slot,
           dashed: local,
-          seeText: `${isHighest ? `the ${highestMeasureWords(tool)}` : phrase} on the ${name}`,
+          seeText: isHighest ? seriesWords.highestSee({ kind, name }) : seriesWords.measureSee({ measure: phrase, name }),
           submission: listed.entry.submission,
           ownOutline: false,
           drawn: issue === null ? undefined : { issue, author: sender },

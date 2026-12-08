@@ -23,6 +23,7 @@ import {
 } from '../../lib/radarGeometry.ts'
 import { photoLimitDegrees, sceneOf, sceneShapes, type SceneName } from '../../lib/scene.ts'
 import type { EyeMeasure } from '../../lib/submission.ts'
+import { wordsFor } from '../../i18n/messages.ts'
 import { dotLabel } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import type { ChartCurve, ChartOutline } from './radarDrawing.ts'
@@ -69,7 +70,7 @@ const drawnCurves = computed(() =>
     points: shapePoints(curve.shape, scale.value).map((point) => {
       const text = dotLabel(radarWords, point.direction, point.degrees)
       const tip: DotTip = { colourClass: curve.colourClass, text, box: tooltipBox(point, text) }
-      return { ...point, tip }
+      return { ...point, tip, title: radarWords.dotTitle({ series: curve.label, dot: text }) }
     }),
     oneEyeDots: curve.oneEye.map(({ eye, direction, degrees }) => {
       const distance = scale.value(degrees)
@@ -79,8 +80,8 @@ const drawnCurves = computed(() =>
         key: `${eye}-${direction}`,
         dot,
         label: directionPoint(direction, distance + oneEyeLabelGap),
-        letter: eye === 'left' ? 'L' : 'R',
-        title: `${curve.label}, ${text}`,
+        letter: wordsFor(radarWords.eyeLetters, eye),
+        title: radarWords.dotTitle({ series: curve.label, dot: text }),
         tip: { colourClass: curve.colourClass, text, box: tooltipBox(dot, text) } satisfies DotTip,
       }
     }),
@@ -132,7 +133,7 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
     :class="{ 'on-scene': sceneView !== null }"
     :viewBox="viewBox"
     role="img"
-    aria-label="Field of view radar: the further from the centre, the more is seen in that direction"
+    :aria-label="radarWords.chartLabel"
     @pointerdown.capture="pointedTip = null"
   >
     <template v-if="sceneView !== null">
@@ -234,7 +235,7 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
         class="spoke-label"
         :x="spoke.label.screenX"
         :y="spoke.label.screenY"
-      >{{ spoke.direction }}</text>
+      >{{ radarWords.spokeNames[spoke.direction] }}</text>
     </g>
     <g
       v-for="outline in drawnOutlines"
@@ -277,7 +278,7 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
         @pointerdown="pointedTip = point.tip"
         @pointerleave="leaveDot"
       >
-        <title>{{ curve.label }}, {{ point.tip.text }}</title>
+        <title>{{ point.title }}</title>
         <circle
           class="hit"
           :cx="point.screenX"

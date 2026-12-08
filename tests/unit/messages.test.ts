@@ -5,9 +5,12 @@ import { mount } from '@vue/test-utils'
 import { messages } from '../../src/i18n/generated/en'
 import { wordsFor, type Messages } from '../../src/i18n/messages'
 import { provideMessages, useMessages } from '../../src/i18n/useMessages'
+import type { HighestBasis, HighestKind } from '../../src/components/radar/radarSeries'
 import type { AnswerMode } from '../../src/lib/answerTargets'
 import type { CornerMaskReport } from '../../src/lib/ceiling'
-import type { PageName } from '../../src/lib/hashRoute'
+import type { CompareColumnId } from '../../src/lib/compareColumnIds'
+import type { EyeChoice, EyeMode, FilterChoices } from '../../src/lib/fovStats'
+import type { CompareView, PageName } from '../../src/lib/hashRoute'
 import type { ShownValuesProblem, StepIndex } from '../../src/lib/measureDraft'
 import type { RenderedValueName } from '../../src/lib/renderedAverage'
 import type { SceneName } from '../../src/lib/scene'
@@ -60,6 +63,19 @@ describe('Messages', () => {
     expectTypeOf<keyof Messages['measure']['leftOutDirectionNames']>().toEqualTypeOf<Direction>()
     expectTypeOf<keyof Messages['headset']>().toEqualTypeOf<keyof HeadsetText>()
     expectTypeOf<Parameters<Messages['measure']['directionsDoneForEye']>[0]['eye']>().toEqualTypeOf<Eye>()
+    expectTypeOf<keyof Messages['radar']['spokeNames']>().toEqualTypeOf<Direction>()
+    expectTypeOf<keyof Messages['radar']['eyeLetters']>().toEqualTypeOf<Eye>()
+    expectTypeOf<keyof Messages['radar']['eyeWords']>().toEqualTypeOf<EyeMode>()
+    expectTypeOf<keyof Messages['radar']['eyeChoices']>().toEqualTypeOf<EyeChoice>()
+    expectTypeOf<Parameters<Messages['radar']['series']['measureOutline']>[0]['source']>().toEqualTypeOf<Ceiling['source']>()
+    expectTypeOf<keyof Messages['filters']['groups']>().toEqualTypeOf<keyof FilterChoices>()
+    expectTypeOf<keyof Messages['compare']['views']>().toEqualTypeOf<CompareView>()
+    expectTypeOf<keyof Messages['compare']['columnLabels']>().toEqualTypeOf<CompareColumnId>()
+    expectTypeOf<keyof Messages['compare']['columnTitles']>().toEqualTypeOf<CompareColumnId>()
+    expectTypeOf<Parameters<Messages['compare']['series']['highestLabel']>[0]['kind']>().toEqualTypeOf<HighestKind>()
+    expectTypeOf<Parameters<Messages['compare']['series']['highestSee']>[0]['kind']>().toEqualTypeOf<HighestKind>()
+    expectTypeOf<Parameters<Messages['measureList']['highest']['hint']>[0]['kind']>().toEqualTypeOf<HighestKind>()
+    expectTypeOf<Parameters<Messages['measureList']['highest']['hint']>[0]['basis']>().toEqualTypeOf<HighestBasis>()
   })
 })
 
@@ -78,6 +94,11 @@ describe('the English messages', () => {
     expect(messages.measure.directionsDone({ done: 16, total: 16 })).toBe('16 of 16 directions done.')
     expect(messages.measure.directionsDoneForEye({ done: 3, total: 16, eye: 'right' })).toBe('3 of 16 directions done. Now the right eye.')
     expect(messages.measure.directionsDoneForEye({ done: 0, total: 8, eye: 'left' })).toBe('0 of 8 directions done. Now the left eye.')
+  })
+
+  it('counts the measures passing the filters, in the singular for one', () => {
+    expect(messages.filters.matchCount({ matching: 1, total: 1, tool: 'WIMFOV' })).toBe('1 of 1 WIMFOV measure matches')
+    expect(messages.filters.matchCount({ matching: 0, total: 2, tool: 'WIMFOV' })).toBe('0 of 2 WIMFOV measures match')
   })
 
   it('estimates how long a choice of directions takes', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { messages } from '../../src/i18n/generated/en'
 import { defaultColumnsFor } from '../../src/lib/compareColumnIds'
 import {
   cellParts,
@@ -31,7 +32,7 @@ const index = rowOf('Index', vrhpIndex)
 const beyond = rowOf('Beyond', vrhpBeyond)
 const broken: CompareRow = { ...beyond, key: 'Broken', name: 'Broken', figures: null }
 const cellsOf = (row: CompareRow, tool: typeof tools[number]): Record<string, string> =>
-  Object.fromEntries(columnsFor(tool).map((column) => [column.id, formatCell(column, row)]))
+  Object.fromEntries(columnsFor(tool, messages.compare).map((column) => [column.id, formatCell(column, row)]))
 
 describe('Compare columns', () => {
   const averaged = renderedAverageOf('bigscreen-beyond-2', [atlasBeyond, atlasBeyondSecond])
@@ -48,10 +49,10 @@ describe('Compare columns', () => {
       linkOverlap: '84.3°',
       averagedWidth: '—',
     })
-    expect(columnsFor('vrhp').find((column) => column.id === 'renderedHorizontal')?.label).toBe('Rendered horizontal (link)')
-    expect(columnsFor('atlas').find((column) => column.id === 'renderedHorizontal')?.label).toBe('Rendered horizontal')
-    expect(columnsFor('vrhp').map((column) => column.id)).not.toContain('highestHorizontal')
-    expect(columnsFor('vrhp').map((column) => column.id)).not.toContain('highestOverlap')
+    expect(columnsFor('vrhp', messages.compare).find((column) => column.id === 'renderedHorizontal')?.label).toBe('Rendered horizontal (link)')
+    expect(columnsFor('atlas', messages.compare).find((column) => column.id === 'renderedHorizontal')?.label).toBe('Rendered horizontal')
+    expect(columnsFor('vrhp', messages.compare).map((column) => column.id)).not.toContain('highestHorizontal')
+    expect(columnsFor('vrhp', messages.compare).map((column) => column.id)).not.toContain('highestOverlap')
     expect(cellsOf(index, 'vrhp').widthGap).toBe('—')
     expect(cellsOf({ ...index, figures: { ...figuresOfMeasure(vrhpIndex), sources: new Map() } }, 'vrhp').highestWidth).toBe('—')
   })
@@ -89,7 +90,7 @@ describe('Compare columns', () => {
   })
 
   it('shows one eye’s figure when only it exists, sorting by it', () => {
-    const [width] = columnsFor('vrhp')
+    const [width] = columnsFor('vrhp', messages.compare)
     const ownFigures = figuresOfMeasure(vrhpBeyond)
     const leftOnly: CompareRow = {
       ...beyond,
@@ -119,7 +120,7 @@ describe('Compare columns', () => {
 
   it('gives WIMFOV no rendered columns, and TestHMD only the model’s average', () => {
     const renderedIds = (tool: typeof tools[number]): string[] =>
-      columnsFor(tool)
+      columnsFor(tool, messages.compare)
         .map((column) => column.id)
         .filter((id) => id.includes('rendered') || id.includes('Gap') || id.includes('averaged'))
     expect(renderedIds('wimfov')).toEqual([])
@@ -129,15 +130,15 @@ describe('Compare columns', () => {
 
   it('shows only columns the tool has, and leads headset pages with a few of them', () => {
     for (const tool of tools) {
-      const available = columnsFor(tool).map((column) => column.id)
+      const available = columnsFor(tool, messages.compare).map((column) => column.id)
       expect(defaultColumnsFor(tool).every((id) => available.includes(id))).toBe(true)
-      expect(headlineColumnsFor(tool).every((column) => available.includes(column.id))).toBe(true)
+      expect(headlineColumnsFor(tool, messages.compare).every((column) => available.includes(column.id))).toBe(true)
     }
-    expect(columnsFor('vrhp').map((column) => formatCell(column, broken)).every((cell) => cell === '—')).toBe(true)
+    expect(columnsFor('vrhp', messages.compare).map((column) => formatCell(column, broken)).every((cell) => cell === '—')).toBe(true)
   })
 
   it('sorts either way, rows without the figure last, ties by name', () => {
-    const [gap] = columnsFor('vrhp').filter((column) => column.id === 'widthGap')
+    const [gap] = columnsFor('vrhp', messages.compare).filter((column) => column.id === 'widthGap')
     if (gap === undefined) throw new Error('no column')
     const quest = rowOf('Quest', testHmdQuest)
     expect(sortRows([quest, beyond, index], gap, true).map((row) => row.name)).toEqual(['Beyond', 'Index', 'Quest'])
@@ -149,7 +150,7 @@ describe('Compare columns', () => {
 
 describe('measure list columns', () => {
   const listOf = (row: CompareRow, tool: typeof tools[number]): [string, string, string[]][] =>
-    measureListColumnsFor(tool).map((column) => [column.label, column.title, cellParts(column, row)])
+    measureListColumnsFor(tool, messages.measureList).map((column) => [column.label, column.title, cellParts(column, row)])
 
   it('lists each single measure’s figures in short words, both eyes apart', () => {
     expect(listOf(beyond, 'vrhp')).toEqual([
@@ -165,11 +166,11 @@ describe('measure list columns', () => {
   })
 
   it('lists both eyes’ figures for the tools measuring from the head', () => {
-    expect(measureListColumnsFor('atlas').map((column) => column.label)).toEqual(['Area', 'Horiz.', 'Vert.', 'Overlap', 'Gap'])
-    expect(measureListColumnsFor('wimfov').map((column) => column.label)).toEqual(['Area', 'Horiz.', 'Vert.', 'Overlap'])
-    expect(measureListColumnsFor('testhmd').map((column) => column.label)).toEqual(['Horiz.', 'Vert.'])
+    expect(measureListColumnsFor('atlas', messages.measureList).map((column) => column.label)).toEqual(['Area', 'Horiz.', 'Vert.', 'Overlap', 'Gap'])
+    expect(measureListColumnsFor('wimfov', messages.measureList).map((column) => column.label)).toEqual(['Area', 'Horiz.', 'Vert.', 'Overlap'])
+    expect(measureListColumnsFor('testhmd', messages.measureList).map((column) => column.label)).toEqual(['Horiz.', 'Vert.'])
     expect(listOf(rowOf('Quest', testHmdQuest), 'testhmd').map(([, , parts]) => parts)).toEqual(
-      measureListColumnsFor('testhmd').map((column) => [formatCell(column, rowOf('Quest', testHmdQuest))]),
+      measureListColumnsFor('testhmd', messages.measureList).map((column) => [formatCell(column, rowOf('Quest', testHmdQuest))]),
     )
   })
 })

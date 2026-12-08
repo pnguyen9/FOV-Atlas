@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Compare's template and wiring; its logic is in `useComparePresenter`. */
+import { computed } from 'vue'
 import CompareTable from './compare/CompareTable.vue'
 import { useComparePresenter } from './compare/useComparePresenter.ts'
 import { useDataIndex } from './dataIndex.ts'
@@ -10,6 +11,9 @@ import FilterPanel from '../components/FilterPanel.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
+import { wordsFor } from '../i18n/messages.ts'
+import { aroundValue } from '../i18n/sentences.ts'
+import { useMessages } from '../i18n/useMessages.ts'
 import { routeHref, type CompareView } from '../lib/hashRoute.ts'
 import { toolNameOf, tools, type Tool } from '../lib/submission.ts'
 import { useCompareState } from '../state/compareState.ts'
@@ -17,6 +21,7 @@ import { useCompareState } from '../state/compareState.ts'
 const props = withDefaults(defineProps<{ readonly view?: CompareView }>(), { view: 'table' })
 
 const index = useDataIndex()
+const words = useMessages().compare
 const compareState = useCompareState()
 const { chooseTool, keepHeadsets, toggleHeadset } = compareState
 const {
@@ -43,10 +48,12 @@ const {
 } = useComparePresenter({ index, view: () => props.view })
 
 const toolOptions = tools.map((tool) => ({ value: tool, label: toolNameOf(tool) }))
-const viewOptions = [
-  { value: 'table', label: 'Table' },
-  { value: 'radar', label: 'Radar' },
-] as const
+const views: readonly CompareView[] = ['table', 'radar']
+const viewOptions = views.map((value) => ({ value, label: wordsFor(words.views, value) }))
+
+const nothingPublished = aroundValue((link) => words.nothingPublished({ link }))
+/** The ticked headsets, cut around their count, which the template shows in bold. */
+const selected = computed(() => aroundValue((count) => words.selected({ count, names: pickedNames.value })))
 
 /** The view lives in the address, so a reload or a shared link opens the same one. */
 function showView(view: CompareView): void {
@@ -56,33 +63,29 @@ function showView(view: CompareView): void {
 
 <template>
   <div>
-    <h1>Compare headsets</h1>
+    <h1>{{ words.heading }}</h1>
     <p class="muted">
-      {{
-        view === 'radar'
-          ? 'Several headsets on one radar. The further from the centre, the more you see in that direction.'
-          : 'One row per headset model. Tick headsets to compare them, then pick their measures below; click a row for everything measured on it.'
-      }}
+      {{ view === 'radar' ? words.introRadar : words.introTable }}
     </p>
     <div class="toolbar">
       <div class="control-group">
         <div class="field-label">
-          Measuring tool
+          {{ words.tool }}
         </div>
         <SegmentedControl
           :model-value="compareState.tool ?? ''"
-          label="Measuring tool"
+          :label="words.tool"
           :options="toolOptions"
           @update:model-value="(tool) => chooseTool(tool as Tool)"
         />
       </div>
       <div class="control-group">
         <div class="field-label">
-          Show as
+          {{ words.showAs }}
         </div>
         <SegmentedControl
           :model-value="view"
-          label="Show as"
+          :label="words.showAs"
           :options="viewOptions"
           @update:model-value="showView"
         />
@@ -93,7 +96,7 @@ function showView(view: CompareView): void {
       v-if="index?.ok === true && !publishedAnything"
       class="note"
     >
-      No measures are published yet. <a :href="routeHref({ page: 'submit', measure: null })">Add the first one</a>.
+      {{ nothingPublished.before }}<a :href="routeHref({ page: 'submit', measure: null })">{{ words.addFirst }}</a>{{ nothingPublished.after }}
     </p>
     <div
       v-if="index?.ok === true"
@@ -103,17 +106,17 @@ function showView(view: CompareView): void {
         <section
           v-if="view === 'radar' && compareState.tool !== null && showsResults"
           class="card"
-          aria-label="Radar options"
+          :aria-label="words.radarOptions"
         >
           <div class="control-group">
             <div class="field-label">
-              Headsets
+              {{ words.headsets }}
             </div>
             <div
               v-if="headsetChoices.length > 0"
               class="chips"
               role="group"
-              aria-label="Headsets on the radar"
+              :aria-label="words.headsetsOnRadar"
             >
               <button
                 v-for="choice in headsetChoices"
@@ -135,7 +138,7 @@ function showView(view: CompareView): void {
               v-else
               class="small muted"
             >
-              No headset has {{ toolNameOf(compareState.tool) }} measures yet.
+              {{ words.noHeadset({ tool: toolNameOf(compareState.tool) }) }}
             </p>
           </div>
           <RadarOptions :tool="compareState.tool" />
@@ -150,8 +153,8 @@ function showView(view: CompareView): void {
           v-if="compareState.tool === null"
           class="card empty"
         >
-          <strong>Pick a measuring tool first</strong>
-          Every tool gives different numbers, so you see one at a time.
+          <strong>{{ words.pickToolFirst }}</strong>
+          {{ words.oneToolAtATime }}
           <div class="tool-buttons">
             <button
               v-for="option in toolOptions"
@@ -163,13 +166,13 @@ function showView(view: CompareView): void {
               {{ option.label }}
             </button>
           </div>
-          <a :href="routeHref({ page: 'method', section: null })">Why can't I see them together?</a>
+          <a :href="routeHref({ page: 'method', section: null })">{{ words.whyApart }}</a>
         </div>
         <p
           v-else-if="!ready"
           class="muted"
         >
-          Loading the {{ toolNameOf(compareState.tool) }} measures…
+          {{ words.loading({ tool: toolNameOf(compareState.tool) }) }}
         </p>
         <template v-else-if="view === 'table'">
           <CompareTable
@@ -181,26 +184,26 @@ function showView(view: CompareView): void {
             v-if="rows.length === 0 && publishedAnything"
             class="small muted"
           >
-            No {{ toolNameOf(compareState.tool) }} measures are published yet.
+            {{ words.noneForTool({ tool: toolNameOf(compareState.tool) }) }}
           </p>
           <div
             v-if="compareState.picks.length > 0"
             class="pick-bar"
           >
-            <span class="names"><strong>{{ compareState.picks.length }}</strong> selected: {{ pickedNames }}</span>
+            <span class="names">{{ selected.before }}<strong>{{ compareState.picks.length }}</strong>{{ selected.after }}</span>
             <button
               type="button"
               class="button"
               @click="showView('radar')"
             >
-              Show on radar
+              {{ words.showOnRadar }}
             </button>
             <button
               type="button"
               class="button ghost"
               @click="keepHeadsets(() => false)"
             >
-              Clear
+              {{ words.clear }}
             </button>
           </div>
         </template>
@@ -208,7 +211,7 @@ function showView(view: CompareView): void {
           v-else
           :series="radarSeries"
           :tool="compareState.tool"
-          empty-text="Nothing to draw: pick headsets on the left, or tick them in the table."
+          :empty-text="words.radarEmpty"
         />
         <section
           v-if="ready && openTab !== null && tabList !== undefined"
@@ -216,14 +219,14 @@ function showView(view: CompareView): void {
           aria-labelledby="picked-measures-heading"
         >
           <h2 id="picked-measures-heading">
-            Measures compared
+            {{ words.measuresCompared }}
           </h2>
           <p class="small muted">
-            Tick the measures that stand for each headset, on the radar and in the table.
+            {{ words.measuresComparedHint }}
           </p>
           <SegmentedControl
             :model-value="openTab"
-            label="Headset"
+            :label="words.headsetTabs"
             :options="tabOptions"
             @update:model-value="chooseTab"
           />

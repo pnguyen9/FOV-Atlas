@@ -6,17 +6,30 @@
 import { computed } from 'vue'
 import { eyeDepthOptions, noseBridgeOptions } from './faceFit.ts'
 import { gazeLabelOf, tuningLabelOf } from './measureLabels.ts'
+import { aroundValue } from '../i18n/sentences.ts'
+import { useMessages } from '../i18n/useMessages.ts'
 import { useCompareState } from '../state/compareState.ts'
 import type { FilterChoices } from '../lib/fovStats.ts'
 import { tunings } from '../lib/storeSchema.ts'
 import { gazes } from '../lib/submission.ts'
 
-defineProps<{
+const props = defineProps<{
   /** Measures passing the filters and all measures, or null before a tool is picked. */
   readonly counts: { readonly matching: number; readonly total: number; readonly toolName: string } | null
 }>()
 
 const compareState = useCompareState()
+const words = useMessages().filters
+
+/** How many measures match, cut around the matching count, which the template shows in bold. */
+const matchCount = computed(() => {
+  const counts = props.counts
+  if (counts === null) return null
+  return {
+    matching: counts.matching,
+    ...aroundValue((matching) => words.matchCount({ matching, total: counts.total, tool: counts.toolName })),
+  }
+})
 
 interface Group {
   readonly key: keyof FilterChoices
@@ -30,28 +43,28 @@ interface Group {
 const groups: readonly Group[] = [
   {
     key: 'eyeDepth',
-    label: 'Eyes vs brow',
+    label: words.groups.eyeDepth,
     options: eyeDepthOptions,
     chosen: () => compareState.filters.eyeDepth,
     choose: (values) => (compareState.filters.eyeDepth = values as FilterChoices['eyeDepth']),
   },
   {
     key: 'noseBridge',
-    label: 'Nose bridge',
+    label: words.groups.noseBridge,
     options: noseBridgeOptions,
     chosen: () => compareState.filters.noseBridge,
     choose: (values) => (compareState.filters.noseBridge = values as FilterChoices['noseBridge']),
   },
   {
     key: 'tuning',
-    label: 'Tuning',
+    label: words.groups.tuning,
     options: tunings.map((tuning) => ({ value: tuning, label: tuningLabelOf(tuning) })),
     chosen: () => compareState.filters.tuning,
     choose: (values) => (compareState.filters.tuning = values as FilterChoices['tuning']),
   },
   {
     key: 'gaze',
-    label: 'Gaze',
+    label: words.groups.gaze,
     options: gazes.map((gaze) => ({ value: gaze, label: gazeLabelOf(gaze) })),
     chosen: () => compareState.filters.gaze,
     choose: (values) => (compareState.filters.gaze = values as FilterChoices['gaze']),
@@ -74,11 +87,11 @@ function clearAll(): void {
 <template>
   <section
     class="card filter-panel"
-    aria-label="Filters"
+    :aria-label="words.heading"
   >
-    <h2>Filters</h2>
+    <h2>{{ words.heading }}</h2>
     <p class="small muted">
-      Shows the measures that match a ticked choice in every group.
+      {{ words.hint }}
     </p>
     <div
       v-for="group in groups"
@@ -103,7 +116,7 @@ function clearAll(): void {
           :aria-pressed="group.chosen().length === 0"
           @click="group.choose([])"
         >
-          Any
+          {{ words.any }}
         </button>
         <button
           v-for="option in group.options"
@@ -120,17 +133,16 @@ function clearAll(): void {
       </div>
     </div>
     <p
-      v-if="counts !== null"
+      v-if="matchCount !== null"
       class="small match-count"
     >
-      <strong>{{ counts.matching }}</strong> of {{ counts.total }} {{ counts.toolName }}
-      {{ counts.total === 1 ? 'measure matches' : 'measures match' }}
+      {{ matchCount.before }}<strong>{{ matchCount.matching }}</strong>{{ matchCount.after }}
     </p>
     <p
       v-else
       class="small muted"
     >
-      Pick a tool to see how many measures match.
+      {{ words.pickTool }}
     </p>
     <button
       type="button"
@@ -138,7 +150,7 @@ function clearAll(): void {
       :disabled="!anyActive"
       @click="clearAll"
     >
-      Reset to “Any”
+      {{ words.reset }}
     </button>
   </section>
 </template>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { messages } from '../../src/i18n/generated/en'
 import { compareColumnIds, defaultColumnsFor, withArea } from '../../src/lib/compareColumnIds'
 import { columnsFor } from '../../src/pages/compare/columns'
 import { tools } from '../../src/lib/submission'
@@ -9,7 +10,7 @@ describe('compareColumnIds', () => {
   })
   it('covers every column a tool offers or shows first', () => {
     for (const tool of tools) {
-      const offered = [...columnsFor(tool).map((column) => column.id), ...defaultColumnsFor(tool)]
+      const offered = [...columnsFor(tool, messages.compare).map((column) => column.id), ...defaultColumnsFor(tool)]
       expect(offered.filter((id) => !compareColumnIds.includes(id))).toEqual([])
     }
   })

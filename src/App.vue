@@ -60,7 +60,7 @@ watch(route, async () => {
         class="brand"
         :href="routeHref({ page: 'home' })"
       >FOV <span>Atlas</span></a>
-      <nav aria-label="Main">
+      <nav :aria-label="messages.app.mainNavigation">
         <a
           v-for="entry in navigation"
           :key="entry.page"
@@ -84,7 +84,7 @@ watch(route, async () => {
     </KeepAlive>
   </main>
   <footer class="site-footer">
-    <a :href="routeHref({ page: 'method', section: 'credits' })">Credits</a>
+    <a :href="routeHref({ page: 'method', section: 'credits' })">{{ messages.app.credits }}</a>
   </footer>
 </template>
 

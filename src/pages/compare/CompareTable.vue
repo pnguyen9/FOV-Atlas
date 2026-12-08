@@ -9,10 +9,11 @@ import { columnsFor, formatCell, sortRows, type CompareRow, type MeasureRow } fr
 import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { nextSort, sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
+import { formatDegrees } from '../../lib/degrees.ts'
 import { unitDifference } from '../../lib/renderedAverage.ts'
 import { angleOriginOf, hasViewArea, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { seriesSlotCount, slotOf, useCompareState } from '../../state/compareState.ts'
-import { unitDifferenceSentence } from '../../i18n/sentences.ts'
+import { aroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 
 const props = defineProps<{
@@ -23,9 +24,11 @@ const props = defineProps<{
 
 const compareState = useCompareState()
 const messages = useMessages()
+const words = messages.compare.table
+const highestByArea = aroundValue((link) => words.highestByArea({ link }))
 const { slotsFull, toggleHeadset, toggleMeasure } = compareState
 
-const columns = computed(() => columnsFor(props.tool))
+const columns = computed(() => columnsFor(props.tool, messages.compare))
 const shownIds = computed(() => compareState.columns[props.tool])
 const shownColumns = computed(() => columns.value.filter((column) => shownIds.value.includes(column.id)))
 const sortColumn = computed(
@@ -62,7 +65,7 @@ const unitWarnings = computed(() => {
   const byHeadset = new Map<string, string>()
   for (const row of sortedRows.value) {
     const difference = row.averaged === null || row.averaged === undefined ? null : unitDifference(row.averaged)
-    if (difference !== null && !byHeadset.has(row.headset)) byHeadset.set(row.headset, `${row.name}: ${unitDifferenceSentence(messages.renderedAverage, difference)}`)
+    if (difference !== null && !byHeadset.has(row.headset)) byHeadset.set(row.headset, words.unitWarning({ name: row.name, degrees: formatDegrees(difference) }))
   }
   return [...byHeadset].map(([headset, text]) => ({ headset, text }))
 })
@@ -89,13 +92,13 @@ function openHeadset(headset: string): void {
             class="pick"
             scope="col"
           >
-            <span class="visually-hidden">On the radar</span>
+            <span class="visually-hidden">{{ words.onRadar }}</span>
           </th>
           <th
             class="text-cell"
             scope="col"
           >
-            Headset
+            {{ words.headset }}
           </th>
           <th
             v-for="column in shownColumns"
@@ -120,7 +123,7 @@ function openHeadset(headset: string): void {
               :colspan="groupSpan"
               scope="colgroup"
             >
-              Picked measures
+              {{ words.pickedMeasures }}
             </th>
           </tr>
           <tr
@@ -132,7 +135,7 @@ function openHeadset(headset: string): void {
               <input
                 type="checkbox"
                 checked
-                :aria-label="`Stop comparing ${row.naming.ariaName}`"
+                :aria-label="words.stopComparing({ measure: row.naming.ariaName })"
                 @change="toggleMeasure(row.headset, row.issue)"
               >
             </td>
@@ -156,7 +159,7 @@ function openHeadset(headset: string): void {
               :colspan="groupSpan"
               scope="colgroup"
             >
-              Headsets, all measures
+              {{ words.allMeasures }}
             </th>
           </tr>
         </template>
@@ -174,7 +177,7 @@ function openHeadset(headset: string): void {
               type="checkbox"
               :checked="picked(row.headset)"
               :disabled="full && !picked(row.headset)"
-              :aria-label="`Show ${row.name} on the radar`"
+              :aria-label="words.showOnRadar({ name: row.name })"
               @change="toggleHeadset(row.headset)"
             >
           </td>
@@ -189,11 +192,11 @@ function openHeadset(headset: string): void {
             <span
               v-if="row.figures === null"
               class="tag"
-            >couldn't load</span>
+            >{{ words.couldntLoad }}</span>
             <span
               v-else-if="row.figures.count === 0"
               class="tag"
-            >no match</span>
+            >{{ words.noMatch }}</span>
           </td>
           <td
             v-for="column in shownColumns"
@@ -210,19 +213,19 @@ function openHeadset(headset: string): void {
     :key="warning.headset"
     class="note unit-warning"
   >
-    {{ warning.text }}, so the model average is only a rough reference.
+    {{ warning.text }}
   </p>
   <p
     v-if="full"
     class="small muted"
   >
-    The radar shows up to {{ seriesSlotCount }} headsets and measures at once.
+    {{ words.slotLimit({ count: seriesSlotCount }) }}
   </p>
-  <h3>Columns</h3>
+  <h3>{{ words.columns }}</h3>
   <div
     class="chips"
     role="group"
-    aria-label="Columns"
+    :aria-label="words.columns"
   >
     <button
       v-for="column in columns"
@@ -241,29 +244,25 @@ function openHeadset(headset: string): void {
     v-if="hasViewArea(tool)"
     class="small muted"
   >
-    The highest measure is the one in which both eyes see the largest area, not the widest:
-    <a :href="routeHref({ page: 'method', section: 'highest' })">why</a>.
+    {{ highestByArea.before }}<a :href="routeHref({ page: 'method', section: 'highest' })">{{ words.why }}</a>{{ highestByArea.after }}
   </p>
   <p
     v-if="angleOriginOf(tool) === 'picture'"
     class="small muted"
   >
-    VR Headset Picker measures each eye from the centre of that eye's picture, so its widths and heights are given per
-    eye (L / R: left eye / right eye), each compared with that same eye's rendered picture. Both eyes of a pair come
-    from the same measure. The rendered horizontal and overlap are shown exactly as the link gives them.
+    {{ words.perEye }}
   </p>
   <p
     v-else-if="readsOwnEdges(tool)"
     class="small muted"
   >
-    Rendered figures were read from each measurer's own headset while they measured.
+    {{ words.ownEdges }}
   </p>
   <p
     v-if="showsRenderedAverage(tool)"
     class="small muted"
   >
-    “Model average” columns give the model's average rendered field of view, from its FOV Atlas measures without
-    driver tuning.
+    {{ words.modelAverage }}
   </p>
 </template>
 

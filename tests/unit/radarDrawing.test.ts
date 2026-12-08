@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { messages } from '../../src/i18n/generated/en'
 import {
   chartCurvesOf,
   chartOutlinesOf,
@@ -18,8 +19,9 @@ import { pictureOutline } from '../../src/lib/flatPicture'
 import { eyeView } from '../../src/lib/fovStats'
 import { atlasBeyond, atlasIndex, testHmdQuest, vrhpBeyond } from './siteFixtures'
 
-const single = measureSeries({ key: '7', label: 'someone · issue #7', name: 'someone #7', colour: 1, seeText: 'it', submission: atlasBeyond, ownOutline: true })
-const own = measureSeries({ key: '-1', label: 'you', name: 'you', colour: 2, dashed: true, seeText: 'your measure', submission: atlasIndex, ownOutline: true })
+const words = messages.radar.series
+const single = measureSeries({ words, key: '7', label: 'someone · issue #7', name: 'someone #7', colour: 1, seeText: 'it', submission: atlasBeyond, ownOutline: true })
+const own = measureSeries({ words, key: '-1', label: 'you', name: 'you', colour: 2, dashed: true, seeText: 'your measure', submission: atlasIndex, ownOutline: true })
 /** A group drawn through its mean only, with no outline of its own. */
 const group: RadarSeries = { ...single, key: 'beyond', label: 'Beyond · mean (n=2)', measures: null, meanMeasures: vrhpBeyond.measures, meanLabel: 'Beyond · mean (n=2)', drawn: null, rendered: undefined, renderedNote: '', colour: 3 }
 /** A group no measure matches, drawn by neither shape nor mean. */

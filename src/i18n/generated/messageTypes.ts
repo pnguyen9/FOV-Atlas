@@ -10,6 +10,81 @@ export interface Messages {
     readonly submit: string
     readonly method: string
   }
+  readonly app: {
+    /** The accessible name of the main navigation. */
+    readonly mainNavigation: string
+    readonly credits: string
+  }
+  /** Shown in place of the site when another page puts it in a frame. */
+  readonly framedNotice: {
+    readonly text: string
+  }
+  /** The home page: its heading, and a card for each place to go. */
+  readonly home: {
+    readonly heading: string
+    readonly intro: string
+    readonly compare: {
+      readonly title: string
+      readonly text: string
+    }
+    readonly radar: {
+      readonly title: string
+      readonly text: string
+    }
+    readonly measure: {
+      readonly title: string
+      readonly text: string
+    }
+    readonly submit: {
+      readonly title: string
+      readonly text: string
+    }
+    readonly method: {
+      readonly title: string
+      readonly text: string
+    }
+  }
+  readonly notFound: {
+    readonly heading: string
+    /** {link} is the link worded by homeLink. */
+    readonly text: (parameters: { readonly link: string | number }) => string
+    readonly homeLink: string
+  }
+  /** A page listing measures, while the published list of measures loads or when it couldn't be loaded. */
+  readonly dataIndex: {
+    readonly loading: string
+    readonly failed: string
+  }
+  /** The drawing of one measure's shape, both eyes over each other, with its figures. */
+  readonly measurePreview: {
+    readonly label: string
+    readonly leftEye: string
+    readonly rightEye: string
+    readonly rings: (parameters: { readonly degrees: string | number }) => string
+    readonly figures: {
+      readonly horizontal: string
+      readonly vertical: string
+      readonly overlap: string
+    }
+  }
+  /** The soft filters beside Compare's table and radar and on headset pages. */
+  readonly filters: {
+    readonly heading: string
+    readonly hint: string
+    /** Each filter group's name. */
+    readonly groups: {
+      readonly eyeDepth: string
+      readonly noseBridge: string
+      readonly tuning: string
+      readonly gaze: string
+    }
+    /** The choice clearing a group, so it lets every measure through. */
+    readonly any: string
+    /** How many measures pass the filters; {matching} is shown in bold, {tool} is a measuring tool's name. */
+    readonly matchCount: (parameters: { readonly matching: string | number; readonly total: number; readonly tool: string | number }) => string
+    readonly pickTool: string
+    readonly reset: string
+  }
   readonly addMeasure: {
     readonly stepNames: {
       readonly 0: string
@@ -118,6 +193,101 @@ export interface Messages {
     readonly dotLabel: (parameters: { readonly direction: string | number; readonly degrees: string | number }) => string
     /** What a pointed-at dot of an angle measured for one eye only says. */
     readonly dotLabelOneEye: (parameters: { readonly direction: string | number; readonly degrees: string | number; readonly eye: "left" | "right" }) => string
+    /** A dot's tooltip: the legend's name of its shape, then what the dot says. */
+    readonly dotTitle: (parameters: { readonly series: string | number; readonly dot: string | number }) => string
+    /** A direction's name at the end of its spoke on the radar. */
+    readonly spokeNames: {
+      readonly up: string
+      readonly "up-up-left": string
+      readonly "up-left": string
+      readonly "left-up-left": string
+      readonly left: string
+      readonly "left-down-left": string
+      readonly "down-left": string
+      readonly "down-down-left": string
+      readonly down: string
+      readonly "down-down-right": string
+      readonly "down-right": string
+      readonly "right-down-right": string
+      readonly right: string
+      readonly "right-up-right": string
+      readonly "up-right": string
+      readonly "up-up-right": string
+    }
+    /** The one-letter mark of an angle measured on one eye only. */
+    readonly eyeLetters: {
+      readonly left: string
+      readonly right: string
+    }
+    readonly chartLabel: string
+    readonly panel: string
+    readonly showAs: string
+    readonly views: {
+      readonly shape: string
+      readonly see: string
+    }
+    readonly scene: string
+    readonly enlarge: string
+    readonly enlargeTitle: string
+    readonly close: string
+    readonly closeTitle: string
+    /** The choice of the shape the scene is seen through. */
+    readonly lookingThrough: string
+    /** A legend entry's link to the GitHub issue a drawn measure was sent in. */
+    readonly drawnBy: (parameters: { readonly issue: string | number; readonly author: string | number }) => string
+    readonly issueTitle: (parameters: { readonly issue: string | number }) => string
+    readonly bothEyesKey: string
+    /** Under the legend while means are drawn; lineKeyWithRendered when rendered outlines are drawn too. */
+    readonly lineKey: string
+    readonly lineKeyWithRendered: string
+    /** {tool} is a measuring tool's name. */
+    readonly unmeasuredKey: (parameters: { readonly tool: string | number }) => string
+    /** Follows the eyeLetters marks. */
+    readonly oneEyeKey: string
+    readonly renderedNotesIntro: string
+    /** Follows an outline's note and ends its sentence, said of a model whose units report drawing noticeably different pictures; {degrees} comes formatted, such as 10.0°. */
+    readonly unitWarning: (parameters: { readonly degrees: string | number }) => string
+    /** Under "What you see": {through} is the shape looked through, worded by the page, and {eyes} one of eyeWords. */
+    readonly sceneNote: (parameters: { readonly through: string | number; readonly eyes: string | number }) => string
+    /** Which eyes a shape shows, inside sceneNote's brackets. */
+    readonly eyeWords: {
+      readonly union: string
+      readonly together: string
+      readonly overlap: string
+      readonly left: string
+      readonly right: string
+    }
+    /** The radar options' choice of eye. */
+    readonly eyeChoices: {
+      readonly left: string
+      readonly right: string
+      readonly union: string
+      readonly overlap: string
+    }
+    readonly eye: string
+    /** Replaces the choice of eye for a tool measuring both eyes at once; {tool} is its name. */
+    readonly bothEyesTogether: (parameters: { readonly tool: string | number }) => string
+    readonly eyeHint: string
+    readonly mean: string
+    readonly meanHint: string
+    readonly rendered: string
+    /** Explains the rendered outline; renderedHintFromPicture for a tool whose angles start from the centre of each picture, {tool} being its name. */
+    readonly renderedHint: string
+    readonly renderedHintFromPicture: (parameters: { readonly tool: string | number }) => string
+    /** Follows renderedHint for a tool whose measures read their own headset's edges. */
+    readonly renderedHintOwnEdges: string
+    /** The legend's entries and the notes under the chart about each shape's rendered outline; {name} is a headset's or a measure's name. */
+    readonly series: {
+      readonly mean: (parameters: { readonly name: string | number; readonly count: string | number }) => string
+      readonly couldntLoad: (parameters: { readonly name: string | number }) => string
+      readonly noMatch: (parameters: { readonly name: string | number }) => string
+      readonly modelAverage: (parameters: { readonly name: string | number; readonly count: number }) => string
+      readonly loadingAverage: (parameters: { readonly name: string | number }) => string
+      readonly averageFailed: (parameters: { readonly name: string | number }) => string
+      readonly noAverage: (parameters: { readonly name: string | number }) => string
+      /** Where a single measure's outline comes from, by the source of its rendered field of view. */
+      readonly measureOutline: (parameters: { readonly name: string | number; readonly source: "measured" | "link" | "none" }) => string
+    }
   }
   readonly measureList: {
     /** The headers of a list of measures' own columns, beside the tool's figures. */
@@ -130,6 +300,174 @@ export interface Messages {
       readonly ipd: string
       readonly rendered: string
       readonly facialInterface: string
+    }
+    /** Short headers of a headset page's list of single measures, for the tool's figures; figureTitles explain them on hover. */
+    readonly figureLabels: {
+      readonly area: string
+      readonly highestHorizontal: string
+      readonly highestVertical: string
+      readonly highestOverlap: string
+      readonly renderedGap: string
+      readonly highestWidth: string
+      readonly highestHeight: string
+      readonly widthGap: string
+    }
+    readonly figureTitles: {
+      readonly area: string
+      readonly highestHorizontal: string
+      readonly highestVertical: string
+      readonly highestOverlap: string
+      readonly renderedGap: string
+      readonly highestWidth: string
+      readonly highestHeight: string
+      readonly widthGap: string
+    }
+    /** The button ticking a list's highest measure alone; kind and basis say how the tool's highest is chosen. */
+    readonly highest: {
+      readonly button: string
+      readonly hint: (parameters: { readonly kind: "largest" | "widest"; readonly basis: "area" | "pictureWidth" | "horizontal" }) => string
+    }
+  }
+  /** The Compare page: one measuring tool at a time, its headsets as a table or on a radar. */
+  readonly compare: {
+    readonly heading: string
+    readonly introTable: string
+    readonly introRadar: string
+    readonly tool: string
+    readonly showAs: string
+    readonly views: {
+      readonly table: string
+      readonly radar: string
+    }
+    /** {link} is the link worded by addFirst. */
+    readonly nothingPublished: (parameters: { readonly link: string | number }) => string
+    readonly addFirst: string
+    readonly radarOptions: string
+    readonly headsets: string
+    readonly headsetsOnRadar: string
+    /** {tool} is a measuring tool's name, here and in the messages below. */
+    readonly noHeadset: (parameters: { readonly tool: string | number }) => string
+    readonly pickToolFirst: string
+    readonly oneToolAtATime: string
+    readonly whyApart: string
+    readonly loading: (parameters: { readonly tool: string | number }) => string
+    readonly noneForTool: (parameters: { readonly tool: string | number }) => string
+    /** The headsets ticked in the table: {count}, shown in bold, and their names, listed. */
+    readonly selected: (parameters: { readonly count: string | number; readonly names: string | number }) => string
+    readonly showOnRadar: string
+    readonly clear: string
+    readonly radarEmpty: string
+    readonly measuresCompared: string
+    readonly measuresComparedHint: string
+    /** The choice of the headset whose measures are listed. */
+    readonly headsetTabs: string
+    /** The radar's shapes on Compare; {name} is a headset's name, kind says how the tool's highest measure is chosen. */
+    readonly series: {
+      readonly meanSee: (parameters: { readonly name: string | number }) => string
+      readonly highestLabel: (parameters: { readonly name: string | number; readonly kind: "largest" | "widest" }) => string
+      readonly highestSee: (parameters: { readonly kind: "largest" | "widest"; readonly name: string | number }) => string
+      /** {measure} names a published measure, such as "the measure quiet-owl sent in issue #12", or the visitor's own. */
+      readonly measureSee: (parameters: { readonly measure: string | number; readonly name: string | number }) => string
+      /** A measure of the visitor's own, kept in this browser. */
+      readonly yours: (parameters: { readonly name: string | number }) => string
+      readonly numbered: (parameters: { readonly name: string | number; readonly issue: string | number }) => string
+    }
+    /** The Compare table and the notes under it. */
+    readonly table: {
+      readonly onRadar: string
+      readonly headset: string
+      readonly pickedMeasures: string
+      readonly allMeasures: string
+      /** A picked measure's tick box; {measure} names it, such as "the measure sent by quiet-owl in issue 12". */
+      readonly stopComparing: (parameters: { readonly measure: string | number }) => string
+      readonly showOnRadar: (parameters: { readonly name: string | number }) => string
+      /** Tags beside a headset whose figures couldn't be loaded, or none of whose measures pass the filters. */
+      readonly couldntLoad: string
+      readonly noMatch: string
+      /** Under the table for a model whose units report drawing noticeably different pictures; {degrees} comes formatted, such as 10.0°. */
+      readonly unitWarning: (parameters: { readonly name: string | number; readonly degrees: string | number }) => string
+      readonly slotLimit: (parameters: { readonly count: string | number }) => string
+      readonly columns: string
+      /** {link} is the link worded by why. */
+      readonly highestByArea: (parameters: { readonly link: string | number }) => string
+      readonly why: string
+      readonly perEye: string
+      readonly ownEdges: string
+      readonly modelAverage: string
+    }
+    /** The table's column headers; columnTitles explain them on hover. L / R marks a column giving the left eye's figure, then the right eye's. */
+    readonly columnLabels: {
+      readonly area: string
+      readonly highestHorizontal: string
+      readonly highestVertical: string
+      readonly highestWidth: string
+      readonly highestHeight: string
+      readonly diagonal: string
+      readonly highestOverlap: string
+      readonly overlapShare: string
+      readonly overlapArea: string
+      readonly count: string
+      readonly meanHorizontal: string
+      readonly sigmaHorizontal: string
+      readonly meanVertical: string
+      readonly sigmaVertical: string
+      readonly meanOverlap: string
+      readonly sigmaOverlap: string
+      readonly meanWidth: string
+      readonly meanHeight: string
+      readonly renderedHorizontal: string
+      readonly renderedGap: string
+      readonly renderedWidth: string
+      readonly renderedHeight: string
+      readonly widthGap: string
+      readonly heightGap: string
+      readonly linkOverlap: string
+      readonly averagedHorizontal: string
+      readonly averagedGap: string
+      readonly averagedWidth: string
+      readonly averagedHeight: string
+      readonly averagedWidthGap: string
+      readonly averagedHeightGap: string
+    }
+    readonly columnTitles: {
+      readonly area: string
+      readonly highestHorizontal: string
+      readonly highestVertical: string
+      readonly highestWidth: string
+      readonly highestHeight: string
+      readonly diagonal: string
+      readonly highestOverlap: string
+      readonly overlapShare: string
+      readonly overlapArea: string
+      readonly count: string
+      readonly meanHorizontal: string
+      readonly sigmaHorizontal: string
+      readonly meanVertical: string
+      readonly sigmaVertical: string
+      readonly meanOverlap: string
+      readonly sigmaOverlap: string
+      readonly meanWidth: string
+      readonly meanHeight: string
+      readonly renderedHorizontal: string
+      readonly renderedGap: string
+      readonly renderedWidth: string
+      readonly renderedHeight: string
+      readonly widthGap: string
+      readonly heightGap: string
+      readonly linkOverlap: string
+      readonly averagedHorizontal: string
+      readonly averagedGap: string
+      readonly averagedWidth: string
+      readonly averagedHeight: string
+      readonly averagedWidthGap: string
+      readonly averagedHeightGap: string
+    }
+    /** VR Headset Picker's words for a column whose figure comes from its link. */
+    readonly linkColumns: {
+      readonly renderedHorizontal: {
+        readonly label: string
+        readonly title: string
+      }
     }
   }
   /** The Measure page, before, during and right after measuring. */

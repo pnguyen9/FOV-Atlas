@@ -1,6 +1,8 @@
 <script setup lang="ts">
 /** How the radar draws its shapes: which eye, the mean, and the rendered outline when the tool has one. */
 import SegmentedControl from '../SegmentedControl.vue'
+import { wordsFor } from '../../i18n/messages.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 import { useCompareState } from '../../state/compareState.ts'
 import type { EyeChoice } from '../../lib/fovStats.ts'
 import { angleOriginOf, measuresBothEyesAtOnce, readsOwnEdges, showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
@@ -8,34 +10,31 @@ import { angleOriginOf, measuresBothEyesAtOnce, readsOwnEdges, showsRenderedAver
 defineProps<{ readonly tool: Tool }>()
 
 const compareState = useCompareState()
+const words = useMessages().radar
 
-const eyeOptions: readonly { value: EyeChoice; label: string }[] = [
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
-  { value: 'union', label: 'Union' },
-  { value: 'overlap', label: 'Overlap' },
-]
+const eyeChoices: readonly EyeChoice[] = ['left', 'right', 'union', 'overlap']
+const eyeOptions = eyeChoices.map((value) => ({ value, label: wordsFor(words.eyeChoices, value) }))
 </script>
 
 <template>
   <div class="control-group">
     <div class="field-label">
-      Eye
+      {{ words.eye }}
     </div>
     <p
       v-if="measuresBothEyesAtOnce(tool)"
       class="small muted"
     >
-      {{ toolNameOf(tool) }} measures both eyes together.
+      {{ words.bothEyesTogether({ tool: toolNameOf(tool) }) }}
     </p>
     <SegmentedControl
       v-else
       v-model="compareState.radar.eye"
-      label="Eye"
+      :label="words.eye"
       :options="eyeOptions"
     />
     <p class="small muted hint">
-      Union is what either eye sees, overlap what both eyes see at once.
+      {{ words.eyeHint }}
     </p>
   </div>
   <div class="control-group">
@@ -45,10 +44,10 @@ const eyeOptions: readonly { value: EyeChoice; label: string }[] = [
         class="show-mean"
         type="checkbox"
       >
-      Mean
+      {{ words.mean }}
     </label>
     <p class="small muted hint">
-      Adds a dash-dotted line through the mean angle in each direction, over the measures matching the filters.
+      {{ words.meanHint }}
     </p>
   </div>
   <div
@@ -61,14 +60,11 @@ const eyeOptions: readonly { value: EyeChoice; label: string }[] = [
         class="show-rendered"
         type="checkbox"
       >
-      Rendered field of view
+      {{ words.rendered }}
     </label>
     <p class="small muted hint">
-      Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that
-      headset. For a headset, it's the model's average from FOV Atlas measures{{
-        angleOriginOf(tool) === 'picture' ? `, taken from the centre of each picture as ${toolNameOf(tool)} does` : ''
-      }}.<template v-if="readsOwnEdges(tool)">
-        For a single measure, it's what that measure's own headset drew.
+      {{ angleOriginOf(tool) === 'picture' ? words.renderedHintFromPicture({ tool: toolNameOf(tool) }) : words.renderedHint }}<template v-if="readsOwnEdges(tool)">
+        {{ words.renderedHintOwnEdges }}
       </template>
     </p>
   </div>

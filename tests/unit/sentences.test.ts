@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { messages } from '../../src/i18n/generated/en'
-import { dotLabel, headsetLines, leftOutSentence, unitDifferenceSentence } from '../../src/i18n/sentences'
+import { aroundValue, dotLabel, headsetLines, leftOutSentence, unitDifferenceSentence } from '../../src/i18n/sentences'
 import { directions } from '../../src/lib/submission'
 
 describe('dotLabel', () => {
@@ -45,5 +45,16 @@ describe('headsetLines', () => {
       controller: ['To start, point at the triangle below', 'and pull the trigger.'],
       'no-press': ['No trigger pull has reached this page.', 'To answer with your head instead,', 'look at the downward arrow below the dot and hold.'],
     })
+  })
+})
+
+describe('aroundValue', () => {
+  it('gives the words on either side of a value, for an element the template puts there', () => {
+    expect(aroundValue((link) => messages.notFound.text({ link }))).toEqual({ before: 'There is no page at this address. ', after: '.' })
+    expect(aroundValue((count) => messages.compare.selected({ count, names: 'Beyond, Quest 3' }))).toEqual({ before: '', after: ' selected: Beyond, Quest 3' })
+  })
+
+  it('keeps the whole message before the value when a language leaves the value out', () => {
+    expect(aroundValue(() => 'No value here')).toEqual({ before: 'No value here', after: '' })
   })
 })

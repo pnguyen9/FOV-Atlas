@@ -67,7 +67,8 @@ const rankOf = <Value extends string>(options: readonly FaceFitOption<Value>[], 
   option === undefined ? undefined : options.indexOf(option)
 
 /** The list's columns for the tool, in table order. */
-export function submissionColumnsFor(tool: Tool, { measureList: { columns: labels }, ceiling }: SubmissionListWords): SubmissionColumn[] {
+export function submissionColumnsFor(tool: Tool, { measureList, ceiling }: SubmissionListWords): SubmissionColumn[] {
+  const labels = measureList.columns
   return [
     { id: 'sender', label: labels.sender, words: true, value: (row) => row.naming.sender },
     { id: 'eyeDepth', label: labels.eyeDepth, words: true, value: (row) => rankOf(eyeDepthOptions, row.eyeDepth) },
@@ -75,7 +76,7 @@ export function submissionColumnsFor(tool: Tool, { measureList: { columns: label
     { id: 'tuning', label: labels.tuning, words: true, value: (row) => tuningLabelOf(tuningOf(row.entry.submission)) },
     { id: 'gaze', label: labels.gaze, words: true, value: (row) => gazeLabelOf(row.entry.submission.gaze) },
     { id: 'ipd', label: labels.ipd, words: false, value: (row) => row.entry.submission.ipd ?? undefined },
-    ...measureListColumnsFor(tool).map(
+    ...measureListColumnsFor(tool, measureList).map(
       (column, columnIndex): SubmissionColumn => ({
         id: column.id,
         label: column.label,

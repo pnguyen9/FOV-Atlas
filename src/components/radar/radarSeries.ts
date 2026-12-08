@@ -1,5 +1,6 @@
 /** One shape on the radar: a headset's figures, or one measure. */
 
+import type { Messages } from '../../i18n/messages.ts'
 import { renderedFrameOf, type RenderedFrame } from '../../lib/ceiling.ts'
 import { meanShapeOf, type Combined } from '../../lib/fovStats.ts'
 import { averagedHeadFrame, averagedPictureFrame, unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
@@ -11,6 +12,9 @@ export interface DrawnMeasure {
   readonly issue: number
   readonly author: string
 }
+
+/** The words of the legend's entries and of the notes about each outline. */
+export type SeriesWords = Messages['radar']['series']
 
 export interface RadarSeries {
   readonly key: string
@@ -43,6 +47,7 @@ export interface RadarSeries {
 }
 
 interface AggregateSeriesOptions {
+  readonly words: SeriesWords
   readonly key: string
   /** The legend's name for the group: the headset's name, or "Everyone". */
   readonly name: string
@@ -55,10 +60,10 @@ interface AggregateSeriesOptions {
   readonly average: Loaded<RenderedAverage | null> | null
 }
 
-function missingAverageNote(name: string, average: Loaded<RenderedAverage | null> | null): string {
-  if (average === null) return `${name}: loading the model's average rendered field of view…`
-  if (!average.ok) return `${name}: the model's average rendered field of view couldn't be loaded. Try again in a moment`
-  return `${name}: no average yet: it needs a FOV Atlas measure without driver tuning`
+function missingAverageNote(words: SeriesWords, name: string, average: Loaded<RenderedAverage | null> | null): string {
+  if (average === null) return words.loadingAverage({ name })
+  if (!average.ok) return words.averageFailed({ name })
+  return words.noAverage({ name })
 }
 
 /**
@@ -67,6 +72,7 @@ function missingAverageNote(name: string, average: Loaded<RenderedAverage | null
  * head. None for a tool that never shows the average.
  */
 function averagedOutline(
+  words: SeriesWords,
   name: string,
   tool: Tool,
   loaded: Loaded<RenderedAverage | null> | null,
@@ -74,60 +80,50 @@ function averagedOutline(
   if (!showsRenderedAverage(tool)) return { rendered: undefined, renderedNote: '', unitDifference: null }
   const average = loadedValue(loaded)
   const rendered = angleOriginOf(tool) === 'picture' ? averagedPictureFrame(average) : averagedHeadFrame(average)
-  const measureCount = average?.count ?? 0
   return {
     rendered,
-    renderedNote:
-      rendered === undefined
-        ? missingAverageNote(name, loaded)
-        : `${name}: model average over ${String(measureCount)} ${measureCount === 1 ? 'FOV Atlas measure' : 'FOV Atlas measures'}`,
+    renderedNote: rendered === undefined ? missingAverageNote(words, name, loaded) : words.modelAverage({ name, count: average?.count ?? 0 }),
     unitDifference: average === null ? null : unitDifference(average),
   }
 }
 
 /**
- * How a tool's highest measure is chosen, in words: the largest for a tool whose measures carry an
- * area (see `viewArea.ts`), the widest for the others.
+ * How a tool's highest measure is chosen: the largest for a tool whose measures carry an area (see
+ * `viewArea.ts`), the widest for the others.
  */
-const highestAdjective = (tool: Tool): string => (hasViewArea(tool) ? 'largest' : 'widest')
-export const highestMeasureWords = (tool: Tool): string => `${highestAdjective(tool)} measure`
+export type HighestKind = 'largest' | 'widest'
+export const highestKindOf = (tool: Tool): HighestKind => (hasViewArea(tool) ? 'largest' : 'widest')
 
-/** What a tool's highest measure is the largest or the widest of. */
-export function highestBasis(tool: Tool): string {
-  if (hasViewArea(tool)) return 'the area both eyes see'
-  return angleOriginOf(tool) === 'picture' ? 'the width of one eye' : 'the horizontal of both eyes'
+/** What a tool's highest measure is the largest or the widest of: the area both eyes see, one eye's picture width, or both eyes' horizontal. */
+export type HighestBasis = 'area' | 'pictureWidth' | 'horizontal'
+export function highestBasisOf(tool: Tool): HighestBasis {
+  if (hasViewArea(tool)) return 'area'
+  return angleOriginOf(tool) === 'picture' ? 'pictureWidth' : 'horizontal'
 }
-
-const meanLabelOf = (name: string, matching: Combined): string => `${name} · mean (n=${String(matching.count)})`
 
 /**
  * Everyone measured on a headset who passes the filters, drawn through their mean shape, with the
  * average of what the model's headsets report drawing.
  */
-export function aggregateSeries({ key, name, colour, combined, seeText, tool, average }: AggregateSeriesOptions): RadarSeries {
+export function aggregateSeries({ words, key, name, colour, combined, seeText, tool, average }: AggregateSeriesOptions): RadarSeries {
   const matching = combined !== null && combined.count > 0 ? combined : null
+  const meanLabel = matching === null ? '' : words.mean({ name, count: matching.count })
   return {
     key,
-    label: matching !== null ? meanLabelOf(name, matching) : combined === null ? `${name} · couldn't load` : `${name} · no matching measure`,
+    label: matching !== null ? meanLabel : combined === null ? words.couldntLoad({ name }) : words.noMatch({ name }),
     measures: null,
     drawn: null,
     name,
     colour,
     meanMeasures: matching === null ? null : meanShapeOf(matching.stats),
-    meanLabel: matching === null ? '' : meanLabelOf(name, matching),
-    ...averagedOutline(name, tool, average),
+    meanLabel,
+    ...averagedOutline(words, name, tool, average),
     seeText,
   }
 }
 
-/** Words for where a single measure's outline comes from. */
-function measureRenderedNote(who: string, submission: Pick<Submission, 'ceiling'>): string {
-  if (submission.ceiling.source === 'measured') return `${who}: read from the headset while measuring`
-  if (submission.ceiling.source === 'link') return `${who}: the link gives only totals, no outline`
-  return `${who}: not recorded with this measure`
-}
-
 interface MeasureSeriesOptions extends Pick<RadarSeries, 'key' | 'label' | 'name' | 'colour' | 'dashed' | 'seeText'> {
+  readonly words: SeriesWords
   readonly submission: Pick<Submission, 'measures' | 'ceiling'>
   /** False draws no outline: one drawn beside its headset's group, which outlines the model's average. */
   readonly ownOutline: boolean
@@ -135,7 +131,7 @@ interface MeasureSeriesOptions extends Pick<RadarSeries, 'key' | 'label' | 'name
 }
 
 /** A single measure, with the outline of what its own headset reported drawing when it has one and `ownOutline` asks for it. */
-export function measureSeries({ key, label, name, colour, dashed, seeText, submission, ownOutline, drawn }: MeasureSeriesOptions): RadarSeries {
+export function measureSeries({ words, key, label, name, colour, dashed, seeText, submission, ownOutline, drawn }: MeasureSeriesOptions): RadarSeries {
   return {
     key,
     label,
@@ -147,7 +143,7 @@ export function measureSeries({ key, label, name, colour, dashed, seeText, submi
     meanLabel: '',
     drawn: drawn ?? null,
     rendered: ownOutline ? renderedFrameOf(submission) : undefined,
-    renderedNote: ownOutline ? measureRenderedNote(name, submission) : '',
+    renderedNote: ownOutline ? words.measureOutline({ name, source: submission.ceiling.source }) : '',
     unitDifference: null,
     seeText,
   }

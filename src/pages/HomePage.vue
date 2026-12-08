@@ -1,47 +1,24 @@
 <script setup lang="ts">
+import { useMessages } from '../i18n/useMessages.ts'
 import { routeHref } from '../lib/hashRoute.ts'
 
+const words = useMessages().home
+
 const destinations = [
-  {
-    href: routeHref({ page: 'compare', view: 'table' }),
-    icon: '▦',
-    title: 'Compare headsets',
-    text: 'Pick a measuring tool, then see what people measured in each headset.',
-  },
-  {
-    href: routeHref({ page: 'compare', view: 'radar' }),
-    icon: '◎',
-    title: 'Overlay shapes',
-    text: 'See several headsets’ field of view on one radar.',
-  },
-  {
-    href: routeHref({ page: 'measure' }),
-    icon: '◉',
-    title: 'Measure my field of view',
-    text: 'In your headset, right here in the browser. A few minutes, no download.',
-  },
-  {
-    href: routeHref({ page: 'submit', measure: null }),
-    icon: '＋',
-    title: 'Add a measure',
-    text: 'Measured with VR Headset Picker, WIMFOV or TestHMD? Bring the result here.',
-  },
-  {
-    href: routeHref({ page: 'method', section: null }),
-    icon: '?',
-    title: 'How it works',
-    text: 'What the numbers mean, in a couple of minutes.',
-  },
+  { href: routeHref({ page: 'compare', view: 'table' }), icon: '▦', ...words.compare },
+  { href: routeHref({ page: 'compare', view: 'radar' }), icon: '◎', ...words.radar },
+  { href: routeHref({ page: 'measure' }), icon: '◉', ...words.measure },
+  { href: routeHref({ page: 'submit', measure: null }), icon: '＋', ...words.submit },
+  { href: routeHref({ page: 'method', section: null }), icon: '?', ...words.method },
 ] as const
 </script>
 
 <template>
   <div>
     <div class="hero">
-      <h1>How much do people really see in each VR headset?</h1>
+      <h1>{{ words.heading }}</h1>
       <p class="muted">
-        Field of view measured by the people wearing the headsets, with how each headset fits their face and how it's
-        set up.
+        {{ words.intro }}
       </p>
     </div>
     <div class="destinations">

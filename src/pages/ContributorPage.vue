@@ -11,6 +11,7 @@ import type { Loaded } from '../lib/publishedFiles.ts'
 import type { ContributorEntry } from '../lib/siteData.ts'
 import { toolNameOf, tools } from '../lib/submission.ts'
 import { tuningOf } from '../lib/storeSchema.ts'
+import { useMessages } from '../i18n/useMessages.ts'
 import { useDataSource } from '../state/dataSource.ts'
 import { measureListCells, measureListColumnsFor } from './compare/columns.ts'
 import IssueLink from './measures/IssueLink.vue'
@@ -20,6 +21,7 @@ import ToolResultLink from './measures/ToolResultLink.vue'
 const props = defineProps<{ readonly login: string }>()
 
 const { loadContributorEntries } = useDataSource()
+const messages = useMessages()
 
 /** Null while loading. */
 const loaded = shallowRef<Loaded<ContributorEntry[]> | null>(null)
@@ -43,7 +45,7 @@ const groups = computed(() =>
   tools
     .map((tool) => ({
       tool,
-      columns: measureListColumnsFor(tool),
+      columns: measureListColumnsFor(tool, messages.measureList),
       rows: entries.value
         .filter((listed) => listed.tool === tool)
         .map(({ issue, headset, entry }) => {

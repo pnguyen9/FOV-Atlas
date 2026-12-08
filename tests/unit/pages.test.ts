@@ -6,12 +6,17 @@ import MeasurePreview from '../../src/components/MeasurePreview.vue'
 import HomePage from '../../src/pages/HomePage.vue'
 import HowItWorksPage from '../../src/pages/HowItWorksPage.vue'
 import NotFoundPage from '../../src/pages/NotFoundPage.vue'
+import { messages } from '../../src/i18n/generated/en'
+import { messagesKey } from '../../src/i18n/useMessages'
 import { parseWimfovPoints } from '../../src/lib/wimfov'
 import { wimfovPoints } from './fixtures'
 
+/** The messages the app root provides to every page. */
+const withMessages = { provide: { [messagesKey as symbol]: messages } }
+
 describe('HomePage', () => {
   it('sends people where they want to go, with no table up front', () => {
-    const wrapper = mount(HomePage)
+    const wrapper = mount(HomePage, { global: withMessages })
     expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual(['#compare', '#compare/radar', '#measure', '#submit', '#method'])
     expect(wrapper.find('table').exists()).toBe(false)
   })
@@ -56,7 +61,7 @@ describe('HowItWorksPage', () => {
 
 describe('NotFoundPage', () => {
   it('links home', () => {
-    expect(mount(NotFoundPage).find('a').attributes('href')).toBe('#home')
+    expect(mount(NotFoundPage, { global: withMessages }).find('a').attributes('href')).toBe('#home')
   })
 })
 
@@ -79,7 +84,7 @@ describe('MeasurePreview', () => {
   if (!parsed.ok) throw new Error(parsed.error)
 
   it('draws both eyes and the binocular figures', () => {
-    const wrapper = mount(MeasurePreview, { props: { measures: parsed.measures } })
+    const wrapper = mount(MeasurePreview, { global: withMessages, props: { measures: parsed.measures } })
     const [left, right] = wrapper.findAll('polygon').map((polygon) => polygon.attributes('points') ?? '')
     expect(left?.split(' ')).toHaveLength(16)
     // Up comes first, straight above the centre: 38° on a 90° scale.
@@ -91,7 +96,7 @@ describe('MeasurePreview', () => {
 
   it('widens the scale for angles past 90°, skipping directions a tool lacks', () => {
     const measures = { left: { left: 120, up: 40, down: 40 }, right: { right: 50, up: 40, down: 40 } }
-    const wrapper = mount(MeasurePreview, { props: { measures } })
+    const wrapper = mount(MeasurePreview, { global: withMessages, props: { measures } })
     expect(wrapper.findAll('circle')).toHaveLength(4)
     expect(wrapper.findAll('polygon')[0]?.attributes('points')?.split(' ')).toHaveLength(3)
     expect(wrapper.findAll('dt').map((label) => label.text())).toEqual(['Horizontal', 'Vertical'])
