@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { loadToolFigures } from '../../src/pages/toolFigures'
+import { compareRowOf, filteredAggregate, loadToolFigures } from '../../src/pages/toolFigures'
+import type { Filters } from '../../src/lib/fovStats'
 import { loadedValue } from '../../src/lib/publishedFiles'
 import type { DataIndex } from '../../src/lib/storeSchema'
 import { serveSite, type ServedSite } from './serveSite'
@@ -38,5 +39,29 @@ describe('loadToolFigures', () => {
     expect([...loaded.aggregates.keys()]).toEqual(['bigscreen-beyond-2'])
     expect(loaded.averages.size).toBe(0)
     expect(site.requested.filter((path) => path.startsWith('data/rendered/'))).toEqual([])
+  })
+})
+
+describe('compareRowOf', () => {
+  const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }
+
+  it('takes the filtered figures, and counts every measure of the aggregate', async () => {
+    const dataIndex = await servedIndex()
+    const aggregate = await site.dataSource.loadFigures(dataIndex, 'vrhp', 'valve-index')
+    const combined = filteredAggregate(aggregate, { ...anyFilters, gaze: ['free'] })
+    const row = compareRowOf({ headset: 'valve-index', name: 'Valve Index', aggregate, combined, averaged: null })
+    expect(row).toMatchObject({ key: 'valve-index', headset: 'valve-index', name: 'Valve Index', total: 1, averaged: null })
+    expect(row.figures?.count).toBe(0)
+  })
+
+  it('has no figures and no measures while the aggregate is missing', () => {
+    expect(compareRowOf({ headset: 'htc-vive', name: '', aggregate: undefined, combined: null, averaged: null })).toEqual({
+      key: 'htc-vive',
+      headset: 'htc-vive',
+      name: '',
+      figures: null,
+      total: 0,
+      averaged: null,
+    })
   })
 })

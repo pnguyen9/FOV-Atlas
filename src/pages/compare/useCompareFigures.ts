@@ -6,9 +6,9 @@
 import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
 import { leadingFigureOfRow, type CompareRow } from '../columns.ts'
 import { useKeyedLoad } from '../keyedLoad.ts'
-import { filterCountsOf, filteredAggregate, loadToolFigures, type FilterCounts } from '../toolFigures.ts'
+import { compareRowOf, filterCountsOf, filteredAggregate, loadToolFigures, type FilterCounts } from '../toolFigures.ts'
 import { headsetName } from '../../components/headsetName.ts'
-import { figuresOfCombined, highestIssueOf, type Combined } from '../../lib/fovStats.ts'
+import { highestIssueOf, type Combined } from '../../lib/fovStats.ts'
 import type { CompareView } from '../../lib/hashRoute.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
@@ -70,14 +70,15 @@ export function useCompareFigures({ index, view }: CompareFiguresOptions): Compa
   })
 
   const rows = computed<CompareRow[]>(() =>
-    shownHeadsets.value.map(([headset, headsetCombined]) => ({
-      key: headset,
-      headset,
-      name: headsetName({ headset }),
-      figures: headsetCombined === null ? null : figuresOfCombined(headsetCombined),
-      total: loadedValue(aggregates.value.get(headset))?.count ?? 0,
-      averaged: averageOf(headset),
-    })),
+    shownHeadsets.value.map(([headset, headsetCombined]) =>
+      compareRowOf({
+        headset,
+        name: headsetName({ headset }),
+        aggregate: aggregates.value.get(headset),
+        combined: headsetCombined,
+        averaged: averageOf(headset),
+      }),
+    ),
   )
 
   const filterCounts = computed(() => {

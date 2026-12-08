@@ -6,14 +6,15 @@
  */
 
 import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
+import { everyoneColour, headsetRadarSeries } from './headsetRadarSeries.ts'
 import { formatCell, headlineColumnsFor, type CompareRow } from '../columns.ts'
 import { useKeyedLoad } from '../keyedLoad.ts'
 import { listedEntry, loadOlder, openMeasureList, type MeasureList } from '../measures/measureList.ts'
 import { useMeasurePicks } from '../measures/useMeasurePicks.ts'
-import { filterCountsOf, filteredAggregate, type FilterCounts } from '../toolFigures.ts'
-import { aggregateSeries, measureSeries, type RadarSeries } from '../../components/radar/radarSeries.ts'
+import { compareRowOf, filterCountsOf, filteredAggregate, type FilterCounts } from '../toolFigures.ts'
+import type { RadarSeries } from '../../components/radar/radarSeries.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { figuresOfCombined, highestIssueOf, type Combined } from '../../lib/fovStats.ts'
+import { highestIssueOf, type Combined } from '../../lib/fovStats.ts'
 import type { LinkedMeasure } from '../../lib/hashRoute.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
@@ -21,7 +22,7 @@ import { headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '..
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../../lib/submission.ts'
 import { seriesSlotCount, togglePick, useCompareState, type SeriesPick } from '../../state/compareState.ts'
 import { useDataSource } from '../../state/dataSource.ts'
-import { measureNamingOf, useLocalMeasures } from '../../state/localMeasures.ts'
+import { useLocalMeasures } from '../../state/localMeasures.ts'
 
 export interface HeadsetPresenterOptions {
   /** Null while loading. */
@@ -71,15 +72,14 @@ export interface HeadsetPresenter {
   readonly emptyRadarText: ComputedRef<string>
 }
 
-/** Everyone's mean takes the first colour; ticked measures take the next ones. */
-const firstMeasureSlot = 2
+/** Ticked measures take the colours after everyone's mean. */
+const firstMeasureSlot = everyoneColour + 1
 
 export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresenterOptions): HeadsetPresenter {
   const dataSource = useDataSource()
   const compareState = useCompareState()
   const messages = useMessages()
   const words = messages.headsetPage
-  const seriesWords = words.series
   const { localEntriesOf, measuredHeadsetsOf } = useLocalMeasures()
 
   const availableTools = computed(() => {
@@ -169,7 +169,7 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
   const headlineRow = computed<CompareRow | null>(() =>
     combined.value === null
       ? null
-      : { key: headset(), headset: headset(), name: '', figures: figuresOfCombined(combined.value), total: totalCount.value, averaged: loadedValue(average.value) },
+      : compareRowOf({ headset: headset(), name: '', aggregate: aggregate.value, combined: combined.value, averaged: loadedValue(average.value) }),
   )
 
   const headlines = computed(() => {
@@ -188,39 +188,17 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
     picks.value = togglePick(picks.value, String(issue), firstMeasureSlot)
   }
 
-  /** Everyone's mean, drawn when the radar options ask for it, then each ticked measure whose row is loaded. */
   const radarSeries = computed<RadarSeries[]>(() => {
     const currentTool = tool.value
     if (currentTool === null) return []
-    const everyone = aggregateSeries({
-      words: messages.radar.series,
-      key: 'everyone',
-      name: seriesWords.everyone,
-      colour: 1,
-      combined: combined.value,
-      seeText: seriesWords.everyoneSee,
+    return headsetRadarSeries({
       tool: currentTool,
+      combined: combined.value,
       average: average.value,
+      picks: picks.value,
+      listedOf: (issue) => (list.value === null ? undefined : listedEntry(list.value, issue)),
+      words: { headset: messages.headsetPage.series, radar: messages.radar.series },
     })
-    const measures = picks.value.flatMap((pick) => {
-      const listed = list.value === null ? undefined : listedEntry(list.value, Number(pick.key))
-      if (listed === undefined) return []
-      const naming = measureNamingOf(listed)
-      return [
-        measureSeries({
-          words: messages.radar.series,
-          key: pick.key,
-          label: naming.local ? seriesWords.yoursLabel : seriesWords.label(naming),
-          name: naming.local ? seriesWords.yoursName : seriesWords.name(naming),
-          colour: pick.slot,
-          dashed: naming.local,
-          seeText: naming.local ? seriesWords.yoursSee : seriesWords.see(naming),
-          submission: listed.entry.submission,
-          ownOutline: true,
-        }),
-      ]
-    })
-    return [everyone, ...measures]
   })
 
   const emptyRadarText = computed(() => (combined.value?.count === 0 ? words.radarNoMatch : words.radarEmpty))

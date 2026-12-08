@@ -183,7 +183,9 @@ describe('ComparePage table', () => {
     expect(wrapper.text()).not.toContain('Highest horizontal')
     visit.compareState.columns.vrhp = ['count']
     await flushPromises()
+    const lastShown = visit.compareState.columns.vrhp
     await clickButton(wrapper, 'Measures')
+    expect(visit.compareState.columns.vrhp).toBe(lastShown)
     expect(visit.compareState.columns.vrhp).toEqual(['count'])
     await pickTool(wrapper, 'FOV Atlas')
     expect(wrapper.findAll('th button').map((button) => button.text())).toEqual([

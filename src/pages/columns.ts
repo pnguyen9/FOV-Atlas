@@ -335,11 +335,12 @@ export const sortColumnOf = <Shown extends FigureColumn>(shown: readonly Shown[]
 
 /**
  * The columns shown once `id` is toggled, in the tool's order (`all`). The last shown column stays,
- * so the table never loses every figure.
+ * so the table never loses every figure; `shown` itself comes back then, so a caller can tell
+ * nothing changed.
  */
-export function toggledColumns(all: readonly CompareColumnId[], shown: readonly CompareColumnId[], id: CompareColumnId): CompareColumnId[] {
+export function toggledColumns<Shown extends readonly CompareColumnId[]>(all: readonly CompareColumnId[], shown: Shown, id: CompareColumnId): Shown | CompareColumnId[] {
   if (!shown.includes(id)) return all.filter((column) => column === id || shown.includes(column))
-  return shown.length > 1 ? shown.filter((column) => column !== id) : [...shown]
+  return shown.length > 1 ? shown.filter((column) => column !== id) : shown
 }
 
 /** A model whose units report drawing noticeably different pictures, by `degrees` (see `unitDifference`). */

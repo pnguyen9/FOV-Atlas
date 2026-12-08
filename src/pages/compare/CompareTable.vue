@@ -60,12 +60,14 @@ function sortBy(id: CompareColumnId): void {
   compareState.sort = nextSort(shownSort.value, id, true)
 }
 
+/** Writes the compare state only when the shown columns change: the last shown column can't be hidden. */
 function toggleColumn(id: CompareColumnId): void {
-  compareState.columns[props.tool] = toggledColumns(
+  const toggled = toggledColumns(
     columns.value.map((column) => column.id),
     shownIds.value,
     id,
   )
+  if (toggled !== shownIds.value) compareState.columns[props.tool] = toggled
 }
 
 const unitWarnings = computed(() =>

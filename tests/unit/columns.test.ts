@@ -206,6 +206,11 @@ describe('toggledColumns', () => {
     expect(toggledColumns(all, ['highestHorizontal', 'count'], 'count')).toEqual(['highestHorizontal'])
     expect(toggledColumns(all, ['count'], 'count')).toEqual(['count'])
   })
+
+  it('hands back the same list when the last shown column stays', () => {
+    const shown = ['count'] as const
+    expect(toggledColumns(all, shown, 'count')).toBe(shown)
+  })
 })
 
 describe('unitWarningsOf', () => {

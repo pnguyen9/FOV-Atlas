@@ -4,7 +4,7 @@
  * you see" view, where a generic scene is drawn in the chart's own projection and seen through one
  * series' shape. Pointing at a legend entry draws its line bolder on the chart.
  */
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onScopeDispose, ref } from 'vue'
 import RadarChart from './RadarChart.vue'
 import SegmentedControl from '../SegmentedControl.vue'
 import {
@@ -93,9 +93,9 @@ function closeOnEscape(event: KeyboardEvent): void {
   if (event.key === 'Escape') compareState.radar.enlarged = false
 }
 // Page-wide: a click on the dimmed margin around the enlarged panel moves focus out of it.
-const stopListening = browser.onKeyDown(closeOnEscape)
+// Removed with the setup's scope, which also ends when a setup never mounts.
+onScopeDispose(browser.onKeyDown(closeOnEscape))
 onBeforeUnmount(() => {
-  stopListening()
   compareState.radar.enlarged = false
 })
 </script>
