@@ -298,6 +298,7 @@ export const messages: Messages = {
       },
       yes: "Yes",
       no: "No",
+      ipd: (parameters) => String(parameters.ipd) + " mm",
       unlistedHeadset: (parameters) => String(parameters.headset) + " (not listed yet)",
       publishHeading: "Publish on GitHub",
       publishIntro: "The button opens a GitHub issue with everything filled in: press “Create” there to publish it.",

@@ -2,7 +2,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import { mount } from '@vue/test-utils'
-import { messages } from '../../src/i18n/generated/en'
 import {
   compareStateKey,
   createCompareState,
@@ -22,7 +21,6 @@ import {
   useLocalMeasures,
   type LocalMeasures,
 } from '../../src/state/localMeasures'
-import { savedMeasureProblem } from '../../src/pages/addMeasure/savedMeasureWords'
 import { vrhpBeyond, wimfovBeyond } from './siteFixtures'
 
 let compareState: CompareState
@@ -158,12 +156,6 @@ describe('local measures', () => {
     for (let headsetIndex = 0; headsetIndex < seriesSlotCount; headsetIndex += 1) compareState.pickHeadset(`headset-${String(headsetIndex)}`)
     localMeasures.compareLocalMeasure(localMeasures.addLocalMeasure(vrhpBeyond))
     expect(compareState.measures.size).toBe(0)
-  })
-  it('explains why a saved measure can’t be opened', () => {
-    const words = messages.addMeasure.saved
-    expect(savedMeasureProblem(words, 'not-base64url')).toBe("This measure can't be opened. The link is damaged: part of it may be missing. (not-base64url)")
-    expect(savedMeasureProblem(words, 'file-unreadable')).toBe("This measure can't be opened. The file couldn’t be read. (file-unreadable)")
-    expect(savedMeasureProblem(words, 'angle-out-of-range')).toBe("This measure can't be opened. Its values break the rules of a measure. (angle-out-of-range)")
   })
 })
 

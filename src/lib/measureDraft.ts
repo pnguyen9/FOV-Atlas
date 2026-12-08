@@ -359,6 +359,9 @@ export type IssueResult =
   | { readonly ok: true; readonly url: string; readonly fields: IssueFields }
   | { readonly ok: false; readonly error: 'incomplete' | 'url-too-long' | IssueError }
 
+/** Why the form can't open a GitHub issue yet. */
+export type IssueProblem = Extract<IssueResult, { readonly ok: false }>['error']
+
 /** The prefilled GitHub issue, once every step is complete and the whole form passes the checks. */
 export function issueOf(draft: MeasureDraft): IssueResult {
   const result = fieldsOf(draft)

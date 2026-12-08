@@ -257,6 +257,8 @@
   "addMeasure.review.labels.note": "Note",
   "addMeasure.review.yes": "Yes",
   "addMeasure.review.no": "No",
+  "@addMeasure.review.ipd": "The lens IPD answered, in millimetres.",
+  "addMeasure.review.ipd": "{ipd} mm",
   "@addMeasure.review.unlistedHeadset": "{headset} is the name typed for a model the catalog lacks.",
   "addMeasure.review.unlistedHeadset": "{headset} (not listed yet)",
   "addMeasure.review.publishHeading": "Publish on GitHub",

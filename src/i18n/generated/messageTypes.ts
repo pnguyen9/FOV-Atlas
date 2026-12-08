@@ -333,6 +333,8 @@ export interface Messages {
       }
       readonly yes: string
       readonly no: string
+      /** The lens IPD answered, in millimetres. */
+      readonly ipd: (parameters: { readonly ipd: string | number }) => string
       /** {headset} is the name typed for a model the catalog lacks. */
       readonly unlistedHeadset: (parameters: { readonly headset: string | number }) => string
       readonly publishHeading: string

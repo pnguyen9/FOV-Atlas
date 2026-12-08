@@ -1,17 +1,15 @@
 /** The form's problems, as `measureDraft.ts` reports them, in the visitor's words. */
 
 import { wordsFor, type AddMeasureMessages } from '../../i18n/messages.ts'
+import type { IssueError } from '../../lib/issueForm.ts'
 import {
   isShownValuesProblem,
   type HeadsetNameProblem,
-  type IssueResult,
+  type IssueProblem,
   type SetupField,
   type SetupProblem,
   type ValuesProblem,
 } from '../../lib/measureDraft.ts'
-
-/** Why the form can't open a GitHub issue yet. */
-export type IssueProblem = Extract<IssueResult, { readonly ok: false }>['error']
 
 /** Nothing while the field is simply not filled in yet. */
 export function valuesProblemWords(words: AddMeasureMessages, problem: ValuesProblem): string | null {
@@ -58,7 +56,9 @@ export function issueProblemWords(words: AddMeasureMessages, problem: IssueProbl
       return words.review.incomplete
     case 'url-too-long':
       return words.review.urlTooLong
-    default:
-      return words.review.failsChecks({ error: problem })
+    default: {
+      const failedCheck: IssueError = problem
+      return words.review.failsChecks({ error: failedCheck })
+    }
   }
 }

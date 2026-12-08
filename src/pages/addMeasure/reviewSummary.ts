@@ -24,8 +24,11 @@ export interface SummaryRow {
   readonly answer: string
 }
 
+/** The groups of messages the summary words its answers with. */
+export type SummaryWords = Pick<Messages, 'addMeasure' | 'measureLabels'>
+
 /** The answered questions in the form's order; an empty answer leaves its question out. */
-export function summaryRows(messages: Messages, draft: MeasureDraft): SummaryRow[] {
+export function summaryRows(messages: SummaryWords, draft: MeasureDraft): SummaryRow[] {
   const words = messages.addMeasure.review
   const labels = messages.measureLabels
   const yesNo = (value: boolean): string => (value ? words.yes : words.no)
@@ -39,7 +42,7 @@ export function summaryRows(messages: Messages, draft: MeasureDraft): SummaryRow
     { field: 'driverTuned', answer: yesNo(draft.driverTuned) },
     { field: 'tuningDetails', answer: draft.tuningDetails.trim() },
     { field: 'gaze', answer: draft.gaze === null ? '' : wordsFor(labels.gazes, draft.gaze) },
-    { field: 'ipd', answer: ipd === '' ? '' : messages.measureList.ipd({ ipd }) },
+    { field: 'ipd', answer: ipd === '' ? '' : words.ipd({ ipd }) },
     { field: 'facialInterface', answer: draft.facialInterface.trim() },
     { field: 'note', answer: draft.note.trim() },
   ]
