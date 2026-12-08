@@ -35,5 +35,5 @@ export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
  * browser without WebXR that can't draw in a headset and refuses its storage.
  */
 export const providedMeasureBrowser = (browser: Partial<MeasureBrowser> = {}): Record<symbol, unknown> => ({
-  [measureBrowserKey as symbol]: { xr: undefined, environmentOn: () => null, answerModeStorage: null, ...browser } satisfies MeasureBrowser,
+  [measureBrowserKey as symbol]: { xr: () => Promise.resolve(undefined), environmentOn: () => Promise.resolve(null), answerModeStorage: () => null, ...browser } satisfies MeasureBrowser,
 })

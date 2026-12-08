@@ -11,7 +11,7 @@ function readIn(browser: MeasureBrowser | undefined): MeasureBrowser {
 
 describe('useMeasureBrowser', () => {
   it('reads the browser the app root provides', () => {
-    const browser: MeasureBrowser = { xr: undefined, environmentOn: vi.fn(() => null), answerModeStorage: null }
+    const browser: MeasureBrowser = { xr: vi.fn(), environmentOn: vi.fn(), answerModeStorage: vi.fn(() => null) }
     expect(readIn(browser)).toBe(browser)
   })
 

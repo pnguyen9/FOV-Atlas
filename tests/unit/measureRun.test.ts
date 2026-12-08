@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { createApp, defineComponent, h, inject, type FunctionalComponent } from 'vue'
+import { createApp, defineComponent, h, inject, watch, type FunctionalComponent } from 'vue'
 import { en } from '../../src/i18n/en'
 import { messagesKey } from '../../src/i18n/useMessages'
 import { answerModeKey, type AnswerModeStorage } from '../../src/lib/answerModeMemory'
 import { identity } from '../../src/lib/headFrame'
 import { draftKey } from '../../src/pages/addMeasure/draftContext'
 import { useMeasureRun, type MeasureRun } from '../../src/pages/measure/useMeasureRun'
+import type { MeasureEnvironment, XrSystemLike } from '../../src/lib/webxrMeasure'
 import { measureBrowserKey, type MeasureBrowser } from '../../src/state/measureBrowser'
-import { answerByHead, environmentWith, FakeSession, frameViews, onHeadPointing, onNo, onYes, readyByController, readyByHead, straightHeadset } from './xrFixtures'
+import { answerByHead, contradictingAnswers, environmentWith, FakeSession, frameViews, onHeadPointing, onNo, onYes, readyByController, readyByHead, straightHeadset } from './xrFixtures'
 
 /** A storage holding its items in memory, as a browser's local storage would. */
 function memoryStorage(): AnswerModeStorage & { readonly items: Map<string, string> } {
@@ -75,10 +76,14 @@ beforeEach(() => {
   storage = memoryStorage()
 })
 
+/** A browser with `xr` that draws in the headset through `environment`, remembering in `storage`. */
+function fakeBrowser(xr: XrSystemLike | undefined, environment: MeasureEnvironment | null = null): MeasureBrowser {
+  return { xr: () => Promise.resolve(xr), environmentOn: () => Promise.resolve(environment), answerModeStorage: () => storage }
+}
+
 /** A browser whose headset is driven by `session`. */
-function browserWith(session: FakeSession): MeasureBrowser & { readonly environment: ReturnType<typeof environmentWith> } {
-  const environment = environmentWith(session)
-  return { xr: environment.xr, environmentOn: () => environment, answerModeStorage: storage, environment }
+function browserWith(session: FakeSession, environment = environmentWith(session)): MeasureBrowser {
+  return fakeBrowser(environment.xr, environment)
 }
 
 async function started(session: FakeSession, prepare: (run: MeasureRun) => void = () => undefined): Promise<Hosted> {
@@ -100,13 +105,9 @@ async function measuredAll(session: FakeSession, head = onYes, maskEvent: unknow
 
 describe('useMeasureRun', () => {
   it('checks whether the browser reaches a headset', async () => {
-    const { run: withoutXr } = hosted({ xr: undefined, environmentOn: () => null, answerModeStorage: null })
+    const { run: withoutXr } = hosted(fakeBrowser(undefined))
     expect(withoutXr.availability.value).toBe('checking')
-    const { run: noHeadset } = hosted({
-      xr: { isSessionSupported: () => Promise.resolve(false), requestSession: vi.fn() },
-      environmentOn: () => null,
-      answerModeStorage: null,
-    })
+    const { run: noHeadset } = hosted(fakeBrowser({ isSessionSupported: () => Promise.resolve(false), requestSession: vi.fn() }))
     const { run: available } = hosted(browserWith(new FakeSession()))
     await flushPromises()
     expect(withoutXr.availability.value).toBe('no-webxr')
@@ -119,7 +120,7 @@ describe('useMeasureRun', () => {
     const { run: withoutCanvas } = hosted(browser, null)
     await withoutCanvas.start()
     expect(withoutCanvas.phase.value).toEqual({ kind: 'failed', reason: 'renderer-unavailable' })
-    const { run: withoutRenderer } = hosted({ ...browser, environmentOn: () => null })
+    const { run: withoutRenderer } = hosted({ ...browser, environmentOn: () => Promise.resolve(null) })
     await withoutRenderer.start()
     expect(withoutRenderer.phase.value).toEqual({ kind: 'failed', reason: 'renderer-unavailable' })
   })
@@ -127,7 +128,7 @@ describe('useMeasureRun', () => {
   it('fails when the headset gives the renderer no WebGL', async () => {
     const session = new FakeSession()
     const environment = environmentWith(session, {}, { createShader: () => null })
-    const { run } = hosted({ xr: environment.xr, environmentOn: () => environment, answerModeStorage: storage })
+    const { run } = hosted(browserWith(session, environment))
     await run.start()
     expect(run.phase.value).toEqual({ kind: 'failed', reason: 'renderer-unavailable' })
   })
@@ -181,6 +182,35 @@ describe('useMeasureRun', () => {
     expect(run.keptNow.value?.tool).toBe('atlas')
     expect(host.providedDraft).toBe(run.draft)
     expect(run.draft.tool).toBe('atlas')
+  })
+
+  it('lists the optional directions whose answers never settled', async () => {
+    const session = new FakeSession()
+    const { run } = await started(session, (chosen) => {
+      chosen.choice.value = 'all'
+    })
+    readyByHead(session)
+    let contradicted = 0
+    for (let answer = 0; answer < 1000 && session.endCalls === 0; answer += 1) {
+      const current = run.progress.value
+      // The second direction of the left eye, up-up-left, is answered so its edge never settles.
+      const contradicting = current.kind === 'asking' && current.done === 1 && current.eye === 'left'
+      answerByHead(session, contradicting ? contradictingAnswers[contradicted++ % contradictingAnswers.length] ?? onNo : onYes)
+    }
+    await flushPromises()
+    expect(run.phase.value.kind).toBe('finishing')
+    expect(run.leftOut.value).toEqual([{ eye: 'left', direction: 'up-up-left' }])
+  })
+
+  it('reports the count without an eye as the last answer finishes the measure', async () => {
+    const session = new FakeSession()
+    const { run } = await started(session)
+    const seen: unknown[] = []
+    watch(run.progress, (progress) => seen.push(progress), { flush: 'sync' })
+    readyByHead(session)
+    for (let answer = 0; answer < 400 && session.endCalls === 0; answer += 1) answerByHead(session, onYes)
+    expect(seen.at(-2)).toEqual({ kind: 'asking', done: 16, total: 16, eye: null })
+    expect(run.phase.value.kind).toBe('finishing')
   })
 
   it('reports no corner mask and nothing to keep before a measure', async () => {
@@ -265,6 +295,25 @@ describe('useMeasureRun', () => {
     expect(session.endCalls).toBe(1)
   })
 
+  it('opens no session when its host goes away while the drawing code loads', async () => {
+    const session = new FakeSession()
+    const requestSession = vi.fn(() => Promise.resolve(session))
+    const environment = environmentWith(session, { requestSession })
+    let loadDrawing: (loaded: MeasureEnvironment) => void = () => undefined
+    const host = hosted({
+      ...browserWith(session, environment),
+      environmentOn: () =>
+        new Promise((resolve) => {
+          loadDrawing = resolve
+        }),
+    })
+    const starting = host.run.start()
+    host.unmount()
+    loadDrawing(environment)
+    await starting
+    expect(requestSession).not.toHaveBeenCalled()
+  })
+
   it('ends a session that opens after its host went away', async () => {
     const session = new FakeSession()
     let openSession: (opened: FakeSession) => void = () => undefined
@@ -274,7 +323,7 @@ describe('useMeasureRun', () => {
           openSession = resolve
         }),
     })
-    const host = hosted({ xr: environment.xr, environmentOn: () => environment, answerModeStorage: storage })
+    const host = hosted(browserWith(session, environment))
     const starting = host.run.start()
     await flushPromises()
     host.unmount()

@@ -6,7 +6,7 @@ import { identity } from '../../src/lib/headFrame'
 import type { MeasureEnvironment, XrSystemLike } from '../../src/lib/webxrMeasure'
 import { answerModeKey } from '../../src/lib/answerModeMemory'
 import { freshVisitState, providedMeasureBrowser } from './visitState'
-import { answerByHead, environmentWith, FakeSession, frameViews, onHeadPointing, onNo, onYes, readyByController, readyByHead, straightHeadset } from './xrFixtures'
+import { answerByHead, contradictingAnswers, environmentWith, FakeSession, frameViews, onHeadPointing, onNo, onYes, readyByController, readyByHead, straightHeadset } from './xrFixtures'
 
 beforeEach(() => {
   Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:measure'), revokeObjectURL: vi.fn() })
@@ -15,7 +15,11 @@ beforeEach(() => {
 
 /** The Measure page in a browser with `xr`, drawing in the headset through `environment` when there is one. */
 function mountedIn(xr: XrSystemLike | undefined, environment: MeasureEnvironment | null = null): VueWrapper {
-  const browser = providedMeasureBrowser({ xr, environmentOn: () => environment, answerModeStorage: window.localStorage })
+  const browser = providedMeasureBrowser({
+    xr: () => Promise.resolve(xr),
+    environmentOn: () => Promise.resolve(environment),
+    answerModeStorage: () => window.localStorage,
+  })
   return mount(MeasurePage, { global: { provide: { ...freshVisitState().provide, ...browser } } })
 }
 
@@ -115,6 +119,27 @@ describe('MeasurePage', () => {
       '4. Review',
     ])
     expect(wrapper.find('section[aria-label="Headset"]').exists()).toBe(true)
+  })
+
+  it('names the directions left out because their answers kept changing', async () => {
+    const session = new FakeSession()
+    const wrapper = await mounted(session)
+    await wrapper.find('input[value="all"]').setValue()
+    await startButton(wrapper)?.trigger('click')
+    await flushPromises()
+    readyByHead(session)
+    let contradicted = 0
+    for (let answer = 0; answer < 1000 && session.endCalls === 0; answer += 1) {
+      await flushPromises()
+      // Up-up-left of the left eye, the second direction, is answered so its edge never settles.
+      const contradicting = wrapper.find('[role="status"]').text() === '1 of 32 directions done. Now the left eye.'
+      answerByHead(session, contradicting ? (contradictingAnswers[contradicted++ % contradictingAnswers.length] ?? onNo) : onYes)
+    }
+    await flushPromises()
+    expect(wrapper.find('h1').text()).toBe('Finish your measure')
+    expect(wrapper.findAll('p.note').map((note) => note.text())).toContain(
+      'Left out of the measure, because the answers there kept changing: left eye, up-up-left. Those directions are optional.',
+    )
   })
 
   it('publishes the measure after the last questions', async () => {

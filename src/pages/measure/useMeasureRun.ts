@@ -89,20 +89,26 @@ export function useMeasureRun({ canvas }: MeasureRunOptions): MeasureRun {
   const availability = ref<Availability | 'checking'>('checking')
   const phase = ref<MeasurePhase>({ kind: 'ready' })
   const choice = ref<DirectionChoice>('principal')
-  const mode = ref<AnswerMode>(rememberedAnswerMode(browser.answerModeStorage))
+  const storage = browser.answerModeStorage()
+  const mode = ref<AnswerMode>(rememberedAnswerMode(storage))
   watch(mode, (chosen) => {
-    rememberAnswerMode(browser.answerModeStorage, chosen)
+    rememberAnswerMode(storage, chosen)
   })
   let handle: MeasureHandle | null = null
   let disposed = false
+  // Read through a call: TypeScript doesn't see the page going away during an await.
+  const isDisposed = (): boolean => disposed
 
   const draft = reactive(emptyDraft())
   provide(draftKey, draft)
   const keptNow = computed(() => keptFinishedMeasure(draft))
 
-  void measureAvailability(browser.xr).then((found) => {
-    availability.value = found
-  })
+  void browser
+    .xr()
+    .then(measureAvailability)
+    .then((found) => {
+      availability.value = found
+    })
   onScopeDispose(() => {
     disposed = true
     handle?.stop()
@@ -120,12 +126,14 @@ export function useMeasureRun({ canvas }: MeasureRunOptions): MeasureRun {
 
   async function start(): Promise<void> {
     const drawingCanvas = canvas()
-    const environment = drawingCanvas === null ? null : browser.environmentOn(drawingCanvas)
+    // Measuring from the first moment, so the Start button is gone while the drawing code loads.
+    phase.value = { kind: 'measuring', update: null }
+    const environment = drawingCanvas === null ? null : await browser.environmentOn(drawingCanvas)
+    if (isDisposed()) return
     if (environment === null) {
       phase.value = { kind: 'failed', reason: 'renderer-unavailable' }
       return
     }
-    phase.value = { kind: 'measuring', update: null }
     handle = await runMeasure(
       environment,
       { choice: choice.value, mode: mode.value, text: headsetText },
@@ -140,7 +148,7 @@ export function useMeasureRun({ canvas }: MeasureRunOptions): MeasureRun {
       },
     )
     // The session can open after the page has gone away; nobody would see it, so it ends at once.
-    if (disposed) handle?.stop()
+    if (isDisposed()) handle?.stop()
   }
 
   function stop(): void {

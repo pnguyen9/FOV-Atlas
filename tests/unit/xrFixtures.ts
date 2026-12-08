@@ -291,6 +291,12 @@ export function answerByHead(session: FakeSession, head: Quaternion): void {
   session.frame(identity)
 }
 
+/**
+ * Head answers that contradict each other so often that a direction's edge never settles within the
+ * answers allowed, when given over and over to a direction the straight headset draws to about 46°.
+ */
+export const contradictingAnswers: readonly Quaternion[] = [onYes, onNo, onYes, onNo, onNo, onNo, onNo]
+
 /** Points the controller along `ray` and pulls the trigger, read on the next frame. */
 export function pullAt(session: FakeSession, ray: Quaternion): void {
   session.pointController(ray)
