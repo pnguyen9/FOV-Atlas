@@ -1,93 +1,22 @@
 /**
- * The thin part of the measure that touches WebXR: opening the session, reading each frame's
- * poses, views, controller rays and trigger pulls, and drawing. Every decision is made by the
- * pure modules (`renderedViews.ts`, `measureFlow.ts`, `measureSession.ts`, `answerTargets.ts`,
- * `measureScene.ts`); this only feeds them.
- *
- * Only the few members used are described here, so tests can stand in for the browser and the
- * page needs no WebXR type package. The session asks for nothing beyond what an immersive session
- * always has: no camera, no room layout, no hand data.
+ * The thin part of the measure that touches WebXR: listening to the session, reading each frame's
+ * poses, views, controller rays and trigger pulls, and handing them on. Every decision is made by
+ * the pure modules (`renderedViews.ts`, `measureFlow.ts`, `measureSession.ts`, `answerTargets.ts`,
+ * `measureScene.ts`); opening the session (`xrSession.ts`), drawing (`measureDrawer.ts`) and
+ * reporting progress (`measureProgress.ts`) sit beside this.
  */
 
 import type { AnswerMode } from './answerTargets.ts'
-import { quaternionOf, type DomQuaternion, type Quaternion } from './headFrame.ts'
-import { highlightOf, noPressArrived, startFlow, stepFlow, type FlowState, type Stage } from './measureFlow.ts'
-import { MeasureScene, messageCorners } from './measureScene.ts'
-import {
-  currentProbe,
-  isComplete,
-  isFinished,
-  measureSteps,
-  measuresOf,
-  progressCount,
-  startMeasure,
-  type AtlasMeasure,
-  type DirectionChoice,
-} from './measureSession.ts'
+import { quaternionOf, type Quaternion } from './headFrame.ts'
+import { createMeasureDrawer, createMessagePictures, type HeadsetText } from './measureDrawer.ts'
+import { startFlow, stepFlow, type FlowState } from './measureFlow.ts'
+import { createProgressReporter, type MeasureUpdate } from './measureProgress.ts'
+import { MeasureScene } from './measureScene.ts'
+import { isComplete, isFinished, measureSteps, measuresOf, startMeasure, type AtlasMeasure, type DirectionChoice } from './measureSession.ts'
 import { readRenderedViews, relativeOrientation, type RenderedReadResult } from './renderedViews.ts'
-import { clipMatrix, createSceneRenderer, type Viewport } from './sceneRenderer.ts'
-import type { Ceiling, CornerMask, Eye } from './submission.ts'
-
-export interface XrTransformLike {
-  readonly orientation: DomQuaternion
-}
-export interface XrViewLike {
-  readonly eye: string
-  readonly projectionMatrix: ArrayLike<number>
-  readonly transform: XrTransformLike
-}
-export interface XrViewerPoseLike {
-  readonly transform: XrTransformLike
-  readonly views: readonly XrViewLike[]
-}
-export type XrSpaceLike = object
-export type XrReferenceSpaceLike = XrSpaceLike
-export interface XrPoseLike {
-  readonly transform: XrTransformLike
-}
-export interface XrFrameLike {
-  getViewerPose(space: XrReferenceSpaceLike): XrViewerPoseLike | null | undefined
-  getPose(space: XrSpaceLike, baseSpace: XrReferenceSpaceLike): XrPoseLike | null | undefined
-}
-export interface XrInputSourceLike {
-  /** 'tracked-pointer' for a hand-held controller; 'gaze' and 'screen' rays don't come from a hand. */
-  readonly targetRayMode: string
-  readonly targetRaySpace: XrSpaceLike
-}
-export interface XrLayerLike {
-  readonly framebuffer: WebGLFramebuffer | null
-  readonly framebufferWidth: number
-  readonly framebufferHeight: number
-  getViewport(view: XrViewLike): Viewport | null | undefined
-}
-export interface XrSessionLike {
-  readonly visibilityState: string
-  readonly inputSources: Iterable<XrInputSourceLike>
-  requestReferenceSpace(type: 'local'): Promise<XrReferenceSpaceLike>
-  updateRenderState(state: { readonly baseLayer: XrLayerLike }): void
-  requestAnimationFrame(callback: (time: number, frame: XrFrameLike) => void): number
-  end(): Promise<void>
-  addEventListener(type: 'end' | 'visibilitymaskchange' | 'select', listener: (event: unknown) => void): void
-}
-export interface XrSystemLike {
-  isSessionSupported(mode: 'immersive-vr'): Promise<boolean>
-  requestSession(mode: 'immersive-vr', init: { readonly requiredFeatures: readonly string[] }): Promise<XrSessionLike>
-}
-
-/** A picture of some text, and how many times wider than high it is. */
-export interface TextPicture {
-  readonly image: TexImageSource
-  readonly aspect: number
-}
-
-/** What the page hands over: the browser's WebXR, a WebGL context made for it, and text drawing. */
-export interface MeasureEnvironment {
-  readonly xr: XrSystemLike
-  readonly gl: WebGLRenderingContext
-  createLayer(session: XrSessionLike, gl: WebGLRenderingContext): XrLayerLike
-  /** A picture of these lines of text, to show in the headset, or null when the browser can't make one. */
-  textPicture(lines: readonly string[]): TextPicture | null
-}
+import { createSceneRenderer } from './sceneRenderer.ts'
+import type { Ceiling, CornerMask } from './submission.ts'
+import { openSession, type MeasureEnvironment, type XrFrameLike, type XrInputSourceLike, type XrSessionLike, type XrSystemLike, type XrViewerPoseLike } from './xrSession.ts'
 
 export type Availability = 'available' | 'no-webxr' | 'no-headset'
 
@@ -130,17 +59,6 @@ export type MeasureOutcome =
   | { readonly kind: 'stopped' }
   | { readonly kind: 'failed'; readonly reason: MeasureFailure }
 
-export interface MeasureUpdate {
-  readonly stage: Stage
-  /** The answer mode in use, which the wearer may switch to head pointing from inside the headset. */
-  readonly mode: AnswerMode
-  readonly done: number
-  readonly total: number
-  readonly eye: Eye | null
-  /** True once a while has passed in controller mode with no trigger pull reaching the page. */
-  readonly noPressArrived: boolean
-}
-
 export interface MeasureListener {
   progress(update: MeasureUpdate): void
   finished(outcome: MeasureOutcome): void
@@ -151,10 +69,6 @@ export interface MeasureHandle {
   stop(): void
 }
 
-/** What the headset shows above the dot before the questions start, line by line. */
-type HeadsetMessageName = AnswerMode | 'no-press'
-export type HeadsetText = Readonly<Record<HeadsetMessageName, readonly string[]>>
-
 export interface MeasureOptions {
   readonly choice: DirectionChoice
   readonly mode: AnswerMode
@@ -163,47 +77,6 @@ export interface MeasureOptions {
 
 /** A long pause between frames (the headset taken off) must not count as holding a target. */
 const longestFrameSeconds = 0.1
-
-/**
- * The clip matrix of what stays in front of one view's eye, kept while the view's projection and
- * its turn from the head stay the same, which they usually do for a whole session.
- */
-interface HeadMatrix {
-  readonly projection: Float32Array
-  offset: Quaternion | null
-  readonly matrix: Float32Array
-}
-
-/** Below this, a change in a view's turn from the head is rounding in the pose arithmetic, far below a pixel. */
-const offsetTolerance = 1e-6
-
-const sameOffset = (first: Quaternion, second: Quaternion): boolean =>
-  Math.abs(first.scalar - second.scalar) <= offsetTolerance &&
-  Math.abs(first.vector.right - second.vector.right) <= offsetTolerance &&
-  Math.abs(first.vector.up - second.vector.up) <= offsetTolerance &&
-  Math.abs(first.vector.back - second.vector.back) <= offsetTolerance
-
-const matrixSide = 4
-
-function sameProjection(held: Float32Array, projection: ArrayLike<number>): boolean {
-  for (let column = 0; column < matrixSide; column += 1) {
-    for (let row = 0; row < matrixSide; row += 1) {
-      if (held[column * matrixSide + row] !== projection[column * matrixSide + row]) return false
-    }
-  }
-  return true
-}
-
-function headMatrixOf(held: Map<string, HeadMatrix>, view: XrViewLike, offset: Quaternion): Float32Array {
-  const cached = held.get(view.eye) ?? { projection: new Float32Array(16), offset: null, matrix: new Float32Array(16) }
-  held.set(view.eye, cached)
-  if (cached.offset === null || !sameOffset(cached.offset, offset) || !sameProjection(cached.projection, view.projectionMatrix)) {
-    clipMatrix(view.projectionMatrix, offset, cached.matrix)
-    cached.projection.set(view.projectionMatrix)
-    cached.offset = offset
-  }
-  return cached.matrix
-}
 
 interface Running {
   flow: FlowState
@@ -222,97 +95,52 @@ export async function runMeasure(
     listener.finished({ kind: 'failed', reason: 'renderer-unavailable' })
     return null
   }
-  let session: XrSessionLike
-  try {
-    session = await environment.xr.requestSession('immersive-vr', { requiredFeatures: ['local'] })
-  } catch {
-    renderer.dispose()
-    listener.finished({ kind: 'failed', reason: 'session-refused' })
-    return null
-  }
 
+  let granted: XrSessionLike | null = null
   let ended = false
   // Read through a function: the session's end event can set it while setup awaits.
   const isEnded = (): boolean => ended
   let cornerMask: CornerMask = 'unknown'
+  /** The sources of the trigger pulls since the last frame; their rays are read on the next frame. */
+  const pulledSources: XrInputSourceLike[] = []
   const finish = (outcome: MeasureOutcome): void => {
     if (ended) return
     ended = true
     renderer.dispose()
     listener.finished(outcome)
-    session.end().catch(() => undefined)
+    granted?.end().catch(() => undefined)
   }
-  // Listening from the start: the session can end, and report its mask, while it is still being set up.
-  session.addEventListener('end', () => {
-    finish({ kind: 'stopped' })
+  const opening = await openSession(environment, (session) => {
+    granted = session
+    session.addEventListener('end', () => {
+      finish({ kind: 'stopped' })
+    })
+    session.addEventListener('visibilitymaskchange', (event) => {
+      if (reportsCornerMask(event)) cornerMask = 'on'
+    })
+    session.addEventListener('select', (event) => {
+      const source = selectingSource(event)
+      if (source !== null) pulledSources.push(source)
+    })
   })
-  session.addEventListener('visibilitymaskchange', (event) => {
-    if (reportsCornerMask(event)) cornerMask = 'on'
-  })
-  /** The sources of the trigger pulls since the last frame; their rays are read on the next frame. */
-  const pulledSources: XrInputSourceLike[] = []
-  session.addEventListener('select', (event) => {
-    const source = selectingSource(event)
-    if (source !== null) pulledSources.push(source)
-  })
-
-  let layer: XrLayerLike
-  let space: XrReferenceSpaceLike
-  try {
-    layer = environment.createLayer(session, environment.gl)
-    session.updateRenderState({ baseLayer: layer })
-    space = await session.requestReferenceSpace('local')
-  } catch {
+  if (!opening.ok) {
     finish({ kind: 'failed', reason: 'session-refused' })
     return null
   }
   if (isEnded()) return null
 
+  const { session, layer, space } = opening
   const scene = new MeasureScene()
-  const textLines = (name: HeadsetMessageName): readonly string[] => {
-    switch (name) {
-      case 'head':
-        return text.head
-      case 'controller':
-        return text.controller
-      case 'no-press':
-        return text['no-press']
-    }
-  }
-  const pictures = new Map<HeadsetMessageName, { readonly picture: TextPicture; readonly corners: Float32Array } | null>()
-  const pictureOf = (name: HeadsetMessageName) => {
-    if (!pictures.has(name)) {
-      const picture = environment.textPicture(textLines(name))
-      pictures.set(name, picture === null ? null : { picture, corners: messageCorners(picture.aspect) })
-    }
-    return pictures.get(name) ?? null
-  }
-  const headMatrices = new Map<string, HeadMatrix>()
-  const roomMatrix = new Float32Array(16)
-  /** Reused for every controller: the renderer reads it as soon as it draws. */
-  const pointerMatrix = new Float32Array(16)
+  const drawFrame = createMeasureDrawer(
+    renderer,
+    layer,
+    scene,
+    createMessagePictures((lines) => environment.textPicture(lines), text),
+  )
+  const report = createProgressReporter((update) => {
+    listener.progress(update)
+  })
   let running: Running | null = null
-  let reported: FlowState | null = null
-
-  /** Tells the listener about every answer and every change of stage, mode or hint. */
-  const report = (flow: FlowState): void => {
-    const previous = reported
-    reported = flow
-    const unchanged =
-      previous !== null &&
-      previous.progress === flow.progress &&
-      previous.stage === flow.stage &&
-      previous.mode === flow.mode &&
-      noPressArrived(previous) === noPressArrived(flow)
-    if (unchanged) return
-    listener.progress({
-      stage: flow.stage,
-      mode: flow.mode,
-      ...progressCount(flow.progress),
-      eye: flow.stage === 'asking' ? (currentProbe(flow.progress)?.eye ?? null) : null,
-      noPressArrived: noPressArrived(flow),
-    })
-  }
 
   const start = (head: Quaternion, pose: XrViewerPoseLike): Running | null => {
     const read = readRenderedViews(
@@ -359,32 +187,6 @@ export async function runMeasure(
     return rays
   }
 
-  const draw = (state: Running, head: Quaternion, pose: XrViewerPoseLike, frame: XrFrameLike): void => {
-    renderer.clear(layer.framebuffer, layer.framebufferWidth, layer.framebufferHeight)
-    const { flow } = state
-    const probe = flow.stage === 'asking' ? currentProbe(flow.progress) : null
-    const rays = controllerRays(frame, flow)
-    scene.showProbe(probe)
-    scene.showHighlight(highlightOf(flow, rays))
-    const message = flow.stage === 'ready' ? pictureOf(noPressArrived(flow) ? 'no-press' : flow.mode) : null
-    for (const view of pose.views) {
-      const viewport = layer.getViewport(view)
-      // Before the questions both eyes see the dot; once asking, only the eye being measured.
-      if (viewport === null || viewport === undefined || (probe !== null && view.eye !== probe.eye)) continue
-      const viewOrientation = quaternionOf(view.transform.orientation)
-      const headMatrix = headMatrixOf(headMatrices, view, relativeOrientation(head, viewOrientation))
-      clipMatrix(view.projectionMatrix, viewOrientation, roomMatrix)
-      renderer.draw(viewport, headMatrix, scene.head)
-      renderer.draw(viewport, roomMatrix, scene.room)
-      renderer.draw(viewport, roomMatrix, scene.fill)
-      for (const ray of rays) {
-        clipMatrix(view.projectionMatrix, relativeOrientation(ray, viewOrientation), pointerMatrix)
-        renderer.draw(viewport, pointerMatrix, scene.pointer)
-      }
-      if (message !== null) renderer.drawPicture(viewport, headMatrix, message.picture.image, message.corners)
-    }
-  }
-
   const finishMeasure = (state: Running): void => {
     const results = measuresOf(state.flow.progress)
     if (results === null) return
@@ -408,7 +210,7 @@ export async function runMeasure(
       finishMeasure(running)
       return
     }
-    draw(running, head, pose, frame)
+    drawFrame(running.flow, head, pose.views, controllerRays(frame, running.flow))
   }
   session.requestAnimationFrame(onFrame)
 

@@ -9,7 +9,7 @@
 
 import { inject, type InjectionKey } from 'vue'
 import type { AnswerModeStorage } from '../lib/answerModeMemory.ts'
-import type { MeasureEnvironment, XrSystemLike } from '../lib/webxrMeasure.ts'
+import type { MeasureEnvironment, XrSystemLike } from '../lib/xrSession.ts'
 
 export interface MeasureBrowser {
   /** Resolves to undefined in a browser without WebXR. */

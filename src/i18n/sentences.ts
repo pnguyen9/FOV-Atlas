@@ -6,7 +6,7 @@
 import { formatDegrees } from '../lib/degrees.ts'
 import type { EyeDirection } from '../lib/measureSession.ts'
 import type { Direction, Eye } from '../lib/submission.ts'
-import type { HeadsetText } from '../lib/webxrMeasure.ts'
+import type { HeadsetText } from '../lib/measureDrawer.ts'
 import { wordsFor, type Messages } from './messages.ts'
 
 /** What a pointed-at dot says: the direction and the angle there, and the eye for a one-eye angle. */

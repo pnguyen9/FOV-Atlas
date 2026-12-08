@@ -1,10 +1,10 @@
 /**
- * The browser's own WebXR objects, described by the few members `webxrMeasure.ts` uses, and the
+ * The browser's own WebXR objects, described by the few members `xrSession.ts` lists, and the
  * text drawing it needs. The TypeScript DOM library doesn't describe WebXR, so they are looked up
  * here, once.
  */
 
-import type { MeasureEnvironment, TextPicture, XrLayerLike, XrSessionLike, XrSystemLike } from '../lib/webxrMeasure.ts'
+import type { MeasureEnvironment, TextPicture, XrLayerLike, XrSessionLike, XrSystemLike } from '../lib/xrSession.ts'
 
 type LayerConstructor = new (session: XrSessionLike, gl: WebGLRenderingContext) => XrLayerLike
 

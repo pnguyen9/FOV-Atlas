@@ -11,6 +11,7 @@ import { rememberAnswerMode, rememberedAnswerMode } from '../../lib/answerModeMe
 import type { AnswerMode } from '../../lib/answerTargets.ts'
 import { emptyDraft, finishDraft, keptFinishedMeasure, type MeasureDraft } from '../../lib/measureDraft.ts'
 import { directionsOf, estimatedMinutes, type AtlasMeasure, type DirectionChoice, type EyeDirection } from '../../lib/measureSession.ts'
+import type { MeasureUpdate } from '../../lib/measureProgress.ts'
 import type { CornerMask, Eye, KeptSubmission } from '../../lib/submission.ts'
 import {
   measureAvailability,
@@ -19,7 +20,6 @@ import {
   type MeasureFailure,
   type MeasureHandle,
   type MeasureOutcome,
-  type MeasureUpdate,
 } from '../../lib/webxrMeasure.ts'
 import { useMeasureBrowser } from '../../state/measureBrowser.ts'
 import { draftKey } from '../addMeasure/draftContext.ts'

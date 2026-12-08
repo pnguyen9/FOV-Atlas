@@ -8,7 +8,7 @@ import { answerModeKey, type AnswerModeStorage } from '../../src/lib/answerModeM
 import { identity } from '../../src/lib/headFrame'
 import { draftKey } from '../../src/pages/addMeasure/draftContext'
 import { useMeasureRun, type MeasureRun } from '../../src/pages/measure/useMeasureRun'
-import type { MeasureEnvironment, XrSystemLike } from '../../src/lib/webxrMeasure'
+import type { MeasureEnvironment, XrSystemLike } from '../../src/lib/xrSession'
 import { measureBrowserKey, type MeasureBrowser } from '../../src/state/measureBrowser'
 import { answerByHead, contradictingAnswers, environmentWith, FakeSession, frameViews, onHeadPointing, onNo, onYes, readyByController, readyByHead, straightHeadset } from './xrFixtures'
 

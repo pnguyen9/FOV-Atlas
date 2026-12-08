@@ -6,18 +6,9 @@ import { radians } from '../../src/lib/degrees'
 import { identity, multiply, yawRotation, type DomQuaternion, type Quaternion } from '../../src/lib/headFrame'
 import type { ViewReading, ViewTangents } from '../../src/lib/renderedViews'
 import type { Viewport } from '../../src/lib/sceneRenderer'
-import type {
-  MeasureListener,
-  MeasureOutcome,
-  MeasureUpdate,
-  XrFrameLike,
-  XrInputSourceLike,
-  XrLayerLike,
-  TextPicture,
-  XrSessionLike,
-  XrSystemLike,
-  XrViewerPoseLike,
-} from '../../src/lib/webxrMeasure'
+import type { MeasureUpdate } from '../../src/lib/measureProgress'
+import type { MeasureListener, MeasureOutcome } from '../../src/lib/webxrMeasure'
+import type { TextPicture, XrFrameLike, XrInputSourceLike, XrLayerLike, XrSessionLike, XrSystemLike, XrViewerPoseLike } from '../../src/lib/xrSession'
 
 /** A WebGL projection matrix (column-major) with the given tangents, as WebXR reports one. */
 export function projectionOf({ left, right, down, up }: ViewTangents, near = 0.1, far = 1000): Float32Array {

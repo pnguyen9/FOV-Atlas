@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import { identity } from '../../src/lib/headFrame'
 import { readRenderedViews } from '../../src/lib/renderedViews'
-import { measureAvailability, reportsCornerMask, runMeasure, selectingSource, type XrSystemLike } from '../../src/lib/webxrMeasure'
+import { measureAvailability, reportsCornerMask, runMeasure, selectingSource } from '../../src/lib/webxrMeasure'
+import type { XrSystemLike } from '../../src/lib/xrSession'
 import { messages } from '../../src/i18n/generated/en'
 import { headsetLines } from '../../src/i18n/sentences'
 import type { MeasureOptions } from '../../src/lib/webxrMeasure'
 import {
   answerByHead,
+  contradictingAnswers,
   environmentWith,
   FakeSession,
   frameViews,
@@ -381,6 +383,21 @@ describe('runMeasure', () => {
     await runMeasure(environmentWith(byHeadset), { choice: 'all', mode: 'head', text: headsetText }, other)
     byHeadset.dispatch('end', {})
     expect(other.outcomes).toEqual([{ kind: 'stopped' }])
+  })
+
+  it('fails when a required direction never settles, ending the session', async () => {
+    const session = new FakeSession()
+    const listener = recorder()
+    await runMeasure(environmentWith(session), byHead, listener)
+    readyByHead(session)
+    let contradicted = 0
+    answerAll(() => {
+      // The first direction of the left eye is answered so its edge never settles.
+      const contradicting = lastUpdate(listener)?.done === 0
+      answerByHead(session, contradicting ? (contradictingAnswers[contradicted++ % contradictingAnswers.length] ?? onNo) : onYes)
+    }, listener)
+    expect(listener.outcomes).toEqual([{ kind: 'failed', reason: 'edges-unsettled' }])
+    expect(session.endCalls).toBe(1)
   })
 
   it('reports a session the browser refuses, releasing the renderer', async () => {
