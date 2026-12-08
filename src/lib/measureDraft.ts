@@ -214,10 +214,14 @@ export function valuesOf(draft: MeasureDraft): ValuesResult {
   }
 }
 
-/** The problems worth telling the visitor about; the others mean the field is simply not filled in yet. */
-export type ShownValuesProblem = Exclude<ValuesProblem, 'no-tool' | 'empty'>
+/** The problems that mean the field is simply not filled in yet. */
+const quietValuesProblems = ['no-tool', 'empty'] as const
 
-export const isShownValuesProblem = (problem: ValuesProblem): problem is ShownValuesProblem => problem !== 'no-tool' && problem !== 'empty'
+/** The problems worth telling the visitor about. */
+export type ShownValuesProblem = Exclude<ValuesProblem, (typeof quietValuesProblems)[number]>
+
+export const isShownValuesProblem = (problem: ValuesProblem): problem is ShownValuesProblem =>
+  !quietValuesProblems.some((quiet) => quiet === problem)
 
 /**
  * The headset a newly pasted VR Headset Picker link names, preselected once per link so a choice
@@ -243,8 +247,11 @@ export type TextProblem =
   | { readonly kind: 'heading-line' }
   | { readonly kind: 'not-plain-text' }
 
+/** A one-line name has no heading line to find. */
+export type HeadsetNameProblem = Exclude<TextProblem, { readonly kind: 'heading-line' }>
+
 /** Why the name typed for a model missing from the catalog can't be sent, once something is typed. */
-export function headsetNameProblem(draft: MeasureDraft): TextProblem | null {
+export function headsetNameProblem(draft: MeasureDraft): HeadsetNameProblem | null {
   if (draft.headset !== otherHeadset || draft.otherHeadsetName.trim() === '') return null
   const problem = headsetProblem(draft.headset, draft.otherHeadsetName)
   if (problem === null) return null

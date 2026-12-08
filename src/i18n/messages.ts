@@ -47,6 +47,10 @@ export interface Messages {
   }
   readonly radar: {
     readonly sceneNames: Readonly<Record<SceneName, string>>
+    /** A direction's name at the start of a dot's label. */
+    readonly directionNames: Readonly<Record<Direction, string>>
+    /** An eye's name inside a dot's label. */
+    readonly eyeNames: Readonly<Record<Eye, string>>
     /** What a pointed-at dot says: the direction and the angle there, and the eye for a one-eye angle. */
     readonly dotLabel: (direction: Direction, degrees: number, eye?: Eye) => string
   }
@@ -54,7 +58,12 @@ export interface Messages {
   readonly headset: HeadsetText
 }
 
-/** The words `record` holds for `key`, read as its own property so no key can reach the prototype. */
+/**
+ * The words `record` holds for `key`, read as its own property so no key can reach the prototype.
+ * Script code on the i18n and presentation side picks words by code through this function;
+ * templates index a messages record directly with a key of its typed union; src/lib, which never
+ * imports i18n, words its own codes with a `switch` exhaustive over the union.
+ */
 export function wordsFor<Key extends string>(record: Readonly<Record<Key, string>>, key: Key): string {
   const words: unknown = Object.getOwnPropertyDescriptor(record, key)?.value
   return typeof words === 'string' ? words : key

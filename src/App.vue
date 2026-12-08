@@ -16,7 +16,8 @@ const ContributorPage = defineAsyncComponent(() => import('./pages/ContributorPa
 const HeadsetPage = defineAsyncComponent(() => import('./pages/HeadsetPage.vue'))
 const MeasurePage = defineAsyncComponent(() => import('./pages/MeasurePage.vue'))
 
-provideMessages(en)
+const messages = en
+provideMessages(messages)
 const compareState = createCompareState()
 provideCompareState(compareState)
 provideLocalMeasures(createLocalMeasures(compareState))
@@ -67,7 +68,7 @@ watch(route, async () => {
           :href="routeHref(entry.route)"
           :class="{ current: entry.page === currentNavigation }"
           :aria-current="entry.page === currentNavigation ? 'page' : undefined"
-        >{{ en.navigation[entry.page] }}</a>
+        >{{ messages.navigation[entry.page] }}</a>
       </nav>
     </div>
   </header>

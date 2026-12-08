@@ -486,27 +486,44 @@ function store(files: DataFiles, issue: number, author: string, created: string 
 }
 
 /** Each value's words in the maintainers' note, which the Action posts on the issue in English. */
-const commentValueLabels: ReadonlyMap<RenderedValueName, string> = new Map(Object.entries({
-  leftWidth: 'width, left eye',
-  leftHeight: 'height, left eye',
-  rightWidth: 'width, right eye',
-  rightHeight: 'height, right eye',
-  horizontal: 'horizontal, both eyes',
-  overlap: 'overlap, both eyes',
-  leftEyeLeft: 'left eye, left edge',
-  leftEyeRight: 'left eye, right edge',
-  leftEyeUp: 'left eye, top edge',
-  leftEyeDown: 'left eye, bottom edge',
-  rightEyeLeft: 'right eye, left edge',
-  rightEyeRight: 'right eye, right edge',
-  rightEyeUp: 'right eye, top edge',
-  rightEyeDown: 'right eye, bottom edge',
-  turn: 'outward turn of each eye’s picture',
-} satisfies Record<RenderedValueName, string>) as [RenderedValueName, string][])
+export function commentValueLabel(name: RenderedValueName): string {
+  switch (name) {
+    case 'leftWidth':
+      return 'width, left eye'
+    case 'leftHeight':
+      return 'height, left eye'
+    case 'rightWidth':
+      return 'width, right eye'
+    case 'rightHeight':
+      return 'height, right eye'
+    case 'horizontal':
+      return 'horizontal, both eyes'
+    case 'overlap':
+      return 'overlap, both eyes'
+    case 'leftEyeLeft':
+      return 'left eye, left edge'
+    case 'leftEyeRight':
+      return 'left eye, right edge'
+    case 'leftEyeUp':
+      return 'left eye, top edge'
+    case 'leftEyeDown':
+      return 'left eye, bottom edge'
+    case 'rightEyeLeft':
+      return 'right eye, left edge'
+    case 'rightEyeRight':
+      return 'right eye, right edge'
+    case 'rightEyeUp':
+      return 'right eye, top edge'
+    case 'rightEyeDown':
+      return 'right eye, bottom edge'
+    case 'turn':
+      return 'outward turn of each eye’s picture'
+  }
+}
 
 function differenceSentence({ name, value, mean, count }: RenderedDifference): string {
   const others = count === 1 ? 'the 1 other measure' : `the ${String(count)} other measures`
-  return `${commentValueLabels.get(name) ?? name}: ${formatDegrees(value)}, against ${formatDegrees(mean)} on average over ${others} (${formatDegrees(Math.abs(value - mean))} apart)`
+  return `${commentValueLabel(name)}: ${formatDegrees(value)}, against ${formatDegrees(mean)} on average over ${others} (${formatDegrees(Math.abs(value - mean))} apart)`
 }
 
 const differencesNote = (differences: readonly RenderedDifference[]): string =>

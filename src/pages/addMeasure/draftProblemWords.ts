@@ -1,16 +1,22 @@
 /** The form's problems, as `measureDraft.ts` reports them, in the visitor's words. */
 
 import { wordsFor, type AddMeasureMessages } from '../../i18n/messages.ts'
-import { isShownValuesProblem, type SetupField, type SetupProblem, type TextProblem, type ValuesProblem } from '../../lib/measureDraft.ts'
+import { isShownValuesProblem, type HeadsetNameProblem, type SetupField, type SetupProblem, type ValuesProblem } from '../../lib/measureDraft.ts'
 
 /** Nothing while the field is simply not filled in yet. */
 export function valuesProblemWords(words: AddMeasureMessages, problem: ValuesProblem): string | null {
   return isShownValuesProblem(problem) ? wordsFor(words.values, problem) : null
 }
 
-export function headsetNameProblemWords(words: AddMeasureMessages, problem: TextProblem | null): string | null {
-  if (problem === null) return null
-  return problem.kind === 'too-long' ? words.headsetName.tooLong(problem.maximumLength) : words.headsetName.notPlainText
+export function headsetNameProblemWords(words: AddMeasureMessages, problem: HeadsetNameProblem | null): string | null {
+  switch (problem?.kind) {
+    case undefined:
+      return null
+    case 'too-long':
+      return words.headsetName.tooLong(problem.maximumLength)
+    case 'not-plain-text':
+      return words.headsetName.notPlainText
+  }
 }
 
 function setupProblemWords(words: AddMeasureMessages, problem: SetupProblem): string {

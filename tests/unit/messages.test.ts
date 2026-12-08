@@ -5,6 +5,7 @@ import { mount } from '@vue/test-utils'
 import { en } from '../../src/i18n/en'
 import { wordsFor, type Messages } from '../../src/i18n/messages'
 import { provideMessages, useMessages } from '../../src/i18n/useMessages'
+import { directions } from '../../src/lib/submission'
 
 const readerOf = (read: () => void) => ({
   setup: () => {
@@ -37,6 +38,10 @@ describe('en', () => {
   it('names a dot’s direction and angle, and the eye of a one-eye angle', () => {
     expect(en.radar.dotLabel('left', 52)).toBe('Left: 52.0°')
     expect(en.radar.dotLabel('down-left', 47.25, 'right')).toBe('Down-left: 47.3°, right eye only')
+  })
+
+  it.each(directions)('names %s with its code, capitalised', (direction) => {
+    expect(wordsFor(en.radar.directionNames, direction)).toBe(`${direction.charAt(0).toUpperCase()}${direction.slice(1)}`)
   })
 
   it('says how far apart units of a model are', () => {

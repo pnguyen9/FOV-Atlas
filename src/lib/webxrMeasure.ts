@@ -152,7 +152,7 @@ export interface MeasureHandle {
 }
 
 /** What the headset shows above the dot before the questions start, line by line. */
-export type HeadsetMessageName = AnswerMode | 'no-press'
+type HeadsetMessageName = AnswerMode | 'no-press'
 export type HeadsetText = Readonly<Record<HeadsetMessageName, readonly string[]>>
 
 export interface MeasureOptions {
@@ -269,15 +269,20 @@ export async function runMeasure(
   if (isEnded()) return null
 
   const scene = new MeasureScene()
-  const textLines = new Map<HeadsetMessageName, readonly string[]>([
-    ['head', text.head],
-    ['controller', text.controller],
-    ['no-press', text['no-press']],
-  ])
+  const textLines = (name: HeadsetMessageName): readonly string[] => {
+    switch (name) {
+      case 'head':
+        return text.head
+      case 'controller':
+        return text.controller
+      case 'no-press':
+        return text['no-press']
+    }
+  }
   const pictures = new Map<HeadsetMessageName, { readonly picture: TextPicture; readonly corners: Float32Array } | null>()
   const pictureOf = (name: HeadsetMessageName) => {
     if (!pictures.has(name)) {
-      const picture = environment.textPicture(textLines.get(name) ?? [])
+      const picture = environment.textPicture(textLines(name))
       pictures.set(name, picture === null ? null : { picture, corners: messageCorners(picture.aspect) })
     }
     return pictures.get(name) ?? null

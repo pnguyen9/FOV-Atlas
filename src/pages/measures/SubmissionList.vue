@@ -10,6 +10,7 @@
 import { computed } from 'vue'
 import { eyeDepthOptions, faceFitOptionOf, noseBridgeOptions, type FaceFitOption } from '../../components/faceFit.ts'
 import { gazeLabelOf, tuningLabelOf } from '../../components/measureLabels.ts'
+import { wordsFor } from '../../i18n/messages.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { cornerMaskReportOf } from '../../lib/ceiling.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
@@ -98,7 +99,7 @@ const headerColumns = computed<HeaderColumn[]>(() => [
       value: (row) => row.figures.at(columnIndex)?.value,
     }),
   ),
-  { id: 'rendered', label: 'Rendered', words: true, value: (row) => ceilingWords.source[row.entry.submission.ceiling.source] },
+  { id: 'rendered', label: 'Rendered', words: true, value: (row) => wordsFor(ceilingWords.source, row.entry.submission.ceiling.source) },
   { id: 'facialInterface', label: 'Facial interface', words: true, value: (row) => row.entry.submission.facialInterface || undefined },
 ])
 

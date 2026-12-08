@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderIssueBody, type IssueError } from '../../src/lib/issueForm'
 import {
   backfillCreated,
+  commentValueLabel,
   messageFor,
   readEvent,
   rebuildAggregates,
@@ -25,7 +26,9 @@ import {
   serializePage,
   withEntry,
 } from '../../src/lib/submissionStore'
-import { parseRenderedAverage, renderedPath } from '../../src/lib/renderedAverage'
+import { parseRenderedAverage, renderedPath, renderedValueNames } from '../../src/lib/renderedAverage'
+import { en } from '../../src/i18n/en'
+import { wordsFor } from '../../src/i18n/messages'
 import { vrhpResultsLink } from '../../src/lib/vrhpLink'
 import { wimfovResultLink } from '../../src/lib/wimfov'
 import type { Tool } from '../../src/lib/submission'
@@ -581,6 +584,12 @@ describe('messageFor', () => {
   it('keeps every message on one line', () => {
     const errors: IssueError[] = ['body-malformed', 'vrhp-too-short', 'wimfov-mismatch', 'tuning-details-markup']
     for (const error of errors) expect(messageFor(error)).not.toMatch(/[\r\n]/)
+  })
+})
+
+describe('commentValueLabel', () => {
+  it.each(renderedValueNames)('words %s as the site does, in lower case', (name) => {
+    expect(commentValueLabel(name)).toBe(wordsFor(en.renderedAverage.valueLabels, name).toLowerCase())
   })
 })
 

@@ -1,10 +1,30 @@
 /** The site's words in English. */
 
 import { formatDegrees } from '../lib/degrees.ts'
-import type { Messages } from './messages.ts'
+import { wordsFor, type Messages } from './messages.ts'
 
 const vrhpDamaged = "The link looks cut off or changed. Copy it again from VR Headset Picker's results page."
 const notWimfovResult = 'That is not a WIMFOV result.'
+
+const directionNames: Messages['radar']['directionNames'] = {
+  up: 'Up',
+  'up-up-left': 'Up-up-left',
+  'up-left': 'Up-left',
+  'left-up-left': 'Left-up-left',
+  left: 'Left',
+  'left-down-left': 'Left-down-left',
+  'down-left': 'Down-left',
+  'down-down-left': 'Down-down-left',
+  down: 'Down',
+  'down-down-right': 'Down-down-right',
+  'down-right': 'Down-right',
+  'right-down-right': 'Right-down-right',
+  right: 'Right',
+  'right-up-right': 'Right-up-right',
+  'up-right': 'Up-right',
+  'up-up-right': 'Up-up-right',
+}
+const eyeNames: Messages['radar']['eyeNames'] = { left: 'left', right: 'right' }
 
 export const en: Messages = {
   navigation: {
@@ -77,9 +97,11 @@ export const en: Messages = {
   },
   radar: {
     sceneNames: { void: 'Grid void', room: 'Living room', cockpit: 'Cockpit' },
+    directionNames,
+    eyeNames,
     dotLabel: (direction, degrees, eye) => {
-      const named = `${direction.charAt(0).toUpperCase()}${direction.slice(1)}: ${formatDegrees(degrees)}`
-      return eye === undefined ? named : `${named}, ${eye} eye only`
+      const named = `${wordsFor(directionNames, direction)}: ${formatDegrees(degrees)}`
+      return eye === undefined ? named : `${named}, ${wordsFor(eyeNames, eye)} eye only`
     },
   },
   headset: {
