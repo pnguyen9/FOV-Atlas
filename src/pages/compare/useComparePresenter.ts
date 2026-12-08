@@ -7,10 +7,12 @@
 
 import { computed, type ComputedRef } from 'vue'
 import { compareRadarSeries } from './compareRadarSeries.ts'
+import { shapeFigureLines, type ShapeFigureLine } from './shapeFigures.ts'
 import { useCompareFigures, type CompareFigures, type CompareFiguresOptions } from './useCompareFigures.ts'
 import { useMeasureTabs, type MeasureTabs } from './useMeasureTabs.ts'
 import { useTickedMeasureLists, type TickedMeasureLists } from './useTickedMeasureLists.ts'
 import { headsetName } from '../../components/headsetName.ts'
+import { showsMeansIn } from '../../components/radar/radarDrawing.ts'
 import type { RadarSeries } from '../../components/radar/radarSeries.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { slotOf, useCompareState } from '../../state/compareState.ts'
@@ -34,6 +36,8 @@ export interface ComparePresenter
   /** With nothing published, the only things to show are the visitor's own measures. */
   readonly showsResults: ComputedRef<boolean>
   readonly radarSeries: ComputedRef<RadarSeries[]>
+  /** Each shape the radar draws, with its own size; none while nothing is drawn. */
+  readonly shapeFigures: ComputedRef<ShapeFigureLine[]>
   /** The headsets the radar can show, by name. */
   readonly headsetChoices: ComputedRef<HeadsetChoice[]>
   readonly pickedNames: ComputedRef<string>
@@ -69,6 +73,14 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
         })
   })
 
+  const shapeFigures = computed(() => {
+    const tool = compareState.tool
+    const series = radarSeries.value
+    return tool === null
+      ? []
+      : shapeFigureLines({ tool, series, showsMeans: showsMeansIn(series, compareState.radar), labels: messages.compare.shapeFigures.labels })
+  })
+
   const headsetChoices = computed(() =>
     figures.rows.value
       .map((row) => ({ headset: row.headset, name: row.name, slot: slotOf(compareState.picks, row.headset) }))
@@ -89,6 +101,7 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
     tickHighest: ticked.tickHighest,
     canTickHighest: ticked.canTickHighest,
     radarSeries,
+    shapeFigures,
     headsetChoices,
     pickedNames,
     full,

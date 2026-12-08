@@ -7,7 +7,9 @@ import {
   outlinedSeriesOf,
   renderedNotesOf,
   sceneViewOf,
+  seeingIn,
   shapedSeriesOf,
+  showsMeansIn,
   showsOneEyeIn,
   showsUnmeasuredIn,
   throughSeriesOf,
@@ -39,6 +41,21 @@ describe('shapedSeriesOf and throughSeriesOf', () => {
     expect(throughSeriesOf(shaped, null)?.key).toBe('7')
     expect(throughSeriesOf(shaped, 'gone')?.key).toBe('7')
     expect(throughSeriesOf([], null)).toBeUndefined()
+  })
+})
+
+describe('seeingIn and showsMeansIn', () => {
+  it('shows "What you see" only when chosen and some series has a shape to look through', () => {
+    expect(seeingIn([group, single], 'see')).toBe(true)
+    expect(seeingIn([group, single], 'shape')).toBe(false)
+    expect(seeingIn([group], 'see')).toBe(false)
+  })
+
+  it('draws the means when asked, but not under "What you see"', () => {
+    expect(showsMeansIn([group, single], { view: 'shape', showMean: true })).toBe(true)
+    expect(showsMeansIn([group, single], { view: 'shape', showMean: false })).toBe(false)
+    expect(showsMeansIn([group, single], { view: 'see', showMean: true })).toBe(false)
+    expect(showsMeansIn([group], { view: 'see', showMean: true })).toBe(true)
   })
 })
 

@@ -337,6 +337,31 @@ describe('ComparePage radar', () => {
     expect(key()).not.toContain('one eye only')
   })
 
+  it('lists each shape’s own size above the radar, in its colour, hidden when nothing is selected', async () => {
+    const wrapper = await mountPage('radar')
+    await pickTool(wrapper, 'VR Headset Picker')
+    const lines = (): string[][] =>
+      wrapper.findAll('.shape-figures li').map((line) => [
+        line.classes().find((name) => name.startsWith('series-')) ?? '',
+        line.find('.shape-name').text(),
+        ...line.findAll('.figure').map((figure) => `${figure.find('dt').text()}: ${figure.find('dd').text()}`),
+      ])
+    expect(wrapper.find('.shape-figures').attributes('aria-label')).toBe('Size of each shape on the radar')
+    expect(lines()).toHaveLength(2)
+    expect(lines().map(([, name]) => name)).toEqual(
+      wrapper.findAll('.legend li').map((entry) => entry.text().split(' · ')[0]),
+    )
+    expect(lines()[0]?.slice(2).map((figure) => figure.split(':')[0])).toEqual(['Width L / R', 'Height L / R', 'Diagonal (outer)'])
+    expect(lines().map(([colour]) => colour)).toEqual(wrapper.findAll('.legend li').map((entry) => entry.classes().find((name) => name.startsWith('series-'))))
+    await wrapper.find('input.show-mean').setValue(true)
+    expect(lines()).toHaveLength(4)
+    await pickTool(wrapper, 'TestHMD')
+    expect(lines()[0]?.slice(2).map((figure) => figure.split(':')[0])).toEqual(['Width', 'Height'])
+    visit.compareState.picks = []
+    await flushPromises()
+    expect(wrapper.find('.shape-figures').exists()).toBe(false)
+  })
+
   it('also shows each headset’s mean beside its highest when asked, saying which line is which', async () => {
     const wrapper = await mountPage('radar')
     await pickTool(wrapper, 'VR Headset Picker')

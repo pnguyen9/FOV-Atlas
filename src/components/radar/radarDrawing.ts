@@ -46,6 +46,13 @@ export const shapedSeriesOf = (series: readonly RadarSeries[]): ShapedSeries[] =
 export const throughSeriesOf = (shaped: readonly ShapedSeries[], chosen: string | null): ShapedSeries | undefined =>
   shaped.find((item) => item.key === chosen) ?? shaped[0]
 
+/** Whether "What you see" is shown: chosen, and some series has a shape to look through. */
+export const seeingIn = (series: readonly RadarSeries[], view: 'shape' | 'see'): boolean => view === 'see' && series.some((item) => item.measures !== null)
+
+/** Whether the groups' means are drawn: asked for, and "What you see", which draws only shapes, isn't shown. */
+export const showsMeansIn = (series: readonly RadarSeries[], { view, showMean }: { readonly view: 'shape' | 'see'; readonly showMean: boolean }): boolean =>
+  showMean && !seeingIn(series, view)
+
 /** The series drawn, each with its main shape when it has one and its mean when `showsMeans` asks. */
 export const drawnSeriesOf = (series: readonly RadarSeries[], showsMeans: boolean): RadarSeries[] =>
   series.flatMap((item) => {

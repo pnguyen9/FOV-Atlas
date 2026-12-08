@@ -8,6 +8,7 @@ import {
   headlineColumnsFor,
   leadingFigureOfRow,
   measureListColumnsFor,
+  sizeColumnsFor,
   sortColumnOf,
   sortRows,
   toggledColumns,
@@ -174,6 +175,17 @@ describe('measure list columns', () => {
     expect(listOf(rowOf('Quest', testHmdQuest), 'testhmd').map(([, , parts]) => parts)).toEqual(
       measureListColumnsFor('testhmd', messages.measureList).map((column) => [formatCell(column, rowOf('Quest', testHmdQuest))]),
     )
+  })
+})
+
+describe('size columns', () => {
+  const labelsOf = (tool: typeof tools[number]): string[] => sizeColumnsFor(tool, messages.compare.shapeFigures.labels).map((column) => column.label)
+
+  it('gives width, height and diagonal as far as each tool measures them', () => {
+    expect(labelsOf('atlas')).toEqual(['Width', 'Height', 'Diagonal (outer)'])
+    expect(labelsOf('wimfov')).toEqual(['Width', 'Height', 'Diagonal (outer)'])
+    expect(labelsOf('vrhp')).toEqual(['Width L / R', 'Height L / R', 'Diagonal (outer)'])
+    expect(labelsOf('testhmd')).toEqual(['Width', 'Height'])
   })
 })
 

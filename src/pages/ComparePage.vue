@@ -2,6 +2,7 @@
 /** Compare's template and wiring; its logic is in `useComparePresenter`. */
 import { computed } from 'vue'
 import CompareTable from './compare/CompareTable.vue'
+import ShapeFigureLines from './compare/ShapeFigureLines.vue'
 import { useComparePresenter } from './compare/useComparePresenter.ts'
 import { useDataIndex } from './dataIndex.ts'
 import HighestButton from './measures/HighestButton.vue'
@@ -38,6 +39,7 @@ const {
   measureRows,
   filterCounts,
   radarSeries,
+  shapeFigures,
   headsetChoices,
   pickedNames,
   full,
@@ -219,12 +221,17 @@ function showView(view: CompareView): void {
             </button>
           </div>
         </template>
-        <RadarPanel
-          v-else
-          :series="radarSeries"
-          :tool="compareState.tool"
-          :empty-text="words.radarEmpty"
-        />
+        <template v-else>
+          <ShapeFigureLines
+            v-if="shapeFigures.length > 0"
+            :lines="shapeFigures"
+          />
+          <RadarPanel
+            :series="radarSeries"
+            :tool="compareState.tool"
+            :empty-text="words.radarEmpty"
+          />
+        </template>
         <section
           v-if="ready && openTab !== null && tabList !== undefined"
           class="picked-measures"

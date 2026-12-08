@@ -263,6 +263,24 @@ const headlineIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
 export const headlineColumnsFor = (tool: Tool, words: Messages['compare']): Column[] =>
   columnsOf(withArea(tool, headlineIds.get(tool) ?? []), compareWordsOf(tool, words))
 
+/** The width, height and diagonal columns, which name one shape's size in `compare.shapeFigures`. */
+export type SizeColumnId = Extract<CompareColumnId, 'highestHorizontal' | 'highestWidth' | 'highestVertical' | 'highestHeight' | 'diagonal'>
+const sizeIds: readonly SizeColumnId[] = ['highestHorizontal', 'highestWidth', 'highestVertical', 'highestHeight', 'diagonal']
+
+/** A column of one shape's size, named in short words. */
+export interface SizeColumn extends FigureColumn {
+  readonly id: SizeColumnId
+  readonly label: string
+}
+
+/** Width, height and diagonal, of those the tool's figures can fill; filled from a single shape's row (`singleShapeRow`), they give that shape's own. */
+export function sizeColumnsFor(tool: Tool, labels: Messages['compare']['shapeFigures']['labels']): SizeColumn[] {
+  const toolIds: readonly CompareColumnId[] = toolColumns.get(tool) ?? []
+  return sizeIds
+    .filter((id) => toolIds.includes(id))
+    .flatMap((id) => figureColumnOf(id).map((column) => ({ ...column, id, label: wordsFor(labels, id) })))
+}
+
 /** The figures a headset page lists for single measures, which take their short words from `measureList`. */
 export type MeasureListColumnId = Extract<
   CompareColumnId,
@@ -313,6 +331,15 @@ export function cellParts(column: FigureColumn, row: CompareRow): string[] {
   return [formatDegrees(left(row)), formatDegrees(right(row))]
 }
 
+/** One shape's figures as a row, a measure's or a mean's, which every column then reads as that shape's own. */
+export const singleShapeRow = (headset: string, shape: Pick<Submission, 'tool' | 'measures' | 'ceiling'>): CompareRow => ({
+  key: headset,
+  headset,
+  name: '',
+  figures: figuresOfMeasure(shape),
+  total: 1,
+})
+
 /** A single measure's cell in a measure list column: its text in parts, and what it sorts by. */
 export interface MeasureListCell {
   readonly parts: readonly string[]
@@ -324,7 +351,7 @@ export interface MeasureListCell {
  * ends with the separator, so a narrow cell wraps only between them.
  */
 export function measureListCells(submission: Submission): MeasureListCell[] {
-  const row: CompareRow = { key: submission.headset, headset: submission.headset, name: '', figures: figuresOfMeasure(submission), total: 1 }
+  const row = singleShapeRow(submission.headset, submission)
   return measureListIdsOf(submission.tool).flatMap(figureColumnOf).map((column) => {
     const parts = cellParts(column, row)
     return { parts: parts.map((text, partIndex) => (partIndex < parts.length - 1 ? `${text} /` : text)), value: column.value(row) }

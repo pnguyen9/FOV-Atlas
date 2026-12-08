@@ -660,6 +660,17 @@ export interface Messages {
       readonly yours: (parameters: { readonly name: string | number }) => string
       readonly numbered: (parameters: { readonly name: string | number; readonly issue: string | number }) => string
     }
+    /** Above Compare's radar, one line per shape drawn, named as its legend entry names it, with that shape's own size, as far as the tool measures it. labels name each figure. */
+    readonly shapeFigures: {
+      readonly label: string
+      readonly labels: {
+        readonly highestHorizontal: string
+        readonly highestWidth: string
+        readonly highestVertical: string
+        readonly highestHeight: string
+        readonly diagonal: string
+      }
+    }
     /** The Compare table and the notes under it. */
     readonly table: {
       readonly onRadar: string

@@ -567,6 +567,16 @@ export const messages: Messages = {
       yours: (parameters) => String(parameters.name) + " · you",
       numbered: (parameters) => String(parameters.name) + " #" + String(parameters.issue),
     },
+    shapeFigures: {
+      label: "Size of each shape on the radar",
+      labels: {
+        highestHorizontal: "Width",
+        highestWidth: "Width L / R",
+        highestVertical: "Height",
+        highestHeight: "Height L / R",
+        diagonal: "Diagonal (outer)",
+      },
+    },
     table: {
       onRadar: "On the radar",
       headset: "Headset",

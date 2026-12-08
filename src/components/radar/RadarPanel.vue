@@ -14,7 +14,9 @@ import {
   outlinedSeriesOf,
   renderedNotesOf,
   sceneViewOf,
+  seeingIn,
   shapedSeriesOf,
+  showsMeansIn,
   showsOneEyeIn,
   showsUnmeasuredIn,
   throughSeriesOf,
@@ -45,10 +47,10 @@ const words = useMessages().radar
 const eyeMode = computed(() => eyeModeFor(props.tool, compareState.radar.eye))
 
 const withShapes = computed(() => shapedSeriesOf(props.series))
-const seeing = computed(() => compareState.radar.view === 'see' && withShapes.value.length > 0)
+const seeing = computed(() => seeingIn(props.series, compareState.radar.view))
 const through = computed(() => throughSeriesOf(withShapes.value, compareState.radar.through))
 
-const showsMeans = computed(() => compareState.radar.showMean && !seeing.value)
+const showsMeans = computed(() => showsMeansIn(props.series, compareState.radar))
 
 const drawnSeries = computed(() => drawnSeriesOf(props.series, showsMeans.value))
 const curves = computed(() => chartCurvesOf(drawnSeries.value, { eyeMode: eyeMode.value, seeing: seeing.value, through: through.value?.key }))
