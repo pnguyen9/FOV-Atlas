@@ -78,13 +78,27 @@ describe('useComparePresenter', () => {
 
   it('drops the figures of a tool left while they load', async () => {
     const { presenter } = await startPresenter()
+    const served = globalThis.fetch
+    let answerLeftTool = (): void => {}
+    const leftToolAnswered = new Promise<void>((resolve) => {
+      answerLeftTool = resolve
+    })
+    vi.stubGlobal('fetch', async (url: string) => {
+      const response = served(url)
+      if (url.includes('/aggregates/vrhp/')) await leftToolAnswered
+      return response
+    })
     visit.compareState.chooseTool('vrhp')
-    await Promise.resolve()
+    await flushPromises()
     visit.compareState.chooseTool('wimfov')
     await flushPromises()
     expect(presenter.ready.value).toBe(true)
     expect(rowNames(presenter)).toEqual(['Bigscreen Beyond 2'])
+    answerLeftTool()
+    await flushPromises()
+    expect(rowNames(presenter)).toEqual(['Bigscreen Beyond 2'])
     expect(presenter.rows.value[0]?.averaged).toBeNull()
+    expect(site.requested).toContain('data/aggregates/vrhp/valve-index.json')
     expect(site.requested).toContain('data/rendered/bigscreen-beyond-2.json')
   })
 

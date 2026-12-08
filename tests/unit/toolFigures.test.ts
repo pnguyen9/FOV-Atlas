@@ -49,13 +49,6 @@ describe('loadToolFigures', () => {
     expect(loaded.averages.size).toBe(0)
     expect(site.requested.filter((path) => path.startsWith('data/rendered/'))).toEqual([])
   })
-
-  it('loads the rendered averages without a tool, and no aggregate', async () => {
-    const loaded = await loadToolFigures({ dataIndex: await servedIndex(), tool: null, headsets: ['bigscreen-beyond-2'], averages: true })
-    expect(loaded.aggregates.size).toBe(0)
-    expect(loadedValue(loaded.averages.get('bigscreen-beyond-2'))?.headset).toBe('bigscreen-beyond-2')
-    expect(site.requested).toEqual(['data/rendered/bigscreen-beyond-2.json'])
-  })
 })
 
 describe('useKeyedLoad', () => {
@@ -73,6 +66,7 @@ describe('useKeyedLoad', () => {
   function startLoad(initial: FiguresKey | null) {
     const wanted = ref<FiguresKey | null>(initial)
     const pending: PendingLoad[] = []
+    /** What the page wanted each time it was told its key changed. */
     const wantedKeys: (FiguresKey | null)[] = []
     const answers: [string, FiguresKey][] = []
     const scope = effectScope()
@@ -84,7 +78,7 @@ describe('useKeyedLoad', () => {
           new Promise<string>((resolve) => {
             pending.push({ key, answer: resolve })
           }),
-        onWanted: (key) => wantedKeys.push(key),
+        onWanted: () => wantedKeys.push(wanted.value),
         onLoaded: (answer, key) => {
           answers.push([answer, key])
         },
