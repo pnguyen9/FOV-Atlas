@@ -1,12 +1,15 @@
 /**
- * Loading the figures Compare shows: each headset's aggregate with one tool and each model's
- * averaged rendered field of view.
+ * The figures Compare and the headset page show: loading each headset's aggregate with one tool and
+ * each model's averaged rendered field of view, the aggregates through the soft filters, and how many
+ * measures the filters let through.
  */
 
+import type { CompareRow } from './columns.ts'
+import { combineCells, type Combined, type Filters } from '../lib/fovStats.ts'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
-import type { Loaded } from '../lib/publishedFiles.ts'
+import { loadedValue, type Loaded } from '../lib/publishedFiles.ts'
 import type { DataSource } from '../lib/siteData.ts'
-import type { Tool } from '../lib/submission.ts'
+import { toolNameOf, type Tool } from '../lib/submission.ts'
 import type { Aggregate, DataIndex } from '../lib/storeSchema.ts'
 
 export interface FiguresRequest {
@@ -38,3 +41,22 @@ export async function loadToolFigures(
   ])
   return { aggregates: loadedAggregates, averages: loadedAverages }
 }
+
+/** An aggregate through the soft filters; null while it loads or when it couldn't be loaded. */
+export function filteredAggregate(loaded: Loaded<Aggregate> | null | undefined, filters: Filters): Combined | null {
+  const aggregate = loadedValue(loaded)
+  return aggregate === null ? null : combineCells(aggregate, filters)
+}
+
+/** What the filter panel says it lets through: of the rows' measures with the tool, how many match. */
+export interface FilterCounts {
+  readonly matching: number
+  readonly total: number
+  readonly toolName: string
+}
+
+export const filterCountsOf = (tool: Tool, rows: readonly CompareRow[]): FilterCounts => ({
+  matching: rows.reduce((total, row) => total + (row.figures?.count ?? 0), 0),
+  total: rows.reduce((total, row) => total + row.total, 0),
+  toolName: toolNameOf(tool),
+})

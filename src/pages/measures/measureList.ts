@@ -8,8 +8,8 @@ import { shallowReactive } from 'vue'
 import { submissionMatches, type FilterChoices } from '../../lib/fovStats.ts'
 import type { DataSource } from '../../lib/siteData.ts'
 import type { Tool } from '../../lib/submission.ts'
-import { listedEntriesOf, type ListedEntry } from '../../lib/storeSchema.ts'
-import { isLocalIssue } from '../../state/localMeasures.ts'
+import { headsetsOf, listedEntriesOf, type DataIndex, type ListedEntry } from '../../lib/storeSchema.ts'
+import { isLocalIssue, type LocalMeasures } from '../../state/localMeasures.ts'
 
 export interface MeasureList {
   readonly dataSource: DataSource
@@ -34,6 +34,18 @@ export const createMeasureList = (
   pages: number,
   localEntries: () => readonly ListedEntry[],
 ): MeasureList => shallowReactive({ dataSource, tool, headset, localEntries, published: [], nextPage: pages - 1, failed: false, pending: null })
+
+export interface MeasureListRequest {
+  readonly dataSource: DataSource
+  readonly dataIndex: DataIndex
+  readonly tool: Tool
+  readonly headset: string
+  readonly localEntriesOf: LocalMeasures['localEntriesOf']
+}
+
+/** A list with nothing loaded yet, of as many pages as the index gives the headset with the tool. */
+export const openMeasureList = ({ dataSource, dataIndex, tool, headset, localEntriesOf }: MeasureListRequest): MeasureList =>
+  createMeasureList(dataSource, tool, headset, headsetsOf(dataIndex, tool).get(headset)?.pages ?? 0, () => localEntriesOf(tool, headset))
 
 export const isLoading = (list: MeasureList): boolean => list.pending !== null
 

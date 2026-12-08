@@ -1,3 +1,4 @@
+import { createApp, effectScope, type EffectScope } from 'vue'
 import { messages } from '../../src/i18n/generated/en'
 import { messagesKey } from '../../src/i18n/useMessages'
 import type { Route } from '../../src/lib/hashRoute'
@@ -42,6 +43,22 @@ export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
       ...(publishedFiles === undefined ? {} : providedFiles(publishedFiles)),
     },
   }
+}
+
+/** A composable's result, and the scope to stop once the test is done. */
+export interface RunInVisit<Result> {
+  readonly result: Result
+  readonly scope: EffectScope
+}
+
+/** Runs a composable with the visit's state provided, as the app root provides it, without mounting a page. */
+export function runInVisit<Result>(visit: VisitState, composable: () => Result): RunInVisit<Result> {
+  const app = createApp({})
+  for (const key of Object.getOwnPropertySymbols(visit.provide)) app.provide(key, Reflect.get(visit.provide, key))
+  const scope = effectScope()
+  const result = app.runWithContext(() => scope.run(composable))
+  if (result === undefined) throw new Error('the scope did not run')
+  return { result, scope }
 }
 
 /**

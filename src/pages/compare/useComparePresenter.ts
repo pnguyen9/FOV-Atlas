@@ -7,19 +7,19 @@
 
 import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
 import { leadingFigureOfRow, type CompareRow, type MeasureRow } from '../columns.ts'
-import { createMeasureList, listedEntry, loadOlder, loadUntilListed, type MeasureList } from '../measures/measureList.ts'
+import { listedEntry, loadOlder, loadUntilListed, openMeasureList, type MeasureList } from '../measures/measureList.ts'
 import { useMeasurePicks } from '../measures/useMeasurePicks.ts'
 import { useKeyedLoad } from '../keyedLoad.ts'
-import { loadToolFigures } from '../toolFigures.ts'
+import { filterCountsOf, filteredAggregate, loadToolFigures, type FilterCounts } from '../toolFigures.ts'
 import { headsetName } from '../../components/headsetName.ts'
 import { aggregateSeries, measureSeries, type RadarSeries } from '../../components/radar/radarSeries.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { highestKindOf } from '../../lib/measureRanking.ts'
-import { combineCells, figuresOfCombined, figuresOfMeasure, highestIssueOf, type Combined } from '../../lib/fovStats.ts'
+import { figuresOfCombined, figuresOfMeasure, highestIssueOf, type Combined } from '../../lib/fovStats.ts'
 import type { CompareView } from '../../lib/hashRoute.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
-import { showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
+import { showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '../../lib/storeSchema.ts'
 import { slotOf, useCompareState } from '../../state/compareState.ts'
 import { useDataSource } from '../../state/dataSource.ts'
@@ -38,12 +38,6 @@ export interface HeadsetChoice {
   readonly name: string
   /** Undefined while the headset is not ticked. */
   readonly slot: number | undefined
-}
-
-export interface FilterCounts {
-  readonly matching: number
-  readonly total: number
-  readonly toolName: string
 }
 
 export interface ComparePresenter {
@@ -110,10 +104,7 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
   /** Each headset's aggregate through the soft filters; null when its aggregate could not be loaded. */
   const combined = computed(() => {
     const byHeadset = new Map<string, Combined | null>()
-    for (const [headset, loaded] of aggregates.value) {
-      const aggregate = loadedValue(loaded)
-      byHeadset.set(headset, aggregate === null ? null : combineCells(aggregate, compareState.filters))
-    }
+    for (const [headset, loaded] of aggregates.value) byHeadset.set(headset, filteredAggregate(loaded, compareState.filters))
     return byHeadset
   })
 
@@ -138,12 +129,7 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
 
   const filterCounts = computed(() => {
     const tool = compareState.tool
-    if (tool === null || !ready.value) return null
-    return {
-      matching: rows.value.reduce((total, row) => total + (row.figures?.count ?? 0), 0),
-      total: rows.value.reduce((total, row) => total + row.total, 0),
-      toolName: toolNameOf(tool),
-    }
+    return tool === null || !ready.value ? null : filterCountsOf(tool, rows.value)
   })
 
   /**
@@ -228,7 +214,7 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
             opened.set(pick.key, existing)
             continue
           }
-          const list = createMeasureList(dataSource, tool, pick.key, headsetsOf(dataIndex, tool).get(pick.key)?.pages ?? 0, () => localEntriesOf(tool, pick.key))
+          const list = openMeasureList({ dataSource, dataIndex, tool, headset: pick.key, localEntriesOf })
           opened.set(pick.key, list)
           void openList(list)
         }
