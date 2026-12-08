@@ -4,13 +4,20 @@
  * step, then sent to GitHub or kept in this tab to compare only.
  */
 import { computed, provide, reactive, ref } from 'vue'
+import { aroundValue } from '../i18n/sentences.ts'
+import { useMessages } from '../i18n/useMessages.ts'
 import { allSteps, emptyDraft, finishSteps, savedDraft, type MeasureDraft } from '../lib/measureDraft.ts'
 import type { KeptSubmission } from '../lib/submission.ts'
+import { withdrawCommand } from '../lib/issueForm.ts'
 import SavedMeasureCard from './addMeasure/SavedMeasureCard.vue'
 import StepWizard from './addMeasure/StepWizard.vue'
 import { draftKey, startOverKey } from './addMeasure/draftContext.ts'
 
 withDefaults(defineProps<{ readonly measure?: string | null }>(), { measure: null })
+
+const words = useMessages().addMeasure.page
+const account = aroundValue((command) => words.account({ command }))
+const createAccount = aroundValue((link) => words.createAccount({ link }))
 
 const draft = reactive(emptyDraft())
 provide(draftKey, draft)
@@ -29,21 +36,18 @@ const openSaved = (saved: KeptSubmission): void => { startWith(savedDraft(saved)
 
 <template>
   <div>
-    <h1>Add a measure</h1>
+    <h1>{{ words.heading }}</h1>
     <p class="muted">
-      Measured with VR Headset Picker, WIMFOV or TestHMD, or saved a measure from FOV Atlas? Bring it here in a few
-      steps, then publish it or compare only.
+      {{ words.intro }}
     </p>
     <div class="note">
-      Publishing a measure needs a free GitHub account: measures are published as GitHub issues, and a
-      <code>/withdraw</code> comment on the issue removes yours later.
-      <a
+      {{ account.before }}<code>{{ withdrawCommand }}</code>{{ account.after }}
+      {{ createAccount.before }}<a
         href="https://github.com/signup"
         target="_blank"
         rel="noopener noreferrer"
-      >Create an account</a>
-      before you start if you don't have one. No account? Choose “Compare only” at the last step: your measure shows
-      next to the others until you leave or reload the page.
+      >{{ words.createAccountLink }}</a>{{ createAccount.after }}
+      {{ words.noAccount }}
     </div>
     <SavedMeasureCard
       :from-link="measure"

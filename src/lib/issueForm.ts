@@ -74,6 +74,8 @@ export const newIssueUrl = `${issuesUrl}/new`
 export function issueUrl(issue: number): string {
   return `${issuesUrl}/${String(issue)}`
 }
+/** The comment by which a sender removes their measure from the site. */
+export const withdrawCommand = '/withdraw'
 /** Browsers and GitHub start refusing links somewhere above 8 000 characters. */
 export const maximumUrlLength = 8000
 /** Far above any valid body; caps the work done on hostile input. */

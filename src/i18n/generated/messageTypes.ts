@@ -162,6 +162,214 @@ export interface Messages {
       readonly notPlainText: string
       readonly ipdOutOfRange: (parameters: { readonly minimum: string | number; readonly maximum: string | number }) => string
     }
+    /** The top of the "Add a measure" page, above the saved-measure card and the steps. */
+    readonly page: {
+      readonly heading: string
+      readonly intro: string
+      /** {command} is the comment that withdraws a measure, shown as code and never translated. */
+      readonly account: (parameters: { readonly command: string | number }) => string
+      /** {link} is the link worded by createAccountLink, to GitHub's sign-up page. */
+      readonly createAccount: (parameters: { readonly link: string | number }) => string
+      readonly createAccountLink: string
+      readonly noAccount: string
+    }
+    /** The card opening a measure saved from FOV Atlas: from its link, its pasted text or its .json file. */
+    readonly saved: {
+      readonly heading: string
+      readonly hint: string
+      readonly input: string
+      readonly open: string
+      readonly openFile: string
+      readonly openedHeading: string
+      /** Names the opened measure; {tool} is its measuring tool's name. */
+      readonly opened: (parameters: { readonly tool: string | number }) => string
+      /** Names the opened measure; {tool} is its measuring tool's name, {headset} its headset's. */
+      readonly openedOnHeadset: (parameters: { readonly tool: string | number; readonly headset: string | number }) => string
+      readonly startOver: string
+      /** {reason} is one of reasons, or otherReason; {error} is the problem's code, left as it is so a visitor can quote it. */
+      readonly cantOpen: (parameters: { readonly reason: string | number; readonly error: string | number }) => string
+      /** Why a saved measure can't be opened. */
+      readonly reasons: {
+        readonly "too-long": string
+        readonly "not-json": string
+        readonly "not-a-measure": string
+        readonly "unsupported-version": string
+        readonly "shape-invalid": string
+        readonly "not-base64url": string
+        readonly "no-measure-in-link": string
+        readonly "file-too-large": string
+        readonly "file-unreadable": string
+      }
+      /** Why a saved measure can't be opened when one of its values breaks a rule every measure follows. */
+      readonly otherReason: string
+    }
+    /** The list of steps and the buttons moving between them. */
+    readonly wizard: {
+      readonly steps: string
+      /** A step in the list: {number} is its place, from 1, and {step} its name from stepNames. */
+      readonly stepButton: (parameters: { readonly number: number; readonly step: string | number }) => string
+      readonly back: string
+      readonly next: string
+    }
+    /** The first step: which tool the measure was taken with. */
+    readonly toolStep: {
+      readonly heading: string
+      readonly intro: string
+      /** What the visitor brings from each tool. */
+      readonly descriptions: {
+        readonly vrhp: string
+        readonly wimfov: string
+        readonly testhmd: string
+      }
+      /** {tools} lists a link to each tool's site, named by the tool and joined by toolSeparator. */
+      readonly howTo: (parameters: { readonly tools: string | number }) => string
+      readonly toolSeparator: string
+      /** {link} is the link worded by measureHereLink, to the Measure page. */
+      readonly measureHere: (parameters: { readonly link: string | number }) => string
+      readonly measureHereLink: string
+    }
+    /** The second step: the tool's result, pasted or typed. */
+    readonly valuesStep: {
+      readonly vrhp: {
+        readonly heading: string
+        readonly intro: string
+        readonly label: string
+        readonly read: string
+        /** {headset} is the headset name the link holds, as typed in VR Headset Picker. */
+        readonly readNamed: (parameters: { readonly headset: string | number }) => string
+        readonly caption: string
+        /** The headers of the table of the link's angles, one row per eye. */
+        readonly columns: {
+          readonly eye: string
+          readonly temporal: string
+          readonly nasal: string
+          readonly up: string
+          readonly down: string
+          readonly diagonal: string
+        }
+        readonly eyes: {
+          readonly left: string
+          readonly right: string
+        }
+      }
+      readonly wimfov: {
+        readonly heading: string
+        readonly inputQuestion: string
+        /** The two things a WIMFOV result can be brought as. */
+        readonly inputs: {
+          readonly link: string
+          readonly points: string
+        }
+        readonly linkIntro: string
+        readonly linkLabel: string
+        readonly linkAccepted: string
+        readonly pointsIntro: string
+        readonly pointsLabel: string
+      }
+      readonly testhmd: {
+        readonly heading: string
+        readonly intro: string
+        readonly horizontal: string
+        readonly vertical: string
+      }
+    }
+    /** The headset step: a model from the catalog, or a typed name for one it lacks. */
+    readonly headsetStep: {
+      readonly heading: string
+      readonly intro: string
+      readonly prefilled: string
+      readonly brand: string
+      readonly chooseBrand: string
+      readonly otherBrand: string
+      readonly model: string
+      readonly chooseModel: string
+      readonly otherName: string
+      readonly otherNameExample: string
+      readonly otherNameHint: string
+    }
+    /** The face-fit step; each answer's words are in measureLabels. */
+    readonly faceFitStep: {
+      readonly heading: string
+      readonly intro: string
+      readonly eyeDepth: string
+      readonly noseBridge: string
+    }
+    /** The setup step: tuning, gaze and the optional details. */
+    readonly setupStep: {
+      readonly heading: string
+      readonly tuning: string
+      readonly tuningHint: string
+      readonly modded: string
+      readonly tuned: string
+      readonly tuningDetails: string
+      readonly tuningDetailsExample: string
+      readonly gaze: string
+      /** Where the eyes looked while measuring, one answer each. */
+      readonly gazes: {
+        readonly fixed: string
+        readonly free: string
+      }
+      readonly ipd: string
+      readonly facialInterface: string
+      readonly facialInterfaceExample: string
+      readonly note: string
+    }
+    /** The last step: the answers once more, then publishing on GitHub or comparing only. */
+    readonly review: {
+      readonly heading: string
+      /** The name of each answer in the summary. */
+      readonly labels: {
+        readonly tool: string
+        readonly headset: string
+        readonly eyeDepth: string
+        readonly noseBridge: string
+        readonly physicallyModded: string
+        readonly driverTuned: string
+        readonly tuningDetails: string
+        readonly gaze: string
+        readonly ipd: string
+        readonly facialInterface: string
+        readonly note: string
+      }
+      readonly yes: string
+      readonly no: string
+      /** {headset} is the name typed for a model the catalog lacks. */
+      readonly unlistedHeadset: (parameters: { readonly headset: string | number }) => string
+      readonly publishHeading: string
+      readonly publishIntro: string
+      /** publishIntro, for a WIMFOV read-only link, whose values are read once the issue is created. */
+      readonly publishIntroWimfov: string
+      readonly public: string
+      /** {command} is the comment that withdraws a measure, shown as code and never translated. */
+      readonly withdraw: (parameters: { readonly command: string | number }) => string
+      readonly edit: string
+      readonly openIssue: string
+      readonly issueContents: string
+      readonly incomplete: string
+      readonly urlTooLong: string
+      /** {error} is the code of the check the measure fails, left as it is so a visitor can quote it. */
+      readonly failsChecks: (parameters: { readonly error: string | number }) => string
+      readonly compareHeading: string
+      readonly compareNeedsListed: string
+      readonly compareIntro: string
+      readonly compareButton: string
+      readonly added: string
+      readonly addAnother: string
+      readonly compareInTable: string
+      readonly compareOnRadar: string
+      readonly keepHint: string
+      readonly wimfovLinkNotKept: string
+      readonly keepIncomplete: string
+    }
+    /** The ways to keep a measure without publishing it. */
+    readonly keep: {
+      readonly copyLink: string
+      readonly copyText: string
+      readonly saveFile: string
+      /** Said once the measure is on the clipboard; {what} is what was copied. */
+      readonly copied: (parameters: { readonly what: "link" | "text" }) => string
+      readonly copyRefused: string
+    }
   }
   /** The list of measures' "Rendered" column. */
   readonly ceiling: {

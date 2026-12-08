@@ -1,11 +1,13 @@
 <script setup lang="ts">
 /** The ways to keep a measure without publishing it: a link, its text, or a .json file (see `measureFile.ts`). */
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useMessages } from '../../i18n/useMessages.ts'
 import { encodeMeasureText, measureLink } from '../../lib/measureFile.ts'
 import type { KeptSubmission } from '../../lib/submission.ts'
 
 const { submission } = defineProps<{ submission: KeptSubmission }>()
 
+const words = useMessages().addMeasure.keep
 const keptText = computed(() => encodeMeasureText(submission))
 const keptLink = computed(() => measureLink(submission, window.location.href))
 const fileName = computed(() => `fov-atlas-${submission.headset === '' ? 'measure' : submission.headset}-${submission.tool}.json`)
@@ -26,11 +28,12 @@ watch(
 )
 onBeforeUnmount(releaseFile)
 
-type CopyState = { readonly kind: 'idle' } | { readonly kind: 'copied'; readonly what: string } | { readonly kind: 'manual'; readonly text: string }
+type CopyWhat = 'link' | 'text'
+type CopyState = { readonly kind: 'idle' } | { readonly kind: 'copied'; readonly what: CopyWhat } | { readonly kind: 'manual'; readonly text: string }
 const copyState = ref<CopyState>({ kind: 'idle' })
 
 /** The clipboard can be refused (an insecure page, a denied permission): the text is then shown to copy by hand. */
-async function copy(text: string, what: string): Promise<void> {
+async function copy(text: string, what: CopyWhat): Promise<void> {
   try {
     await navigator.clipboard.writeText(text)
     copyState.value = { kind: 'copied', what }
@@ -48,34 +51,34 @@ async function copy(text: string, what: string): Promise<void> {
         class="button ghost"
         @click="copy(keptLink, 'link')"
       >
-        Copy as a link
+        {{ words.copyLink }}
       </button>
       <button
         type="button"
         class="button ghost"
         @click="copy(keptText, 'text')"
       >
-        Copy as text
+        {{ words.copyText }}
       </button>
       <a
         class="button ghost"
         :href="fileUrl"
         :download="fileName"
-      >Save as a file</a>
+      >{{ words.saveFile }}</a>
     </div>
     <p
       v-if="copyState.kind === 'copied'"
       class="small success"
       role="status"
     >
-      The {{ copyState.what }} is copied.
+      {{ words.copied({ what: copyState.what }) }}
     </p>
     <template v-else-if="copyState.kind === 'manual'">
       <p
         class="small"
         role="status"
       >
-        This browser didn't allow copying. Select the text below and copy it.
+        {{ words.copyRefused }}
       </p>
       <textarea
         class="manual-copy"

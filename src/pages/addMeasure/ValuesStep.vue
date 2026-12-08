@@ -8,6 +8,15 @@ import { useDraft } from './draftContext.ts'
 
 const draft = useDraft()
 const messages = useMessages()
+const words = messages.addMeasure.valuesStep
+/** What each field takes, the same in every language: the tools' links and points, and numbers with a decimal point as the form reads them. */
+const examples = {
+  vrhpLink: 'https://vrheadsetpicker.com/measure-your-fov/results?results=…',
+  wimfovLink: 'https://andreasaronsson.com/!apps/wimfov/?id=…',
+  wimfovPoints: '"points":"38,50,50,40,…|39,41,50,49,…"',
+  testHmdHorizontal: '102.5',
+  testHmdVertical: '96',
+}
 
 const result = computed(() => valuesOf(draft))
 const values = computed(() => (result.value.ok ? result.value.values : null))
@@ -17,55 +26,58 @@ const vrhpRows = computed(() => {
   if (values.value?.kind !== 'vrhp') return []
   const { left, right } = values.value.measure
   return [
-    { eye: 'Left eye', angles: left },
-    { eye: 'Right eye', angles: right },
-  ]
+    { eye: 'left', angles: left },
+    { eye: 'right', angles: right },
+  ] as const
+})
+/** What the link was read as, naming the headset when the link names one. */
+const vrhpRead = computed(() => {
+  if (values.value?.kind !== 'vrhp') return ''
+  const headset = values.value.measure.headsetName
+  return headset === '' ? words.vrhp.read : words.vrhp.readNamed({ headset })
 })
 </script>
 
 <template>
   <div>
     <template v-if="draft.tool === 'vrhp'">
-      <h2>VR Headset Picker share link</h2>
+      <h2>{{ words.vrhp.heading }}</h2>
       <p class="muted">
-        On the results page of VR Headset Picker, copy the share link and paste it here.
+        {{ words.vrhp.intro }}
       </p>
       <label class="field">
-        <span class="field-label">Share link</span>
+        <span class="field-label">{{ words.vrhp.label }}</span>
         <textarea
           v-model="draft.vrhpLink"
           rows="3"
           spellcheck="false"
           autocomplete="off"
-          placeholder="https://vrheadsetpicker.com/measure-your-fov/results?results=…"
+          :placeholder="examples.vrhpLink"
         />
       </label>
       <template v-if="values?.kind === 'vrhp'">
         <p class="success">
-          Link read.
-          <template v-if="values.measure.headsetName !== ''">
-            It names the headset “{{ values.measure.headsetName }}”.
-          </template>
+          {{ vrhpRead }}
         </p>
         <div class="table-wrap">
           <table>
             <caption class="small muted">
-              Angles in degrees, as the link gives them
+              {{ words.vrhp.caption }}
             </caption>
             <thead>
               <tr>
                 <th scope="col">
-                  Eye
+                  {{ words.vrhp.columns.eye }}
                 </th><th scope="col">
-                  Toward the ear
+                  {{ words.vrhp.columns.temporal }}
                 </th><th scope="col">
-                  Toward the nose
+                  {{ words.vrhp.columns.nasal }}
                 </th><th scope="col">
-                  Up
+                  {{ words.vrhp.columns.up }}
                 </th><th scope="col">
-                  Down
+                  {{ words.vrhp.columns.down }}
                 </th><th scope="col">
-                  Outer diagonal
+                  {{ words.vrhp.columns.diagonal }}
                 </th>
               </tr>
             </thead>
@@ -75,7 +87,7 @@ const vrhpRows = computed(() => {
                 :key="row.eye"
               >
                 <th scope="row">
-                  {{ row.eye }}
+                  {{ words.vrhp.eyes[row.eye] }}
                 </th>
                 <td>{{ row.angles.temporal }}</td>
                 <td>{{ row.angles.nasal }}</td>
@@ -90,60 +102,57 @@ const vrhpRows = computed(() => {
     </template>
 
     <template v-else-if="draft.tool === 'wimfov'">
-      <h2>WIMFOV result</h2>
+      <h2>{{ words.wimfov.heading }}</h2>
       <fieldset class="choice-row">
         <legend class="field-label">
-          What do you have?
+          {{ words.wimfov.inputQuestion }}
         </legend>
         <label><input
           v-model="draft.wimfovInput"
           type="radio"
           name="wimfov-input"
           value="link"
-        > The read-only link</label>
+        > {{ words.wimfov.inputs.link }}</label>
         <label><input
           v-model="draft.wimfovInput"
           type="radio"
           name="wimfov-input"
           value="points"
-        > The points of the result</label>
+        > {{ words.wimfov.inputs.points }}</label>
       </fieldset>
       <template v-if="draft.wimfovInput === 'link'">
         <p class="muted">
-          On your WIMFOV result page, copy the read-only link, the one ending in “?id=…”. Never paste the edit link:
-          the GitHub issue is public, and anyone with the edit link can change or delete your result.
+          {{ words.wimfov.linkIntro }}
         </p>
         <label class="field">
-          <span class="field-label">Read-only link</span>
+          <span class="field-label">{{ words.wimfov.linkLabel }}</span>
           <input
             v-model="draft.wimfovLink"
             type="url"
             spellcheck="false"
             autocomplete="off"
-            placeholder="https://andreasaronsson.com/!apps/wimfov/?id=…"
+            :placeholder="examples.wimfovLink"
           >
         </label>
         <p
           v-if="values?.kind === 'wimfov-link'"
           class="success"
         >
-          Read-only link accepted. Its values are read from WIMFOV once the GitHub issue is created, so there's no
-          preview here.
+          {{ words.wimfov.linkAccepted }}
         </p>
       </template>
       <template v-else>
         <p class="muted">
-          Paste the “points” line of your WIMFOV result: two groups of 16 numbers separated by “|”. The whole line
-          with “"points":” in front of it works too.
+          {{ words.wimfov.pointsIntro }}
         </p>
         <label class="field">
-          <span class="field-label">Points</span>
+          <span class="field-label">{{ words.wimfov.pointsLabel }}</span>
           <textarea
             v-model="draft.wimfovPoints"
             rows="3"
             spellcheck="false"
             autocomplete="off"
-            placeholder="&quot;points&quot;:&quot;38,50,50,40,…|39,41,50,49,…&quot;"
+            :placeholder="examples.wimfovPoints"
           />
         </label>
         <MeasurePreview
@@ -154,30 +163,29 @@ const vrhpRows = computed(() => {
     </template>
 
     <template v-else-if="draft.tool === 'testhmd'">
-      <h2>TestHMD angles</h2>
+      <h2>{{ words.testhmd.heading }}</h2>
       <p class="muted">
-        Type the two angles TestHMD showed. It measures with both eyes open, so it gives one horizontal and one
-        vertical angle, with no diagonals or overlap.
+        {{ words.testhmd.intro }}
       </p>
       <div class="inline-fields">
         <label class="field">
-          <span class="field-label">Horizontal (°)</span>
+          <span class="field-label">{{ words.testhmd.horizontal }}</span>
           <input
             v-model="draft.testHmdHorizontal"
             type="text"
             inputmode="decimal"
             autocomplete="off"
-            placeholder="102.5"
+            :placeholder="examples.testHmdHorizontal"
           >
         </label>
         <label class="field">
-          <span class="field-label">Vertical (°)</span>
+          <span class="field-label">{{ words.testhmd.vertical }}</span>
           <input
             v-model="draft.testHmdVertical"
             type="text"
             inputmode="decimal"
             autocomplete="off"
-            placeholder="96"
+            :placeholder="examples.testHmdVertical"
           >
         </label>
       </div>

@@ -5,23 +5,27 @@
  * `localMeasures.ts`), then asks where to look at it.
  */
 import { computed, inject, ref } from 'vue'
-import { headsetName } from '../../components/headsetName.ts'
-import { wordsFor } from '../../i18n/messages.ts'
+import { aroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { otherHeadset } from '../../lib/headsets.ts'
-import { renderIssueBody } from '../../lib/issueForm.ts'
-import { issueOf, keptMeasureOf, type IssueResult } from '../../lib/measureDraft.ts'
-import { toolNameOf } from '../../lib/submission.ts'
+import { renderIssueBody, withdrawCommand } from '../../lib/issueForm.ts'
+import { issueOf, keptMeasureOf } from '../../lib/measureDraft.ts'
 import KeepMeasureButtons from './KeepMeasureButtons.vue'
 import { startOverKey, useDraft } from './draftContext.ts'
+import { issueProblemWords } from './draftProblemWords.ts'
+import { summaryRows } from './reviewSummary.ts'
 import { useLocalMeasures } from '../../state/localMeasures.ts'
 
 const draft = useDraft()
-const labels = useMessages().measureLabels
+const messages = useMessages()
+const words = messages.addMeasure.review
+const withdraw = aroundValue((command) => words.withdraw({ command }))
 const issue = computed(() => issueOf(draft))
+const issueProblem = computed(() => (issue.value.ok ? '' : issueProblemWords(messages.addMeasure, issue.value.error)))
 const issueBody = computed(() => (issue.value.ok ? renderIssueBody(issue.value.fields) : ''))
 const readsWimfovLater = computed(() => issue.value.ok && issue.value.fields['wimfov-link'] !== '')
+const publishIntro = computed(() => (readsWimfovLater.value ? words.publishIntroWimfov : words.publishIntro))
 
 const kept = computed(() => keptMeasureOf(draft))
 /** A model the catalog lacks has no headset page or Compare row to show the measure in. */
@@ -38,57 +42,30 @@ function showAdded(): void {
   if (added.value !== null) compareLocalMeasure(added.value)
 }
 
-const yesNo = (value: boolean): string => (value ? 'Yes' : 'No')
-
-const summary = computed(() => {
-  const headset = draft.headset === otherHeadset ? `${headsetName(draft)} (not listed yet)` : headsetName(draft)
-  return [
-    { label: 'Tool', value: draft.tool === null ? '' : toolNameOf(draft.tool) },
-    { label: 'Headset', value: headset },
-    { label: 'Eyes vs brow', value: draft.eyeDepth === null ? '' : wordsFor(labels.eyeDepths, draft.eyeDepth) },
-    { label: 'Nose bridge', value: draft.noseBridge === null ? '' : wordsFor(labels.noseBridges, draft.noseBridge) },
-    { label: 'Physically modded', value: yesNo(draft.physicallyModded) },
-    { label: 'Driver tuned', value: yesNo(draft.driverTuned) },
-    { label: 'Tuning details', value: draft.tuningDetails.trim() },
-    { label: 'Gaze', value: draft.gaze === null ? '' : wordsFor(labels.gazes, draft.gaze) },
-    { label: 'Lens IPD', value: draft.ipd.trim() === '' ? '' : `${draft.ipd.trim()} mm` },
-    { label: 'Facial interface and cushion', value: draft.facialInterface.trim() },
-    { label: 'Note', value: draft.note.trim() },
-  ].filter((row) => row.value !== '')
-})
-
-function problemText(result: IssueResult): string {
-  if (result.ok) return ''
-  if (result.error === 'url-too-long') return 'This measure is too long for a GitHub link. Shorten the note or the details.'
-  if (result.error === 'incomplete') return 'A step above is not complete yet.'
-  return `This measure doesn't pass the checks every measure goes through (${result.error}). Go back and check the values.`
-}
+const summary = computed(() => summaryRows(messages, draft))
 </script>
 
 <template>
   <div>
-    <h2>Review</h2>
+    <h2>{{ words.heading }}</h2>
     <dl class="summary">
       <div
         v-for="row in summary"
-        :key="row.label"
+        :key="row.field"
       >
-        <dt>{{ row.label }}</dt>
-        <dd>{{ row.value }}</dd>
+        <dt>{{ words.labels[row.field] }}</dt>
+        <dd>{{ row.answer }}</dd>
       </div>
     </dl>
-    <h3>Publish on GitHub</h3>
+    <h3>{{ words.publishHeading }}</h3>
     <template v-if="issue.ok">
       <p>
-        The button opens a GitHub issue with everything filled in: press “Create” there to publish it.
-        <template v-if="readsWimfovLater">
-          The values are then read from the WIMFOV link.
-        </template>
+        {{ publishIntro }}
       </p>
       <ul class="small">
-        <li>Everything on the issue is public, and the GitHub name it is posted under is shown next to the measure.</li>
-        <li>To remove it later, comment <code>/withdraw</code> on the issue.</li>
-        <li>You can edit the issue afterwards; every edit is checked again.</li>
+        <li>{{ words.public }}</li>
+        <li>{{ withdraw.before }}<code>{{ withdrawCommand }}</code>{{ withdraw.after }}</li>
+        <li>{{ words.edit }}</li>
       </ul>
       <p>
         <a
@@ -96,11 +73,11 @@ function problemText(result: IssueResult): string {
           :href="issue.url"
           target="_blank"
           rel="noopener noreferrer"
-        >Open on GitHub ↗</a>
+        >{{ words.openIssue }}</a>
       </p>
       <details>
         <summary class="small muted">
-          What the issue will contain
+          {{ words.issueContents }}
         </summary>
         <pre>{{ issueBody }}</pre>
       </details>
@@ -110,21 +87,20 @@ function problemText(result: IssueResult): string {
       class="problem"
       role="status"
     >
-      {{ problemText(issue) }}
+      {{ issueProblem }}
     </p>
 
-    <h3>Compare only</h3>
+    <h3>{{ words.compareHeading }}</h3>
     <template v-if="kept.ok">
       <p
         v-if="!listedHeadset"
         class="muted"
       >
-        Compare only needs a headset from the list: an unlisted model has no page or table row to show it in yet.
+        {{ words.compareNeedsListed }}
       </p>
       <template v-else-if="added === null">
         <p class="muted">
-          Shows it next to the published measures, marked “you”, without sending it anywhere. It disappears when you
-          reload or leave the page.
+          {{ words.compareIntro }}
         </p>
         <p>
           <button
@@ -132,7 +108,7 @@ function problemText(result: IssueResult): string {
             class="button"
             @click="compareOnly"
           >
-            Compare only
+            {{ words.compareButton }}
           </button>
         </p>
       </template>
@@ -141,7 +117,7 @@ function problemText(result: IssueResult): string {
           class="success"
           role="status"
         >
-          Added. Where next?
+          {{ words.added }}
         </p>
         <div class="next-buttons">
           <button
@@ -150,22 +126,22 @@ function problemText(result: IssueResult): string {
             class="button ghost"
             @click="startOver"
           >
-            Add another
+            {{ words.addAnother }}
           </button>
           <a
             class="button"
             :href="routeHref({ page: 'compare', view: 'table' })"
             @click="showAdded"
-          >Compare in a table</a>
+          >{{ words.compareInTable }}</a>
           <a
             class="button"
             :href="routeHref({ page: 'compare', view: 'radar' })"
             @click="showAdded"
-          >Compare on the radar</a>
+          >{{ words.compareOnRadar }}</a>
         </div>
       </template>
       <p class="small muted">
-        To compare it again after a reload, save it, then open it on this page:
+        {{ words.keepHint }}
       </p>
       <KeepMeasureButtons :submission="kept.submission" />
     </template>
@@ -173,14 +149,13 @@ function problemText(result: IssueResult): string {
       v-else-if="kept.error === 'wimfov-link'"
       class="muted"
     >
-      This page can't read the values behind a WIMFOV read-only link. To compare only, go back to Values and paste the
-      points of the result.
+      {{ words.wimfovLinkNotKept }}
     </p>
     <p
       v-else
       class="muted"
     >
-      Complete the steps above to compare only.
+      {{ words.keepIncomplete }}
     </p>
   </div>
 </template>

@@ -2,50 +2,47 @@
 import { computed } from 'vue'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { setupProblems } from '../../lib/measureDraft.ts'
-import { gazes, textLimits, type Gaze } from '../../lib/submission.ts'
+import { gazes, textLimits } from '../../lib/submission.ts'
 import { useDraft } from './draftContext.ts'
 import { setupProblemsWords } from './draftProblemWords.ts'
 
 const draft = useDraft()
 const messages = useMessages()
+const words = messages.addMeasure.setupStep
+/** The same in every language: the form reads a decimal point. */
+const ipdExample = '63.5'
 const problems = computed(() => setupProblemsWords(messages.addMeasure, setupProblems(draft)))
-
-const gazeLabels: Readonly<Record<Gaze, string>> = {
-  fixed: 'Stared at the centre the whole time',
-  free: 'Looked toward the marker',
-}
 </script>
 
 <template>
   <div>
-    <h2>Setup</h2>
+    <h2>{{ words.heading }}</h2>
     <fieldset class="step-fieldset">
       <legend class="field-label">
-        Tuning
+        {{ words.tuning }}
       </legend>
       <p class="small muted">
-        Driver tuning changes how much the headset draws, and so its rendered field of view. Tick what applies, even if
-        you're not sure it made a difference.
+        {{ words.tuningHint }}
       </p>
       <div class="choice-row">
         <label><input
           v-model="draft.physicallyModded"
           type="checkbox"
-        > Physically modded</label>
+        > {{ words.modded }}</label>
         <label><input
           v-model="draft.driverTuned"
           type="checkbox"
-        > Driver tuned</label>
+        > {{ words.tuned }}</label>
       </div>
     </fieldset>
     <label class="field">
-      <span class="field-label">Tuning details (optional)</span>
+      <span class="field-label">{{ words.tuningDetails }}</span>
       <input
         v-model="draft.tuningDetails"
         type="text"
         :maxlength="textLimits.tuningDetails"
         autocomplete="off"
-        placeholder="e.g. field of view set to Large in the headset's software"
+        :placeholder="words.tuningDetailsExample"
       >
     </label>
     <p
@@ -58,7 +55,7 @@ const gazeLabels: Readonly<Record<Gaze, string>> = {
 
     <fieldset class="step-fieldset">
       <legend class="field-label">
-        Gaze while measuring
+        {{ words.gaze }}
       </legend>
       <div class="choice-row">
         <label
@@ -70,19 +67,19 @@ const gazeLabels: Readonly<Record<Gaze, string>> = {
             type="radio"
             name="gaze"
             :value="gaze"
-          > {{ gazeLabels[gaze] }}
+          > {{ words.gazes[gaze] }}
         </label>
       </div>
     </fieldset>
 
     <label class="field">
-      <span class="field-label">Lens IPD in mm (optional)</span>
+      <span class="field-label">{{ words.ipd }}</span>
       <input
         v-model="draft.ipd"
         type="text"
         inputmode="decimal"
         autocomplete="off"
-        placeholder="63.5"
+        :placeholder="ipdExample"
         class="short"
       >
     </label>
@@ -95,13 +92,13 @@ const gazeLabels: Readonly<Record<Gaze, string>> = {
     </p>
 
     <label class="field">
-      <span class="field-label">Facial interface and cushion (optional)</span>
+      <span class="field-label">{{ words.facialInterface }}</span>
       <input
         v-model="draft.facialInterface"
         type="text"
         :maxlength="textLimits.facialInterface"
         autocomplete="off"
-        placeholder="e.g. stock interface, 3 mm thinner cushion"
+        :placeholder="words.facialInterfaceExample"
       >
     </label>
     <p
@@ -113,7 +110,7 @@ const gazeLabels: Readonly<Record<Gaze, string>> = {
     </p>
 
     <label class="field">
-      <span class="field-label">Note (optional)</span>
+      <span class="field-label">{{ words.note }}</span>
       <textarea
         v-model="draft.note"
         rows="3"

@@ -10,13 +10,15 @@ import type { CornerMaskReport } from '../../src/lib/ceiling'
 import type { CompareColumnId } from '../../src/lib/compareColumnIds'
 import type { EyeChoice, EyeMode, FilterChoices } from '../../src/lib/fovStats'
 import type { CompareView, PageName } from '../../src/lib/hashRoute'
-import type { ShownValuesProblem, StepIndex } from '../../src/lib/measureDraft'
+import type { ImportTool, ShownValuesProblem, StepIndex, WimfovInput } from '../../src/lib/measureDraft'
 import type { HighestBasis, HighestKind } from '../../src/lib/measureRanking'
 import type { RenderedValueName } from '../../src/lib/renderedAverage'
 import type { SceneName } from '../../src/lib/scene'
 import type { Tuning } from '../../src/lib/storeSchema'
-import type { Ceiling, Direction, Eye, EyeDepth, Gaze, NoseBridge } from '../../src/lib/submission'
+import type { Ceiling, Direction, Eye, EyeDepth, Gaze, NoseBridge, SubmissionError } from '../../src/lib/submission'
 import type { HeadsetText, MeasureFailure } from '../../src/lib/webxrMeasure'
+import type { SummaryField } from '../../src/pages/addMeasure/reviewSummary'
+import type { SavedMeasureError } from '../../src/pages/addMeasure/savedMeasureWords'
 import type { LinkColumnId, MeasureListColumnId } from '../../src/pages/compare/columns'
 import type { ListedFigure } from '../../src/pages/headset/listedFigures'
 
@@ -85,6 +87,13 @@ describe('Messages', () => {
     expectTypeOf<keyof Messages['measureLabels']['gazes']>().toEqualTypeOf<Gaze>()
     expectTypeOf<keyof Messages['directionStats']['figureNames']>().toEqualTypeOf<ListedFigure>()
     expectTypeOf<keyof Messages['directionStats']['directionNames']>().toEqualTypeOf<Direction>()
+    expectTypeOf<keyof Messages['addMeasure']['toolStep']['descriptions']>().toEqualTypeOf<ImportTool>()
+    expectTypeOf<keyof Messages['addMeasure']['valuesStep']['vrhp']['eyes']>().toEqualTypeOf<Eye>()
+    expectTypeOf<keyof Messages['addMeasure']['valuesStep']['wimfov']['inputs']>().toEqualTypeOf<WimfovInput>()
+    expectTypeOf<keyof Messages['addMeasure']['setupStep']['gazes']>().toEqualTypeOf<Gaze>()
+    expectTypeOf<keyof Messages['addMeasure']['review']['labels']>().toEqualTypeOf<SummaryField>()
+    expectTypeOf<keyof Messages['addMeasure']['saved']['reasons']>().toEqualTypeOf<Exclude<SavedMeasureError, SubmissionError>>()
+    expectTypeOf<Parameters<Messages['addMeasure']['keep']['copied']>[0]['what']>().toEqualTypeOf<'link' | 'text'>()
   })
 })
 

@@ -60,11 +60,29 @@ afterEach(() => {
 
 describe('AddMeasurePage', () => {
   it('says up front that a GitHub account is needed and how to withdraw', () => {
-    const text = mount(AddMeasurePage, { global: { provide: visit.provide } }).text()
-    expect(text).toContain('free GitHub account')
-    expect(text).toContain('No account? Choose “Compare only” at the last step')
-    expect(text).toContain('/withdraw')
-    expect(mount(AddMeasurePage, { global: { provide: visit.provide } }).find('a[href="https://github.com/signup"]').exists()).toBe(true)
+    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
+    expect(wrapper.find('.note').text()).toBe(
+      'Publishing a measure needs a free GitHub account: measures are published as GitHub issues, and a /withdraw comment on the issue removes yours later. ' +
+        "Create an account before you start if you don't have one. " +
+        'No account? Choose “Compare only” at the last step: your measure shows next to the others until you leave or reload the page.',
+    )
+    expect(wrapper.find('.note code').text()).toBe('/withdraw')
+    expect(wrapper.find('.note a[href="https://github.com/signup"]').text()).toBe('Create an account')
+  })
+
+  it('links each tool’s site, then measuring here', () => {
+    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
+    const howTo = wrapper.findAll('.step-fieldset p').at(-1)
+    expect(howTo?.text()).toBe(
+      "Haven't measured yet? Each tool explains how on its own site: VR Headset Picker, WIMFOV, TestHMD. " +
+        'Or measure right here with FOV Atlas, which asks the same questions when you finish.',
+    )
+    expect(howTo?.findAll('a').map((link) => link.attributes('href'))).toEqual([
+      'https://vrheadsetpicker.com/',
+      'https://boll.itch.io/wimfov',
+      'https://knob2001.itch.io/testhmd',
+      '#measure',
+    ])
   })
 
   it('offers only the tools whose results are imported', () => {
@@ -227,6 +245,7 @@ describe('ReviewStep', () => {
     expect(text).toContain('Stared ahead')
     expect(text).toContain('64 mm')
     expect(text).toContain('read from the WIMFOV link')
+    expect(wrapper.findAll('ul.small li')[1]?.text()).toBe('To remove it later, comment /withdraw on the issue.')
   })
 
   it('names a catalog headset and a free gaze', () => {

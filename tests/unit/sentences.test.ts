@@ -85,6 +85,11 @@ const cutMessages: readonly (readonly [key: string, parameter: string])[] = [
   ['compare.table.measureRowYours', 'headset'],
   ['headsetPage.nothingPublished', 'link'],
   ['radar.noteWithWarning', 'warning'],
+  ['addMeasure.page.account', 'command'],
+  ['addMeasure.page.createAccount', 'link'],
+  ['addMeasure.toolStep.howTo', 'tools'],
+  ['addMeasure.toolStep.measureHere', 'link'],
+  ['addMeasure.review.withdraw', 'command'],
 ]
 
 /** How many times `name` is worded along each path through the selects and plurals of `parts`. */

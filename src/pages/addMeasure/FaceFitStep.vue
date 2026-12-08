@@ -5,18 +5,19 @@ import { eyeDepths, noseBridges } from '../../lib/submission.ts'
 import { useDraft } from './draftContext.ts'
 
 const draft = useDraft()
-const labels = useMessages().measureLabels
+const messages = useMessages()
+const words = messages.addMeasure.faceFitStep
+const labels = messages.measureLabels
 </script>
 
 <template>
   <div>
-    <h2>How does the headset sit on your face?</h2>
+    <h2>{{ words.heading }}</h2>
     <p class="muted">
-      How close your eyes get to the lenses depends on your face. These two answers let others find measures from
-      faces like their own. Look at yourself from the side.
+      {{ words.intro }}
     </p>
     <fieldset class="step-fieldset">
-      <legend><h3>Eyes vs brow</h3></legend>
+      <legend><h3>{{ words.eyeDepth }}</h3></legend>
       <div class="option-grid">
         <label
           v-for="eyeDepth in eyeDepths"
@@ -40,7 +41,7 @@ const labels = useMessages().measureLabels
       </div>
     </fieldset>
     <fieldset class="step-fieldset">
-      <legend><h3>Nose bridge</h3></legend>
+      <legend><h3>{{ words.noseBridge }}</h3></legend>
       <div class="option-grid">
         <label
           v-for="noseBridge in noseBridges"

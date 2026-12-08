@@ -14,7 +14,8 @@ import { useDraft } from './draftContext.ts'
 const { stepIndices } = defineProps<{ stepIndices: readonly StepIndex[] }>()
 
 const draft = useDraft()
-const stepNames = useMessages().addMeasure.stepNames
+const words = useMessages().addMeasure
+const stepNames = words.stepNames
 const stepComponents = [ToolStep, ValuesStep, HeadsetStep, FaceFitStep, SetupStep, ReviewStep] as const
 const furthest = computed(() => furthestStep(draft))
 /** The furthest step the draft reaches: the first for an empty form, the review for a saved measure that answers everything. */
@@ -37,7 +38,7 @@ async function goTo(step: StepIndex | undefined): Promise<void> {
   <div class="wizard">
     <nav
       class="card step-list"
-      aria-label="Steps"
+      :aria-label="words.wizard.steps"
     >
       <ol>
         <li
@@ -51,7 +52,7 @@ async function goTo(step: StepIndex | undefined): Promise<void> {
             :disabled="stepIndex > furthest"
             @click="goTo(stepIndex)"
           >
-            {{ order + 1 }}. {{ stepNames[stepIndex] }}
+            {{ words.wizard.stepButton({ number: order + 1, step: stepNames[stepIndex] }) }}
           </button>
         </li>
       </ol>
@@ -70,7 +71,7 @@ async function goTo(step: StepIndex | undefined): Promise<void> {
           :disabled="position === 0"
           @click="goTo(stepIndices[position - 1])"
         >
-          Back
+          {{ words.wizard.back }}
         </button>
         <button
           v-if="position < stepIndices.length - 1"
@@ -79,7 +80,7 @@ async function goTo(step: StepIndex | undefined): Promise<void> {
           :disabled="!currentReady"
           @click="goTo(stepIndices[position + 1])"
         >
-          Next
+          {{ words.wizard.next }}
         </button>
       </div>
     </section>

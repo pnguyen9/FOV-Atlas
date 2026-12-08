@@ -9,6 +9,7 @@ import { headsetNameProblemWords } from './draftProblemWords.ts'
 
 const draft = useDraft()
 const messages = useMessages()
+const words = messages.addMeasure.headsetStep
 
 const models = computed(() => (draft.brand === '' || draft.brand === otherHeadset ? [] : modelsOf(draft.brand)))
 const message = computed(() => headsetNameProblemWords(messages.addMeasure, headsetNameProblem(draft)))
@@ -33,20 +34,19 @@ function onBrandChange(event: Event): void {
 
 <template>
   <div>
-    <h2>Which headset?</h2>
+    <h2>{{ words.heading }}</h2>
     <p class="muted">
-      Pick it here even if the tool named it: tools sometimes get the name wrong (WIMFOV calls a Pimax Dream Air a
-      “Pimax Crystal”).
+      {{ words.intro }}
     </p>
     <p
       v-if="prefilled"
       class="small success"
     >
-      Preselected from the VR Headset Picker link. Check that it is right.
+      {{ words.prefilled }}
     </p>
     <div class="inline-fields">
       <label class="field">
-        <span class="field-label">Brand</span>
+        <span class="field-label">{{ words.brand }}</span>
         <select
           :value="draft.brand"
           @change="onBrandChange"
@@ -54,25 +54,25 @@ function onBrandChange(event: Event): void {
           <option
             value=""
             disabled
-          >Choose a brand</option>
+          >{{ words.chooseBrand }}</option>
           <option
             v-for="brand in brands"
             :key="brand"
             :value="brand"
           >{{ brand }}</option>
-          <option :value="otherHeadset">Other (not listed)</option>
+          <option :value="otherHeadset">{{ words.otherBrand }}</option>
         </select>
       </label>
       <label
         v-if="models.length > 0"
         class="field"
       >
-        <span class="field-label">Model</span>
+        <span class="field-label">{{ words.model }}</span>
         <select v-model="draft.headset">
           <option
             value=""
             disabled
-          >Choose a model</option>
+          >{{ words.chooseModel }}</option>
           <option
             v-for="model in models"
             :key="model.id"
@@ -83,17 +83,17 @@ function onBrandChange(event: Event): void {
     </div>
     <template v-if="draft.brand === otherHeadset">
       <label class="field">
-        <span class="field-label">Brand and model</span>
+        <span class="field-label">{{ words.otherName }}</span>
         <input
           v-model="draft.otherHeadsetName"
           type="text"
           :maxlength="textLimits.otherHeadsetName"
           autocomplete="off"
-          placeholder="e.g. Somnium VR1"
+          :placeholder="words.otherNameExample"
         >
       </label>
       <p class="small muted">
-        A maintainer checks the name and adds the model to the list before the measure is published.
+        {{ words.otherNameHint }}
       </p>
     </template>
     <p

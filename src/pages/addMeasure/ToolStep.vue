@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { aroundValue } from '../../i18n/sentences.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { importTools, type ImportTool } from '../../lib/measureDraft.ts'
 import { toolNameOf } from '../../lib/submission.ts'
@@ -6,23 +8,23 @@ import { useDraft } from './draftContext.ts'
 
 const draft = useDraft()
 
-const descriptions: Readonly<Record<ImportTool, string>> = {
-  vrhp: 'A share link from its results page.',
-  wimfov: 'The read-only link of a result, or the points it lists.',
-  testhmd: 'The horizontal and vertical angles it showed.',
-}
-const toolLinks: Readonly<Record<ImportTool, string>> = {
+const words = useMessages().addMeasure.toolStep
+const howTo = aroundValue((tools) => words.howTo({ tools }))
+const measureHere = aroundValue((link) => words.measureHere({ link }))
+const toolSites: Readonly<Record<ImportTool, string>> = {
   vrhp: 'https://vrheadsetpicker.com/',
   wimfov: 'https://boll.itch.io/wimfov',
   testhmd: 'https://knob2001.itch.io/testhmd',
 }
+/** Each tool, the first alone and each other preceded by the separator that lists them. */
+const listedTools = importTools.map((tool, toolIndex) => ({ tool, separator: toolIndex === 0 ? '' : words.toolSeparator }))
 </script>
 
 <template>
   <fieldset class="step-fieldset">
-    <legend><h2>Which tool did you measure with?</h2></legend>
+    <legend><h2>{{ words.heading }}</h2></legend>
     <p class="muted">
-      Every tool gives different numbers, so your measure is only compared with ones taken with the same tool.
+      {{ words.intro }}
     </p>
     <div class="option-grid">
       <label
@@ -38,23 +40,21 @@ const toolLinks: Readonly<Record<ImportTool, string>> = {
           :value="tool"
         >
         <b>{{ toolNameOf(tool) }}</b>
-        <span class="small muted">{{ descriptions[tool] }}</span>
+        <span class="small muted">{{ words.descriptions[tool] }}</span>
       </label>
     </div>
     <p class="small muted">
-      Haven't measured yet? Each tool explains how on its own site:
-      <template
-        v-for="(tool, toolIndex) in importTools"
-        :key="tool"
+      {{ howTo.before }}<template
+        v-for="listed in listedTools"
+        :key="listed.tool"
       >
-        <a
-          :href="toolLinks[tool]"
+        {{ listed.separator }}<a
+          :href="toolSites[listed.tool]"
           target="_blank"
           rel="noopener noreferrer"
-        >{{ toolNameOf(tool) }}</a>{{ toolIndex < importTools.length - 1 ? ', ' : '.' }}
-      </template>
-      Or <a :href="routeHref({ page: 'measure' })">measure right here with FOV Atlas</a>, which asks the same questions
-      when you finish.
+        >{{ toolNameOf(listed.tool) }}</a>
+      </template>{{ howTo.after }}
+      {{ measureHere.before }}<a :href="routeHref({ page: 'measure' })">{{ words.measureHereLink }}</a>{{ measureHere.after }}
     </p>
   </fieldset>
 </template>

@@ -4,7 +4,8 @@
  * opened the page, its pasted text, or its .json file. It is read in this browser only. While one
  * is open, the card names it and offers to start over.
  */
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useMessages } from '../../i18n/useMessages.ts'
 import { savedMeasureProblem, type SavedMeasureError } from './savedMeasureWords.ts'
 import { maximumMeasureTextLength, parseMeasureInput, parseMeasureParameter, type MeasureFileResult } from '../../lib/measureFile.ts'
 import { headsetName } from '../../components/headsetName.ts'
@@ -16,6 +17,15 @@ const props = defineProps<{
   readonly opened: KeptSubmission | null
 }>()
 const emit = defineEmits<{ open: [saved: KeptSubmission]; startOver: [] }>()
+
+const words = useMessages().addMeasure.saved
+/** Names the measure open in the form: its tool, and its headset when it has one. */
+const openedText = computed(() => {
+  const opened = props.opened
+  if (opened === null) return ''
+  const tool = toolNameOf(opened.tool)
+  return opened.headset === '' ? words.opened({ tool }) : words.openedOnHeadset({ tool, headset: headsetName(opened) })
+})
 
 const pasted = ref('')
 const problem = ref<SavedMeasureError | null>(null)
@@ -67,32 +77,30 @@ async function openFile(event: Event): Promise<void> {
   >
     <template v-if="opened !== null">
       <h2 id="saved-heading">
-        Saved measure opened
+        {{ words.openedHeading }}
       </h2>
       <p class="small">
-        {{ toolNameOf(opened.tool) }}<template v-if="opened.headset !== ''">
-          on the {{ headsetName(opened) }}
-        </template>. Check the answers below, then publish it or compare only.
+        {{ openedText }}
       </p>
       <button
         type="button"
         class="button ghost"
         @click="emit('startOver')"
       >
-        Start over
+        {{ words.startOver }}
       </button>
     </template>
     <template v-else>
       <h2 id="saved-heading">
-        Saved a measure from FOV Atlas?
+        {{ words.heading }}
       </h2>
       <p class="small muted">
-        Paste its link or text, or open its .json file. It is read here, in your browser.
+        {{ words.hint }}
       </p>
       <label
         class="field-label"
         for="saved-input"
-      >Link or text</label>
+      >{{ words.input }}</label>
       <textarea
         id="saved-input"
         v-model="pasted"
@@ -107,10 +115,10 @@ async function openFile(event: Event): Promise<void> {
           :disabled="pasted.trim() === ''"
           @click="open(parseMeasureInput(pasted))"
         >
-          Open
+          {{ words.open }}
         </button>
         <label class="button ghost file-button">
-          Open a file…
+          {{ words.openFile }}
           <input
             type="file"
             accept=".json,application/json"
@@ -124,7 +132,7 @@ async function openFile(event: Event): Promise<void> {
       class="problem small"
       role="alert"
     >
-      This measure can't be opened. {{ savedMeasureProblem(problem) }}
+      {{ savedMeasureProblem(words, problem) }}
     </p>
   </section>
 </template>

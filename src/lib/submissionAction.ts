@@ -15,7 +15,7 @@
  */
 
 import { otherHeadset } from './headsets.ts'
-import { parseIssueBody, type IssueError, type ParseOptions } from './issueForm.ts'
+import { parseIssueBody, withdrawCommand, type IssueError, type ParseOptions } from './issueForm.ts'
 import type { PlainTextProblem } from './plainText.ts'
 import {
   differsFromAverageDegrees,
@@ -60,7 +60,6 @@ export interface DataFiles {
 
 export const submissionLabel = 'submission'
 export const withdrawnLabel = 'withdrawn'
-export const withdrawCommand = '/withdraw'
 export const recheckCommand = '/recheck'
 /** GitHub's `author_association` values of people with write access to the repository. */
 const maintainerAssociations: readonly unknown[] = ['OWNER', 'MEMBER', 'COLLABORATOR']

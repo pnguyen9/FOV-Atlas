@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { messages } from '../../src/i18n/generated/en'
 import type { SetupProblem } from '../../src/lib/measureDraft'
-import { headsetNameProblemWords, setupProblemsWords, valuesProblemWords } from '../../src/pages/addMeasure/draftProblemWords'
+import { headsetNameProblemWords, issueProblemWords, setupProblemsWords, valuesProblemWords } from '../../src/pages/addMeasure/draftProblemWords'
 
 const words = messages.addMeasure
 
@@ -39,5 +39,18 @@ describe('setupProblemsWords', () => {
 
   it('keeps the fields without a problem out', () => {
     expect(setupProblemsWords(words, {})).toEqual({})
+  })
+})
+
+describe('issueProblemWords', () => {
+  it('asks to complete the steps, or to shorten a form too long for a link', () => {
+    expect(issueProblemWords(words, 'incomplete')).toBe('A step above is not complete yet.')
+    expect(issueProblemWords(words, 'url-too-long')).toBe('This measure is too long for a GitHub link. Shorten the note or the details.')
+  })
+
+  it('names a check the measure fails by its code', () => {
+    expect(issueProblemWords(words, 'ipd-out-of-range')).toBe(
+      "This measure doesn't pass the checks every measure goes through (ipd-out-of-range). Go back and check the values.",
+    )
   })
 })

@@ -1,7 +1,17 @@
 /** The form's problems, as `measureDraft.ts` reports them, in the visitor's words. */
 
 import { wordsFor, type AddMeasureMessages } from '../../i18n/messages.ts'
-import { isShownValuesProblem, type HeadsetNameProblem, type SetupField, type SetupProblem, type ValuesProblem } from '../../lib/measureDraft.ts'
+import {
+  isShownValuesProblem,
+  type HeadsetNameProblem,
+  type IssueResult,
+  type SetupField,
+  type SetupProblem,
+  type ValuesProblem,
+} from '../../lib/measureDraft.ts'
+
+/** Why the form can't open a GitHub issue yet. */
+export type IssueProblem = Extract<IssueResult, { readonly ok: false }>['error']
 
 /** Nothing while the field is simply not filled in yet. */
 export function valuesProblemWords(words: AddMeasureMessages, problem: ValuesProblem): string | null {
@@ -39,4 +49,16 @@ export function setupProblemsWords(
   return Object.fromEntries(
     Object.entries(problems).map(([field, problem]) => [field, setupProblemWords(words, problem)]),
   )
+}
+
+/** The review step's reason for offering no issue; a check the measure fails is named by its code. */
+export function issueProblemWords(words: AddMeasureMessages, problem: IssueProblem): string {
+  switch (problem) {
+    case 'incomplete':
+      return words.review.incomplete
+    case 'url-too-long':
+      return words.review.urlTooLong
+    default:
+      return words.review.failsChecks({ error: problem })
+  }
 }

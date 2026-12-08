@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import { mount } from '@vue/test-utils'
+import { messages } from '../../src/i18n/generated/en'
 import {
   compareStateKey,
   createCompareState,
@@ -159,8 +160,10 @@ describe('local measures', () => {
     expect(compareState.measures.size).toBe(0)
   })
   it('explains why a saved measure can’t be opened', () => {
-    expect(savedMeasureProblem('not-base64url')).toBe('The link is damaged: part of it may be missing. (not-base64url)')
-    expect(savedMeasureProblem('angle-out-of-range')).toBe('Its values break the rules of a measure. (angle-out-of-range)')
+    const words = messages.addMeasure.saved
+    expect(savedMeasureProblem(words, 'not-base64url')).toBe("This measure can't be opened. The link is damaged: part of it may be missing. (not-base64url)")
+    expect(savedMeasureProblem(words, 'file-unreadable')).toBe("This measure can't be opened. The file couldn’t be read. (file-unreadable)")
+    expect(savedMeasureProblem(words, 'angle-out-of-range')).toBe("This measure can't be opened. Its values break the rules of a measure. (angle-out-of-range)")
   })
 })
 
