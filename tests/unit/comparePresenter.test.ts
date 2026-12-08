@@ -1,11 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createApp, effectScope, ref, shallowRef, type EffectScope } from 'vue'
-import { useComparePresenter, useToolFigures, type ComparePresenter, type ToolFigures } from '../../src/pages/compare/useComparePresenter'
+import { useComparePresenter, type ComparePresenter } from '../../src/pages/compare/useComparePresenter'
 import type { CompareView } from '../../src/lib/hashRoute'
 import { loadIndex, type Loaded } from '../../src/lib/siteData'
-import type { Tool } from '../../src/lib/submission'
-import { headsetsOf, type DataIndex } from '../../src/lib/submissionStore'
+import type { DataIndex } from '../../src/lib/submissionStore'
 import { compareStateKey } from '../../src/state/compareState'
 import { localMeasuresKey } from '../../src/state/localMeasures'
 import { serveSite, type ServedSite } from './serveSite'
@@ -60,83 +59,6 @@ async function startPresenter(initialView: CompareView = 'table'): Promise<Start
 
 const rowNames = (presenter: ComparePresenter): string[] => presenter.rows.value.map((row) => row.name)
 
-describe('useToolFigures', () => {
-  interface StartedFigures {
-    readonly figures: ToolFigures
-    readonly tool: { value: Tool | null }
-    readonly loads: (readonly string[])[]
-  }
-
-  async function startFigures(index: Loaded<DataIndex> | null): Promise<StartedFigures> {
-    const indexRef = shallowRef(index)
-    const tool = ref<Tool | null>(null)
-    const loads: (readonly string[])[] = []
-    const figures = runWithVisit(() =>
-      useToolFigures({
-        index: indexRef,
-        tool: () => tool.value,
-        headsetsOf: (dataIndex, wanted) => [...headsetsOf(dataIndex, wanted).keys()],
-        onLoaded: (headsets) => loads.push(headsets),
-      }),
-    )
-    await flushPromises()
-    return { figures, tool, loads }
-  }
-
-  it('loads nothing until a tool is chosen', async () => {
-    const { figures, loads } = await startFigures(await loadedIndex())
-    expect(figures.loadedTool.value).toBeNull()
-    expect(loads).toEqual([])
-    expect(site.requested).toEqual([])
-  })
-
-  it('loads the aggregates of the chosen tool, and the rendered averages of a tool following hmdq', async () => {
-    const { figures, tool, loads } = await startFigures(await loadedIndex())
-    tool.value = 'vrhp'
-    await flushPromises()
-    expect(figures.loadedTool.value).toBe('vrhp')
-    expect([...figures.aggregates.value.keys()]).toEqual(['bigscreen-beyond-2', 'valve-index', 'htc-vive'])
-    expect([...figures.averages.value.keys()]).toEqual(['bigscreen-beyond-2', 'valve-index', 'htc-vive'])
-    expect(figures.combined.value.get('valve-index')?.count).toBe(1)
-    expect(loads).toEqual([['bigscreen-beyond-2', 'valve-index', 'htc-vive']])
-  })
-
-  it('leaves out the rendered averages for WIMFOV', async () => {
-    const { figures, tool } = await startFigures(await loadedIndex())
-    tool.value = 'wimfov'
-    await flushPromises()
-    expect(figures.averages.value.size).toBe(0)
-    expect(site.requested.filter((path) => path.startsWith('data/rendered/'))).toEqual([])
-  })
-
-  it('drops the figures of a tool left while they load', async () => {
-    const { figures, tool, loads } = await startFigures(await loadedIndex())
-    tool.value = 'vrhp'
-    await Promise.resolve()
-    tool.value = 'wimfov'
-    await flushPromises()
-    expect(figures.loadedTool.value).toBe('wimfov')
-    expect([...figures.aggregates.value.keys()]).toEqual(['bigscreen-beyond-2'])
-    expect(loads).toEqual([['bigscreen-beyond-2']])
-  })
-
-  it('keeps a headset whose aggregate cannot be loaded, without combined figures', async () => {
-    const { figures, tool } = await startFigures(await loadedIndex())
-    tool.value = 'vrhp'
-    await flushPromises()
-    expect(figures.aggregates.value.get('htc-vive')?.ok).toBe(false)
-    expect(figures.combined.value.get('htc-vive')).toBeNull()
-  })
-
-  it('waits for an index it can use', async () => {
-    const { figures, tool, loads } = await startFigures({ ok: false, error: 'invalid' })
-    tool.value = 'vrhp'
-    await flushPromises()
-    expect(figures.loadedTool.value).toBeNull()
-    expect(loads).toEqual([])
-  })
-})
-
 describe('useComparePresenter', () => {
   it('is not ready until the chosen tool’s figures arrive', async () => {
     const { presenter } = await startPresenter()
@@ -152,6 +74,39 @@ describe('useComparePresenter', () => {
     expect(presenter.rows.value.find((row) => row.headset === 'htc-vive')?.figures).toBeNull()
     expect(presenter.rows.value.find((row) => row.headset === 'bigscreen-beyond-2')?.averaged?.headset).toBe('bigscreen-beyond-2')
     expect(presenter.filterCounts.value).toEqual({ matching: 4, total: 4, toolName: 'VR Headset Picker' })
+  })
+
+  it('drops the figures of a tool left while they load', async () => {
+    const { presenter } = await startPresenter()
+    visit.compareState.chooseTool('vrhp')
+    await Promise.resolve()
+    visit.compareState.chooseTool('wimfov')
+    await flushPromises()
+    expect(presenter.ready.value).toBe(true)
+    expect(rowNames(presenter)).toEqual(['Bigscreen Beyond 2'])
+    expect(presenter.rows.value[0]?.averaged).toBeNull()
+    expect(site.requested).toContain('data/rendered/bigscreen-beyond-2.json')
+  })
+
+  it('loads the chosen tool once the index arrives', async () => {
+    const index = shallowRef<Loaded<DataIndex> | null>(null)
+    const presenter = runWithVisit(() => useComparePresenter({ index, view: () => 'table' }))
+    visit.compareState.chooseTool('vrhp')
+    await flushPromises()
+    expect(presenter.ready.value).toBe(false)
+    expect(site.requested).toEqual([])
+    index.value = await loadedIndex()
+    await flushPromises()
+    expect(presenter.ready.value).toBe(true)
+    expect(rowNames(presenter)).toEqual(['Bigscreen Beyond 2', 'Valve Index', 'HTC Vive'])
+  })
+
+  it('waits for an index it can use', async () => {
+    const presenter = runWithVisit(() => useComparePresenter({ index: shallowRef({ ok: false, error: 'invalid' }), view: () => 'table' }))
+    visit.compareState.chooseTool('vrhp')
+    await flushPromises()
+    expect(presenter.ready.value).toBe(false)
+    expect(site.requested).toEqual([])
   })
 
   it('shows nothing published while the index is loading', () => {

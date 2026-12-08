@@ -15,6 +15,7 @@ import MeasureListSection from './measures/MeasureListSection.vue'
 import { createMeasureList, listedEntry, loadOlder, type MeasureList } from './measures/measureList.ts'
 import { useMeasurePicks } from './measures/useMeasurePicks.ts'
 import { useDataIndex } from './dataIndex.ts'
+import { loadToolFigures, useKeyedLoad } from './toolFigures.ts'
 import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
@@ -25,7 +26,7 @@ import { combineCells, figuresOfCombined, highestIssueOf } from '../lib/fovStats
 import { catalogHeadset } from '../lib/headsets.ts'
 import { routeHref, type LinkedMeasure } from '../lib/hashRoute.ts'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
-import { loadedValue, loadFigures, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
+import { loadedValue, type Loaded } from '../lib/siteData.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
 import { headsetsOf, type Aggregate } from '../lib/submissionStore.ts'
 import { seriesSlotCount, togglePick, useCompareState, type SeriesPick } from '../state/compareState.ts'
@@ -69,17 +70,19 @@ const showsAverage = computed(() => tool.value === null || showsRenderedAverage(
 /** Null while loading or when the model has none; the section tells which. */
 const average = shallowRef<Loaded<RenderedAverage | null> | null>(null)
 
-watch(
-  [index, () => props.headset, showsAverage],
-  async ([loadedIndex, headset, shown]) => {
-    average.value = null
-    const dataIndex = loadedValue(loadedIndex)
-    if (dataIndex === null || !shown) return
-    const loaded = await loadRenderedAverage(dataIndex, headset)
-    if (headset === props.headset && showsAverage.value) average.value = loaded
+useKeyedLoad({
+  key: () => {
+    const dataIndex = loadedValue(index.value)
+    return dataIndex === null || !showsAverage.value ? null : { dataIndex, headset: props.headset }
   },
-  { immediate: true },
-)
+  onWanted: () => {
+    average.value = null
+  },
+  load: ({ dataIndex, headset }) => loadToolFigures({ dataIndex, tool: null, headsets: [headset], averages: true }),
+  onLoaded: (loaded, { headset }) => {
+    average.value = loaded.averages.get(headset) ?? null
+  },
+})
 const modelAverage = computed(() => loadedValue(average.value))
 
 const aggregate = shallowRef<Loaded<Aggregate> | null>(null)
@@ -106,26 +109,30 @@ const { shownEntries, tickAlone, tickHighest, canTickHighest } = useMeasurePicks
   },
 })
 
-watch(
-  [tool, () => props.headset, () => props.measure],
-  async ([currentTool, headset]) => {
+useKeyedLoad({
+  key: () => {
+    const dataIndex = loadedValue(index.value)
+    const currentTool = tool.value
+    return currentTool === null || dataIndex === null ? null : { dataIndex, tool: currentTool, headset: props.headset, measure: props.measure }
+  },
+  onWanted: () => {
     aggregate.value = null
     list.value = null
     picks.value = []
-    const dataIndex = loadedValue(index.value)
-    if (currentTool === null || dataIndex === null) return
+  },
+  load: async ({ dataIndex, tool: currentTool, headset }) => {
     const opened = createMeasureList(currentTool, headset, headsetsOf(dataIndex, currentTool).get(headset)?.pages ?? 0, () =>
       localEntriesOf(currentTool, headset),
     )
+    const [loaded] = await Promise.all([loadToolFigures({ dataIndex, tool: currentTool, headsets: [headset], averages: false }), loadOlder(opened)])
+    return { opened, loadedAggregate: loaded.aggregates.get(headset) ?? null }
+  },
+  onLoaded: async ({ opened, loadedAggregate }, { tool: currentTool, measure: linked }) => {
     list.value = opened
-    const [loadedAggregate] = await Promise.all([loadFigures(dataIndex, currentTool, headset), loadOlder(opened)])
-    if (list.value !== opened) return
     aggregate.value = loadedAggregate
-    const linked = props.measure
     if (linked?.tool !== currentTool || !(await tickAlone(opened, linked.issue))) await tickHighest(opened)
   },
-  { immediate: true },
-)
+})
 
 const figures = computed(() => (combined.value === null ? null : figuresOfCombined(combined.value)))
 const totalCount = computed(() => loadedValue(aggregate.value)?.count ?? 0)

@@ -5,87 +5,23 @@
  * measures that stand for it, its highest at first, the visitor's own compare-only measures among them.
  */
 
-import { computed, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue'
+import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
 import { leadingFigureOfRow, type CompareRow, type MeasureRow } from './columns.ts'
 import { createMeasureList, listedEntry, loadOlder, loadUntilListed, type MeasureList } from '../measures/measureList.ts'
 import { useMeasurePicks } from '../measures/useMeasurePicks.ts'
+import { loadToolFigures, useKeyedLoad } from '../toolFigures.ts'
 import { headsetName } from '../../components/measureLabels.ts'
 import { aggregateSeries, highestMeasureWords, measureSeries, type RadarSeries } from '../../components/radar/radarSeries.ts'
 import { combineCells, figuresOfCombined, figuresOfMeasure, highestIssueOf, type Combined } from '../../lib/fovStats.ts'
 import type { CompareView } from '../../lib/hashRoute.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
-import { loadedValue, loadFigures, loadRenderedAverage, type Loaded } from '../../lib/siteData.ts'
+import { loadedValue, type Loaded } from '../../lib/siteData.ts'
 import { showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
 import { headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '../../lib/submissionStore.ts'
 import { slotOf, useCompareState } from '../../state/compareState.ts'
 import { isLocalIssue, measureNamingOf, useLocalMeasures } from '../../state/localMeasures.ts'
 
 type DataIndexRef = Readonly<Ref<Loaded<DataIndex> | null>>
-
-export interface ToolFiguresOptions {
-  /** Null while loading. */
-  readonly index: DataIndexRef
-  /** The tool whose figures are wanted; null loads nothing. */
-  readonly tool: () => Tool | null
-  /** The headsets to load the figures of. */
-  readonly headsetsOf: (dataIndex: DataIndex, tool: Tool) => readonly string[]
-  /** Called once a tool's figures are in place, with the headsets loaded. */
-  readonly onLoaded: (headsets: readonly string[]) => void
-}
-
-export interface ToolFigures {
-  /** The tool whose aggregates are loaded, which lags the chosen tool while they load. */
-  readonly loadedTool: Readonly<Ref<Tool | null>>
-  readonly aggregates: Readonly<ShallowRef<ReadonlyMap<string, Loaded<Aggregate>>>>
-  /**
-   * Each model's averaged rendered field of view, for the tools that follow hmdq's definition; a
-   * loaded null when it has none. Left out for WIMFOV.
-   */
-  readonly averages: Readonly<ShallowRef<ReadonlyMap<string, Loaded<RenderedAverage | null>>>>
-  /** Each headset's aggregate through the soft filters; null when its aggregate could not be loaded. */
-  readonly combined: ComputedRef<ReadonlyMap<string, Combined | null>>
-}
-
-/** Loads one tool's aggregates and rendered averages, dropping the answers for a tool left while they load. */
-export function useToolFigures({ index, tool, headsetsOf: headsetsToLoad, onLoaded }: ToolFiguresOptions): ToolFigures {
-  const compareState = useCompareState()
-  const loadedTool = ref<Tool | null>(null)
-  const aggregates = shallowRef<ReadonlyMap<string, Loaded<Aggregate>>>(new Map())
-  const averages = shallowRef<ReadonlyMap<string, Loaded<RenderedAverage | null>>>(new Map())
-
-  async function loadTool(wanted: Tool, dataIndex: DataIndex): Promise<void> {
-    const headsets = headsetsToLoad(dataIndex, wanted)
-    const averaged = showsRenderedAverage(wanted) ? headsets : []
-    const [loaded, loadedAverages] = await Promise.all([
-      Promise.all(headsets.map(async (headset) => [headset, await loadFigures(dataIndex, wanted, headset)] as const)),
-      Promise.all(averaged.map(async (headset) => [headset, await loadRenderedAverage(dataIndex, headset)] as const)),
-    ])
-    if (tool() !== wanted) return
-    aggregates.value = new Map(loaded)
-    averages.value = new Map(loadedAverages)
-    loadedTool.value = wanted
-    onLoaded(headsets)
-  }
-
-  watch(
-    [tool, index],
-    async ([wanted, loadedIndex]) => {
-      if (wanted !== null && loadedIndex?.ok === true && wanted !== loadedTool.value) await loadTool(wanted, loadedIndex.value)
-    },
-    { immediate: true },
-  )
-
-  const combined = computed(() => {
-    const byHeadset = new Map<string, Combined | null>()
-    for (const [headset, loaded] of aggregates.value) {
-      const aggregate = loadedValue(loaded)
-      byHeadset.set(headset, aggregate === null ? null : combineCells(aggregate, compareState.filters))
-    }
-    return byHeadset
-  })
-
-  return { loadedTool, aggregates, averages, combined }
-}
 
 export interface ComparePresenterOptions {
   /** Null while loading. */
@@ -153,17 +89,25 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
     () => index.value?.ok === true && Object.values(index.value.value.headsets).some((byHeadset) => Object.keys(byHeadset).length > 0),
   )
 
-  /** A headset with only the visitor's own measures of the tool has no figures, but still a row. */
-  const { loadedTool, aggregates, averages, combined } = useToolFigures({
-    index,
-    tool: () => compareState.tool,
-    headsetsOf: (dataIndex, tool) => [...measuredHeadsetsOf(headsetsOf(dataIndex, tool).keys(), tool)],
-    onLoaded: (headsets) => {
-      keepHeadsets((headset) => headsets.includes(headset))
-      pickHighestWhenEmpty()
-    },
-  })
+  /** The tool whose aggregates are loaded, which lags the chosen tool while they load. */
+  const loadedTool = ref<Tool | null>(null)
+  const aggregates = shallowRef<ReadonlyMap<string, Loaded<Aggregate>>>(new Map())
+  /**
+   * Each model's averaged rendered field of view, for the tools that follow hmdq's definition; a
+   * loaded null when it has none. Left out for WIMFOV.
+   */
+  const averages = shallowRef<ReadonlyMap<string, Loaded<RenderedAverage | null>>>(new Map())
   const averageValue = (headset: string): RenderedAverage | null => loadedValue(averages.value.get(headset))
+
+  /** Each headset's aggregate through the soft filters; null when its aggregate could not be loaded. */
+  const combined = computed(() => {
+    const byHeadset = new Map<string, Combined | null>()
+    for (const [headset, loaded] of aggregates.value) {
+      const aggregate = loadedValue(loaded)
+      byHeadset.set(headset, aggregate === null ? null : combineCells(aggregate, compareState.filters))
+    }
+    return byHeadset
+  })
 
   const ready = computed(() => compareState.tool !== null && loadedTool.value === compareState.tool)
 
@@ -196,8 +140,8 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
 
   /**
    * Opening the radar with nothing ticked shows the two headsets whose highest measures lead, by the
-   * figure each was chosen by (see `leadingFigureOf`), so it never starts blank. While another tool's figures load,
-   * the rows still belong to the previous tool, so it waits.
+   * figure each was chosen by (see `leadingFigureOfRow`), so it never starts blank. While another tool's
+   * figures load, the rows still belong to the previous tool, so it waits.
    */
   function pickHighestWhenEmpty(): void {
     const tool = compareState.tool
@@ -213,6 +157,29 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
   }
 
   watch(view, pickHighestWhenEmpty)
+
+  useKeyedLoad({
+    key: () => {
+      const dataIndex = loadedValue(index.value)
+      const tool = compareState.tool
+      return dataIndex === null || tool === null ? null : { dataIndex, tool }
+    },
+    /** A headset with only the visitor's own measures of the tool has no figures, but still a row. */
+    load: ({ dataIndex, tool }) =>
+      loadToolFigures({
+        dataIndex,
+        tool,
+        headsets: [...measuredHeadsetsOf(headsetsOf(dataIndex, tool).keys(), tool)],
+        averages: showsRenderedAverage(tool),
+      }),
+    onLoaded: (loaded, { tool }) => {
+      aggregates.value = loaded.aggregates
+      averages.value = loaded.averages
+      loadedTool.value = tool
+      keepHeadsets((headset) => loaded.aggregates.has(headset))
+      pickHighestWhenEmpty()
+    },
+  })
 
   /** Each ticked headset's measure list; a list is replaced when its tool changes, so late answers land in a list nobody shows. */
   const lists = shallowRef(new Map<string, MeasureList>())
