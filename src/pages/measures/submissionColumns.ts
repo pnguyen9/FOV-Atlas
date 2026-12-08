@@ -9,7 +9,7 @@ import { nextSort, sortByValue, type ListSort, type SortValue } from '../../lib/
 import { tuningOf, type ListedEntry, type StoredEntry } from '../../lib/storeSchema.ts'
 import { eyeDepths, noseBridges, type Tool } from '../../lib/submission.ts'
 import { measureNamingOf, type MeasureNaming } from '../../state/localMeasures.ts'
-import { measureListCells, measureListColumnsFor, type MeasureListCell } from '../compare/columns.ts'
+import { measureListCells, measureListColumnsFor, type MeasureListCell } from '../columns.ts'
 import { sentDetailsOf, type SentDetails } from './sentDetails.ts'
 
 interface EntryCells extends SentDetails {

@@ -6,10 +6,11 @@
  */
 
 import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
-import { leadingFigureOfRow, type CompareRow, type MeasureRow } from './columns.ts'
+import { leadingFigureOfRow, type CompareRow, type MeasureRow } from '../columns.ts'
 import { createMeasureList, listedEntry, loadOlder, loadUntilListed, type MeasureList } from '../measures/measureList.ts'
 import { useMeasurePicks } from '../measures/useMeasurePicks.ts'
-import { loadToolFigures, useKeyedLoad } from '../toolFigures.ts'
+import { useKeyedLoad } from '../keyedLoad.ts'
+import { loadToolFigures } from '../toolFigures.ts'
 import { headsetName } from '../../components/headsetName.ts'
 import { aggregateSeries, measureSeries, type RadarSeries } from '../../components/radar/radarSeries.ts'
 import { useMessages } from '../../i18n/useMessages.ts'

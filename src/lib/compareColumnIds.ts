@@ -1,6 +1,6 @@
 /**
  * The Compare table's column ids, and the ones each tool shows until the visitor picks others.
- * `pages/compare/columns.ts` says what each column holds; the ids live here so the visit's state can
+ * `pages/columns.ts` says what each column holds; the ids live here so the visit's state can
  * start from the defaults without loading the table's code.
  */
 

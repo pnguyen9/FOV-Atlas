@@ -4,7 +4,7 @@
  * measures match a person's on one headset can see what that person measured on others. Each
  * headset opens with the measure ticked.
  */
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { headsetName } from '../components/headsetName.ts'
 import { wordsFor } from '../i18n/messages.ts'
 import { routeHref } from '../lib/hashRoute.ts'
@@ -14,7 +14,8 @@ import { toolNameOf, tools } from '../lib/submission.ts'
 import { tuningOf } from '../lib/storeSchema.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import { useDataSource } from '../state/dataSource.ts'
-import { measureListCells, measureListColumnsFor } from './compare/columns.ts'
+import { measureListCells, measureListColumnsFor } from './columns.ts'
+import { useKeyedLoad } from './keyedLoad.ts'
 import IssueLink from './measures/IssueLink.vue'
 import { sentDetailsOf } from './measures/sentDetails.ts'
 import ToolResultLink from './measures/ToolResultLink.vue'
@@ -28,15 +29,16 @@ const words = messages.contributor
 /** Null while loading. */
 const loaded = shallowRef<Loaded<ContributorEntry[]> | null>(null)
 
-watch(
-  () => props.login,
-  async (login) => {
+useKeyedLoad({
+  key: () => props.login,
+  load: loadContributorEntries,
+  onWanted: () => {
     loaded.value = null
-    const answer = await loadContributorEntries(login)
-    if (login === props.login) loaded.value = answer
   },
-  { immediate: true },
-)
+  onLoaded: (answer) => {
+    loaded.value = answer
+  },
+})
 
 const entries = computed(() => (loaded.value?.ok === true ? loaded.value.value : []))
 

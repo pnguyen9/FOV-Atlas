@@ -20,7 +20,7 @@ import type { HeadsetText, MeasureFailure } from '../../src/lib/webxrMeasure'
 import type { SummaryField } from '../../src/pages/addMeasure/reviewSummary'
 import type { SavedMeasureError } from '../../src/pages/addMeasure/savedMeasureWords'
 import type { RenderedRow } from '../../src/pages/measure/useMeasureRun'
-import type { LinkColumnId, MeasureListColumnId } from '../../src/pages/compare/columns'
+import type { LinkColumnId, MeasureListColumnId } from '../../src/pages/columns'
 import type { ListedFigure } from '../../src/pages/headset/listedFigures'
 
 const readerOf = (read: () => void) => ({

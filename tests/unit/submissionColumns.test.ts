@@ -3,7 +3,7 @@ import { messages } from '../../src/i18n/generated/en'
 import { unsorted } from '../../src/lib/listSort'
 import type { ListedEntry } from '../../src/lib/storeSchema'
 import type { Submission } from '../../src/lib/submission'
-import { measureListCells, measureListColumnsFor } from '../../src/pages/compare/columns'
+import { measureListCells, measureListColumnsFor } from '../../src/pages/columns'
 import {
   createSubmissionRows,
   senderNameOf,

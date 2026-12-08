@@ -1,21 +1,22 @@
 /**
- * The Compare table's columns: one tool's figures per headset. Each tool has its own set, because
- * each starts its angles from its own point: VR Headset Picker's figures are per eye, and only the
- * tools that carry the rendered field of view of the measurers' own headsets have rendered columns.
- * FOV Atlas, VR Headset Picker and TestHMD also get the model's averaged rendered field of view
+ * The figure columns of the Compare table, the headset page and the measure lists: one tool's
+ * figures per headset or per measure. Each tool has its own set, because each starts its angles
+ * from its own point: VR Headset Picker's figures are per eye, and only the tools that carry the
+ * rendered field of view of the measurers' own headsets have rendered columns. FOV Atlas,
+ * VR Headset Picker and TestHMD also get the model's averaged rendered field of view
  * (`renderedAverage.ts`) as a reference, in each tool's own terms; WIMFOV has its own standard.
  */
 
-import { formatDegrees } from '../../lib/degrees.ts'
-import { sortByValue } from '../../lib/listSort.ts'
-import { figuresOfMeasure, type Figures, type Summary } from '../../lib/fovStats.ts'
-import { eyePairFigures, leadingFigureOf, type EyePair } from '../../lib/measureRanking.ts'
-import { renderedMean, type RenderedAverage, type RenderedValueName } from '../../lib/renderedAverage.ts'
-import type { Submission, Tool } from '../../lib/submission.ts'
-import type { FigureName } from '../../lib/figures.ts'
-import type { MeasureNaming } from '../../state/localMeasures.ts'
-import { withArea, type CompareColumnId } from '../../lib/compareColumnIds.ts'
-import { wordsFor, type Messages } from '../../i18n/messages.ts'
+import { formatDegrees } from '../lib/degrees.ts'
+import { sortByValue } from '../lib/listSort.ts'
+import { figuresOfMeasure, type Figures, type Summary } from '../lib/fovStats.ts'
+import { eyePairFigures, leadingFigureOf, type EyePair } from '../lib/measureRanking.ts'
+import { renderedMean, type RenderedAverage, type RenderedValueName } from '../lib/renderedAverage.ts'
+import type { Submission, Tool } from '../lib/submission.ts'
+import type { FigureName } from '../lib/figures.ts'
+import type { MeasureNaming } from '../state/localMeasures.ts'
+import { withArea, type CompareColumnId } from '../lib/compareColumnIds.ts'
+import { wordsFor, type Messages } from '../i18n/messages.ts'
 
 export interface CompareRow {
   /** The headset id, or the issue of a picked measure. */

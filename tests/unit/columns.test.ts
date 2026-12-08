@@ -10,7 +10,7 @@ import {
   measureListColumnsFor,
   sortRows,
   type CompareRow,
-} from '../../src/pages/compare/columns'
+} from '../../src/pages/columns'
 import { combineCells, figuresOfCombined, figuresOfMeasure } from '../../src/lib/fovStats'
 import { aggregatePages } from '../../src/lib/storeAggregation'
 import { emptyPage } from '../../src/lib/storeSchema'

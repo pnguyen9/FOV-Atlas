@@ -6,7 +6,7 @@
  * compare-only ones, the model's averaged rendered field of view, and its catalog entry.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
-import { formatCell, headlineColumnsFor, type CompareRow } from './compare/columns.ts'
+import { formatCell, headlineColumnsFor, type CompareRow } from './columns.ts'
 import CatalogInfo from './headset/CatalogInfo.vue'
 import DirectionStats from './headset/DirectionStats.vue'
 import RenderedAverageSection from './headset/RenderedAverageSection.vue'
@@ -15,7 +15,7 @@ import MeasureListSection from './measures/MeasureListSection.vue'
 import { createMeasureList, listedEntry, loadOlder, type MeasureList } from './measures/measureList.ts'
 import { useMeasurePicks } from './measures/useMeasurePicks.ts'
 import { useDataIndex } from './dataIndex.ts'
-import { useKeyedLoad } from './toolFigures.ts'
+import { useKeyedLoad } from './keyedLoad.ts'
 import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'

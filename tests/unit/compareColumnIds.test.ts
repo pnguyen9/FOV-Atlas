@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { messages } from '../../src/i18n/generated/en'
 import { compareColumnIds, defaultColumnsFor, withArea } from '../../src/lib/compareColumnIds'
-import { columnsFor } from '../../src/pages/compare/columns'
+import { columnsFor } from '../../src/pages/columns'
 import { tools } from '../../src/lib/submission'
 
 describe('compareColumnIds', () => {

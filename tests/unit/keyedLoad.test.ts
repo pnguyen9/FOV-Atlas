@@ -1,0 +1,118 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { effectScope, ref, type EffectScope } from 'vue'
+import { useKeyedLoad } from '../../src/pages/keyedLoad'
+import type { Tool } from '../../src/lib/submission'
+
+let scopes: EffectScope[] = []
+
+afterEach(() => {
+  for (const scope of scopes) scope.stop()
+  scopes = []
+})
+
+describe('useKeyedLoad', () => {
+  interface FiguresKey {
+    readonly tool: Tool
+    readonly headset: string
+  }
+
+  /** A load the test answers by hand, to choose the order the answers arrive in. */
+  interface PendingLoad {
+    readonly key: FiguresKey
+    readonly answer: (value: string) => void
+  }
+
+  function startLoad(initial: FiguresKey | null) {
+    const wanted = ref<FiguresKey | null>(initial)
+    const pending: PendingLoad[] = []
+    /** What the page wanted each time it was told its key changed. */
+    const wantedKeys: (FiguresKey | null)[] = []
+    const answers: [string, FiguresKey][] = []
+    const scope = effectScope()
+    scopes.push(scope)
+    scope.run(() => {
+      useKeyedLoad({
+        key: () => (wanted.value === null ? null : { ...wanted.value }),
+        load: (key) =>
+          new Promise<string>((resolve) => {
+            pending.push({ key, answer: resolve })
+          }),
+        onWanted: () => wantedKeys.push(wanted.value),
+        onLoaded: (answer, key) => {
+          answers.push([answer, key])
+        },
+      })
+    })
+    const answerLoad = async (loadIndex: number, value: string): Promise<void> => {
+      pending.at(loadIndex)?.answer(value)
+      await flushPromises()
+    }
+    return { wanted, pending, wantedKeys, answers, scope, answerLoad }
+  }
+
+  it('loads nothing for a null key, telling the page it wants nothing', () => {
+    const { pending, wantedKeys } = startLoad(null)
+    expect(pending).toEqual([])
+    expect(wantedKeys).toEqual([null])
+  })
+
+  it('passes the answer on with the key it was loaded for', async () => {
+    const { pending, answers, answerLoad } = startLoad({ tool: 'vrhp', headset: 'valve-index' })
+    expect(pending.map((load) => load.key)).toEqual([{ tool: 'vrhp', headset: 'valve-index' }])
+    await answerLoad(0, 'index figures')
+    expect(answers).toEqual([['index figures', { tool: 'vrhp', headset: 'valve-index' }]])
+  })
+
+  it('loads again when the headset changes and the tool stays, dropping the answer for the headset left', async () => {
+    const { wanted, pending, wantedKeys, answers, answerLoad } = startLoad({ tool: 'vrhp', headset: 'valve-index' })
+    wanted.value = { tool: 'vrhp', headset: 'bigscreen-beyond-2' }
+    await flushPromises()
+    expect(pending.map((load) => load.key.headset)).toEqual(['valve-index', 'bigscreen-beyond-2'])
+    expect(wantedKeys.map((key) => key?.headset)).toEqual(['valve-index', 'bigscreen-beyond-2'])
+    await answerLoad(1, 'beyond figures')
+    await answerLoad(0, 'index figures')
+    expect(answers).toEqual([['beyond figures', { tool: 'vrhp', headset: 'bigscreen-beyond-2' }]])
+  })
+
+  it('drops the answer for a tool left while it loads', async () => {
+    const { wanted, answers, answerLoad } = startLoad({ tool: 'vrhp', headset: 'valve-index' })
+    wanted.value = { tool: 'wimfov', headset: 'valve-index' }
+    await flushPromises()
+    await answerLoad(0, 'vrhp figures')
+    expect(answers).toEqual([])
+    await answerLoad(1, 'wimfov figures')
+    expect(answers).toEqual([['wimfov figures', { tool: 'wimfov', headset: 'valve-index' }]])
+  })
+
+  it('drops the first answer when the page leaves a key and comes back to it while it loads', async () => {
+    const { wanted, pending, answers, answerLoad } = startLoad({ tool: 'vrhp', headset: 'valve-index' })
+    wanted.value = { tool: 'wimfov', headset: 'valve-index' }
+    await flushPromises()
+    wanted.value = { tool: 'vrhp', headset: 'valve-index' }
+    await flushPromises()
+    expect(pending).toHaveLength(3)
+    await answerLoad(0, 'first')
+    await answerLoad(1, 'left')
+    expect(answers).toEqual([])
+    await answerLoad(2, 'latest')
+    expect(answers.map(([answer]) => answer)).toEqual(['latest'])
+  })
+
+  it('drops an answer once the key turns null', async () => {
+    const { wanted, wantedKeys, answers, answerLoad } = startLoad({ tool: 'vrhp', headset: 'valve-index' })
+    wanted.value = null
+    await flushPromises()
+    expect(wantedKeys.at(-1)).toBeNull()
+    await answerLoad(0, 'index figures')
+    expect(answers).toEqual([])
+  })
+
+  it('passes nothing on once its scope has ended while a load was pending', async () => {
+    const { pending, answers, scope, answerLoad } = startLoad({ tool: 'vrhp', headset: 'valve-index' })
+    expect(pending).toHaveLength(1)
+    scope.stop()
+    await answerLoad(0, 'index figures')
+    expect(answers).toEqual([])
+  })
+})
