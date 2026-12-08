@@ -10,9 +10,8 @@
  */
 
 import { toCenti } from './degrees.ts'
-import { angleOriginOf, type EyeMeasures, type Tool } from './submission.ts'
+import { angleOriginOf, hasViewArea, type EyeMeasures, type Tool } from './submission.ts'
 import type { FigureName } from './submissionStore.ts'
-import { hasViewArea } from './viewArea.ts'
 
 /** The figures of each eye the Compare table shows side by side, left then right. */
 export const eyePairs = {

@@ -5,6 +5,8 @@ import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescri
 // Rendering goes through reactive state and templates, never raw HTML or DOM lookups.
 const domRestriction = (property) => ({ property, message: 'Render through Vue templates.' })
 
+const sharedImportMessage = 'Shared code never imports from a page; take what it needs as a parameter.'
+
 export default defineConfigWithVueTs(
   { ignores: ['dist/**', 'coverage/**', 'docs/mockup/**'] },
   pluginVue.configs['flat/recommended-error'],
@@ -34,10 +36,9 @@ export default defineConfigWithVueTs(
     // Shared components, state and the library serve every page, so they never reach into one.
     files: ['src/components/**', 'src/lib/**', 'src/state/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [{ group: ['**/pages/**'], message: 'Shared code never imports from a page; take what it needs as a parameter.' }] },
-      ],
+      'no-restricted-imports': ['error', { patterns: [{ group: ['**/pages/**'], message: sharedImportMessage }] }],
+      // no-restricted-imports sees only static imports; this catches `import('../pages/…')`.
+      'no-restricted-syntax': ['error', { selector: 'ImportExpression[source.value=/pages[/]/]', message: sharedImportMessage }],
     },
   },
 )

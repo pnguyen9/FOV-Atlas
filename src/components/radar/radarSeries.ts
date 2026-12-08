@@ -4,8 +4,7 @@ import { renderedFrameOf, type OutlinePoint, type RenderedFrame } from '../../li
 import { meanShapeOf, type Combined, type OneEyeValue } from '../../lib/fovStats.ts'
 import { averagedHeadFrame, averagedPictureFrame, unitDifference, unitDifferenceWords, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/siteData.ts'
-import { angleOriginOf, showsRenderedAverage, type EyeMeasure, type EyeMeasures, type Submission, type Tool } from '../../lib/submission.ts'
-import { hasViewArea } from '../../lib/viewArea.ts'
+import { angleOriginOf, hasViewArea, showsRenderedAverage, type EyeMeasure, type EyeMeasures, type Submission, type Tool } from '../../lib/submission.ts'
 
 /** A published measure drawn on its own for a group, which the legend names and links to. */
 export interface DrawnMeasure {

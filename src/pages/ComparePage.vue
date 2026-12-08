@@ -63,7 +63,7 @@ const averageValue = (headset: string): RenderedAverage | null => loadedValue(av
 
 /** A headset with only the visitor's own measures of the tool has no figures, but still a row. */
 async function loadTool(tool: Tool, dataIndex: DataIndex): Promise<void> {
-  const headsets = [...measuredHeadsetsOf(dataIndex, tool)]
+  const headsets = [...measuredHeadsetsOf(headsetsOf(dataIndex, tool).keys(), tool)]
   const averaged = showsRenderedAverage(tool) ? headsets : []
   const [loaded, loadedAverages] = await Promise.all([
     Promise.all(headsets.map(async (headset) => [headset, await loadFigures(dataIndex, tool, headset)] as const)),

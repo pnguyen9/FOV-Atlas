@@ -21,15 +21,13 @@ import {
   useLocalMeasures,
   type LocalMeasures,
 } from '../../src/state/localMeasures'
-import { defaultColumnsFor } from '../../src/pages/compare/columns'
-import { emptyIndex } from '../../src/lib/submissionStore'
 import { savedMeasureProblem } from '../../src/pages/addMeasure/savedMeasureWords'
 import { vrhpBeyond, wimfovBeyond } from './siteFixtures'
 
 let compareState: CompareState
 let localMeasures: LocalMeasures
 beforeEach(() => {
-  compareState = createCompareState({ defaultColumnsFor })
+  compareState = createCompareState()
   localMeasures = createLocalMeasures(compareState)
 })
 
@@ -141,9 +139,8 @@ describe('local measures', () => {
       phrase: 'the measure quiet-owl sent in issue #4',
       ariaName: 'the measure sent by quiet-owl in issue 4',
     })
-    const published = { ...emptyIndex(), headsets: { vrhp: { 'valve-index': { count: 1, pages: 1 } } } }
-    expect(localMeasures.measuredHeadsetsOf(published, 'vrhp')).toEqual(new Set(['valve-index', vrhpBeyond.headset]))
-    expect(localMeasures.measuredHeadsetsOf(published, 'atlas')).toEqual(new Set())
+    expect(localMeasures.measuredHeadsetsOf(['valve-index'], 'vrhp')).toEqual(new Set(['valve-index', vrhpBeyond.headset]))
+    expect(localMeasures.measuredHeadsetsOf([], 'atlas')).toEqual(new Set())
     expect(localMeasures.hasLocalMeasures()).toBe(true)
   })
   it('sets Compare to show one beside the highest, and drops its tick when removed', () => {
@@ -183,7 +180,7 @@ describe('providing the state', () => {
   })
 
   it('gives each visit its own state', () => {
-    const other = createCompareState({ defaultColumnsFor })
+    const other = createCompareState()
     compareState.pickHeadset('first')
     localMeasures.addLocalMeasure(vrhpBeyond)
     expect(other.picks).toEqual([])

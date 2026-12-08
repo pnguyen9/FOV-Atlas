@@ -15,10 +15,7 @@
  */
 
 import { radians } from './ceiling.ts'
-import { angleOriginOf, directions, measuresBothEyesAtOnce, turnAt, type EyeMeasure, type EyeMeasures, type Tool } from './submission.ts'
-
-/** Whether the tool's measures carry an area: each eye outlined from straight ahead of the head. */
-export const hasViewArea = (tool: Tool): boolean => angleOriginOf(tool) === 'head' && !measuresBothEyesAtOnce(tool)
+import { directions, turnAt, type EyeMeasure, type EyeMeasures } from './submission.ts'
 
 type BothEyes = 'union' | 'overlap'
 

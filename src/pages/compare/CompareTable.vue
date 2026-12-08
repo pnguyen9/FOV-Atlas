@@ -10,8 +10,7 @@ import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { nextSort, sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
 import { unitDifference, unitDifferenceWords } from '../../lib/renderedAverage.ts'
-import { angleOriginOf, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
-import { hasViewArea } from '../../lib/viewArea.ts'
+import { angleOriginOf, hasViewArea, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { seriesSlotCount, slotOf, useCompareState } from '../../state/compareState.ts'
 
 const props = defineProps<{

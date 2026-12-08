@@ -4,6 +4,7 @@ import {
   angleConventionOf,
   angleOriginOf,
   directions,
+  hasViewArea,
   ipdProblem,
   isEdgesShape,
   isEyeShape,
@@ -178,6 +179,9 @@ describe('toolNameOf', () => {
 })
 
 describe('tool profiles', () => {
+  it('gives an area to the tools outlining each eye from straight ahead of the head', () => {
+    expect(tools.filter(hasViewArea)).toEqual(['atlas', 'wimfov'])
+  })
   it('starts VR Headset Picker angles from each picture, every other tool from the head', () => {
     expect(tools.filter((tool) => angleOriginOf(tool) === 'picture')).toEqual(['vrhp'])
   })

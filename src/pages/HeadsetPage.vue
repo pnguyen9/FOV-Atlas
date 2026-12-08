@@ -46,7 +46,7 @@ const availableTools = computed(() => {
   const dataIndex = loadedValue(index.value)
   return dataIndex === null
     ? []
-    : tools.filter((tool) => measuredHeadsetsOf(dataIndex, tool).has(props.headset))
+    : tools.filter((tool) => measuredHeadsetsOf(headsetsOf(dataIndex, tool).keys(), tool).has(props.headset))
 })
 const chosenTool = ref<Tool | null>(props.measure?.tool ?? null)
 watch(

@@ -12,10 +12,9 @@ import { figuresOfMeasure, type Figures, type Summary } from '../../lib/fovStats
 import { eyePairFigures, leadingFigureOf, type EyePair } from '../../lib/measureRanking.ts'
 import { renderedMean, type RenderedAverage, type RenderedValueName } from '../../lib/renderedAverage.ts'
 import type { Submission, Tool } from '../../lib/submission.ts'
-import { hasViewArea } from '../../lib/viewArea.ts'
 import type { FigureName } from '../../lib/submissionStore.ts'
 import type { MeasureNaming } from '../../state/localMeasures.ts'
-import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
+import { withArea, type CompareColumnId } from '../../lib/compareColumnIds.ts'
 
 export interface CompareRow {
   /** The headset id, or the issue of a picked measure. */
@@ -268,11 +267,6 @@ const allColumns: readonly Column[] = [
   ),
 ]
 
-interface ToolColumns {
-  readonly available: readonly CompareColumnId[]
-  readonly shown: readonly CompareColumnId[]
-}
-
 const bothEyeColumns: readonly CompareColumnId[] = [
   'highestHorizontal',
   'highestVertical',
@@ -288,55 +282,44 @@ const bothEyeColumns: readonly CompareColumnId[] = [
   'sigmaOverlap',
 ]
 
-const toolColumns: ReadonlyMap<Tool, ToolColumns> = new Map([
-  [
-    'atlas',
-    {
-      available: [...bothEyeColumns, 'renderedHorizontal', 'renderedGap', 'averagedHorizontal', 'averagedGap'],
-      shown: ['highestHorizontal', 'highestVertical', 'diagonal', 'highestOverlap', 'count', 'renderedHorizontal', 'renderedGap'],
-    },
-  ],
+/** The columns each tool's figures can fill; `compareColumnIds.ts` says which it shows first. */
+const toolColumns: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
+  ['atlas', [...bothEyeColumns, 'renderedHorizontal', 'renderedGap', 'averagedHorizontal', 'averagedGap']],
   [
     'vrhp',
-    {
-      available: [
-        'highestWidth',
-        'highestHeight',
-        'diagonal',
-        'count',
-        'meanWidth',
-        'meanHeight',
-        'renderedWidth',
-        'renderedHeight',
-        'widthGap',
-        'heightGap',
-        'renderedHorizontal',
-        'linkOverlap',
-        'averagedWidth',
-        'averagedHeight',
-        'averagedWidthGap',
-        'averagedHeightGap',
-      ],
-      shown: ['highestWidth', 'highestHeight', 'diagonal', 'count', 'widthGap'],
-    },
+    [
+      'highestWidth',
+      'highestHeight',
+      'diagonal',
+      'count',
+      'meanWidth',
+      'meanHeight',
+      'renderedWidth',
+      'renderedHeight',
+      'widthGap',
+      'heightGap',
+      'renderedHorizontal',
+      'linkOverlap',
+      'averagedWidth',
+      'averagedHeight',
+      'averagedWidthGap',
+      'averagedHeightGap',
+    ],
   ],
-  ['wimfov', { available: bothEyeColumns, shown: ['highestHorizontal', 'highestVertical', 'diagonal', 'highestOverlap', 'overlapShare', 'count'] }],
+  ['wimfov', bothEyeColumns],
   [
     'testhmd',
-    {
-      available: [
-        'highestHorizontal',
-        'highestVertical',
-        'count',
-        'meanHorizontal',
-        'sigmaHorizontal',
-        'meanVertical',
-        'sigmaVertical',
-        'averagedHorizontal',
+    [
+      'highestHorizontal',
+      'highestVertical',
+      'count',
+      'meanHorizontal',
+      'sigmaHorizontal',
+      'meanVertical',
+      'sigmaVertical',
+      'averagedHorizontal',
         'averagedGap',
-      ],
-      shown: ['highestHorizontal', 'highestVertical', 'count', 'averagedHorizontal'],
-    },
+    ],
   ],
 ])
 
@@ -367,13 +350,9 @@ const columnsOf = (ids: readonly CompareColumnId[], words: ColumnWords | undefin
     return [own === undefined ? column : { ...column, ...own }]
   })
 
-/** A tool whose measures carry an area (see `viewArea.ts`) leads with its area columns. */
-const withArea = (tool: Tool, ids: readonly CompareColumnId[], areaIds: readonly CompareColumnId[] = ['area']): CompareColumnId[] =>
-  hasViewArea(tool) ? [...areaIds, ...ids] : [...ids]
-
 /** Every column the tool's figures can fill, in table order. */
 export const columnsFor = (tool: Tool): Column[] =>
-  columnsOf(withArea(tool, toolColumns.get(tool)?.available ?? [], ['area', 'overlapArea']), toolWords.get(tool))
+  columnsOf(withArea(tool, toolColumns.get(tool) ?? [], ['area', 'overlapArea']), toolWords.get(tool))
 
 const headlineIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
   ['atlas', ['highestHorizontal', 'meanHorizontal', 'renderedHorizontal', 'renderedGap']],
@@ -412,9 +391,6 @@ const measureListWords: ColumnWords = new Map([
 
 /** The figures a headset page lists for each single measure of the tool. */
 export const measureListColumnsFor = (tool: Tool): Column[] => columnsOf(withArea(tool, measureListIds.get(tool) ?? []), measureListWords)
-
-/** The columns shown for the tool until the visitor picks others. */
-export const defaultColumnsFor = (tool: Tool): CompareColumnId[] => withArea(tool, toolColumns.get(tool)?.shown ?? [])
 
 export function formatCell(column: Column, row: CompareRow): string {
   if (column.display !== undefined) return column.display(row)

@@ -4,6 +4,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import App from '../../src/App.vue'
 import { encodeMeasureParameter } from '../../src/lib/measureFile'
 import { testHmdSubmission } from './fixtures'
+import { serveSite } from './serveSite'
+import { siteFiles } from './siteFixtures'
 
 /** Waits for the page to load: some pages are loaded only when first opened. */
 async function settled(): Promise<void> {
@@ -84,5 +86,20 @@ describe('App', () => {
     await goTo('#method')
     await goTo('#submit')
     expect((wrapper.find('input[value="testhmd"]').element as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('keeps the tool and the headsets ticked on Compare while another page is open', async () => {
+    serveSite(siteFiles())
+    const wrapper = mount(App)
+    await goTo('#compare')
+    const vrhpButton = wrapper.findAll('.segmented button').find((button) => button.text() === 'VR Headset Picker')
+    await vrhpButton?.trigger('click')
+    await settled()
+    await wrapper.findAll('tbody input[type="checkbox"]')[1]?.trigger('change')
+    await goTo('#method')
+    expect(wrapper.find('.pick-bar').exists()).toBe(false)
+    await goTo('#compare')
+    expect(wrapper.find('.pick-bar').text()).toContain('1 selected: Bigscreen Beyond 2')
+    expect(wrapper.find<HTMLInputElement>('input[aria-label="Show Bigscreen Beyond 2 on the radar"]').element.checked).toBe(true)
   })
 })

@@ -11,7 +11,7 @@
 import { inject, provide, shallowRef, type InjectionKey } from 'vue'
 import { slotOf, type CompareState } from './compareState.ts'
 import type { Submission, Tool } from '../lib/submission.ts'
-import { headsetsOf, type DataIndex, type ListedEntry } from '../lib/submissionStore.ts'
+import type { ListedEntry } from '../lib/submissionStore.ts'
 
 export const isLocalIssue = (issue: number): boolean => issue < 0
 
@@ -48,8 +48,8 @@ export interface LocalMeasures {
   readonly hasLocalMeasures: () => boolean
   readonly localEntriesOf: (tool: Tool, headset: string) => ListedEntry[]
   readonly localHeadsetsOf: (tool: Tool) => Set<string>
-  /** The headsets with published measures of the tool, or measures the visitor added. */
-  readonly measuredHeadsetsOf: (dataIndex: DataIndex, tool: Tool) => Set<string>
+  /** The headsets with published measures of the tool (`published`, from `headsetsOf`), or measures the visitor added. */
+  readonly measuredHeadsetsOf: (published: Iterable<string>, tool: Tool) => Set<string>
   /** Sets Compare to show a local measure: its tool, its headset ticked, and the measure ticked beside the highest. */
   readonly compareLocalMeasure: (issue: number) => void
 }
@@ -82,8 +82,7 @@ export function createLocalMeasures(compareState: CompareState): LocalMeasures {
   const localHeadsetsOf = (tool: Tool): Set<string> =>
     new Set(added.value.flatMap(({ entry: { submission } }) => (submission.tool === tool ? [submission.headset] : [])))
 
-  const measuredHeadsetsOf = (dataIndex: DataIndex, tool: Tool): Set<string> =>
-    new Set([...headsetsOf(dataIndex, tool).keys(), ...localHeadsetsOf(tool)])
+  const measuredHeadsetsOf = (published: Iterable<string>, tool: Tool): Set<string> => new Set([...published, ...localHeadsetsOf(tool)])
 
   function compareLocalMeasure(issue: number): void {
     const listed = added.value.find((candidate) => candidate.issue === issue)

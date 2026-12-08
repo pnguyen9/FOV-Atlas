@@ -1,15 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { directions, principalDirections, tools } from '../../src/lib/submission'
-import { bothEyesShape, halfSphereShare, hasViewArea, solidAngleOf, viewAreasOf } from '../../src/lib/viewArea'
+import { directions, principalDirections } from '../../src/lib/submission'
+import { bothEyesShape, halfSphereShare, solidAngleOf, viewAreasOf } from '../../src/lib/viewArea'
 
 const everyDirection = (degrees: number) => Object.fromEntries(directions.map((direction) => [direction, degrees]))
 const everyPrincipal = (degrees: number) => Object.fromEntries(principalDirections.map((direction) => [direction, degrees]))
-
-describe('hasViewArea', () => {
-  it('is for the tools outlining each eye from straight ahead of the head', () => {
-    expect(tools.filter(hasViewArea)).toEqual(['atlas', 'wimfov'])
-  })
-})
 
 describe('bothEyesShape', () => {
   it('takes the farther or the nearer of the eyes, in directions both eyes have only', () => {

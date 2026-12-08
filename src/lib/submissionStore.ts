@@ -20,6 +20,7 @@ import { isCount, isPlainObject, isPositiveCount, parseJson } from './json.ts'
 import { isAhead, ranksOf, type MeasureFigures, type Rank, type Ranking } from './measureRanking.ts'
 import {
   angleOriginOf,
+  hasViewArea,
   eyeDepths,
   gazes,
   isHeadsetId,
@@ -35,7 +36,7 @@ import {
   type Submission,
   type Tool,
 } from './submission.ts'
-import { hasViewArea, viewAreasOf } from './viewArea.ts'
+import { viewAreasOf } from './viewArea.ts'
 
 export const dataRoot = 'public/data'
 export const indexPath = `${dataRoot}/index.json`

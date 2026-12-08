@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { defaultColumnsFor } from '../../src/lib/compareColumnIds'
 import {
   cellParts,
   columnsFor,
-  defaultColumnsFor,
   formatCell,
   headlineColumnsFor,
   leadingFigureOfRow,

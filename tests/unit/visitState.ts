@@ -1,4 +1,3 @@
-import { defaultColumnsFor } from '../../src/pages/compare/columns'
 import { compareStateKey, createCompareState, type CompareState } from '../../src/state/compareState'
 import { createLocalMeasures, localMeasuresKey, type LocalMeasures } from '../../src/state/localMeasures'
 
@@ -11,7 +10,7 @@ export interface VisitState {
 }
 
 export function freshVisitState(): VisitState {
-  const compareState = createCompareState({ defaultColumnsFor })
+  const compareState = createCompareState()
   const localMeasures = createLocalMeasures(compareState)
   return {
     compareState,

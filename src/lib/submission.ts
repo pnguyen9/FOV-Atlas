@@ -251,6 +251,8 @@ export const angleOriginOf = (tool: Tool): ToolProfile['angleOrigin'] => profile
 export const showsRenderedAverage = (tool: Tool): boolean => profileOf(tool).showsRenderedAverage
 export const readsOwnEdges = (tool: Tool): boolean => profileOf(tool).readsOwnEdges
 export const measuresBothEyesAtOnce = (tool: Tool): boolean => profileOf(tool).bothEyesAtOnce
+/** Whether the tool's measures carry an area (`viewArea.ts`): each eye outlined from straight ahead of the head. */
+export const hasViewArea = (tool: Tool): boolean => angleOriginOf(tool) === 'head' && !measuresBothEyesAtOnce(tool)
 
 const allowedCornerMasks: ReadonlyMap<Ceiling['source'], readonly CornerMask[]> = new Map([
   ['measured', ['on', 'unknown']],

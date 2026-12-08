@@ -4,7 +4,6 @@ import { navigation, navigationPageOf, routeHref, useHashRoute } from './lib/has
 import HomePage from './pages/HomePage.vue'
 import HowItWorksPage from './pages/HowItWorksPage.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
-import { defaultColumnsFor } from './pages/compare/columns.ts'
 import { createCompareState, provideCompareState } from './state/compareState.ts'
 import { createLocalMeasures, provideLocalMeasures } from './state/localMeasures.ts'
 
@@ -15,7 +14,7 @@ const ContributorPage = defineAsyncComponent(() => import('./pages/ContributorPa
 const HeadsetPage = defineAsyncComponent(() => import('./pages/HeadsetPage.vue'))
 const MeasurePage = defineAsyncComponent(() => import('./pages/MeasurePage.vue'))
 
-const compareState = createCompareState({ defaultColumnsFor })
+const compareState = createCompareState()
 provideCompareState(compareState)
 provideLocalMeasures(createLocalMeasures(compareState))
 
