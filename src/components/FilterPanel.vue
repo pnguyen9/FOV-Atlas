@@ -1,22 +1,15 @@
 <script setup lang="ts">
 /**
  * The soft filters: any ticked choice within a group, and every group. "Any" clears its group, and
- * ticking every choice of a group means the same as "Any". Each page binds the filters it keeps.
+ * ticking every choice of a group means the same as "Any". Each page binds the filters it keeps and
+ * may put a match count in the default slot, above the reset button.
  */
 import { wordsFor } from '../i18n/messages.ts'
 import { useMessages } from '../i18n/useMessages.ts'
-import { filtersActive, noFilters, toggledChoice, type FilterChoices, type FilterCounts } from '../lib/fovStats.ts'
+import { filtersActive, noFilters, toggledChoice, type FilterChoices } from '../lib/fovStats.ts'
 import { tunings } from '../lib/storeSchema.ts'
 import { eyeDepths, gazes, noseBridges } from '../lib/submission.ts'
-import MatchCount from './MatchCount.vue'
 
-defineProps<{
-  /**
-   * Measures passing the filters and all measures, or null before a tool is picked. Left out on a
-   * page that counts beside each tool's table.
-   */
-  readonly counts?: FilterCounts | null | undefined
-}>()
 const filters = defineModel<FilterChoices>('filters', { required: true })
 
 const messages = useMessages()
@@ -27,9 +20,6 @@ interface Group {
   readonly key: keyof FilterChoices
   readonly label: string
   readonly options: readonly { readonly value: string; readonly label: string; readonly hint?: string }[]
-  readonly chosen: () => readonly string[]
-  /** Takes values of the group's own options only, which the chips guarantee. */
-  readonly choose: (values: readonly string[]) => void
 }
 
 const groups: readonly Group[] = [
@@ -41,8 +31,6 @@ const groups: readonly Group[] = [
       label: wordsFor(labels.eyeDepths, eyeDepth),
       hint: wordsFor(labels.eyeDepthHints, eyeDepth),
     })),
-    chosen: () => filters.value.eyeDepth,
-    choose: (values) => (filters.value = { ...filters.value, eyeDepth: values as FilterChoices['eyeDepth'] }),
   },
   {
     key: 'noseBridge',
@@ -52,29 +40,31 @@ const groups: readonly Group[] = [
       label: wordsFor(labels.noseBridges, noseBridge),
       hint: wordsFor(labels.noseBridgeHints, noseBridge),
     })),
-    chosen: () => filters.value.noseBridge,
-    choose: (values) => (filters.value = { ...filters.value, noseBridge: values as FilterChoices['noseBridge'] }),
   },
   {
     key: 'tuning',
     label: labels.attributes.tuning,
     options: tunings.map((tuning) => ({ value: tuning, label: wordsFor(labels.tunings, tuning) })),
-    chosen: () => filters.value.tuning,
-    choose: (values) => (filters.value = { ...filters.value, tuning: values as FilterChoices['tuning'] }),
   },
   {
     key: 'gaze',
     label: labels.attributes.gaze,
     options: gazes.map((gaze) => ({ value: gaze, label: wordsFor(labels.gazes, gaze) })),
-    chosen: () => filters.value.gaze,
-    choose: (values) => (filters.value = { ...filters.value, gaze: values as FilterChoices['gaze'] }),
   },
 ]
 
+const chosenIn = (group: Group): readonly string[] => filters.value[group.key]
+
+/** Takes values of the group's own options only, which the chips guarantee. */
+function choose(group: Group, values: readonly string[]): void {
+  filters.value = { ...filters.value, [group.key]: values }
+}
+
 function toggle(group: Group, value: string): void {
-  group.choose(
+  choose(
+    group,
     toggledChoice(
-      group.chosen(),
+      chosenIn(group),
       value,
       group.options.map((option) => option.value),
     ),
@@ -114,9 +104,9 @@ function clearAll(): void {
         <button
           type="button"
           class="chip"
-          :class="{ on: group.chosen().length === 0 }"
-          :aria-pressed="group.chosen().length === 0"
-          @click="group.choose([])"
+          :class="{ on: chosenIn(group).length === 0 }"
+          :aria-pressed="chosenIn(group).length === 0"
+          @click="choose(group, [])"
         >
           {{ words.any }}
         </button>
@@ -125,8 +115,8 @@ function clearAll(): void {
           :key="option.value"
           type="button"
           class="chip"
-          :class="{ on: group.chosen().includes(option.value) }"
-          :aria-pressed="group.chosen().includes(option.value)"
+          :class="{ on: chosenIn(group).includes(option.value) }"
+          :aria-pressed="chosenIn(group).includes(option.value)"
           :title="option.hint"
           @click="toggle(group, option.value)"
         >
@@ -134,16 +124,7 @@ function clearAll(): void {
         </button>
       </div>
     </div>
-    <MatchCount
-      v-if="counts !== null && counts !== undefined"
-      :counts="counts"
-    />
-    <p
-      v-else-if="counts === null"
-      class="small muted"
-    >
-      {{ words.pickTool }}
-    </p>
+    <slot />
     <button
       type="button"
       class="button ghost wide"

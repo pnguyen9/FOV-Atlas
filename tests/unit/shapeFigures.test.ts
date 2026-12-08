@@ -28,7 +28,7 @@ const groupOf = (key: string, name: string, colour: number, combined: Combined |
   aggregateSeries({ words, key, name, colour, combined, seeText: name, tool: 'vrhp', average: null })
 
 const linesOf = (overrides: Partial<ShapeFigureOptions>): ShapeFigureLine[] =>
-  shapeFigureLines({ tool: 'vrhp', series: [], showsMeans: false, labels: messages.compare.shapeFigures.labels, ...overrides })
+  shapeFigureLines({ tool: 'vrhp', series: [], radar: { view: 'shape', showMean: false }, labels: messages.compare.shapeFigures.labels, ...overrides })
 
 /** Each line as its name, then each figure's label and value. */
 const textOf = (lines: readonly ShapeFigureLine[]): string[][] =>
@@ -67,7 +67,7 @@ describe('shapeFigureLines', () => {
     const group = groupOf('bigscreen-beyond-2', 'Bigscreen Beyond 2', 3, combinedOf([vrhpBeyond, vrhpBeyondThird]))
     const highest = measureOf('7', 'Bigscreen Beyond 2', 4, vrhpBeyond)
     expect(linesOf({ series: [group, highest] }).map((line) => line.key)).toEqual(['7'])
-    const lines = linesOf({ series: [group, highest], showsMeans: true })
+    const lines = linesOf({ series: [group, highest], radar: { view: 'shape', showMean: true } })
     expect(lines.map((line) => [line.key, line.colourClass])).toEqual([
       ['bigscreen-beyond-2:mean', 'series-3'],
       ['7', 'series-4'],
@@ -78,7 +78,7 @@ describe('shapeFigureLines', () => {
   it('has no line for a headset with no shape on the radar', () => {
     const unmatched = groupOf('valve-index', 'Valve Index', 2, combinedOf([vrhpIndex]))
     const failed = groupOf('meta-quest-3', 'Meta Quest 3', 3, null)
-    const lines = linesOf({ series: [{ ...unmatched, meanMeasures: null }, failed, measureOf('7', 'Bigscreen Beyond 2', 1, vrhpBeyond)], showsMeans: true })
+    const lines = linesOf({ series: [{ ...unmatched, meanMeasures: null }, failed, measureOf('7', 'Bigscreen Beyond 2', 1, vrhpBeyond)], radar: { view: 'shape', showMean: true } })
     expect(lines.map((line) => line.name)).toEqual(['Bigscreen Beyond 2'])
   })
 

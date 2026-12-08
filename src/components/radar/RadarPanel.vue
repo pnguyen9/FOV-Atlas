@@ -10,7 +10,7 @@ import SegmentedControl from '../SegmentedControl.vue'
 import {
   chartCurvesOf,
   chartOutlinesOf,
-  drawnSeriesOf,
+  drawnShapesOf,
   outlinedSeriesOf,
   renderedNotesOf,
   sceneViewOf,
@@ -50,9 +50,9 @@ const withShapes = computed(() => shapedSeriesOf(props.series))
 const seeing = computed(() => seeingIn(props.series, compareState.radar.view))
 const through = computed(() => throughSeriesOf(withShapes.value, compareState.radar.through))
 
-const showsMeans = computed(() => showsMeansIn(props.series, compareState.radar))
+const showsMeans = computed(() => showsMeansIn(seeing.value, compareState.radar.showMean))
 
-const drawnSeries = computed(() => drawnSeriesOf(props.series, showsMeans.value))
+const drawnSeries = computed(() => drawnShapesOf(props.series, compareState.radar))
 const curves = computed(() => chartCurvesOf(drawnSeries.value, { eyeMode: eyeMode.value, seeing: seeing.value, through: through.value?.key }))
 const showsOutlines = computed(() => showsRenderedAverage(props.tool) && compareState.radar.showRendered)
 const outlined = computed(() => outlinedSeriesOf(props.series, drawnSeries.value, showsOutlines.value))

@@ -9,6 +9,7 @@ import HighestButton from './measures/HighestButton.vue'
 import MeasureListSection from './measures/MeasureListSection.vue'
 import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
+import MatchCount from '../components/MatchCount.vue'
 import LinkInMessage from '../components/LinkInMessage.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
@@ -158,8 +159,9 @@ function showView(view: CompareView): void {
         <FilterPanel
           v-if="publishedAnything"
           v-model:filters="compareState.filters"
-          :counts="filterCounts"
-        />
+        >
+          <MatchCount :counts="filterCounts" />
+        </FilterPanel>
       </div>
       <div v-if="showsResults">
         <div

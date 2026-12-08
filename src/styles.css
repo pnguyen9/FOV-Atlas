@@ -475,6 +475,10 @@ input.short {
 .measures-table .text-cell {
   white-space: normal;
 }
+/* Free text people write to tell their measures apart, such as tuning details and facial interfaces, is shown whole. */
+.measures-table .long-text {
+  min-width: 11em;
+}
 .data-table tr.clickable {
   cursor: pointer;
 }

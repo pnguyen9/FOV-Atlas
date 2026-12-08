@@ -12,7 +12,6 @@ import { useCompareFigures, type CompareFigures, type CompareFiguresOptions } fr
 import { useMeasureTabs, type MeasureTabs } from './useMeasureTabs.ts'
 import { useTickedMeasureLists, type TickedMeasureLists } from './useTickedMeasureLists.ts'
 import { headsetName } from '../../components/headsetName.ts'
-import { showsMeansIn } from '../../components/radar/radarDrawing.ts'
 import type { RadarSeries } from '../../components/radar/radarSeries.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { slotOf, useCompareState } from '../../state/compareState.ts'
@@ -78,7 +77,7 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
     const series = radarSeries.value
     return tool === null
       ? []
-      : shapeFigureLines({ tool, series, showsMeans: showsMeansIn(series, compareState.radar), labels: messages.compare.shapeFigures.labels })
+      : shapeFigureLines({ tool, series, radar: compareState.radar, labels: messages.compare.shapeFigures.labels })
   })
 
   const headsetChoices = computed(() =>

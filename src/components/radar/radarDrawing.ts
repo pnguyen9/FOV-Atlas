@@ -47,11 +47,10 @@ export const throughSeriesOf = (shaped: readonly ShapedSeries[], chosen: string 
   shaped.find((item) => item.key === chosen) ?? shaped[0]
 
 /** Whether "What you see" is shown: chosen, and some series has a shape to look through. */
-export const seeingIn = (series: readonly RadarSeries[], view: 'shape' | 'see'): boolean => view === 'see' && series.some((item) => item.measures !== null)
+export const seeingIn = (series: readonly RadarSeries[], view: 'shape' | 'see'): boolean => view === 'see' && shapedSeriesOf(series).length > 0
 
 /** Whether the groups' means are drawn: asked for, and "What you see", which draws only shapes, isn't shown. */
-export const showsMeansIn = (series: readonly RadarSeries[], { view, showMean }: { readonly view: 'shape' | 'see'; readonly showMean: boolean }): boolean =>
-  showMean && !seeingIn(series, view)
+export const showsMeansIn = (seeing: boolean, showMean: boolean): boolean => showMean && !seeing
 
 /** The series drawn, each with its main shape when it has one and its mean when `showsMeans` asks. */
 export const drawnSeriesOf = (series: readonly RadarSeries[], showsMeans: boolean): RadarSeries[] =>
@@ -59,6 +58,16 @@ export const drawnSeriesOf = (series: readonly RadarSeries[], showsMeans: boolea
     const meanMeasures = showsMeans ? item.meanMeasures : null
     return item.measures === null && meanMeasures === null ? [] : [{ ...item, meanMeasures }]
   })
+
+/** The radar options that decide which shapes are drawn. */
+export interface DrawnShapeSettings {
+  readonly view: 'shape' | 'see'
+  readonly showMean: boolean
+}
+
+/** The series the radar draws under `settings`, the one rule for the chart and the lines about its shapes. */
+export const drawnShapesOf = (series: readonly RadarSeries[], { view, showMean }: DrawnShapeSettings): RadarSeries[] =>
+  drawnSeriesOf(series, showsMeansIn(seeingIn(series, view), showMean))
 
 interface CurveSettings {
   readonly eyeMode: EyeMode

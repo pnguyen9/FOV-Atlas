@@ -7,7 +7,7 @@
 
 import { measureListCells, measureListSortColumnsFor, type MeasureListCell, type MeasureListSortColumn } from '../columns.ts'
 import { attributeColumnsOf, renderedColumnOf } from '../measures/attributeColumns.ts'
-import { sentDetailsOf } from '../measures/sentDetails.ts'
+import { sentDetailsOf, type SentDetails } from '../measures/sentDetails.ts'
 import { measureDetailsOf, type MeasureDetail } from './measureDetails.ts'
 import { headsetName } from '../../components/headsetName.ts'
 import type { Messages } from '../../i18n/messages.ts'
@@ -15,7 +15,7 @@ import { routeHref } from '../../lib/hashRoute.ts'
 import type { ContributorEntry } from '../../lib/siteData.ts'
 import { tools, type Submission, type Tool } from '../../lib/submission.ts'
 
-export interface ContributorRow {
+export interface ContributorRow extends SentDetails {
   readonly issue: number
   readonly submission: Submission
   /** The headset's name. */
@@ -25,9 +25,6 @@ export interface ContributorRow {
   readonly figures: readonly MeasureListCell[]
   /** What the row shows on demand; none for a measure without free text. */
   readonly details: readonly MeasureDetail[]
-  /** The day the issue was opened, or null when the data does not say. */
-  readonly created: string | null
-  readonly toolLink: string | null
 }
 
 export type ContributorColumn = MeasureListSortColumn<ContributorRow>

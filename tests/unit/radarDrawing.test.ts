@@ -4,6 +4,7 @@ import {
   chartCurvesOf,
   chartOutlinesOf,
   drawnSeriesOf,
+  drawnShapesOf,
   outlinedSeriesOf,
   renderedNotesOf,
   sceneViewOf,
@@ -44,7 +45,7 @@ describe('shapedSeriesOf and throughSeriesOf', () => {
   })
 })
 
-describe('seeingIn and showsMeansIn', () => {
+describe('seeingIn, showsMeansIn and drawnShapesOf', () => {
   it('shows "What you see" only when chosen and some series has a shape to look through', () => {
     expect(seeingIn([group, single], 'see')).toBe(true)
     expect(seeingIn([group, single], 'shape')).toBe(false)
@@ -52,10 +53,16 @@ describe('seeingIn and showsMeansIn', () => {
   })
 
   it('draws the means when asked, but not under "What you see"', () => {
-    expect(showsMeansIn([group, single], { view: 'shape', showMean: true })).toBe(true)
-    expect(showsMeansIn([group, single], { view: 'shape', showMean: false })).toBe(false)
-    expect(showsMeansIn([group, single], { view: 'see', showMean: true })).toBe(false)
-    expect(showsMeansIn([group], { view: 'see', showMean: true })).toBe(true)
+    expect(showsMeansIn(false, true)).toBe(true)
+    expect(showsMeansIn(false, false)).toBe(false)
+    expect(showsMeansIn(true, true)).toBe(false)
+  })
+
+  it('draws the means only while "What you see" is not shown', () => {
+    const keysOf = (series: readonly RadarSeries[], view: 'shape' | 'see'): string[] => drawnShapesOf(series, { view, showMean: true }).map((item) => item.key)
+    expect(keysOf([group, single], 'shape')).toEqual(['beyond', '7'])
+    expect(keysOf([group, single], 'see')).toEqual(['7'])
+    expect(keysOf([group], 'see')).toEqual(['beyond'])
   })
 })
 

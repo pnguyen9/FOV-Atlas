@@ -5,8 +5,8 @@
  * only. A row with details shows them on demand (`rowDetails.ts`).
  */
 
-import { computed, shallowRef, type ComputedRef, type ShallowRef, type WritableComputedRef } from 'vue'
-import { contributorGroupsOf, type ContributorColumn, type ContributorGroup, type ContributorRow } from './contributorGroups.ts'
+import { computed, shallowRef, toRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
+import { contributorGroupsOf, type ContributorColumn, type ContributorGroup } from './contributorGroups.ts'
 import { createRowDetails, type RowDetails } from './rowDetails.ts'
 import { useKeyedLoad } from '../keyedLoad.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
@@ -22,10 +22,8 @@ export interface ContributorPresenterOptions {
   readonly login: () => string
 }
 
-/** One tool's table as the page shows it. */
-export interface ContributorTable extends Omit<ContributorGroup, 'rows'> {
-  /** The measures passing the filters, in the visitor's order. */
-  readonly rows: readonly ContributorRow[]
+/** One tool's table as the page shows it: its rows are the measures passing the filters, in the visitor's order. */
+export interface ContributorTable extends ContributorGroup {
   /** How many of the tool's measures pass the filters. */
   readonly counts: FilterCounts
 }
@@ -39,12 +37,12 @@ export interface ContributorPresenter {
   readonly none: ComputedRef<boolean>
   /** One table per tool the person measured with, even when the filters hide all its rows. */
   readonly tables: ComputedRef<ContributorTable[]>
-  readonly filters: WritableComputedRef<FilterChoices>
+  readonly filters: Ref<FilterChoices>
   /** Whether a filter may be hiding measures. */
   readonly filtering: ComputedRef<boolean>
   /** Whether the person has measures and the filters hide every one. */
   readonly allHidden: ComputedRef<boolean>
-  readonly sort: ComputedRef<ListSort>
+  readonly sort: Readonly<Ref<ListSort>>
   /** Sorts every table by `column`, or turns its order around when it already sorts them. */
   readonly sortBy: (column: ContributorColumn) => void
   /** Which rows show their details. */
@@ -73,26 +71,17 @@ export function useContributorPresenter({ login }: ContributorPresenterOptions):
   const groups = computed(() => contributorGroupsOf(entries.value, messages))
   const none = computed(() => loaded.value?.ok === true && groups.value.length === 0)
 
-  const filters = computed({
-    get: () => contributorState.filters,
-    set: (chosen: FilterChoices) => {
-      contributorState.filters = chosen
-    },
-  })
+  const filters = toRef(contributorState, 'filters')
   const filtering = computed(() => filtersActive(contributorState.filters))
-  const sort = computed(() => contributorState.sort)
+  const sort = toRef(() => contributorState.sort)
 
-  const tables = computed(() =>
+  const filtered = computed(() =>
     groups.value.map(({ tool, columns, rows }): ContributorTable => {
       const matching = rows.filter((row) => submissionMatches(row.submission, contributorState.filters))
-      return {
-        tool,
-        columns,
-        rows: sortRowsBy(matching, columns, contributorState.sort),
-        counts: { matching: matching.length, total: rows.length, toolName: toolNameOf(tool) },
-      }
+      return { tool, columns, rows: matching, counts: { matching: matching.length, total: rows.length, toolName: toolNameOf(tool) } }
     }),
   )
+  const tables = computed(() => filtered.value.map((table): ContributorTable => ({ ...table, rows: sortRowsBy(table.rows, table.columns, contributorState.sort) })))
   const allHidden = computed(() => tables.value.length > 0 && tables.value.every((table) => table.rows.length === 0))
 
   function sortBy(column: ContributorColumn): void {

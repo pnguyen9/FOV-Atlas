@@ -163,10 +163,6 @@ function toggleAll(): void {
 </template>
 
 <style scoped>
-/* Facial interfaces are free text people write to tell their measures apart, so they are shown whole. */
-.long-text {
-  min-width: 11em;
-}
 tr.picked {
   background: var(--accent-soft);
 }
