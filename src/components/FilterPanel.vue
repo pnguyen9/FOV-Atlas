@@ -8,7 +8,7 @@ import { wordsFor } from '../i18n/messages.ts'
 import { aroundValue } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import { useCompareState } from '../state/compareState.ts'
-import type { FilterChoices } from '../lib/fovStats.ts'
+import { toggledChoice, type FilterChoices } from '../lib/fovStats.ts'
 import { tunings } from '../lib/storeSchema.ts'
 import { eyeDepths, gazes, noseBridges } from '../lib/submission.ts'
 
@@ -81,9 +81,13 @@ const groups: readonly Group[] = [
 ]
 
 function toggle(group: Group, value: string): void {
-  const current = group.chosen()
-  const next = current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
-  group.choose(next.length === group.options.length ? [] : next)
+  group.choose(
+    toggledChoice(
+      group.chosen(),
+      value,
+      group.options.map((option) => option.value),
+    ),
+  )
 }
 
 const anyActive = computed(() => groups.some((group) => group.chosen().length > 0))

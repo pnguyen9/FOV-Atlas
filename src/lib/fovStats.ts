@@ -32,6 +32,15 @@ export interface FilterChoices {
 }
 export type Filters = { readonly [Group in keyof FilterChoices]: readonly FilterChoices[Group][number][] }
 
+/**
+ * A filter group's values once `value` is ticked or unticked. Ticking every one of the group's
+ * `choices` accepts any value, so it gives the empty list that means the same.
+ */
+export function toggledChoice<Value extends string>(chosen: readonly Value[], value: Value, choices: readonly Value[]): Value[] {
+  const next = chosen.includes(value) ? chosen.filter((item) => item !== value) : [...chosen, value]
+  return choices.every((choice) => next.includes(choice)) ? [] : next
+}
+
 const allows = (chosen: readonly string[], value: string): boolean => chosen.length === 0 || chosen.includes(value)
 
 /** Whether an aggregate cell, keyed as `cellKey` builds it, passes every filter group. */

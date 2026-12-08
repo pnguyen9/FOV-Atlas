@@ -12,6 +12,7 @@ import {
   meanShapeOf,
   submissionMatches,
   summarize,
+  toggledChoice,
 } from '../../src/lib/fovStats'
 import type { Filters } from '../../src/lib/fovStats'
 import { aggregatePages } from '../../src/lib/storeAggregation'
@@ -267,5 +268,18 @@ describe('largestAngle', () => {
     expect(largestAngle([{ up: 40 }, { left: 120, down: 30 }])).toBe(120)
     expect(largestAngle([])).toBe(0)
     expect(largestAngle([{ up: 40 }], [{ eye: 'left', direction: 'down-left', degrees: 65 }])).toBe(65)
+  })
+})
+
+describe('toggledChoice', () => {
+  const choices = ['stock', 'tuned'] as const
+
+  it('ticks and unticks one value', () => {
+    expect(toggledChoice([], 'stock', choices)).toEqual(['stock'])
+    expect(toggledChoice(['stock'], 'stock', choices)).toEqual([])
+  })
+
+  it('treats ticking every choice as any value', () => {
+    expect(toggledChoice(['stock'], 'tuned', choices)).toEqual([])
   })
 })

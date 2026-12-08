@@ -8,7 +8,10 @@ import {
   headlineColumnsFor,
   leadingFigureOfRow,
   measureListColumnsFor,
+  sortColumnOf,
   sortRows,
+  toggledColumns,
+  unitWarningsOf,
   type CompareRow,
 } from '../../src/pages/columns'
 import { combineCells, figuresOfCombined, figuresOfMeasure } from '../../src/lib/fovStats'
@@ -18,7 +21,7 @@ import { withEntry } from '../../src/lib/storeUpdates'
 import { tools, type Submission } from '../../src/lib/submission'
 import { headsetName } from '../../src/components/headsetName'
 import { renderedAverageOf } from '../../src/lib/renderedAverage'
-import { atlasBeyond, atlasBeyondSecond, testHmdQuest, vrhpBeyond, vrhpIndex, wimfovBeyond } from './siteFixtures'
+import { atlasBeyond, atlasBeyondSecond, atlasIndex, atlasIndexWider, testHmdQuest, vrhpBeyond, vrhpIndex, wimfovBeyond } from './siteFixtures'
 
 const rowOf = (key: string, submission: Submission): CompareRow => ({
   key,
@@ -178,5 +181,47 @@ describe('headsetName', () => {
   it('names a typed model, or an unknown one by its id', () => {
     expect(headsetName({ headset: 'other', otherHeadsetName: 'Boba 3' })).toBe('Boba 3')
     expect(headsetName({ headset: 'not-listed', otherHeadsetName: '' })).toBe('not-listed')
+  })
+})
+
+describe('sortColumnOf', () => {
+  const shown = columnsFor('atlas', messages.compare).filter((column) => ['highestHorizontal', 'count'].includes(column.id))
+
+  it('sorts by the chosen column while it is shown, else by the first shown one', () => {
+    expect(sortColumnOf(shown, 'count')?.id).toBe('count')
+    expect(sortColumnOf(shown, 'averagedGap')?.id).toBe('highestHorizontal')
+    expect(sortColumnOf(shown, null)?.id).toBe('highestHorizontal')
+    expect(sortColumnOf(shown.slice(0, 0), 'count')).toBeUndefined()
+  })
+})
+
+describe('toggledColumns', () => {
+  const all = ['highestHorizontal', 'highestVertical', 'count'] as const
+
+  it('puts a column back in the tool’s order', () => {
+    expect(toggledColumns(all, ['count'], 'highestHorizontal')).toEqual(['highestHorizontal', 'count'])
+  })
+
+  it('hides a shown column, but never the last one', () => {
+    expect(toggledColumns(all, ['highestHorizontal', 'count'], 'count')).toEqual(['highestHorizontal'])
+    expect(toggledColumns(all, ['count'], 'count')).toEqual(['count'])
+  })
+})
+
+describe('unitWarningsOf', () => {
+  const columns = columnsFor('atlas', messages.compare)
+  const averagedColumns = columns.filter((column) => column.id === 'averagedHorizontal')
+  const differing = renderedAverageOf('valve-index', [atlasIndex, atlasIndexWider])
+  const indexRow: CompareRow = { ...index, key: 'valve-index', name: 'Valve Index', averaged: differing }
+  const matching: CompareRow = { ...beyond, averaged: renderedAverageOf('bigscreen-beyond-2', [atlasBeyond, atlasBeyondSecond]) }
+
+  it('names each model whose units differ, once, with a model-average column shown', () => {
+    expect(unitWarningsOf([indexRow, matching, { ...indexRow, key: '13' }, broken], averagedColumns)).toEqual([
+      { headset: 'valve-index', name: 'Valve Index', degrees: 10 },
+    ])
+  })
+
+  it('warns of nothing without a model-average column', () => {
+    expect(unitWarningsOf([indexRow], columns.filter((column) => column.id === 'count'))).toEqual([])
   })
 })

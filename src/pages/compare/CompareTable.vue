@@ -5,12 +5,11 @@
  * among themselves.
  */
 import { computed } from 'vue'
-import { columnsFor, formatCell, sortRows, type CompareRow, type MeasureRow } from '../columns.ts'
+import { columnsFor, formatCell, sortColumnOf, sortRows, toggledColumns, unitWarningsOf, type CompareRow, type MeasureRow } from '../columns.ts'
 import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { nextSort, sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
 import { formatDegrees } from '../../lib/degrees.ts'
-import { unitDifference } from '../../lib/renderedAverage.ts'
 import { angleOriginOf, hasViewArea, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { seriesSlotCount, slotOf, useCompareState } from '../../state/compareState.ts'
 import { useNavigate } from '../../state/route.ts'
@@ -33,9 +32,7 @@ const { slotsFull, toggleHeadset, toggleMeasure } = compareState
 const columns = computed(() => columnsFor(props.tool, messages.compare))
 const shownIds = computed(() => compareState.columns[props.tool])
 const shownColumns = computed(() => columns.value.filter((column) => shownIds.value.includes(column.id)))
-const sortColumn = computed(
-  () => shownColumns.value.find((column) => column.id === compareState.sort.column) ?? shownColumns.value[0],
-)
+const sortColumn = computed(() => sortColumnOf(shownColumns.value, compareState.sort.column))
 const sortedRows = computed(() =>
   sortColumn.value === undefined ? [...props.rows] : sortRows(props.rows, sortColumn.value, compareState.sort.descending),
 )
@@ -64,24 +61,19 @@ function sortBy(id: CompareColumnId): void {
 }
 
 function toggleColumn(id: CompareColumnId): void {
-  const shown = shownIds.value
-  if (shown.includes(id)) {
-    if (shown.length > 1) compareState.columns[props.tool] = shown.filter((column) => column !== id)
-  } else {
-    compareState.columns[props.tool] = columns.value.map((column) => column.id).filter((column) => column === id || shown.includes(column))
-  }
+  compareState.columns[props.tool] = toggledColumns(
+    columns.value.map((column) => column.id),
+    shownIds.value,
+    id,
+  )
 }
 
-/** Shown with the model-average columns: one line per model whose units report drawing noticeably different pictures. */
-const unitWarnings = computed(() => {
-  if (!shownColumns.value.some((column) => column.id.startsWith('averaged'))) return []
-  const byHeadset = new Map<string, string>()
-  for (const row of sortedRows.value) {
-    const difference = row.averaged === null || row.averaged === undefined ? null : unitDifference(row.averaged)
-    if (difference !== null && !byHeadset.has(row.headset)) byHeadset.set(row.headset, words.unitWarning({ name: row.name, degrees: formatDegrees(difference) }))
-  }
-  return [...byHeadset].map(([headset, text]) => ({ headset, text }))
-})
+const unitWarnings = computed(() =>
+  unitWarningsOf(sortedRows.value, shownColumns.value).map(({ headset, name, degrees }) => ({
+    headset,
+    text: words.unitWarning({ name, degrees: formatDegrees(degrees) }),
+  })),
+)
 
 const full = computed(() => slotsFull())
 const slotClass = (headset: string): string | undefined => {

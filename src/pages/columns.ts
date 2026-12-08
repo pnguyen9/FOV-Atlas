@@ -11,7 +11,7 @@ import { formatDegrees } from '../lib/degrees.ts'
 import { sortByValue } from '../lib/listSort.ts'
 import { figuresOfMeasure, type Figures, type Summary } from '../lib/fovStats.ts'
 import { eyePairFigures, leadingFigureOf, type EyePair } from '../lib/measureRanking.ts'
-import { renderedMean, type RenderedAverage, type RenderedValueName } from '../lib/renderedAverage.ts'
+import { renderedMean, unitDifference, type RenderedAverage, type RenderedValueName } from '../lib/renderedAverage.ts'
 import type { Submission, Tool } from '../lib/submission.ts'
 import type { FigureName } from '../lib/figures.ts'
 import type { MeasureNaming } from '../state/localMeasures.ts'
@@ -328,3 +328,37 @@ export const sortRows = <Row extends CompareRow>(rows: readonly Row[], column: F
     column.value,
     descending,
   )
+
+/** The column a table sorts by: the chosen one while it is shown, else the first shown column. */
+export const sortColumnOf = <Shown extends FigureColumn>(shown: readonly Shown[], chosen: CompareColumnId | null): Shown | undefined =>
+  shown.find((column) => column.id === chosen) ?? shown[0]
+
+/**
+ * The columns shown once `id` is toggled, in the tool's order (`all`). The last shown column stays,
+ * so the table never loses every figure.
+ */
+export function toggledColumns(all: readonly CompareColumnId[], shown: readonly CompareColumnId[], id: CompareColumnId): CompareColumnId[] {
+  if (!shown.includes(id)) return all.filter((column) => column === id || shown.includes(column))
+  return shown.length > 1 ? shown.filter((column) => column !== id) : [...shown]
+}
+
+/** A model whose units report drawing noticeably different pictures, by `degrees` (see `unitDifference`). */
+export interface UnitWarning {
+  readonly headset: string
+  readonly name: string
+  readonly degrees: number
+}
+
+/**
+ * Shown with the model-average columns: each model whose units report drawing noticeably different
+ * pictures, once, in row order; none while no such column is shown.
+ */
+export function unitWarningsOf(rows: readonly CompareRow[], shown: readonly FigureColumn[]): UnitWarning[] {
+  if (!shown.some((column) => column.id.startsWith('averaged'))) return []
+  const byHeadset = new Map<string, UnitWarning>()
+  for (const { headset, name, averaged } of rows) {
+    const degrees = averaged === null || averaged === undefined ? null : unitDifference(averaged)
+    if (degrees !== null && !byHeadset.has(headset)) byHeadset.set(headset, { headset, name, degrees })
+  }
+  return [...byHeadset.values()]
+}
