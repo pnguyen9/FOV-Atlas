@@ -2,14 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createApp, defineComponent, h, inject, watch, type FunctionalComponent } from 'vue'
-import { messages } from '../../src/i18n/generated/en'
-import { messagesKey } from '../../src/i18n/useMessages'
 import { answerModeKey, type AnswerModeStorage } from '../../src/lib/answerModeMemory'
 import { identity } from '../../src/lib/headFrame'
 import { draftKey } from '../../src/pages/addMeasure/draftContext'
 import { useMeasureRun, type MeasureRun } from '../../src/pages/measure/useMeasureRun'
 import type { MeasureEnvironment, XrSystemLike } from '../../src/lib/xrSession'
-import { measureBrowserKey, type MeasureBrowser } from '../../src/state/measureBrowser'
+import type { MeasureBrowser } from '../../src/state/measureBrowser'
+import { provideAll, providedMeasureBrowser, providedMessages } from './visitState'
 import { answerByHead, contradictingAnswers, environmentWith, FakeSession, frameViews, onHeadPointing, onNo, onYes, readyByController, readyByHead, straightHeadset } from './xrFixtures'
 
 /** A storage holding its items in memory, as a browser's local storage would. */
@@ -55,8 +54,7 @@ function hosted(browser: MeasureBrowser, canvas: HTMLCanvasElement | null = docu
     },
   })
   const app = createApp(Host)
-  app.provide(measureBrowserKey, browser)
-  app.provide(messagesKey, messages)
+  provideAll(app, { ...providedMessages, ...providedMeasureBrowser(browser) })
   app.mount(document.createElement('div'))
   const { run, providedDraft } = captured
   if (run === null) throw new Error('the host did not set up')

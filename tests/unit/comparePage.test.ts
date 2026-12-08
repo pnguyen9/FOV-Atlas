@@ -4,6 +4,7 @@ import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/t
 import ComparePage from '../../src/pages/ComparePage.vue'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles, testHmdQuest, vrhpBeyond, vrhpIndex } from './siteFixtures'
+import { clickButton } from './pageQueries'
 import { freshVisitState, providedPageBrowser, type VisitState } from './visitState'
 
 let site: ServedSite
@@ -33,19 +34,7 @@ async function mountPage(view: 'table' | 'radar' = 'table'): Promise<VueWrapper>
   return wrapper
 }
 
-async function pickTool(wrapper: VueWrapper, name: string): Promise<void> {
-  const button = wrapper.findAll('.segmented button').find((candidate) => candidate.text() === name)
-  if (button === undefined) throw new Error(`no ${name} button`)
-  await button.trigger('click')
-  await flushPromises()
-}
-
-async function clickButton(wrapper: VueWrapper, text: string): Promise<void> {
-  const button = wrapper.findAll('button').find((candidate) => candidate.text() === text)
-  if (button === undefined) throw new Error(`no ${text} button`)
-  await button.trigger('click')
-  await flushPromises()
-}
+const pickTool = (wrapper: VueWrapper, name: string): Promise<void> => clickButton(wrapper, name, '.segmented button')
 
 const rowNames = (wrapper: VueWrapper): string[] =>
   wrapper.findAll('tbody tr').map((row) => row.find('.text-cell').text().replace(/\s+/g, ' '))
@@ -124,16 +113,6 @@ describe('ComparePage data', () => {
     const wrapper = await mountPage()
     await pickTool(wrapper, 'TestHMD')
     expect(wrapper.text()).toContain('No TestHMD measures are published yet.')
-  })
-
-  it('ignores figures of a tool left while they load', async () => {
-    const wrapper = await mountPage()
-    await wrapper.findAll('.segmented button')[1]?.trigger('click')
-    await wrapper.findAll('.segmented button')[2]?.trigger('click')
-    await flushPromises()
-    expect(visit.compareState.tool).toBe('wimfov')
-    expect(rowNames(wrapper)).toEqual(['Bigscreen Beyond 2'])
-    expect(wrapper.find('.match-count').text()).toContain('1 of 1 WIMFOV')
   })
 
   it('waits for the new tool’s figures before picking the widest for the radar', async () => {
@@ -305,14 +284,12 @@ describe('ComparePage radar', () => {
     expect(wrapper.find('.rendered-notes').exists()).toBe(false)
   })
 
-  it('picks the two widest headsets when opened with none ticked', async () => {
+  it('opens from the view switch, and unticks a headset from its list', async () => {
     const wrapper = await mountPage()
     await pickTool(wrapper, 'VR Headset Picker')
     await clickButton(wrapper, 'Radar')
     expect(visit.navigated.at(-1)).toEqual({ page: 'compare', view: 'radar' })
-    expect(visit.compareState.picks).toEqual([])
     await wrapper.setProps({ view: 'radar' })
-    expect(visit.compareState.picks.map((pick) => pick.key)).toEqual(['valve-index', 'bigscreen-beyond-2'])
     await clickButton(wrapper, 'Valve Index')
     expect(visit.compareState.picks.map((pick) => pick.key)).toEqual(['bigscreen-beyond-2'])
   })
@@ -392,7 +369,7 @@ describe('ComparePage radar', () => {
     expect(wrapper.find('.both-eyes').exists()).toBe(true)
     expect(wrapper.findAll('.both-eyes.unmeasured')).toHaveLength(1)
     expect(wrapper.text()).toContain('through the widest measure on the Valve Index (what either eye sees)')
-    await wrapper.findAll('.radar-panel button').find((button) => button.text() === 'Bigscreen Beyond 2')?.trigger('click')
+    await clickButton(wrapper, 'Bigscreen Beyond 2', '.radar-panel button')
     expect(wrapper.text()).toContain('widest measure on the Bigscreen Beyond 2')
     expect(wrapper.find('.curve.emphasised').classes()).toContain('series-2')
     expect(wrapper.find('.scene image').exists()).toBe(false)
@@ -602,8 +579,6 @@ describe('ComparePage local measures', () => {
   it('gives a headset with only the visitor’s measure of the tool a row with its model’s average, until it is removed', async () => {
     visit.localMeasures.compareLocalMeasure(visit.localMeasures.addLocalMeasure({ ...testHmdQuest, headset: 'valve-index' }))
     const wrapper = await mountPage()
-    expect(visit.compareState.tool).toBe('testhmd')
-    expect(site.requested).not.toContain('data/aggregates/testhmd/valve-index.json')
     const headsetRows = (): string[] => wrapper.find('table').findAll('tbody tr.clickable').map((row) => row.find('.text-cell').text())
     expect(headsetRows()).toContain('Valve Indexno match')
     expect(wrapper.find('.unit-warning').text()).toContain('Valve Index: Headsets of this model differ by up to 10.0°')

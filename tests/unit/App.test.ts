@@ -6,6 +6,7 @@ import { encodeMeasureParameter } from '../../src/lib/measureFile'
 import { testHmdSubmission } from './fixtures'
 import { providedFiles, serveSite, type ServedSite } from './serveSite'
 import { siteFiles } from './siteFixtures'
+import { buttonNamed } from './pageQueries'
 import { providedMeasureBrowser, providedMessages, providedPageBrowser } from './visitState'
 
 /** Waits for the page to load: some pages are loaded only when first opened. */
@@ -99,8 +100,7 @@ describe('App', () => {
     site = serveSite(siteFiles())
     const wrapper = mountApp()
     await goTo('#compare')
-    const vrhpButton = wrapper.findAll('.segmented button').find((button) => button.text() === 'VR Headset Picker')
-    await vrhpButton?.trigger('click')
+    await buttonNamed(wrapper, 'VR Headset Picker', '.segmented button').trigger('click')
     await settled()
     await wrapper.findAll('tbody input[type="checkbox"]')[1]?.trigger('change')
     await goTo('#method')

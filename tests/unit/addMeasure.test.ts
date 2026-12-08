@@ -12,6 +12,7 @@ import { emptyDraft, type MeasureDraft } from '../../src/lib/measureDraft'
 import { encodeMeasureParameter, encodeMeasureText, maximumMeasureTextLength, parseMeasureInput, parseMeasureText } from '../../src/lib/measureFile'
 import { wimfovResultLink } from '../../src/lib/wimfov'
 import { atlasSubmission, encodeVrhpPayload, testHmdSubmission, wimfovPoints, wimfovResultId } from './fixtures'
+import { buttonNamed } from './pageQueries'
 import { freshVisitState, providedPageBrowser, type VisitState } from './visitState'
 
 const vrhpLink = (parts = {}): string =>
@@ -353,12 +354,6 @@ describe('ReviewStep compare only', () => {
     noseBridge: 'high',
     gaze: 'fixed',
   }
-  const buttonNamed = (wrapper: VueWrapper, text: string) => {
-    const button = wrapper.findAll('button').find((candidate) => candidate.text() === text)
-    if (button === undefined) throw new Error(`no ${text} button`)
-    return button
-  }
-
   it('adds the measure for this tab only, then offers where to go', async () => {
     const startOver = vi.fn<() => void>()
     const { wrapper } = mountStep(ReviewStep, listed, startOver)

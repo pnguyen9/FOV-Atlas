@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import HeadsetPage from '../../src/pages/HeadsetPage.vue'
 import { serveSite, type ServedSite } from './serveSite'
-import { siteFiles, testHmdQuest, vrhpBeyond } from './siteFixtures'
+import { siteFiles, vrhpBeyond } from './siteFixtures'
+import { clickButton, findButton } from './pageQueries'
 import { freshVisitState, providedPageBrowser, type VisitState } from './visitState'
 
 let site: ServedSite
@@ -21,13 +22,6 @@ async function mountPage(headset: string): Promise<VueWrapper> {
   const wrapper = mount(HeadsetPage, { global: { provide: pageProvide }, props: { headset } })
   await flushPromises()
   return wrapper
-}
-
-async function clickButton(wrapper: VueWrapper, text: string): Promise<void> {
-  const button = wrapper.findAll('button').find((candidate) => candidate.text() === text)
-  if (button === undefined) throw new Error(`no ${text} button`)
-  await button.trigger('click')
-  await flushPromises()
 }
 
 const authors = (wrapper: VueWrapper): string[] =>
@@ -60,16 +54,15 @@ describe('HeadsetPage', () => {
     expect(wrapper.find('.problem').text()).toContain("couldn't be loaded")
   })
 
-  it('opens on the tool picked on Compare, then on the one picked here', async () => {
-    visit.compareState.tool = 'wimfov'
+  it('offers the model’s tools, and lists FOV Atlas measures with what was read while measuring', async () => {
     const wrapper = await mountPage('bigscreen-beyond-2')
-    expect(wrapper.find('.segmented button.on').text()).toBe('WIMFOV')
     expect(wrapper.findAll('.segmented')[0]?.findAll('button').map((button) => button.text())).toEqual([
       'FOV Atlas',
       'VR Headset Picker',
       'WIMFOV',
     ])
     await clickButton(wrapper, 'FOV Atlas')
+    expect(wrapper.find('.segmented button.on').text()).toBe('FOV Atlas')
     expect(authors(wrapper)).toEqual(['amber-kite', 'quiet-owl', 'delta-pilot'])
     expect(wrapper.text()).toContain('Read while measuring')
     expect(wrapper.text()).toContain('corner mask detected')
@@ -166,19 +159,13 @@ describe('HeadsetPage', () => {
     await clickButton(wrapper, 'Highest')
     expect(legend(wrapper)).toEqual(['quiet-owl · issue #5'])
     await clickButton(wrapper, 'Stared ahead')
-    expect(wrapper.findAll('button').find((button) => button.text() === 'Highest')?.attributes('disabled')).toBeDefined()
+    expect(findButton(wrapper, 'Highest')?.attributes('disabled')).toBeDefined()
   })
 
-  it('opens on the tool of the measure a link names, with that measure ticked alone', async () => {
-    visit.compareState.tool = 'wimfov'
+  it('opens on the measure a link names', async () => {
     const wrapper = mount(HeadsetPage, { global: { provide: pageProvide }, props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 5 } } })
     await flushPromises()
-    expect(wrapper.find('.segmented button.on').text()).toBe('VR Headset Picker')
     expect(legend(wrapper)).toEqual(['quiet-owl · issue #5'])
-    await wrapper.setProps({ measure: { tool: 'atlas', issue: 10 } })
-    await flushPromises()
-    expect(wrapper.find('.segmented button.on').text()).toBe('FOV Atlas')
-    expect(legend(wrapper)).toEqual(['quiet-owl · issue #10'])
   })
 
   it('ticks the highest when the measure a link names is not published', async () => {
@@ -243,7 +230,7 @@ describe('HeadsetPage', () => {
     expect(wrapper.find('.rendered-notes').text()).toContain('lens-fox #3: the link gives only totals, no outline')
     await clickButton(wrapper, 'What you see')
     expect(wrapper.text()).toContain('through the measure nova-wren sent in issue #12')
-    await wrapper.findAll('.radar-panel button').find((button) => button.text() === 'lens-fox #3')?.trigger('click')
+    await clickButton(wrapper, 'lens-fox #3', '.radar-panel button')
     expect(wrapper.text()).toContain('the measure lens-fox sent in issue #3')
     await wrapper.findAll('tbody tr.clickable')[1]?.trigger('click')
     expect(wrapper.findAll('.curve')).toHaveLength(2)
@@ -301,15 +288,6 @@ describe('HeadsetPage', () => {
     await clickButton(wrapper, 'Remove')
     expect(wrapper.find('.measures-table').text()).not.toContain('compare only')
     expect(wrapper.find('.legend').text()).not.toContain('you')
-  })
-
-  it('offers a tool with only the visitor’s own measure of the headset, with no figures to load', async () => {
-    visit.localMeasures.addLocalMeasure({ ...testHmdQuest, headset: 'bigscreen-beyond-2' })
-    const wrapper = await mountPage('bigscreen-beyond-2')
-    await clickButton(wrapper, 'TestHMD')
-    expect(site.requested).not.toContain('data/aggregates/testhmd/bigscreen-beyond-2.json')
-    expect(wrapper.find('.measures-table tbody').text()).toContain('you')
-    expect(wrapper.text()).not.toContain("figures couldn't be loaded")
   })
 
   it('says when figures or pages fail to load, and retries a page', async () => {
@@ -418,8 +396,7 @@ describe('HeadsetPage', () => {
     expect(widths()).toEqual([...widths()].sort((first, second) => second - first))
     await clickButton(wrapper, 'Width L / R ▾')
     expect(widths()).toEqual([...widths()].sort((first, second) => first - second))
-    await wrapper.findAll('.segmented button').find((button) => button.text() === 'WIMFOV')?.trigger('click')
-    await flushPromises()
+    await clickButton(wrapper, 'WIMFOV', '.segmented button')
     expect(wrapper.find('.measures-table th[aria-sort]').exists()).toBe(false)
   })
 

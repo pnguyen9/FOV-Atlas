@@ -1,4 +1,4 @@
-import { createApp, effectScope, type EffectScope } from 'vue'
+import { createApp, effectScope, type App, type EffectScope } from 'vue'
 import { messages } from '../../src/i18n/generated/en'
 import { messagesKey } from '../../src/i18n/useMessages'
 import type { Route } from '../../src/lib/hashRoute'
@@ -51,10 +51,15 @@ export interface RunInVisit<Result> {
   readonly scope: EffectScope
 }
 
+/** Provides to `app` what `provide` holds, a record made for `mount`'s `global.provide`. */
+export function provideAll(app: App, provide: Record<symbol, unknown>): void {
+  for (const key of Object.getOwnPropertySymbols(provide)) app.provide(key, Reflect.get(provide, key))
+}
+
 /** Runs a composable with the visit's state provided, as the app root provides it, without mounting a page. */
 export function runInVisit<Result>(visit: VisitState, composable: () => Result): RunInVisit<Result> {
   const app = createApp({})
-  for (const key of Object.getOwnPropertySymbols(visit.provide)) app.provide(key, Reflect.get(visit.provide, key))
+  provideAll(app, visit.provide)
   const scope = effectScope()
   const result = app.runWithContext(() => scope.run(composable))
   if (result === undefined) throw new Error('the scope did not run')

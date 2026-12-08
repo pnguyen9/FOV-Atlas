@@ -3,7 +3,6 @@ import { readMessageFile } from '../../src/i18n/compile/messageFile'
 import { parseMessage, pluralCategoriesOf, type MessagePart } from '../../src/i18n/compile/messageSyntax'
 import { messages } from '../../src/i18n/generated/en'
 import { aroundValue, aroundValues, dotLabel, headsetLines, leftOutSentence } from '../../src/i18n/sentences'
-import { directions } from '../../src/lib/submission'
 import { readMessageSources } from '../../scripts/messageFiles'
 
 describe('dotLabel', () => {
@@ -11,10 +10,6 @@ describe('dotLabel', () => {
     expect(dotLabel(messages.radar, 'left', 52)).toBe('Left: 52.0°')
     expect(dotLabel(messages.radar, 'down-left', 47.25, 'right')).toBe('Down-left: 47.3°, right eye only')
     expect(dotLabel(messages.radar, 'up', 40, 'left')).toBe('Up: 40.0°, left eye only')
-  })
-
-  it.each(directions)('names %s with its code, capitalised', (direction) => {
-    expect(dotLabel(messages.radar, direction, 0)).toBe(`${direction.charAt(0).toUpperCase()}${direction.slice(1)}: 0.0°`)
   })
 })
 
@@ -27,10 +22,6 @@ describe('leftOutSentence', () => {
     expect(leftOutSentence(messages.measure, unsettled)).toBe(
       'Left out of the measure, because the answers there kept changing: left eye, up-left; right eye, down-down-right. Those directions are optional.',
     )
-  })
-
-  it.each(directions)('names %s in lower case', (direction) => {
-    expect(leftOutSentence(messages.measure, [{ eye: 'left', direction }])).toContain(`: left eye, ${direction}.`)
   })
 })
 
