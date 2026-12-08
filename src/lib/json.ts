@@ -12,6 +12,16 @@ export function parseJson(json: string): unknown {
   }
 }
 
+/**
+ * The value `value` holds under `name` as its own data property; undefined for anything else. An
+ * inherited property, such as one from the prototype or `__proto__`, never answers, and a getter is
+ * never run.
+ */
+export function ownField(value: unknown, name: string): unknown {
+  if (typeof value !== 'object' || value === null) return undefined
+  return Object.getOwnPropertyDescriptor(value, name)?.value
+}
+
 export const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 

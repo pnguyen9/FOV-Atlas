@@ -6,6 +6,7 @@
  * whole sentence its own way.
  */
 
+import { ownField } from '../lib/json.ts'
 import type { Messages } from './generated/messageTypes.ts'
 
 export type { Messages }
@@ -21,6 +22,6 @@ export type MeasureMessages = Messages['measure']
  * leftOutDirection) is passed the code straight.
  */
 export function wordsFor<Key extends string>(record: Readonly<Record<Key, string>>, key: Key): string {
-  const words: unknown = Object.getOwnPropertyDescriptor(record, key)?.value
+  const words = ownField(record, key)
   return typeof words === 'string' ? words : key
 }

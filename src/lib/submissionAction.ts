@@ -26,6 +26,7 @@ import {
   type RenderedValueName,
 } from './renderedAverage.ts'
 import { formatDegrees } from './degrees.ts'
+import { ownField } from './json.ts'
 import { loginPattern, readsOwnEdges, toolNameOf, tools, type Submission, type TextField, type Tool } from './submission.ts'
 import { aggregatePages } from './storeAggregation.ts'
 import { aggregatePath, contributorPath, entriesPerPage, indexPath, lookupNumberOf, lookupPath, pagePath } from './storeLayout.ts'
@@ -85,19 +86,14 @@ export interface ActionResult {
   readonly renderedDiffers: boolean
 }
 
-function field(value: unknown, name: string): unknown {
-  if (typeof value !== 'object' || value === null) return undefined
-  return Object.getOwnPropertyDescriptor(value, name)?.value
-}
-
 function loginOf(user: unknown): string | null {
-  const login = field(user, 'login')
+  const login = ownField(user, 'login')
   return typeof login === 'string' && loginPattern.test(login) ? login : null
 }
 
 function labelsOf(issue: unknown): readonly string[] {
-  const labels = field(issue, 'labels')
-  return Array.isArray(labels) ? labels.map((label) => field(label, 'name')).filter((name) => typeof name === 'string') : []
+  const labels = ownField(issue, 'labels')
+  return Array.isArray(labels) ? labels.map((label) => ownField(label, 'name')).filter((name) => typeof name === 'string') : []
 }
 
 /**
@@ -106,34 +102,34 @@ function labelsOf(issue: unknown): readonly string[] {
  * anyone but the issue author, and `/recheck` from anyone without write access.
  */
 export function readEvent(eventName: string, payload: unknown): ActionEvent | null {
-  const issue = field(payload, 'issue')
-  const action = field(payload, 'action')
-  const number = field(issue, 'number')
-  const author = loginOf(field(issue, 'user'))
+  const issue = ownField(payload, 'issue')
+  const action = ownField(payload, 'action')
+  const number = ownField(issue, 'number')
+  const author = loginOf(ownField(issue, 'user'))
   const labels = labelsOf(issue)
   if (typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1 || author === null) return null
   if (!labels.includes(submissionLabel) || labels.includes(withdrawnLabel)) return null
-  if (field(issue, 'pull_request') !== undefined) return null
-  const createdAt = field(issue, 'created_at')
+  if (ownField(issue, 'pull_request') !== undefined) return null
+  const createdAt = ownField(issue, 'created_at')
   const created = isIssueTimestamp(createdAt) ? createdAt : null
 
   if (eventName === 'issues') {
-    const bodyChanged = field(field(payload, 'changes'), 'body') !== undefined
+    const bodyChanged = ownField(ownField(payload, 'changes'), 'body') !== undefined
     if (action !== 'opened' && !(action === 'edited' && bodyChanged)) return null
-    const body = field(issue, 'body')
+    const body = ownField(issue, 'body')
     return { kind: 'submission', issue: number, author, body: typeof body === 'string' ? body : '', created }
   }
   if (eventName === 'issue_comment' && action === 'created') {
-    const comment = field(payload, 'comment')
-    const text = field(comment, 'body')
-    const commenter = loginOf(field(comment, 'user'))
+    const comment = ownField(payload, 'comment')
+    const text = ownField(comment, 'body')
+    const commenter = loginOf(ownField(comment, 'user'))
     const command = typeof text === 'string' ? text.trim() : ''
     // Logins are case-insensitive on GitHub.
     if (command === withdrawCommand && commenter?.toLowerCase() === author.toLowerCase()) {
       return { kind: 'withdraw', issue: number, author }
     }
-    if (command === recheckCommand && maintainerAssociations.includes(field(comment, 'author_association'))) {
-      const body = field(issue, 'body')
+    if (command === recheckCommand && maintainerAssociations.includes(ownField(comment, 'author_association'))) {
+      const body = ownField(issue, 'body')
       return { kind: 'submission', issue: number, author, body: typeof body === 'string' ? body : '', created }
     }
   }

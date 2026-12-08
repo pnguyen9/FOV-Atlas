@@ -10,7 +10,7 @@
  */
 
 import { maximumRadialDegrees } from './degrees.ts'
-import { isPlainObject, parseJson } from './json.ts'
+import { isPlainObject, ownField, parseJson } from './json.ts'
 import { plainTextProblem } from './plainText.ts'
 import type { Direction, EyeMeasure, EyeMeasures } from './submission.ts'
 
@@ -82,7 +82,7 @@ function parsePointsText(points: string): WimfovPointsResult {
 function pointsOfJson(text: string): string | null {
   const parsed = parseJson(text)
   if (!isPlainObject(parsed)) return null
-  const points: unknown = Object.getOwnPropertyDescriptor(parsed, 'points')?.value
+  const points = ownField(parsed, 'points')
   return typeof points === 'string' ? points : null
 }
 
@@ -138,8 +138,7 @@ export function parseWimfovPage(html: string, expectedResultId: string): WimfovP
 
   const data = parseJson(literal)
   if (!isPlainObject(data)) return unrecognised
-  const field = (name: string): unknown => Object.getOwnPropertyDescriptor(data, name)?.value
-  const [resultId, points, model = ''] = [field('sid'), field('points'), field('model')]
+  const [resultId, points, model = ''] = [ownField(data, 'sid'), ownField(data, 'points'), ownField(data, 'model')]
   if (typeof points !== 'string' || typeof model !== 'string') return unrecognised
   if (plainTextProblem(model, { maximumLength: maximumModelLength, multiline: false }) !== null) return unrecognised
   if (resultId !== expectedResultId) return { ok: false, error: 'wimfov-page-id-mismatch' }
