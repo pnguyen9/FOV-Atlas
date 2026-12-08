@@ -69,6 +69,20 @@ export const leadingFigureOf = (tool: Tool, values: FigureValues): number | unde
   hasViewArea(tool) ? values.get('area') : largestOf(values, headlineFiguresOf(tool).width)
 
 /**
+ * How a tool's highest measure is chosen: the largest for a tool whose measures carry an area (see
+ * `viewArea.ts`), the widest for the others.
+ */
+export type HighestKind = 'largest' | 'widest'
+export const highestKindOf = (tool: Tool): HighestKind => (hasViewArea(tool) ? 'largest' : 'widest')
+
+/** What a tool's highest measure is the largest or the widest of: the area both eyes see, one eye's picture width, or both eyes' horizontal. */
+export type HighestBasis = 'area' | 'pictureWidth' | 'horizontal'
+export function highestBasisOf(tool: Tool): HighestBasis {
+  if (hasViewArea(tool)) return 'area'
+  return angleOriginOf(tool) === 'picture' ? 'pictureWidth' : 'horizontal'
+}
+
+/**
  * The rankings measures are put in order by: `highest`, the tool's highest measure, which the radar
  * draws whole and which alone keeps its angles in the aggregates, and one per eye pair.
  */

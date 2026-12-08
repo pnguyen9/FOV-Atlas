@@ -22,6 +22,7 @@ import {
 import type { RadarSeries } from './radarSeries.ts'
 import { useCompareState } from '../../state/compareState.ts'
 import { wordsFor } from '../../i18n/messages.ts'
+import { aroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { formatDegrees } from '../../lib/degrees.ts'
 import { eyeModeFor } from '../../lib/fovStats.ts'
@@ -68,11 +69,13 @@ const viewOptions = [
 const sceneOptions = sceneNames.map((name: SceneName) => ({ value: name, label: wordsFor(words.sceneNames, name) }))
 const throughOptions = computed(() => withShapes.value.map((item) => ({ value: item.key, label: item.name })))
 
+/** Each outline's note, with its model's unit warning, when it has one, set apart for the warning colour. */
 const renderedNotes = computed(() =>
-  renderedNotesOf(outlined.value).map((note) => ({
-    ...note,
-    warning: note.unitDifference === null ? null : words.unitWarning({ degrees: formatDegrees(note.unitDifference) }),
-  })),
+  renderedNotesOf(outlined.value).map((note) => {
+    if (note.unitDifference === null) return { ...note, before: note.text, warning: null, after: '' }
+    const warning = words.unitWarning({ degrees: formatDegrees(note.unitDifference) })
+    return { ...note, ...aroundValue((value) => words.noteWithWarning({ note: note.text, warning: value })), warning }
+  }),
 )
 
 /** The key of the series pointed at in the legend or the outline notes, which the chart draws bolder. */
@@ -230,10 +233,10 @@ onBeforeUnmount(() => {
             <span
               class="legend-line dotted"
               aria-hidden="true"
-            />{{ note.text }}<span
+            />{{ note.before }}<span
               v-if="note.warning !== null"
               class="unit-warning"
-            >{{ note.warning }}</span>
+            >{{ note.warning }}</span>{{ note.after }}
           </li>
         </ul>
       </div>

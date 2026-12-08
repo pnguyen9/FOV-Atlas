@@ -1,6 +1,8 @@
 <script setup lang="ts">
-/** Mounted alone inside a frame, without the app root, so it reads the messages itself as the app root does. */
-import { messages } from './i18n/generated/en.ts'
+/** Mounted alone inside a frame in place of the app root, with the same messages provided to it. */
+import { useMessages } from './i18n/useMessages.ts'
+
+const messages = useMessages()
 </script>
 
 <template>

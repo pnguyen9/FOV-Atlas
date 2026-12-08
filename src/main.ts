@@ -1,5 +1,7 @@
 import { createApp } from 'vue'
 import { rootComponent } from './rootComponent'
+import { messages } from './i18n/generated/en'
+import { messagesKey } from './i18n/useMessages'
 import { browserStorage } from './lib/browserStorage'
 import { createPublishedFiles } from './lib/publishedFiles'
 import { measureBrowserKey, type MeasureBrowser } from './state/measureBrowser'
@@ -17,4 +19,9 @@ const measureBrowser: MeasureBrowser = {
   answerModeStorage: browserStorage,
 }
 
-createApp(rootComponent(window)).provide(publishedFilesKey, publishedFiles).provide(measureBrowserKey, measureBrowser).mount('#app')
+// The one place the site chooses the visitor's language: every page and component reads these messages.
+createApp(rootComponent(window))
+  .provide(messagesKey, messages)
+  .provide(publishedFilesKey, publishedFiles)
+  .provide(measureBrowserKey, measureBrowser)
+  .mount('#app')

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue'
-import { messages } from './i18n/generated/en.ts'
-import { provideMessages } from './i18n/useMessages.ts'
+import { useMessages } from './i18n/useMessages.ts'
 import { navigation, navigationPageOf, routeHref, useHashRoute } from './lib/hashRoute.ts'
 import HomePage from './pages/HomePage.vue'
 import HowItWorksPage from './pages/HowItWorksPage.vue'
@@ -16,7 +15,7 @@ const ContributorPage = defineAsyncComponent(() => import('./pages/ContributorPa
 const HeadsetPage = defineAsyncComponent(() => import('./pages/HeadsetPage.vue'))
 const MeasurePage = defineAsyncComponent(() => import('./pages/MeasurePage.vue'))
 
-provideMessages(messages)
+const messages = useMessages()
 const compareState = createCompareState()
 provideCompareState(compareState)
 provideLocalMeasures(createLocalMeasures(compareState))

@@ -119,12 +119,12 @@ export interface Messages {
     }
     /** The name typed for a model missing from the catalog. */
     readonly headsetName: {
-      readonly tooLong: (parameters: { readonly maximumLength: string | number }) => string
+      readonly tooLong: (parameters: { readonly maximumLength: number }) => string
       readonly notPlainText: string
     }
     /** The optional texts of the Setup step, and the IPD. */
     readonly setup: {
-      readonly tooLong: (parameters: { readonly maximumLength: string | number }) => string
+      readonly tooLong: (parameters: { readonly maximumLength: number }) => string
       readonly headingLine: string
       readonly notPlainText: string
       readonly ipdOutOfRange: (parameters: { readonly minimum: string | number; readonly maximum: string | number }) => string
@@ -245,8 +245,10 @@ export interface Messages {
     /** Follows the eyeLetters marks. */
     readonly oneEyeKey: string
     readonly renderedNotesIntro: string
-    /** Follows an outline's note and ends its sentence, said of a model whose units report drawing noticeably different pictures; {degrees} comes formatted, such as 10.0°. */
+    /** Said of a model whose units report drawing noticeably different pictures, after an outline's note (noteWithWarning); {degrees} comes formatted, such as 10.0°. */
     readonly unitWarning: (parameters: { readonly degrees: string | number }) => string
+    /** An outline's note, one of the series notes, followed by its model's unitWarning, which is shown in a warning colour. */
+    readonly noteWithWarning: (parameters: { readonly note: string | number; readonly warning: string | number }) => string
     /** Under "What you see": {through} is the shape looked through, worded by the page, and {eyes} one of eyeWords. */
     readonly sceneNote: (parameters: { readonly through: string | number; readonly eyes: string | number }) => string
     /** Which eyes a shape shows, inside sceneNote's brackets. */
@@ -271,14 +273,11 @@ export interface Messages {
     readonly mean: string
     readonly meanHint: string
     readonly rendered: string
-    /** Explains the rendered outline; renderedHintFromPicture for a tool whose angles start from the centre of each picture, {tool} being its name. */
-    readonly renderedHint: string
-    readonly renderedHintFromPicture: (parameters: { readonly tool: string | number }) => string
-    /** Follows renderedHint for a tool whose measures read their own headset's edges. */
-    readonly renderedHintOwnEdges: string
+    /** Explains the rendered outline for the chosen measuring tool, {tool} being its name: origin says where its angles start (picture: from the centre of each picture), ownEdges whether its measures read their own headset's edges. */
+    readonly renderedHint: (parameters: { readonly origin: "picture" | "head"; readonly tool: string | number; readonly ownEdges: "yes" | "no" }) => string
     /** The legend's entries and the notes under the chart about each shape's rendered outline; {name} is a headset's or a measure's name. */
     readonly series: {
-      readonly mean: (parameters: { readonly name: string | number; readonly count: string | number }) => string
+      readonly mean: (parameters: { readonly name: string | number; readonly count: number }) => string
       readonly couldntLoad: (parameters: { readonly name: string | number }) => string
       readonly noMatch: (parameters: { readonly name: string | number }) => string
       readonly modelAverage: (parameters: { readonly name: string | number; readonly count: number }) => string
@@ -354,6 +353,8 @@ export interface Messages {
     readonly noneForTool: (parameters: { readonly tool: string | number }) => string
     /** The headsets ticked in the table: {count}, shown in bold, and their names, listed. */
     readonly selected: (parameters: { readonly count: string | number; readonly names: string | number }) => string
+    /** Joins the names listed in selected. */
+    readonly nameSeparator: string
     readonly showOnRadar: string
     readonly clear: string
     readonly radarEmpty: string
@@ -381,12 +382,15 @@ export interface Messages {
       /** A picked measure's tick box; {measure} names it, such as "the measure sent by quiet-owl in issue 12". */
       readonly stopComparing: (parameters: { readonly measure: string | number }) => string
       readonly showOnRadar: (parameters: { readonly name: string | number }) => string
+      /** A picked measure's row header: {headset} is the headset's name, linked to its page, and {sender} the GitHub login that sent the measure, or "you"; measureRowNumbered adds the GitHub issue it was sent in. */
+      readonly measureRow: (parameters: { readonly headset: string | number; readonly sender: string | number }) => string
+      readonly measureRowNumbered: (parameters: { readonly headset: string | number; readonly sender: string | number; readonly issue: string | number }) => string
       /** Tags beside a headset whose figures couldn't be loaded, or none of whose measures pass the filters. */
       readonly couldntLoad: string
       readonly noMatch: string
       /** Under the table for a model whose units report drawing noticeably different pictures; {degrees} comes formatted, such as 10.0°. */
       readonly unitWarning: (parameters: { readonly name: string | number; readonly degrees: string | number }) => string
-      readonly slotLimit: (parameters: { readonly count: string | number }) => string
+      readonly slotLimit: (parameters: { readonly count: number }) => string
       readonly columns: string
       /** {link} is the link worded by why. */
       readonly highestByArea: (parameters: { readonly link: string | number }) => string
@@ -488,8 +492,8 @@ export interface Messages {
       readonly head: string
       readonly controller: string
     }
-    readonly directionsDone: (parameters: { readonly done: string | number; readonly total: string | number }) => string
-    readonly directionsDoneForEye: (parameters: { readonly done: string | number; readonly total: string | number; readonly eye: "left" | "right" }) => string
+    readonly directionsDone: (parameters: { readonly done: number; readonly total: number }) => string
+    readonly directionsDoneForEye: (parameters: { readonly done: number; readonly total: number; readonly eye: "left" | "right" }) => string
     /** Shown when controller answers were chosen but no trigger pull reaches the page. */
     readonly noPress: string
     /** The choice of answer mode: its name, and how answering goes with it. */
@@ -503,7 +507,7 @@ export interface Messages {
         readonly how: string
       }
     }
-    readonly directionChoice: (parameters: { readonly directionsPerEye: string | number; readonly minutes: string | number }) => string
+    readonly directionChoice: (parameters: { readonly directionsPerEye: number; readonly minutes: number }) => string
     /** The eye column of the rendered field of view's table. */
     readonly renderedEyeNames: {
       readonly left: string

@@ -40,13 +40,14 @@ export interface AroundValue {
   readonly after: string
 }
 
-/** Stands for the value while `aroundValue` words the message; no message holds this character. */
+/** Stands for the value while `aroundValue` words the message; no message or value holds this character. */
 const valueMarker = '\u0000'
 
 /**
  * Cuts a message where one of its values goes, so a template can put an element there, such as a
  * link or a figure in bold, and each language still places it in its own word order. `message`
- * words the message with the value it is given.
+ * words the message with the value it is given. The message must hold that value exactly once,
+ * which `sentences.test.ts` checks for every message cut here.
  */
 export function aroundValue(message: (value: string) => string): AroundValue {
   const [before = '', ...rest] = message(valueMarker).split(valueMarker)

@@ -11,8 +11,9 @@ import { createMeasureList, listedEntry, loadOlder, loadUntilListed, type Measur
 import { useMeasurePicks } from '../measures/useMeasurePicks.ts'
 import { loadToolFigures, useKeyedLoad } from '../toolFigures.ts'
 import { headsetName } from '../../components/measureLabels.ts'
-import { aggregateSeries, highestKindOf, measureSeries, type RadarSeries } from '../../components/radar/radarSeries.ts'
+import { aggregateSeries, measureSeries, type RadarSeries } from '../../components/radar/radarSeries.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
+import { highestKindOf } from '../../lib/measureRanking.ts'
 import { combineCells, figuresOfCombined, figuresOfMeasure, highestIssueOf, type Combined } from '../../lib/fovStats.ts'
 import type { CompareView } from '../../lib/hashRoute.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
@@ -86,7 +87,8 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
   const compareState = useCompareState()
   const dataSource = useDataSource()
   const messages = useMessages()
-  const seriesWords = messages.compare.series
+  const compareSeriesWords = messages.compare.series
+  const radarSeriesWords = messages.radar.series
   const { keepHeadsets, nextMeasureSlot, pickHeadset, setMeasures, slotsFull, tickMeasureAlone, toggleMeasure } = compareState
   const { hasLocalMeasures, localEntriesOf, localHeadsetsOf, measuredHeadsetsOf } = useLocalMeasures()
 
@@ -273,12 +275,12 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
       const own = chosen.filter((measure) => measure.headset === pick.key)
       const group: RadarSeries = {
         ...aggregateSeries({
-          words: messages.radar.series,
+          words: radarSeriesWords,
           key: pick.key,
           name,
           colour: pick.slot,
           combined: combined.value.get(pick.key) ?? null,
-          seeText: seriesWords.meanSee({ name }),
+          seeText: compareSeriesWords.meanSee({ name }),
           tool,
           average: averages.value.get(pick.key) ?? null,
         }),
@@ -289,15 +291,15 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
       const measures = own.map(({ slot, listed }): RadarSeries => {
         const { local, sender, issue, phrase } = measureNamingOf(listed)
         const isHighest = issue === highest
-        const yours = seriesWords.yours({ name })
+        const yours = compareSeriesWords.yours({ name })
         return measureSeries({
-          words: messages.radar.series,
+          words: radarSeriesWords,
           key: String(listed.issue),
-          label: local ? yours : isHighest ? seriesWords.highestLabel({ name, kind }) : name,
-          name: local ? yours : own.length > 1 ? seriesWords.numbered({ name, issue: listed.issue }) : name,
+          label: local ? yours : isHighest ? compareSeriesWords.highestLabel({ name, kind }) : name,
+          name: local ? yours : own.length > 1 ? compareSeriesWords.numbered({ name, issue: listed.issue }) : name,
           colour: slot,
           dashed: local,
-          seeText: isHighest ? seriesWords.highestSee({ kind, name }) : seriesWords.measureSee({ measure: phrase, name }),
+          seeText: isHighest ? compareSeriesWords.highestSee({ kind, name }) : compareSeriesWords.measureSee({ measure: phrase, name }),
           submission: listed.entry.submission,
           ownOutline: false,
           drawn: issue === null ? undefined : { issue, author: sender },
@@ -312,7 +314,7 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
       .map((row) => ({ headset: row.headset, name: row.name, slot: slotOf(compareState.picks, row.headset) }))
       .sort((first, second) => first.name.localeCompare(second.name)),
   )
-  const pickedNames = computed(() => compareState.picks.map((pick) => headsetName({ headset: pick.key })).join(', '))
+  const pickedNames = computed(() => compareState.picks.map((pick) => headsetName({ headset: pick.key })).join(messages.compare.nameSeparator))
   const full = computed(() => slotsFull())
 
   const showsResults = computed(() => publishedAnything.value || hasLocalMeasures())

@@ -5,7 +5,7 @@ import { renderedFrameOf, type RenderedFrame } from '../../lib/ceiling.ts'
 import { meanShapeOf, type Combined } from '../../lib/fovStats.ts'
 import { averagedHeadFrame, averagedPictureFrame, unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
-import { angleOriginOf, hasViewArea, showsRenderedAverage, type EyeMeasures, type Submission, type Tool } from '../../lib/submission.ts'
+import { angleOriginOf, showsRenderedAverage, type EyeMeasures, type Submission, type Tool } from '../../lib/submission.ts'
 
 /** A published measure drawn on its own for a group, which the legend names and links to. */
 export interface DrawnMeasure {
@@ -85,20 +85,6 @@ function averagedOutline(
     renderedNote: rendered === undefined ? missingAverageNote(words, name, loaded) : words.modelAverage({ name, count: average?.count ?? 0 }),
     unitDifference: average === null ? null : unitDifference(average),
   }
-}
-
-/**
- * How a tool's highest measure is chosen: the largest for a tool whose measures carry an area (see
- * `viewArea.ts`), the widest for the others.
- */
-export type HighestKind = 'largest' | 'widest'
-export const highestKindOf = (tool: Tool): HighestKind => (hasViewArea(tool) ? 'largest' : 'widest')
-
-/** What a tool's highest measure is the largest or the widest of: the area both eyes see, one eye's picture width, or both eyes' horizontal. */
-export type HighestBasis = 'area' | 'pictureWidth' | 'horizontal'
-export function highestBasisOf(tool: Tool): HighestBasis {
-  if (hasViewArea(tool)) return 'area'
-  return angleOriginOf(tool) === 'picture' ? 'pictureWidth' : 'horizontal'
 }
 
 /**

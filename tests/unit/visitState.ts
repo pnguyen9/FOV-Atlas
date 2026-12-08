@@ -6,6 +6,9 @@ import { createLocalMeasures, localMeasuresKey, type LocalMeasures } from '../..
 import { measureBrowserKey, type MeasureBrowser } from '../../src/state/measureBrowser'
 import { providedFiles } from './serveSite'
 
+/** The messages `main.ts` provides to the app, for `mount`'s `global.provide`. */
+export const providedMessages: Record<symbol, unknown> = { [messagesKey as symbol]: messages }
+
 /** The state the app root provides, fresh for one test. */
 export interface VisitState {
   readonly compareState: CompareState
@@ -24,7 +27,7 @@ export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
     provide: {
       [compareStateKey as symbol]: compareState,
       [localMeasuresKey as symbol]: localMeasures,
-      [messagesKey as symbol]: messages,
+      ...providedMessages,
       ...(publishedFiles === undefined ? {} : providedFiles(publishedFiles)),
     },
   }

@@ -6,13 +6,12 @@ import MeasurePreview from '../../src/components/MeasurePreview.vue'
 import HomePage from '../../src/pages/HomePage.vue'
 import HowItWorksPage from '../../src/pages/HowItWorksPage.vue'
 import NotFoundPage from '../../src/pages/NotFoundPage.vue'
-import { messages } from '../../src/i18n/generated/en'
-import { messagesKey } from '../../src/i18n/useMessages'
 import { parseWimfovPoints } from '../../src/lib/wimfov'
 import { wimfovPoints } from './fixtures'
+import { providedMessages } from './visitState'
 
-/** The messages the app root provides to every page. */
-const withMessages = { provide: { [messagesKey as symbol]: messages } }
+/** The messages the app provides to every page. */
+const withMessages = { provide: providedMessages }
 
 describe('HomePage', () => {
   it('sends people where they want to go, with no table up front', () => {

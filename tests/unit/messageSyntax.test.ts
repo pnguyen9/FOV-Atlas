@@ -54,6 +54,15 @@ describe('parseMessage', () => {
     expect([...parsed('{count, plural, other {#}} {count, plural, other {#}}').parameters]).toEqual([['count', { kind: 'number' }]])
   })
 
+  it('reads a count formatted as a number', () => {
+    const message = parsed('{count, number} of {total}')
+    expect(message.parts[0]).toEqual({ kind: 'number', name: 'count' })
+    expect([...message.parameters]).toEqual([
+      ['count', { kind: 'number' }],
+      ['total', { kind: 'value' }],
+    ])
+  })
+
   it('checks plural categories against the language', () => {
     expect(parseMessage('{count, plural, few {#} other {#}}', 'pl').ok).toBe(true)
     expect(problemOf('{count, plural, few {#} other {#}}', 'en')).toContain('is not valid ICU MessageFormat')
@@ -61,7 +70,6 @@ describe('parseMessage', () => {
 
   it.each([
     ['unbalanced braces', '{done of', 'is not valid ICU MessageFormat'],
-    ['a formatted number', '{count, number}', 'formats {count} as number'],
     ['a date', '{when, date, short}', 'formats {when} as date'],
     ['a number skeleton', '{price, number, ::currency/EUR}', 'formats {price} as number'],
     ['a plural offset', '{count, plural, offset:1 one {#} other {#}}', 'offsets {count}'],

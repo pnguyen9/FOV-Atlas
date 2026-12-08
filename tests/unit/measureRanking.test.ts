@@ -3,6 +3,8 @@ import {
   eyePairFigures,
   eyePairNames,
   headlineFiguresOf,
+  highestBasisOf,
+  highestKindOf,
   isAhead,
   leadingFigureOf,
   rankingsFor,
@@ -100,5 +102,14 @@ describe('isAhead', () => {
     expect(isAhead(ranked([10, null], 5), ranked([10, null], 4))).toBe(true)
     expect(isAhead(ranked([10], 4), ranked([10], 5))).toBe(false)
     expect(isAhead(ranked([10], 4), ranked([10], 4))).toBe(false)
+  })
+})
+
+describe('highestKindOf and highestBasisOf', () => {
+  it('choose the highest by the area both eyes see, one eye’s width, or the horizontal', () => {
+    expect([highestKindOf('wimfov'), highestBasisOf('wimfov')]).toEqual(['largest', 'area'])
+    expect([highestKindOf('atlas'), highestBasisOf('atlas')]).toEqual(['largest', 'area'])
+    expect([highestKindOf('vrhp'), highestBasisOf('vrhp')]).toEqual(['widest', 'pictureWidth'])
+    expect([highestKindOf('testhmd'), highestBasisOf('testhmd')]).toEqual(['widest', 'horizontal'])
   })
 })

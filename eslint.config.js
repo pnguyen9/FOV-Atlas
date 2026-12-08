@@ -45,15 +45,16 @@ const migratedTemplates = [
 
 // Symbols and the site's name read the same in every language.
 const bareStringAllowlist = [
-  ...['(', ')', ',', '.', '&', '+', '-', '=', '*', '/', '#', '%', '!', '?', ':', '[', ']', '{', '}', '<', '>'],
-  ...['·', '•', '‐', '–', '—', '−', '|', '°'],
+  ...['(', ')', ',', '.', '&', '+', '-', '=', '*', '/', '%', '!', '?', ':', '[', ']', '{', '}', '<', '>'],
+  ...['•', '‐', '–', '—', '−', '|', '°'],
   '/^(?:FOV|Atlas|FOV Atlas)$/',
 ]
 
 // The rule's own attributes, and the props that become a control's accessible name or visible text.
 const bareStringAttributes = {
-  '/.+/': ['title', 'aria-label', 'aria-placeholder', 'aria-roledescription', 'aria-valuetext'],
+  '/.+/': ['title', 'aria-label', 'aria-description', 'aria-placeholder', 'aria-roledescription', 'aria-valuetext'],
   input: ['placeholder'],
+  textarea: ['placeholder'],
   img: ['alt'],
   SegmentedControl: ['label'],
   RadarPanel: ['empty-text'],

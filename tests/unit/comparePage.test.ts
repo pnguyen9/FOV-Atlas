@@ -250,6 +250,7 @@ describe('ComparePage radar', () => {
     expect(wrapper.find('.rendered-notes').text()).toContain(
       'Valve Index: model average over 2 FOV Atlas measures. Headsets of this model differ by up to 10.0°.',
     )
+    expect(wrapper.find('.rendered-notes .unit-warning').text()).toBe('Headsets of this model differ by up to 10.0°')
     expect(wrapper.text()).toContain('taken from the centre of each picture as VR Headset Picker does')
   })
 

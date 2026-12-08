@@ -4,18 +4,19 @@ import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import { messages } from '../../src/i18n/generated/en'
 import { wordsFor, type Messages } from '../../src/i18n/messages'
-import { provideMessages, useMessages } from '../../src/i18n/useMessages'
-import type { HighestBasis, HighestKind } from '../../src/components/radar/radarSeries'
+import { messagesKey, useMessages } from '../../src/i18n/useMessages'
 import type { AnswerMode } from '../../src/lib/answerTargets'
 import type { CornerMaskReport } from '../../src/lib/ceiling'
 import type { CompareColumnId } from '../../src/lib/compareColumnIds'
 import type { EyeChoice, EyeMode, FilterChoices } from '../../src/lib/fovStats'
 import type { CompareView, PageName } from '../../src/lib/hashRoute'
 import type { ShownValuesProblem, StepIndex } from '../../src/lib/measureDraft'
+import type { HighestBasis, HighestKind } from '../../src/lib/measureRanking'
 import type { RenderedValueName } from '../../src/lib/renderedAverage'
 import type { SceneName } from '../../src/lib/scene'
 import type { Ceiling, Direction, Eye } from '../../src/lib/submission'
 import type { HeadsetText, MeasureFailure } from '../../src/lib/webxrMeasure'
+import type { LinkColumnId, MeasureListColumnId } from '../../src/pages/compare/columns'
 
 const readerOf = (read: () => void) => ({
   setup: () => {
@@ -30,12 +31,7 @@ describe('useMessages', () => {
     const reader = readerOf(() => {
       seen = useMessages()
     })
-    mount({
-      setup: () => {
-        provideMessages(messages)
-        return () => h(reader)
-      },
-    })
+    mount(() => h(reader), { global: { provide: { [messagesKey as symbol]: messages } } })
     expect(seen).toBe(messages)
   })
 
@@ -72,6 +68,9 @@ describe('Messages', () => {
     expectTypeOf<keyof Messages['compare']['views']>().toEqualTypeOf<CompareView>()
     expectTypeOf<keyof Messages['compare']['columnLabels']>().toEqualTypeOf<CompareColumnId>()
     expectTypeOf<keyof Messages['compare']['columnTitles']>().toEqualTypeOf<CompareColumnId>()
+    expectTypeOf<keyof Messages['compare']['linkColumns']>().toEqualTypeOf<LinkColumnId>()
+    expectTypeOf<keyof Messages['measureList']['figureLabels']>().toEqualTypeOf<MeasureListColumnId>()
+    expectTypeOf<keyof Messages['measureList']['figureTitles']>().toEqualTypeOf<MeasureListColumnId>()
     expectTypeOf<Parameters<Messages['compare']['series']['highestLabel']>[0]['kind']>().toEqualTypeOf<HighestKind>()
     expectTypeOf<Parameters<Messages['compare']['series']['highestSee']>[0]['kind']>().toEqualTypeOf<HighestKind>()
     expectTypeOf<Parameters<Messages['measureList']['highest']['hint']>[0]['kind']>().toEqualTypeOf<HighestKind>()
@@ -99,6 +98,22 @@ describe('the English messages', () => {
   it('counts the measures passing the filters, in the singular for one', () => {
     expect(messages.filters.matchCount({ matching: 1, total: 1, tool: 'WIMFOV' })).toBe('1 of 1 WIMFOV measure matches')
     expect(messages.filters.matchCount({ matching: 0, total: 2, tool: 'WIMFOV' })).toBe('0 of 2 WIMFOV measures match')
+  })
+
+  it('counts the measures behind a model’s average outline, in the singular for one', () => {
+    expect(messages.radar.series.modelAverage({ name: 'Valve Index', count: 1 })).toBe('Valve Index: model average over 1 FOV Atlas measure')
+    expect(messages.radar.series.modelAverage({ name: 'Valve Index', count: 3 })).toBe('Valve Index: model average over 3 FOV Atlas measures')
+  })
+
+  it('formats every count as a number of the language', () => {
+    expect(messages.radar.series.mean({ name: 'Everyone', count: 1200 })).toBe('Everyone · mean (n=1,200)')
+    expect(messages.compare.table.slotLimit({ count: 8 })).toBe('The radar shows up to 8 headsets and measures at once.')
+    expect(messages.filters.matchCount({ matching: '3', total: 1200, tool: 'WIMFOV' })).toBe('3 of 1,200 WIMFOV measures match')
+  })
+
+  it('words the highest button’s hint', () => {
+    expect(messages.measureList.highest.hint({ kind: 'largest', basis: 'area' })).toBe('Ticks only the largest measure, judged by the area both eyes see.')
+    expect(messages.measureList.highest.hint({ kind: 'widest', basis: 'pictureWidth' })).toBe('Ticks only the widest measure, judged by the width of one eye.')
   })
 
   it('estimates how long a choice of directions takes', () => {

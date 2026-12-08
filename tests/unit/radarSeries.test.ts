@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { messages } from '../../src/i18n/generated/en'
-import { aggregateSeries, highestBasisOf, highestKindOf, measureSeries } from '../../src/components/radar/radarSeries'
+import { aggregateSeries, measureSeries } from '../../src/components/radar/radarSeries'
 import { combineCells, meanShapeOf, type Filters } from '../../src/lib/fovStats'
 import { averagedHeadFrame, averagedPictureFrame, renderedAverageOf } from '../../src/lib/renderedAverage'
 import { renderedFrameOf } from '../../src/lib/ceiling'
@@ -92,22 +92,5 @@ describe('measureSeries', () => {
   ])('words where a measure’s outline comes from', (submission, note) => {
     const series = measureSeries({ words, key: '-1', label: 'you', name: 'you', colour: 3, dashed: true, seeText: 'your measure', submission, ownOutline: true })
     expect([series.renderedNote, series.dashed]).toEqual([note, true])
-  })
-})
-
-describe('highestKindOf and highestBasisOf', () => {
-  it('choose the highest by the area both eyes see, one eye’s width, or the horizontal', () => {
-    expect([highestKindOf('wimfov'), highestBasisOf('wimfov')]).toEqual(['largest', 'area'])
-    expect([highestKindOf('vrhp'), highestBasisOf('vrhp')]).toEqual(['widest', 'pictureWidth'])
-    expect([highestKindOf('testhmd'), highestBasisOf('testhmd')]).toEqual(['widest', 'horizontal'])
-  })
-
-  it('word the highest button’s hint', () => {
-    expect(messages.measureList.highest.hint({ kind: highestKindOf('wimfov'), basis: highestBasisOf('wimfov') })).toBe(
-      'Ticks only the largest measure, judged by the area both eyes see.',
-    )
-    expect(messages.measureList.highest.hint({ kind: highestKindOf('vrhp'), basis: highestBasisOf('vrhp') })).toBe(
-      'Ticks only the widest measure, judged by the width of one eye.',
-    )
   })
 })

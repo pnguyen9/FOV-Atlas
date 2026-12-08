@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** How the radar draws its shapes: which eye, the mean, and the rendered outline when the tool has one. */
+import { computed } from 'vue'
 import SegmentedControl from '../SegmentedControl.vue'
 import { wordsFor } from '../../i18n/messages.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
@@ -7,13 +8,16 @@ import { useCompareState } from '../../state/compareState.ts'
 import type { EyeChoice } from '../../lib/fovStats.ts'
 import { angleOriginOf, measuresBothEyesAtOnce, readsOwnEdges, showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
 
-defineProps<{ readonly tool: Tool }>()
+const props = defineProps<{ readonly tool: Tool }>()
 
 const compareState = useCompareState()
 const words = useMessages().radar
 
 const eyeChoices: readonly EyeChoice[] = ['left', 'right', 'union', 'overlap']
 const eyeOptions = eyeChoices.map((value) => ({ value, label: wordsFor(words.eyeChoices, value) }))
+const renderedHint = computed(() =>
+  words.renderedHint({ origin: angleOriginOf(props.tool), tool: toolNameOf(props.tool), ownEdges: readsOwnEdges(props.tool) ? 'yes' : 'no' }),
+)
 </script>
 
 <template>
@@ -63,9 +67,7 @@ const eyeOptions = eyeChoices.map((value) => ({ value, label: wordsFor(words.eye
       {{ words.rendered }}
     </label>
     <p class="small muted hint">
-      {{ angleOriginOf(tool) === 'picture' ? words.renderedHintFromPicture({ tool: toolNameOf(tool) }) : words.renderedHint }}<template v-if="readsOwnEdges(tool)">
-        {{ words.renderedHintOwnEdges }}
-      </template>
+      {{ renderedHint }}
     </p>
   </div>
 </template>

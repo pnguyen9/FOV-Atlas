@@ -43,7 +43,7 @@ export const compareColumnIds = [
 export type CompareColumnId = (typeof compareColumnIds)[number]
 
 /** A tool whose measures carry an area (see `viewArea.ts`) leads with its area columns. */
-export const withArea = (tool: Tool, ids: readonly CompareColumnId[], areaIds: readonly CompareColumnId[] = ['area']): CompareColumnId[] =>
+export const withArea = <Id extends CompareColumnId>(tool: Tool, ids: readonly Id[], areaIds: readonly (Id | 'area')[] = ['area']): (Id | 'area')[] =>
   hasViewArea(tool) ? [...areaIds, ...ids] : [...ids]
 
 const defaultIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([

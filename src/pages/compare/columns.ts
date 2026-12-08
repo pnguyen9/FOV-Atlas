@@ -237,22 +237,24 @@ const toolColumns: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
   ],
 ])
 
-/** The Compare table's words for a column, with a tool's own words for a column whose figure comes from elsewhere. */
+/** The columns whose figure a tool's link gives, which carry that tool's own words (`compare.linkColumns`). */
+export type LinkColumnId = Extract<CompareColumnId, 'renderedHorizontal'>
+const linkColumnIds: ReadonlyMap<Tool, readonly LinkColumnId[]> = new Map([['vrhp', ['renderedHorizontal']]])
+
+/** The Compare table's words for a column, with a tool's own words for a column whose figure comes from its link. */
 function compareWordsOf(tool: Tool, words: Messages['compare']): (id: CompareColumnId) => ColumnWords {
-  return (id) => {
-    if (tool === 'vrhp' && id === 'renderedHorizontal') return words.linkColumns.renderedHorizontal
-    return { label: wordsFor(words.columnLabels, id), title: wordsFor(words.columnTitles, id) }
-  }
+  const linkIds: readonly CompareColumnId[] = linkColumnIds.get(tool) ?? []
+  const linkWords: ReadonlyMap<string, ColumnWords> = new Map(Object.entries(words.linkColumns))
+  return (id) => (linkIds.includes(id) ? linkWords.get(id) : undefined) ?? { label: wordsFor(words.columnLabels, id), title: wordsFor(words.columnTitles, id) }
 }
 
 const columnsById = new Map(allColumns.map((column) => [column.id, column]))
-const figureColumnsOf = (ids: readonly CompareColumnId[]): FigureColumn[] =>
-  ids.flatMap((id) => {
-    const column = columnsById.get(id)
-    return column === undefined ? [] : [column]
-  })
-const columnsOf = (ids: readonly CompareColumnId[], wordsOf: (id: CompareColumnId) => ColumnWords): Column[] =>
-  figureColumnsOf(ids).map((column) => ({ ...column, ...wordsOf(column.id) }))
+const figureColumnOf = (id: CompareColumnId): FigureColumn[] => {
+  const column = columnsById.get(id)
+  return column === undefined ? [] : [column]
+}
+const columnsOf = <Id extends CompareColumnId>(ids: readonly Id[], wordsOf: (id: Id) => ColumnWords): Column[] =>
+  ids.flatMap((id) => figureColumnOf(id).map((column) => ({ ...column, ...wordsOf(id) })))
 
 /** Every column the tool's figures can fill, in table order. */
 export const columnsFor = (tool: Tool, words: Messages['compare']): Column[] =>
@@ -269,21 +271,22 @@ const headlineIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
 export const headlineColumnsFor = (tool: Tool, words: Messages['compare']): Column[] =>
   columnsOf(withArea(tool, headlineIds.get(tool) ?? []), compareWordsOf(tool, words))
 
-const measureListIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
+/** The figures a headset page lists for single measures, which take their short words from `measureList`. */
+export type MeasureListColumnId = Extract<
+  CompareColumnId,
+  'area' | 'highestHorizontal' | 'highestVertical' | 'highestOverlap' | 'renderedGap' | 'highestWidth' | 'highestHeight' | 'widthGap'
+>
+const measureListIds: ReadonlyMap<Tool, readonly MeasureListColumnId[]> = new Map([
   ['atlas', ['highestHorizontal', 'highestVertical', 'highestOverlap', 'renderedGap']],
   ['vrhp', ['highestWidth', 'highestHeight', 'widthGap']],
   ['wimfov', ['highestHorizontal', 'highestVertical', 'highestOverlap']],
   ['testhmd', ['highestHorizontal', 'highestVertical']],
 ])
-const measureListFigureColumnsFor = (tool: Tool): FigureColumn[] => figureColumnsOf(withArea(tool, measureListIds.get(tool) ?? []))
+const measureListIdsOf = (tool: Tool): MeasureListColumnId[] => withArea(tool, measureListIds.get(tool) ?? [])
 
 /** The figures a headset page lists for each single measure of the tool, in short words. */
 export const measureListColumnsFor = (tool: Tool, { figureLabels, figureTitles }: Messages['measureList']): Column[] =>
-  measureListFigureColumnsFor(tool).map((column) => ({
-    ...column,
-    label: wordsFor<string>(figureLabels, column.id),
-    title: wordsFor<string>(figureTitles, column.id),
-  }))
+  columnsOf(measureListIdsOf(tool), (id) => ({ label: wordsFor(figureLabels, id), title: wordsFor(figureTitles, id) }))
 
 export function formatCell(column: FigureColumn, row: CompareRow): string {
   if (column.display !== undefined) return column.display(row)
@@ -311,7 +314,7 @@ export interface MeasureListCell {
  */
 export function measureListCells(submission: Submission): MeasureListCell[] {
   const row: CompareRow = { key: submission.headset, headset: submission.headset, name: '', figures: figuresOfMeasure(submission), total: 1 }
-  return measureListFigureColumnsFor(submission.tool).map((column) => {
+  return measureListIdsOf(submission.tool).flatMap(figureColumnOf).map((column) => {
     const parts = cellParts(column, row)
     return { parts: parts.map((text, partIndex) => (partIndex < parts.length - 1 ? `${text} /` : text)), value: column.value(row) }
   })

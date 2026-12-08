@@ -53,7 +53,7 @@ function uncoveredCases(select: ChoicePart, sourceKind: ParameterKind | undefine
   return sourceKind.cases.filter((choice) => !covered.has(choice))
 }
 
-const describeKind = (kind: ParameterKind): string => (kind.kind === 'choice' ? `a select of ${kind.cases.join(', ')}` : kind.kind === 'number' ? 'a plural' : 'an argument')
+const describeKind = (kind: ParameterKind): string => (kind.kind === 'choice' ? `a select of ${kind.cases.join(', ')}` : kind.kind === 'number' ? 'a number' : 'an argument')
 
 function parsedMessages(file: MessageFile, problems: string[]): Map<string, ParsedMessage> {
   const parsed = new Map<string, ParsedMessage>()

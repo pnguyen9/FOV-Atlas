@@ -13,7 +13,7 @@ import { formatDegrees } from '../../lib/degrees.ts'
 import { unitDifference } from '../../lib/renderedAverage.ts'
 import { angleOriginOf, hasViewArea, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { seriesSlotCount, slotOf, useCompareState } from '../../state/compareState.ts'
-import { aroundValue } from '../../i18n/sentences.ts'
+import { aroundValue, type AroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 
 const props = defineProps<{
@@ -41,6 +41,10 @@ const sortedRows = computed(() =>
 const sortedMeasureRows = computed(() =>
   sortColumn.value === undefined ? [...props.measureRows] : sortRows(props.measureRows, sortColumn.value, compareState.sort.descending),
 )
+/** A picked measure's row header, cut around its headset's name, which links to the headset's page. */
+const measureHeaderOf = ({ naming: { sender, issue } }: MeasureRow): AroundValue =>
+  aroundValue((headset) => (issue === null ? words.measureRow({ headset, sender }) : words.measureRowNumbered({ headset, sender, issue })))
+const pickedRows = computed(() => sortedMeasureRows.value.map((row) => ({ row, header: measureHeaderOf(row) })))
 const groupSpan = computed(() => shownColumns.value.length + 2)
 
 /** The sort the table shows: a column the tool lacks gives way to the first shown one. */
@@ -127,7 +131,7 @@ function openHeadset(headset: string): void {
             </th>
           </tr>
           <tr
-            v-for="row in sortedMeasureRows"
+            v-for="{ row, header } in pickedRows"
             :key="row.key"
             class="measure-row"
           >
@@ -143,9 +147,7 @@ function openHeadset(headset: string): void {
               <span
                 class="swatch"
                 :class="`series-${row.slot}`"
-              /><a :href="routeHref({ page: 'headset', headset: row.headset })">{{ row.name }}</a> · {{ row.naming.sender }}<template v-if="row.naming.issue !== null">
-                #{{ row.naming.issue }}
-              </template>
+              />{{ header.before }}<a :href="routeHref({ page: 'headset', headset: row.headset })">{{ row.name }}</a>{{ header.after }}
             </td>
             <td
               v-for="column in shownColumns"

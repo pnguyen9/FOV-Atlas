@@ -1,10 +1,11 @@
 /**
  * One message's ICU MessageFormat source, parsed by `@messageformat/parser` and narrowed to what
  * the compiled messages support: text, named arguments, `plural`, `selectordinal` and `select`
- * with an `other` case, and `#` for a plural's number. Formatted arguments (`{when, date}`,
- * `{count, number, ::currency}`) are refused: the site formats values in code and passes the words.
- * A `#` is formatted with `Intl.NumberFormat` for the language, while a plain `{count}` argument is
- * `String(value)`, so callers pass figures already formatted wherever the formatting matters.
+ * with an `other` case, `#` for a plural's number, and `{count, number}` for a count. Both number
+ * forms are formatted with `Intl.NumberFormat` for the language, while a plain `{name}` argument
+ * is `String(value)`, so callers pass figures already formatted wherever the formatting matters,
+ * such as degrees. Other formatted arguments (`{when, date}`, `{count, number, ::currency}`) are
+ * refused: the site formats those values in code and passes the words.
  */
 
 import { parse, type Content, type FunctionArg, type Octothorpe, type PlainArg, type PluralCategory, type Select } from '@messageformat/parser'
@@ -18,7 +19,7 @@ export interface MessageCase {
 export type MessagePart =
   | { readonly kind: 'text'; readonly text: string }
   | { readonly kind: 'argument'; readonly name: string }
-  /** `#`: the number of the plural around it. */
+  /** `#`, the number of the plural around it, or `{name, number}`. */
   | { readonly kind: 'number'; readonly name: string }
   | {
       readonly kind: 'select' | 'plural' | 'ordinal'
@@ -29,7 +30,7 @@ export type MessagePart =
 
 /**
  * What a message's caller passes for a parameter: words or a figure for a plain argument, a number
- * for a plural, or one of a select's cases.
+ * for a plural or a `{name, number}`, or one of a select's cases.
  */
 export type ParameterKind = { readonly kind: 'value' } | { readonly kind: 'number' } | { readonly kind: 'choice'; readonly cases: readonly string[] }
 
@@ -88,6 +89,10 @@ export function parseMessage(source: string, language: string): Parsed {
         // The strict parser reads # as a number only directly inside a plural.
         return { kind: 'number', name: plural ?? '' }
       case 'function':
+        if (token.key === 'number' && token.param === undefined) {
+          use(token.arg, { kind: 'number' })
+          return { kind: 'number', name: token.arg }
+        }
         throw new SyntaxProblem(`formats {${token.arg}} as ${token.key}; format it in code and pass the words`)
       case 'select':
       case 'plural':

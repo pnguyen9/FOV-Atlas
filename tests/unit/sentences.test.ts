@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { readMessageFile } from '../../src/i18n/compile/messageFile'
+import { parseMessage, type MessagePart } from '../../src/i18n/compile/messageSyntax'
 import { messages } from '../../src/i18n/generated/en'
 import { aroundValue, dotLabel, headsetLines, leftOutSentence, unitDifferenceSentence } from '../../src/i18n/sentences'
 import { directions } from '../../src/lib/submission'
+import { readMessageSources } from '../../scripts/messageFiles'
 
 describe('dotLabel', () => {
   it('names a dot’s direction and angle, and the eye of a one-eye angle', () => {
@@ -56,5 +59,66 @@ describe('aroundValue', () => {
 
   it('keeps the whole message before the value when a language leaves the value out', () => {
     expect(aroundValue(() => 'No value here')).toEqual({ before: 'No value here', after: '' })
+  })
+
+  it('words the measure row and the outline note around their value', () => {
+    expect(aroundValue((headset) => messages.compare.table.measureRowNumbered({ headset, sender: 'amber-kite', issue: 4 }))).toEqual({
+      before: '',
+      after: ' · amber-kite #4',
+    })
+    expect(aroundValue((headset) => messages.compare.table.measureRow({ headset, sender: 'you' }))).toEqual({ before: '', after: ' · you' })
+    expect(aroundValue((warning) => messages.radar.noteWithWarning({ note: 'Index: model average over 2 FOV Atlas measures', warning }))).toEqual({
+      before: 'Index: model average over 2 FOV Atlas measures. ',
+      after: '.',
+    })
+  })
+})
+
+/** Every message the pages cut with `aroundValue`, with the parameter they cut it around. */
+const cutMessages: readonly (readonly [key: string, parameter: string])[] = [
+  ['notFound.text', 'link'],
+  ['filters.matchCount', 'matching'],
+  ['compare.nothingPublished', 'link'],
+  ['compare.selected', 'count'],
+  ['compare.table.highestByArea', 'link'],
+  ['compare.table.measureRow', 'headset'],
+  ['compare.table.measureRowNumbered', 'headset'],
+  ['radar.noteWithWarning', 'warning'],
+]
+
+/** How many times `name` is worded along each path through the selects and plurals of `parts`. */
+function timesWorded(parts: readonly MessagePart[], name: string): Set<number> {
+  let totals = new Set([0])
+  for (const part of parts) {
+    const partTimes =
+      part.kind === 'argument'
+        ? new Set([part.name === name ? 1 : 0])
+        : part.kind === 'text' || part.kind === 'number'
+          ? new Set([0])
+          : new Set([...part.cases.map((choice) => choice.parts), part.other].flatMap((branch) => [...timesWorded(branch, name)]))
+    totals = new Set([...totals].flatMap((total) => [...partTimes].map((times) => total + times)))
+  }
+  return totals
+}
+
+describe('the messages cut around a value', () => {
+  it.each(readMessageSources(process.cwd()))('word their value exactly once in $path, so no part of the message is lost', ({ path, text }) => {
+    const file = readMessageFile(path, text)
+    if (!file.ok) throw new Error(file.problems.join('\n'))
+    for (const [key, parameter] of cutMessages) {
+      const parsed = parseMessage(file.value.messages.get(key) ?? '', file.value.language)
+      if (!parsed.ok) throw new Error(`${path} "${key}" ${parsed.problem}`)
+      expect([key, [...timesWorded(parsed.message.parts, parameter)]]).toEqual([key, [1]])
+    }
+  })
+
+  it('finds a value worded twice, or in only some cases', () => {
+    const timesIn = (source: string): number[] => {
+      const parsed = parseMessage(source, 'en')
+      return parsed.ok ? [...timesWorded(parsed.message.parts, 'link')] : []
+    }
+    expect(timesIn('{link} and {link}')).toEqual([2])
+    expect(timesIn('{eye, select, left {{link}} other {none}}')).toEqual([1, 0])
+    expect(timesIn('{eye, select, left {{link}} other {{link}}}')).toEqual([1])
   })
 })
