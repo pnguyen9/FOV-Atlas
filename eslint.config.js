@@ -178,4 +178,10 @@ export default defineConfigWithVueTs(
     ignores: ['src/pages/HowItWorksPage.vue'],
     rules: { 'vue/no-bare-strings-in-template': ['error', { allowlist: bareStringAllowlist, attributes: bareStringAttributes }] },
   },
+  {
+    // Pieces of the radar's <svg> whose template has no <svg> around it: the rule then takes an SVG
+    // <text> for an HTML element, and the line breaks it asks for would become part of the text.
+    files: ['src/components/radar/RadarGrid.vue', 'src/components/radar/RadarTooltip.vue'],
+    rules: { 'vue/multiline-html-element-content-newline': ['error', { ignores: ['text'] }] },
+  },
 )

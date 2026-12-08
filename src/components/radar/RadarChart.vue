@@ -3,30 +3,25 @@
  * The radar: each shape's distance from the centre is the angle from straight ahead, the same in
  * every direction. With a scene, the window shape is cut out of it: clear inside, dimmed outside.
  */
-import { computed, ref, useId, watch } from 'vue'
-import { largestAngle } from '../../lib/fovStats.ts'
-import {
-  directionPoint,
-  plotRadius,
-  radarHalfSize,
-  radialScale,
-  reachOf,
-  outlinePath,
-  ringsOf,
-  shapeCurve,
-  shapePath,
-  shapePoints,
-  spokesOf,
-  tooltipBox,
-  tooltipFontSize,
-  type TooltipBox,
-} from '../../lib/radarGeometry.ts'
-import { photoLimitDegrees, sceneOf, sceneShapes, type SceneName } from '../../lib/scene.ts'
+import { computed, ref, watch } from 'vue'
+import { radarHalfSize, radialScale, ringsOf } from '../../lib/radarGeometry.ts'
+import type { SceneName } from '../../lib/scene.ts'
 import type { EyeMeasure } from '../../lib/submission.ts'
-import { wordsFor } from '../../i18n/messages.ts'
-import { dotLabel } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import type { ChartCurve, ChartOutline } from './radarDrawing.ts'
+import {
+  chartReachOf,
+  drawnCurvesOf,
+  drawnOutlinesOf,
+  litClassOf,
+  litKeyOf,
+  sceneLayerOf,
+  sketchShapesOf,
+  type DotTip,
+} from './radarPlot.ts'
+import RadarGrid from './RadarGrid.vue'
+import RadarScene from './RadarScene.vue'
+import RadarTooltip from './RadarTooltip.vue'
 
 const props = defineProps<{
   readonly curves: readonly ChartCurve[]
@@ -41,59 +36,15 @@ const props = defineProps<{
 }>()
 
 const radarWords = useMessages().radar
-const clipId = useId()
-const skyId = useId()
 
-const reach = computed(() => {
-  const outlineDegrees = props.outlines.flatMap(({ outlines }) => outlines.flatMap((points) => points.map(({ degrees }) => degrees)))
-  const oneEye = props.curves.flatMap((curve) => curve.oneEye)
-  return reachOf(Math.max(largestAngle(props.curves.map((curve) => curve.shape), oneEye), ...outlineDegrees))
-})
+const reach = computed(() => chartReachOf(props.curves, props.outlines))
 const scale = computed(() => radialScale(reach.value))
 const rings = computed(() => ringsOf(reach.value, scale.value))
-const spokes = spokesOf()
+const drawnCurves = computed(() => drawnCurvesOf(props.curves, scale.value, radarWords))
+const drawnOutlines = computed(() => drawnOutlinesOf(props.outlines, scale.value))
 
-/** How far outside its dot the eye letter of a one-eye angle sits. */
-const oneEyeLabelGap = 11
-
-/** The label shown beside a dot while it is pointed at, coloured like its curve. */
-interface DotTip {
-  readonly colourClass: string
-  readonly text: string
-  readonly box: TooltipBox
-}
-
-const drawnCurves = computed(() =>
-  props.curves.map((curve) => ({
-    ...curve,
-    ...shapeCurve(curve.shape, scale.value),
-    points: shapePoints(curve.shape, scale.value).map((point) => {
-      const text = dotLabel(radarWords, point.direction, point.degrees)
-      const tip: DotTip = { colourClass: curve.colourClass, text, box: tooltipBox(point, text) }
-      return { ...point, tip, title: radarWords.dotTitle({ series: curve.label, dot: text }) }
-    }),
-    oneEyeDots: curve.oneEye.map(({ eye, direction, degrees }) => {
-      const distance = scale.value(degrees)
-      const dot = directionPoint(direction, distance)
-      const text = dotLabel(radarWords, direction, degrees, eye)
-      return {
-        key: `${eye}-${direction}`,
-        dot,
-        label: directionPoint(direction, distance + oneEyeLabelGap),
-        letter: wordsFor(radarWords.eyeLetters, eye),
-        title: radarWords.dotTitle({ series: curve.label, dot: text }),
-        tip: { colourClass: curve.colourClass, text, box: tooltipBox(dot, text) } satisfies DotTip,
-      }
-    }),
-  })),
-)
-
-/** The highlighted key while something drawn has it: a legend entry can outlive its curve for a moment. */
-const lit = computed(() => {
-  const key = props.highlighted ?? null
-  return props.curves.some((curve) => curve.key === key) || props.outlines.some((outline) => outline.key === key) ? key : null
-})
-const litClass = (key: string): { lit: boolean; faded: boolean } => ({ lit: lit.value === key, faded: lit.value !== null && lit.value !== key })
+const lit = computed(() => litKeyOf(props.highlighted ?? null, props.curves, props.outlines))
+const litClass = (key: string): { lit: boolean; faded: boolean } => litClassOf(lit.value, key)
 
 const pointedTip = ref<DotTip | null>(null)
 watch(drawnCurves, () => {
@@ -106,30 +57,17 @@ watch(drawnCurves, () => {
 function leaveDot(event: PointerEvent): void {
   if (event.pointerType !== 'touch') pointedTip.value = null
 }
-const drawnOutlines = computed(() =>
-  props.outlines.map((outline) => ({ ...outline, paths: outline.outlines.map((points) => outlinePath(points, scale.value)) })),
+
+/** Apart from the scene layer, so a new window, or new curves that keep the scale, don't project the scene again. */
+const sketchShapes = computed(() => sketchShapesOf(props.scene, scale.value))
+const sceneLayer = computed(() =>
+  sceneLayerOf({
+    view: { scene: props.scene, window: props.window, bothEyes: props.bothEyes },
+    scale: scale.value,
+    sketchShapes: sketchShapes.value,
+    baseUrl: import.meta.env.BASE_URL,
+  }),
 )
-
-/** Apart from the scene view, so a new window, or new curves that keep the scale, don't project the scene again. */
-const sketchShapes = computed(() => {
-  if (props.scene === null) return []
-  const scene = sceneOf(props.scene)
-  return scene.kind === 'sketch' ? sceneShapes(scene, scale.value) : []
-})
-
-const sceneView = computed(() => {
-  if (props.scene === null || props.window === null) return null
-  const scene = sceneOf(props.scene)
-  const outside = `M${String(-plotRadius)},${String(-plotRadius)}h${String(2 * plotRadius)}v${String(2 * plotRadius)}h${String(-2 * plotRadius)}Z`
-  return {
-    photo: scene.kind === 'photo' ? { href: `${import.meta.env.BASE_URL}${scene.photo}`, radius: scale.value(photoLimitDegrees) } : null,
-    shapes: sketchShapes.value,
-    sky: scene.sky,
-    ground: scene.ground,
-    dimmer: `${outside} ${shapePath(props.window, scale.value)}`,
-    bothEyes: props.bothEyes === null ? [] : shapeCurve(props.bothEyes, scale.value).spans,
-  }
-})
 
 const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 * radarHalfSize)} ${String(2 * radarHalfSize)}`
 </script>
@@ -137,113 +75,17 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
 <template>
   <svg
     class="radar-chart"
-    :class="{ 'on-scene': sceneView !== null }"
+    :class="{ 'on-scene': sceneLayer !== null }"
     :viewBox="viewBox"
     role="img"
     :aria-label="radarWords.chartLabel"
     @pointerdown.capture="pointedTip = null"
   >
-    <template v-if="sceneView !== null">
-      <defs>
-        <clipPath :id="clipId">
-          <circle :r="plotRadius" />
-        </clipPath>
-        <linearGradient
-          :id="skyId"
-          x1="0"
-          y1="0"
-          x2="0"
-          y2="1"
-        >
-          <stop
-            offset="0"
-            :stop-color="sceneView.sky[0]"
-          />
-          <stop
-            offset="1"
-            :stop-color="sceneView.sky[1]"
-          />
-        </linearGradient>
-      </defs>
-      <g
-        class="scene"
-        :clip-path="`url(#${clipId})`"
-      >
-        <rect
-          :x="-plotRadius"
-          :y="-plotRadius"
-          :width="2 * plotRadius"
-          :height="plotRadius"
-          :fill="`url(#${skyId})`"
-        />
-        <rect
-          :x="-plotRadius"
-          y="0"
-          :width="2 * plotRadius"
-          :height="plotRadius"
-          :fill="sceneView.ground"
-        />
-        <image
-          v-if="sceneView.photo !== null"
-          :href="sceneView.photo.href"
-          :x="-sceneView.photo.radius"
-          :y="-sceneView.photo.radius"
-          :width="2 * sceneView.photo.radius"
-          :height="2 * sceneView.photo.radius"
-          preserveAspectRatio="none"
-        />
-        <path
-          v-for="(shape, shapeIndex) in sceneView.shapes"
-          :key="shapeIndex"
-          :d="shape.path"
-          :fill="shape.fill"
-          :stroke="shape.stroke"
-          :stroke-width="shape.strokeWidth"
-          :stroke-opacity="shape.strokeOpacity"
-        />
-        <path
-          class="dimmer"
-          :d="sceneView.dimmer"
-          fill-rule="evenodd"
-        />
-      </g>
-    </template>
-    <g class="grid">
-      <circle
-        v-for="ring in rings"
-        :key="ring.degrees"
-        class="ring"
-        :class="{ major: ring.major }"
-        :r="ring.radius"
-      />
-      <line
-        v-for="spoke in spokes"
-        :key="spoke.direction"
-        class="spoke"
-        x1="0"
-        y1="0"
-        :x2="spoke.end.screenX"
-        :y2="spoke.end.screenY"
-      />
-      <template
-        v-for="ring in rings"
-        :key="`label-${ring.degrees}`"
-      >
-        <text
-          v-if="ring.major"
-          class="ring-label"
-          x="3"
-          :y="-ring.radius - 3"
-        >{{ ring.degrees }}°</text>
-      </template>
-      <text
-        v-for="spoke in spokes"
-        :key="`label-${spoke.direction}`"
-        class="spoke-label"
-        :x="spoke.label.screenX"
-        :y="spoke.label.screenY"
-      >{{ radarWords.spokeNames[spoke.direction] }}</text>
-    </g>
+    <RadarScene
+      v-if="sceneLayer !== null"
+      :layer="sceneLayer"
+    />
+    <RadarGrid :rings="rings" />
     <g
       v-for="outline in drawnOutlines"
       :key="`rendered-${outline.key}`"
@@ -323,7 +165,7 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
       </g>
     </g>
     <path
-      v-for="(span, spanIndex) in sceneView?.bothEyes ?? []"
+      v-for="(span, spanIndex) in sceneLayer?.bothEyes ?? []"
       :key="`both-eyes-${spanIndex}`"
       class="both-eyes"
       :class="{ unmeasured: !span.measured }"
@@ -333,25 +175,10 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
       class="centre"
       r="2.5"
     />
-    <g
+    <RadarTooltip
       v-if="pointedTip !== null"
-      class="tooltip"
-      :class="pointedTip.colourClass"
-      aria-hidden="true"
-    >
-      <rect
-        :x="pointedTip.box.left"
-        :y="pointedTip.box.top"
-        :width="pointedTip.box.width"
-        :height="pointedTip.box.height"
-        rx="4"
-      />
-      <text
-        :x="pointedTip.box.textX"
-        :y="pointedTip.box.textY"
-        :font-size="tooltipFontSize"
-      >{{ pointedTip.text }}</text>
-    </g>
+      :tip="pointedTip"
+    />
   </svg>
 </template>
 
@@ -363,36 +190,6 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
   margin: 0 auto;
   overflow: visible;
 }
-.ring,
-.spoke {
-  fill: none;
-  stroke: var(--grid);
-  stroke-width: 0.6;
-}
-.ring.major {
-  stroke-width: 1.1;
-}
-.on-scene .ring,
-.on-scene .spoke {
-  stroke: rgb(255 255 255 / 0.28);
-}
-.ring-label {
-  font-size: 10px;
-  fill: var(--muted);
-}
-.on-scene .ring-label {
-  fill: rgb(255 255 255 / 0.8);
-}
-.spoke-label {
-  font-size: 12px;
-  fill: var(--muted);
-  text-anchor: middle;
-  dominant-baseline: middle;
-}
-.dimmer {
-  fill: #000;
-  fill-opacity: 0.8;
-}
 .curve .area {
   fill: none;
   stroke: none;
@@ -401,8 +198,7 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
 .curve .area,
 .curve .edge,
 .rendered path,
-.both-eyes,
-.tooltip {
+.both-eyes {
   pointer-events: none;
 }
 .curve.filled .area {
@@ -497,16 +293,6 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
 }
 .centre {
   fill: var(--text);
-}
-.tooltip rect {
-  fill: var(--surface);
-  stroke: var(--series);
-  stroke-width: 1.5;
-}
-.tooltip text {
-  fill: var(--text);
-  text-anchor: middle;
-  dominant-baseline: central;
 }
 /*
  * An invisible disc around each dot, after the dot styles so it stays invisible on every kind of
