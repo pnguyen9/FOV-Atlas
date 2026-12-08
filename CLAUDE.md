@@ -35,9 +35,14 @@ ESLint (`eslint.config.js`) enforces the import bans below, dynamic `import()` i
   No module singletons. May not import `src/components`, `src/i18n`, `src/pages` or `src/platform`.
 - **`src/i18n`:** messages and the code that words lib's codes; may not import `src/components`,
   `src/state`, `src/pages` or `src/platform`.
-- **`src/platform`:** browser adapters (`browserXr.ts`, `browserStorage.ts`) that touch
+- **`src/platform`:** browser adapters (`browserXr.ts`, `browserStorage.ts`, `browserPage.ts`) that touch
   `navigator`, `document` and `window`; they may import lib types only, never state, i18n or views.
 - **`src/components`:** shared views; may not import `src/pages` or `src/platform`.
+- **Views (`src/pages`, `src/components`)** may not use browser globals (the lib list, plus
+  `addEventListener`, `scrollTo`, `open`, `print`; `URL.createObjectURL` everywhere): they navigate
+  with `useNavigate()` (`state/route.ts`) and reach the page's address, the clipboard, downloads
+  and page-wide keys with `usePageBrowser()` (`state/pageBrowser.ts`). Template refs cover focus,
+  measuring and scrolling.
 - **`src/pages`:** each page is a view; its logic sits in presenter composables beside it
   (`compare/useComparePresenter.ts`, `measure/useMeasureRun.ts`, `measures/useMeasurePicks.ts`),
   tested without the template. Code several pages share sits at the top of `src/pages`:
@@ -46,14 +51,17 @@ ESLint (`eslint.config.js`) enforces the import bans below, dynamic `import()` i
   `dataIndex.ts`.
 - **Composition roots:** `src/main.ts` binds the outside world once: `fetch` (through
   `createPublishedFiles`), WebXR and browser storage (the `MeasureBrowser` under
-  `measureBrowserKey`, loading `platform/browserXr` lazily as its own chunk) and the messages.
-  `src/App.vue` creates and provides the per-visit state and passes `window` to `useHashRoute`.
+  `measureBrowserKey`, loading `platform/browserXr` lazily as its own chunk), the `PageBrowser`
+  under `pageBrowserKey` (`platform/browserPage`) and the messages. `src/App.vue` creates and
+  provides the per-visit state, passes `window` to `useHashRoute` and provides
+  `hashNavigate(window)` with `provideNavigate`.
   `fetch` is a restricted global everywhere else in `src`.
 - **Data access:** pages and components call `useDataSource()` (`src/state/dataSource.ts`, which
   wraps the provided files in `createDataSource`) and the Measure page `useMeasureBrowser()`;
   importing `createDataSource`, `createPublishedFiles` or anything in `src/platform` there is a
   lint error. Tests build the same state with `tests/unit/visitState.ts` (`freshVisitState`,
-  `providedMessages`, `providedMeasureBrowser`) and serve files from memory with
+  `providedMessages`, `providedMeasureBrowser`, `providedPageBrowser`; `visit.navigated` records
+  where the pages navigated) and serve files from memory with
   `tests/unit/serveSite.ts` (`serveSite`); they never stub the global `fetch` or use `vi.mock`.
 - **Size guards:** `max-lines` 500, `max-lines-per-function` 250, `complexity` 30 over `src`
   (generated messages exempt). Split a file that hits one; don't raise the limit.

@@ -20,8 +20,8 @@ const componentsBan = layerBan('components', 'Inner layers never import a view; 
 const stateBan = layerBan('state', 'Only views read the visit\'s state; take what is needed as a parameter.')
 // The library and the state hand out codes and numbers; the pages and components word them with `useMessages()`.
 const i18nBan = layerBan('i18n', 'Return a code here and word it in a page or component with `useMessages()`.')
-// Pages and components reach the headset and the browser's storage through the injected `useMeasureBrowser()`, so tests can fake them.
-const platformBan = layerBan('platform', 'Reach the browser with `useMeasureBrowser()` from src/state/measureBrowser.ts; only src/main.ts binds src/platform.')
+// Pages and components reach the browser through the injected `useMeasureBrowser()` and `usePageBrowser()`, so tests can fake them.
+const platformBan = layerBan('platform', 'Reach the browser with `useMeasureBrowser()` or `usePageBrowser()` from src/state; only src/main.ts binds src/platform.')
 // The library is plain TypeScript; reactivity and lifecycle hooks belong in src/state or a presenter.
 const vueMessage = 'src/lib is framework free; put reactive code in src/state or a presenter.'
 const vueBan = { pattern: { group: ['vue', '@vue/*'], message: vueMessage }, source: '^(vue|@vue[/].*)$', message: vueMessage }
@@ -42,7 +42,7 @@ const importRules = (bans, extraPatterns = []) => ({
 const fetchGlobal = { name: 'fetch', message: 'Read data with `useDataSource()`; only src/main.ts binds fetch.' }
 
 // The browser's globals, which src/platform wraps and src/main.ts binds.
-const browserGlobals = [
+const browserGlobalNames = [
   'window',
   'self',
   'globalThis',
@@ -64,7 +64,18 @@ const browserGlobals = [
   'prompt',
   'XMLHttpRequest',
   'WebSocket',
-].map((name) => ({ name, message: 'src/lib is pure; take the browser object as a parameter and bind it in src/main.ts.' }))
+  'addEventListener',
+  'removeEventListener',
+  'scrollTo',
+  'open',
+  'print',
+]
+const browserGlobals = (message) => browserGlobalNames.map((name) => ({ name, message }))
+const libGlobals = browserGlobals('src/lib is pure; take the browser object as a parameter and bind it in src/main.ts.')
+// Views reach the browser through seams the app roots bind, so tests can fake every side effect.
+const viewGlobals = browserGlobals(
+  'Reach the browser through `useNavigate()`, `usePageBrowser()` or `useMeasureBrowser()` from src/state, which the app roots bind; a template ref covers focus, measuring and scrolling.',
+)
 
 // Symbols and the site's name read the same in every language.
 const bareStringAllowlist = [
@@ -106,6 +117,8 @@ export default defineConfigWithVueTs(
         ].map(domRestriction),
         // The bare global is restricted below, outside the app root.
         ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: 'Read data with `useDataSource()`.' })),
+        // Files to download are served by src/platform/browserPage.ts, through `usePageBrowser()`.
+        ...['createObjectURL', 'revokeObjectURL'].map((property) => ({ object: 'URL', property, message: 'Serve a file with `usePageBrowser().fileUrlOf`.' })),
       ],
       'id-length': ['error', { min: 2, exceptions: ['_'] }],
     },
@@ -124,7 +137,7 @@ export default defineConfigWithVueTs(
     files: ['src/lib/**'],
     rules: {
       ...importRules([pagesBan, componentsBan, stateBan, i18nBan, platformBan, vueBan]),
-      'no-restricted-globals': ['error', fetchGlobal, ...browserGlobals],
+      'no-restricted-globals': ['error', fetchGlobal, ...libGlobals],
     },
   },
   {
@@ -141,11 +154,11 @@ export default defineConfigWithVueTs(
   },
   {
     files: ['src/components/**'],
-    rules: importRules([pagesBan, platformBan], [dataSourceImport]),
+    rules: { ...importRules([pagesBan, platformBan], [dataSourceImport]), 'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals] },
   },
   {
     files: ['src/pages/**'],
-    rules: importRules([platformBan], [dataSourceImport]),
+    rules: { ...importRules([platformBan], [dataSourceImport]), 'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals] },
   },
   {
     // Size guards: each limit sits just above the largest file, function or branching in src when it was set, so it stops regressions.
