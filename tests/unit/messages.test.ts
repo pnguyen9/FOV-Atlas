@@ -53,6 +53,21 @@ describe('en', () => {
     expect(en.addMeasure.setup.tooLong(200)).toBe('Keep it to 200 characters at most.')
     expect(en.addMeasure.setup.ipdOutOfRange(45, 85)).toBe('Between 45 and 85 mm, with at most one decimal, or leave it empty.')
   })
+
+  it('counts the directions measured, with the eye being measured once there is one', () => {
+    expect(en.measure.directionsDone({ done: 16, total: 16 })).toBe('16 of 16 directions done.')
+    expect(en.measure.directionsDoneForEye({ done: 3, total: 16, eye: 'right' })).toBe('3 of 16 directions done. Now the right eye.')
+  })
+
+  it('lists the directions a measure left out', () => {
+    const directions = [
+      { eye: 'left', direction: 'up-left' },
+      { eye: 'right', direction: 'down-down-right' },
+    ] as const
+    expect(en.measure.leftOut({ directions })).toBe(
+      'Left out of the measure, because the answers there kept changing: left eye, up-left; right eye, down-down-right. Those directions are optional.',
+    )
+  })
 })
 
 describe('wordsFor', () => {

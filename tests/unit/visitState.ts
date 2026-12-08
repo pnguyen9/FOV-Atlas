@@ -3,6 +3,7 @@ import { messagesKey } from '../../src/i18n/useMessages'
 import type { PublishedFiles } from '../../src/lib/publishedFiles'
 import { compareStateKey, createCompareState, type CompareState } from '../../src/state/compareState'
 import { createLocalMeasures, localMeasuresKey, type LocalMeasures } from '../../src/state/localMeasures'
+import { measureBrowserKey, type MeasureBrowser } from '../../src/state/measureBrowser'
 import { providedFiles } from './serveSite'
 
 /** The state the app root provides, fresh for one test. */
@@ -28,3 +29,11 @@ export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
     },
   }
 }
+
+/**
+ * What the Measure page reaches in the browser, for `mount`'s `global.provide`: by default a
+ * browser without WebXR that can't draw in a headset and refuses its storage.
+ */
+export const providedMeasureBrowser = (browser: Partial<MeasureBrowser> = {}): Record<symbol, unknown> => ({
+  [measureBrowserKey as symbol]: { xr: undefined, environmentOn: () => null, answerModeStorage: null, ...browser } satisfies MeasureBrowser,
+})

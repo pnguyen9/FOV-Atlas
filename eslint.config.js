@@ -19,6 +19,12 @@ const dataSourceImport = {
   message: 'Read data with `useDataSource()` from src/state/dataSource.ts.',
 }
 
+// The Measure page reaches the headset and the browser's storage through the injected `useMeasureBrowser()`, so tests can fake them.
+const measureBrowserImport = {
+  group: ['**/lib/browserXr', '**/lib/browserXr.ts', '**/lib/browserStorage', '**/lib/browserStorage.ts'],
+  message: 'Reach the browser with `useMeasureBrowser()` from src/state/measureBrowser.ts; only src/main.ts binds it.',
+}
+
 export default defineConfigWithVueTs(
   { ignores: ['dist/**', 'coverage/**', 'docs/mockup/**'] },
   pluginVue.configs['flat/recommended-error'],
@@ -76,10 +82,10 @@ export default defineConfigWithVueTs(
   },
   {
     files: ['src/components/**'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [pagesImport, dataSourceImport] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: [pagesImport, dataSourceImport, measureBrowserImport] }] },
   },
   {
     files: ['src/pages/**'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [dataSourceImport] }] },
+    rules: { 'no-restricted-imports': ['error', { patterns: [dataSourceImport, measureBrowserImport] }] },
   },
 )

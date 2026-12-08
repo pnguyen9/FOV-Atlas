@@ -5,13 +5,15 @@
  * words the whole sentence its own way.
  */
 
+import type { AnswerMode } from '../lib/answerTargets.ts'
 import type { CornerMaskReport } from '../lib/ceiling.ts'
 import type { PageName } from '../lib/hashRoute.ts'
 import type { ShownValuesProblem, StepIndex } from '../lib/measureDraft.ts'
+import type { EyeDirection } from '../lib/measureSession.ts'
 import type { RenderedValueName } from '../lib/renderedAverage.ts'
 import type { SceneName } from '../lib/scene.ts'
 import type { Ceiling, Direction, Eye } from '../lib/submission.ts'
-import type { HeadsetText } from '../lib/webxrMeasure.ts'
+import type { HeadsetText, MeasureFailure } from '../lib/webxrMeasure.ts'
 
 export interface AddMeasureMessages {
   readonly stepNames: Readonly<Record<StepIndex, string>>
@@ -29,6 +31,27 @@ export interface AddMeasureMessages {
     readonly notPlainText: string
     readonly ipdOutOfRange: (minimum: number, maximum: number) => string
   }
+}
+
+/** The Measure page, before, during and right after measuring. */
+export interface MeasureMessages {
+  /** Why a measure couldn't start or didn't finish. */
+  readonly failures: Readonly<Record<MeasureFailure, string>>
+  /** While the headset hasn't reported anything yet. */
+  readonly putOn: string
+  /** How to press Start in the headset, for each answer mode. */
+  readonly ready: Readonly<Record<AnswerMode, string>>
+  readonly directionsDone: (progress: { readonly done: number; readonly total: number }) => string
+  readonly directionsDoneForEye: (progress: { readonly done: number; readonly total: number; readonly eye: Eye }) => string
+  /** Shown when controller answers were chosen but no trigger pull reaches the page. */
+  readonly noPress: string
+  /** The choice of answer mode: its name, and how answering goes with it. */
+  readonly answerModes: Readonly<Record<AnswerMode, { readonly label: string; readonly how: string }>>
+  readonly directionChoice: (estimate: { readonly directionsPerEye: number; readonly minutes: number }) => string
+  /** The eye column of the rendered field of view's table. */
+  readonly renderedEyeNames: Readonly<Record<Eye, string>>
+  /** The directions a finished measure left out because their answers never settled. */
+  readonly leftOut: (unsettled: { readonly directions: readonly EyeDirection[] }) => string
 }
 
 export interface Messages {
@@ -54,6 +77,7 @@ export interface Messages {
     /** What a pointed-at dot says: the direction and the angle there, and the eye for a one-eye angle. */
     readonly dotLabel: (direction: Direction, degrees: number, eye?: Eye) => string
   }
+  readonly measure: MeasureMessages
   /** Drawn in the headset while measuring. */
   readonly headset: HeadsetText
 }

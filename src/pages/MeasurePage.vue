@@ -1,160 +1,42 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { formatDegrees } from '../lib/degrees.ts'
+import { wordsFor } from '../i18n/messages.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import MeasurePreview from '../components/MeasurePreview.vue'
-import { browserStorage, rememberAnswerMode, rememberedAnswerMode } from '../lib/answerModeMemory.ts'
-import type { AnswerMode } from '../lib/answerTargets.ts'
-import { browserMeasureEnvironment, browserXr } from '../lib/browserXr.ts'
+import { answerModes } from '../lib/answerTargets.ts'
 import { routeHref } from '../lib/hashRoute.ts'
-import { emptyDraft, finishDraft, finishSteps, keptFinishedMeasure } from '../lib/measureDraft.ts'
-import { directionsOf, estimatedMinutes, type AtlasMeasure, type DirectionChoice } from '../lib/measureSession.ts'
-import {
-  measureAvailability,
-  runMeasure,
-  type Availability,
-  type MeasureFailure,
-  type MeasureHandle,
-  type MeasureOutcome,
-  type MeasureUpdate,
-} from '../lib/webxrMeasure.ts'
+import { finishSteps } from '../lib/measureDraft.ts'
 import KeepMeasureButtons from './addMeasure/KeepMeasureButtons.vue'
 import StepWizard from './addMeasure/StepWizard.vue'
-import { draftKey } from './addMeasure/draftContext.ts'
+import { useMeasureRun } from './measure/useMeasureRun.ts'
 
-type Phase =
-  | { readonly kind: 'ready' }
-  | { readonly kind: 'measuring'; readonly update: MeasureUpdate | null }
-  | { readonly kind: 'stopped' }
-  | { readonly kind: 'failed'; readonly reason: MeasureFailure }
-  | { readonly kind: 'finishing'; readonly measure: AtlasMeasure }
-
-const availability = ref<Availability | 'checking'>('checking')
-const phase = ref<Phase>({ kind: 'ready' })
-const choice = ref<DirectionChoice>('principal')
-const storage = browserStorage()
-const mode = ref<AnswerMode>(rememberedAnswerMode(storage))
-watch(mode, (chosen) => {
-  rememberAnswerMode(storage, chosen)
-})
+const messages = useMessages()
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
-const headsetText = useMessages().headset
-let handle: MeasureHandle | null = null
-
-const draft = reactive(emptyDraft())
-provide(draftKey, draft)
-const keptNow = computed(() => keptFinishedMeasure(draft))
-
-onMounted(async () => {
-  availability.value = await measureAvailability(browserXr())
-})
-onBeforeUnmount(() => {
-  handle?.stop()
-})
-
-function onFinished(outcome: MeasureOutcome): void {
-  handle = null
-  if (outcome.kind === 'measured') {
-    Object.assign(draft, finishDraft(outcome.measure))
-    phase.value = { kind: 'finishing', measure: outcome.measure }
-  } else {
-    phase.value = outcome
-  }
-}
-
-async function start(): Promise<void> {
-  const environment = canvas.value === null ? null : browserMeasureEnvironment(canvas.value)
-  if (environment === null) {
-    phase.value = { kind: 'failed', reason: 'renderer-unavailable' }
-    return
-  }
-  phase.value = { kind: 'measuring', update: null }
-  handle = await runMeasure(
-    environment,
-    { choice: choice.value, mode: mode.value, text: headsetText },
-    {
-      progress: (update) => {
-        if (phase.value.kind !== 'measuring') return
-        phase.value = { kind: 'measuring', update }
-        // Switching to head pointing from inside the headset is remembered like a choice made here.
-        mode.value = update.mode
-      },
-      finished: onFinished,
-    },
-  )
-}
-
-function stop(): void {
-  handle?.stop()
-}
-
-function discard(): void {
-  Object.assign(draft, emptyDraft())
-  phase.value = { kind: 'ready' }
-}
-
-const failureMessages: Readonly<Record<MeasureFailure, string>> = {
-  'session-refused': "The headset didn't open. Check that it is connected and awake, then try again.",
-  'renderer-unavailable': "This browser couldn't start drawing in the headset.",
-  'views-missing': "The headset didn't give a separate picture for each eye, which the measure needs.",
-  'projection-unreadable': "This site can't read how this headset describes its pictures yet.",
-  'ceiling-out-of-range': "This site can't read how this headset describes its pictures yet.",
-  'edges-unsettled':
-    "In at least one direction the answers kept changing, so the edge couldn't be found. Start again, and answer only whether you see the line.",
-}
-
-const readyWords: ReadonlyMap<AnswerMode, string> = new Map([
-  ['head', 'Put your headset on, then look at the triangle below the dot and hold until its ring fills.'],
-  ['controller', 'Put your headset on, then point the controller at the triangle below the dot and pull the trigger.'],
-])
+const {
+  availability,
+  phase,
+  choice,
+  mode,
+  keptNow,
+  progress,
+  noPressArrived,
+  choiceOptions,
+  renderedRows,
+  maskDetected,
+  leftOut,
+  start,
+  stop,
+  discard,
+} = useMeasureRun({ canvas: () => canvas.value })
 
 const progressWords = computed(() => {
-  if (phase.value.kind !== 'measuring' || phase.value.update === null) return 'Put your headset on.'
-  const { stage, mode: inUse, done, total, eye } = phase.value.update
-  if (stage === 'ready') return readyWords.get(inUse) ?? ''
-  const eyeWords = eye === null ? '' : ` Now the ${eye} eye.`
-  return `${String(done)} of ${String(total)} directions done.${eyeWords}`
+  const words = messages.measure
+  const current = progress.value
+  if (current.kind === 'waiting') return words.putOn
+  if (current.kind === 'ready') return wordsFor(words.ready, current.mode)
+  return current.eye === null ? words.directionsDone(current) : words.directionsDoneForEye({ ...current, eye: current.eye })
 })
-
-const noPressWords = computed(() => {
-  if (phase.value.kind !== 'measuring' || phase.value.update?.noPressArrived !== true) return null
-  return 'No trigger pull has reached this page yet. To answer with your head instead, look at the downward arrow below the dot in the headset and hold until its ring fills.'
-})
-
-interface ModeOption {
-  readonly value: AnswerMode
-  readonly label: string
-  readonly how: string
-  /** About how long one answer takes, in seconds: a head hold takes longer than a trigger pull. */
-  readonly secondsPerAnswer: number
-}
-const modeOptions: readonly ModeOption[] = [
-  { value: 'head', label: 'Head', how: 'turn your head toward Yes or No and hold until its ring fills. The small arrow below them goes back one answer.', secondsPerAnswer: 3 },
-  { value: 'controller', label: 'Controller', how: 'point at Yes or No and pull the trigger. The small arrow below them goes back one answer.', secondsPerAnswer: 2.5 },
-]
-
-const choiceOptions = computed(() => {
-  const seconds = modeOptions.find((option) => option.value === mode.value)?.secondsPerAnswer ?? 3
-  return (['principal', 'all'] as const).map((value) => ({
-    value,
-    label: `${String(directionsOf(value).length)} directions per eye (about ${String(estimatedMinutes(value, seconds))} minutes)`,
-  }))
-})
-
-const renderedRows = computed(() => {
-  if (phase.value.kind !== 'finishing' || phase.value.measure.ceiling.source !== 'measured') return []
-  const { ceiling } = phase.value.measure
-  return [
-    { eye: 'Left', ear: ceiling.left.left, nose: ceiling.left.right, up: ceiling.left.up, down: ceiling.left.down },
-    { eye: 'Right', ear: ceiling.right.right, nose: ceiling.right.left, up: ceiling.right.up, down: ceiling.right.down },
-  ]
-})
-const maskDetected = computed(() => phase.value.kind === 'finishing' && phase.value.measure.cornerMask === 'on')
-const leftOut = computed(() =>
-  phase.value.kind === 'finishing'
-    ? phase.value.measure.unsettled.map(({ eye, direction }) => `${eye} eye, ${direction}`).join('; ')
-    : '',
-)
 </script>
 
 <template>
@@ -195,10 +77,10 @@ const leftOut = computed(() =>
         <KeepMeasureButtons :submission="keptNow" />
       </section>
       <p
-        v-if="leftOut !== ''"
+        v-if="leftOut.length > 0"
         class="note"
       >
-        Left out of the measure, because the answers there kept changing: {{ leftOut }}. Those directions are optional.
+        {{ messages.measure.leftOut({ directions: leftOut }) }}
       </p>
       <div class="results">
         <section class="card">
@@ -227,7 +109,7 @@ const leftOut = computed(() =>
                   v-for="row in renderedRows"
                   :key="row.eye"
                 >
-                  <td>{{ row.eye }}</td>
+                  <td>{{ messages.measure.renderedEyeNames[row.eye] }}</td>
                   <td>{{ formatDegrees(row.ear) }}</td>
                   <td>{{ formatDegrees(row.nose) }}</td>
                   <td>{{ formatDegrees(row.up) }}</td>
@@ -303,11 +185,11 @@ const leftOut = computed(() =>
               {{ progressWords }}
             </p>
             <p
-              v-if="noPressWords !== null"
+              v-if="noPressArrived"
               class="problem"
               role="alert"
             >
-              {{ noPressWords }}
+              {{ messages.measure.noPress }}
             </p>
             <button
               type="button"
@@ -323,17 +205,17 @@ const leftOut = computed(() =>
                 How you answer
               </legend>
               <label
-                v-for="option in modeOptions"
-                :key="option.value"
+                v-for="answerMode in answerModes"
+                :key="answerMode"
                 class="choice-line"
               >
                 <input
                   v-model="mode"
                   type="radio"
                   name="answer-mode"
-                  :value="option.value"
+                  :value="answerMode"
                 >
-                <b>{{ option.label }}</b>: {{ option.how }}
+                <b>{{ messages.measure.answerModes[answerMode].label }}</b>: {{ messages.measure.answerModes[answerMode].how }}
               </label>
             </fieldset>
             <fieldset class="step-fieldset">
@@ -351,7 +233,7 @@ const leftOut = computed(() =>
                   name="direction-choice"
                   :value="option.value"
                 >
-                {{ option.label }}
+                {{ messages.measure.directionChoice(option) }}
               </label>
             </fieldset>
             <p
@@ -366,7 +248,7 @@ const leftOut = computed(() =>
               class="problem"
               role="status"
             >
-              {{ failureMessages[phase.reason] }}
+              {{ messages.measure.failures[phase.reason] }}
             </p>
             <button
               type="button"

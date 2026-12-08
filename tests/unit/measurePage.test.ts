@@ -5,30 +5,24 @@ import MeasurePage from '../../src/pages/MeasurePage.vue'
 import { identity } from '../../src/lib/headFrame'
 import type { MeasureEnvironment, XrSystemLike } from '../../src/lib/webxrMeasure'
 import { answerModeKey } from '../../src/lib/answerModeMemory'
-import { freshVisitState } from './visitState'
+import { freshVisitState, providedMeasureBrowser } from './visitState'
 import { answerByHead, environmentWith, FakeSession, frameViews, onHeadPointing, onNo, onYes, readyByController, readyByHead, straightHeadset } from './xrFixtures'
-
-const browser = vi.hoisted(() => ({
-  xr: undefined as XrSystemLike | undefined,
-  environment: null as MeasureEnvironment | null,
-}))
-vi.mock('../../src/lib/browserXr', () => ({
-  browserXr: () => browser.xr,
-  browserMeasureEnvironment: () => browser.environment,
-}))
 
 beforeEach(() => {
   Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:measure'), revokeObjectURL: vi.fn() })
   window.localStorage.clear()
 })
 
-let environment: ReturnType<typeof environmentWith> | null = null
+/** The Measure page in a browser with `xr`, drawing in the headset through `environment` when there is one. */
+function mountedIn(xr: XrSystemLike | undefined, environment: MeasureEnvironment | null = null): VueWrapper {
+  const browser = providedMeasureBrowser({ xr, environmentOn: () => environment, answerModeStorage: window.localStorage })
+  return mount(MeasurePage, { global: { provide: { ...freshVisitState().provide, ...browser } } })
+}
 
 async function mounted(session: FakeSession | null, supported = true): Promise<VueWrapper> {
-  environment = session === null ? null : environmentWith(session, { isSessionSupported: () => Promise.resolve(supported) })
-  browser.environment = environment
-  browser.xr = environment?.xr ?? { isSessionSupported: () => Promise.resolve(supported), requestSession: vi.fn() }
-  const wrapper = mount(MeasurePage, { global: { provide: freshVisitState().provide } })
+  const isSessionSupported = () => Promise.resolve(supported)
+  const environment = session === null ? null : environmentWith(session, { isSessionSupported })
+  const wrapper = mountedIn(environment?.xr ?? { isSessionSupported, requestSession: vi.fn() }, environment)
   await flushPromises()
   return wrapper
 }
@@ -46,8 +40,7 @@ async function measureEverything(wrapper: VueWrapper, session: FakeSession, head
 
 describe('MeasurePage', () => {
   it('explains, without a start button, that this browser cannot reach a headset', async () => {
-    browser.xr = undefined
-    const wrapper = mount(MeasurePage, { global: { provide: freshVisitState().provide } })
+    const wrapper = mountedIn(undefined)
     expect(wrapper.text()).toContain('Checking whether this browser can reach a headset')
     await flushPromises()
     expect(wrapper.text()).toContain("This browser can't reach a VR headset")

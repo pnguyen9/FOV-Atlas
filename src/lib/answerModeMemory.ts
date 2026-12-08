@@ -9,18 +9,10 @@ import { answerModes, type AnswerMode } from './answerTargets.ts'
 export const answerModeKey = 'fov-atlas.answer-mode'
 const defaultAnswerMode: AnswerMode = 'head'
 
-type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>
+/** Where the answer mode is kept: the browser's local storage, or a stand-in for it in tests. */
+export type AnswerModeStorage = Pick<Storage, 'getItem' | 'setItem'>
 
-/** The storage of this browser, or null when even asking for it is refused. */
-export function browserStorage(): Storage | null {
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
-}
-
-export function rememberedAnswerMode(storage: Storage | null): AnswerMode {
+export function rememberedAnswerMode(storage: AnswerModeStorage | null): AnswerMode {
   try {
     const stored = storage?.getItem(answerModeKey)
     return answerModes.find((mode) => mode === stored) ?? defaultAnswerMode
@@ -29,7 +21,7 @@ export function rememberedAnswerMode(storage: Storage | null): AnswerMode {
   }
 }
 
-export function rememberAnswerMode(storage: Storage | null, mode: AnswerMode): void {
+export function rememberAnswerMode(storage: AnswerModeStorage | null, mode: AnswerMode): void {
   try {
     storage?.setItem(answerModeKey, mode)
   } catch {

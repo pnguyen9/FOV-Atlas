@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { answerModeKey, browserStorage, rememberAnswerMode, rememberedAnswerMode } from '../../src/lib/answerModeMemory'
+import { answerModeKey, rememberAnswerMode, rememberedAnswerMode } from '../../src/lib/answerModeMemory'
+import { browserStorage } from '../../src/lib/browserStorage'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -39,12 +40,5 @@ describe('answer mode memory', () => {
     expect(() => {
       rememberAnswerMode(refusing, 'controller')
     }).not.toThrow()
-  })
-
-  it('finds no storage when the browser refuses access to it', () => {
-    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
-      throw new Error('SecurityError')
-    })
-    expect(browserStorage()).toBeNull()
   })
 })

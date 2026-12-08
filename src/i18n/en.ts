@@ -104,6 +104,38 @@ export const en: Messages = {
       return eye === undefined ? named : `${named}, ${wordsFor(eyeNames, eye)} eye only`
     },
   },
+  measure: {
+    failures: {
+      'session-refused': "The headset didn't open. Check that it is connected and awake, then try again.",
+      'renderer-unavailable': "This browser couldn't start drawing in the headset.",
+      'views-missing': "The headset didn't give a separate picture for each eye, which the measure needs.",
+      'projection-unreadable': "This site can't read how this headset describes its pictures yet.",
+      'ceiling-out-of-range': "This site can't read how this headset describes its pictures yet.",
+      'edges-unsettled':
+        "In at least one direction the answers kept changing, so the edge couldn't be found. Start again, and answer only whether you see the line.",
+    },
+    putOn: 'Put your headset on.',
+    ready: {
+      head: 'Put your headset on, then look at the triangle below the dot and hold until its ring fills.',
+      controller: 'Put your headset on, then point the controller at the triangle below the dot and pull the trigger.',
+    },
+    directionsDone: ({ done, total }) => `${String(done)} of ${String(total)} directions done.`,
+    directionsDoneForEye: ({ done, total, eye }) =>
+      `${String(done)} of ${String(total)} directions done. Now the ${wordsFor(eyeNames, eye)} eye.`,
+    noPress:
+      'No trigger pull has reached this page yet. To answer with your head instead, look at the downward arrow below the dot in the headset and hold until its ring fills.',
+    answerModes: {
+      head: { label: 'Head', how: 'turn your head toward Yes or No and hold until its ring fills. The small arrow below them goes back one answer.' },
+      controller: { label: 'Controller', how: 'point at Yes or No and pull the trigger. The small arrow below them goes back one answer.' },
+    },
+    directionChoice: ({ directionsPerEye, minutes }) =>
+      `${String(directionsPerEye)} directions per eye (about ${String(minutes)} minutes)`,
+    renderedEyeNames: { left: 'Left', right: 'Right' },
+    leftOut: ({ directions }) => {
+      const listed = directions.map(({ eye, direction }) => `${wordsFor(eyeNames, eye)} eye, ${direction}`).join('; ')
+      return `Left out of the measure, because the answers there kept changing: ${listed}. Those directions are optional.`
+    },
+  },
   headset: {
     head: ['To start, look at the triangle below', 'and hold until its ring fills.'],
     controller: ['To start, point at the triangle below', 'and pull the trigger.'],
