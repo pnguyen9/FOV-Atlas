@@ -3,6 +3,8 @@
  * the compiled messages support: text, named arguments, `plural`, `selectordinal` and `select`
  * with an `other` case, and `#` for a plural's number. Formatted arguments (`{when, date}`,
  * `{count, number, ::currency}`) are refused: the site formats values in code and passes the words.
+ * A `#` is formatted with `Intl.NumberFormat` for the language, while a plain `{count}` argument is
+ * `String(value)`, so callers pass figures already formatted wherever the formatting matters.
  */
 
 import { parse, type Content, type FunctionArg, type Octothorpe, type PlainArg, type PluralCategory, type Select } from '@messageformat/parser'

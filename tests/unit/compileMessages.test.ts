@@ -20,7 +20,7 @@ const french = {
   'area.count': '{count, plural, one {# fichier} many {# fichiers} other {# fichiers}} dans {place}',
   'area.rank': '{place, selectordinal, one {#er} other {#e}}',
   'area.eye': 'Œil {eye, select, left {gauche} other {droit}}',
-  'area.empty': '{eye, select, other {}}',
+  'area.empty': '{eye, select, left {} other {}}',
 }
 const source = (path: string, messages: object): MessageSource => ({ path, text: JSON.stringify(messages) })
 
@@ -115,6 +115,9 @@ describe('compileMessages', () => {
     ['a translation leaving a parameter out', [source('messages/en.json', english), source('messages/fr.json', { ...french, 'area.count': 'Des fichiers dans {place}' })], 'messages/fr.json "area.count" leaves out {count}'],
     ['a translation using a parameter differently', [source('messages/en.json', english), source('messages/fr.json', { ...french, 'area.count': '{count} fichiers dans {place}' })], 'messages/fr.json "area.count" uses {count} as an argument, not a plural'],
     ['a translation adding a select case', [source('messages/en.json', english), source('messages/fr.json', { ...french, 'area.eye': '{eye, select, both {Les deux} other {Un}}' })], 'uses {eye} as a select of both, not a select of left, right'],
+    ['a translation leaving select cases to an empty other', [source('messages/en.json', english), source('messages/fr.json', { ...french, 'area.eye': 'Œil {eye, select, left {gauche} other {}}' })], 'messages/fr.json "area.eye" leaves out right of {eye}'],
+    ['a translation leaving every select case to a blank other', [source('messages/en.json', english), source('messages/fr.json', { ...french, 'area.eye': 'Œil {eye, select, other { }}' })], 'messages/fr.json "area.eye" leaves out left, right of {eye}'],
+    ['a select in a plural leaving a case to an empty other', [source('messages/en.json', { 'area.files': '{count, plural, one {{eye, select, left {Left} right {Right} other {}} file} other {Files}}' }), source('messages/fr.json', { 'area.files': '{count, plural, one {{eye, select, left {Gauche} other {}} fichier} other {Fichiers}}' })], 'messages/fr.json "area.files" leaves out right of {eye}'],
   ])('rejects %s', (_case, sources, problem) => {
     expect(problemsOf(sources).some((found) => found.includes(problem))).toBe(true)
   })

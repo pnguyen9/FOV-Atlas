@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { messages } from '../../src/i18n/generated/en'
-import { dotLabel, headsetLines, leftOutSentence } from '../../src/i18n/sentences'
+import { dotLabel, headsetLines, leftOutSentence, unitDifferenceSentence } from '../../src/i18n/sentences'
 import { directions } from '../../src/lib/submission'
 
 describe('dotLabel', () => {
@@ -28,6 +28,13 @@ describe('leftOutSentence', () => {
 
   it.each(directions)('names %s in lower case', (direction) => {
     expect(leftOutSentence(messages.measure, [{ eye: 'left', direction }])).toContain(`: left eye, ${direction}.`)
+  })
+})
+
+describe('unitDifferenceSentence', () => {
+  it('words how far apart a model’s units draw, in degrees to one decimal', () => {
+    expect(unitDifferenceSentence(messages.renderedAverage, 10)).toBe('Headsets of this model differ by up to 10.0°')
+    expect(unitDifferenceSentence(messages.renderedAverage, 3.25)).toBe('Headsets of this model differ by up to 3.3°')
   })
 })
 

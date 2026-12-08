@@ -16,7 +16,9 @@ export type MeasureMessages = Messages['measure']
  * The words `record` holds for `key`, read as its own property so no key can reach the prototype.
  * Script code on the i18n and presentation side picks words by code through this function;
  * templates index a messages record directly with a key of its typed union; src/lib, which never
- * imports i18n, words its own codes with a `switch` exhaustive over the union.
+ * imports i18n, words its own codes with a `switch` exhaustive over the union; and a message whose
+ * select parameter takes the code itself (`eye` in dotLabelOneEye, directionsDoneForEye and
+ * leftOutDirection) is passed the code straight.
  */
 export function wordsFor<Key extends string>(record: Readonly<Record<Key, string>>, key: Key): string {
   const words: unknown = Object.getOwnPropertyDescriptor(record, key)?.value

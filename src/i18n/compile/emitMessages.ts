@@ -3,10 +3,11 @@
  * source language, and one module per language holding its messages in that shape. The dotted keys
  * become nested groups, so pages read `messages.radar.directionNames[direction]`. A message with
  * parameters becomes a function of one object of them. The output is plain code, plurals choosing
- * through `Intl.PluralRules`, so nothing is evaluated at run time and the site's content security
- * policy holds.
+ * through `Intl.PluralRules`, so the browser runs no code compiled at run time (no eval, no
+ * `new Function`) and the site's content security policy holds.
  */
 
+import { numberSegment } from './messageFile.ts'
 import type { MessagePart, ParameterKind, ParsedMessage } from './messageSyntax.ts'
 
 /** A group's entries by segment, in the order their first key is written. */
@@ -17,7 +18,7 @@ interface Group {
 const isGroup = (entry: Group | ParsedMessage): entry is Group => 'entries' in entry
 
 const identifier = /^[A-Za-z][A-Za-z0-9]*$/
-const propertyName = (segment: string): string => (identifier.test(segment) || /^[0-9]+$/.test(segment) ? segment : JSON.stringify(segment))
+const propertyName = (segment: string): string => (identifier.test(segment) || numberSegment.test(segment) ? segment : JSON.stringify(segment))
 const indentOf = (depth: number): string => '  '.repeat(depth)
 
 function groupOf(messages: ReadonlyMap<string, ParsedMessage>): Group {

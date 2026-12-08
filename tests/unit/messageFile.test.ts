@@ -35,6 +35,9 @@ describe('readMessageFile', () => {
 
   it.each([
     ['a name that is no language code', 'messages/english.json', '{}', 'named after a language code'],
+    ['a language without plural rules', 'messages/qqq.json', '{}', 'names qqq, a language without plural rules'],
+    ['a path with a line break', 'messages/\nen.json', '{}', 'must be a path of letters'],
+    ['a path with a space', 'my messages/en.json', '{}', 'must be a path of letters'],
     ['a file too long', path, `{"area.key": "${'a'.repeat(maximumFileLength)}"}`, 'is longer than'],
     ['text that is not JSON', path, '{"area.key": ', 'is not valid JSON'],
     ['an array', path, '["area.key"]', 'one JSON object'],
@@ -51,6 +54,7 @@ describe('readMessageFile', () => {
     ['a trailing hyphen', path, '{"area.up-": "Up"}', 'dotted segments'],
     ['a double hyphen', path, '{"area.up--left": "Up"}', 'dotted segments'],
     ['a number with a leading zero', path, '{"area.01": "One"}', 'dotted segments'],
+    ['a number of seven digits', path, '{"area.1000000": "One"}', 'dotted segments'],
     ['a key that is also a group', path, '{"area.key": "A", "area.key.more": "B"}', '"area.key" is both a message and the group of "area.key.more"'],
     ['a description of nothing', path, '{"@area.other": "Words", "area.key": "A"}', '"@area.other" describes no message or group'],
     ['a description closing a comment', path, '{"@area.key": "Ends */ here", "area.key": "A"}', 'must not contain "*/"'],

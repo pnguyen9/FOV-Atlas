@@ -8,7 +8,7 @@
 
 import { languageModule, typeModule } from './emitMessages.ts'
 import { readMessageFile, type Checked, type MessageFile } from './messageFile.ts'
-import { parseMessage, type ParameterKind, type ParsedMessage } from './messageSyntax.ts'
+import { parseMessage, type MessagePart, type ParameterKind, type ParsedMessage } from './messageSyntax.ts'
 
 export interface MessageSource {
   /** Such as `messages/en.json`; problems name it. */
@@ -27,6 +27,31 @@ export const typeModuleName = 'messageTypes.ts'
 const sameKind = (source: ParameterKind, translated: ParameterKind): boolean =>
   source.kind === translated.kind &&
   (source.kind !== 'choice' || translated.kind !== 'choice' || translated.cases.every((choice) => source.cases.includes(choice)))
+
+/** A select, plural or ordinal part; `selectsIn` keeps the selects. */
+type ChoicePart = Extract<MessagePart, { readonly cases: readonly unknown[] }>
+
+/** Every select in `parts`, nested ones included. */
+function selectsIn(parts: readonly MessagePart[]): ChoicePart[] {
+  return parts.flatMap((part): ChoicePart[] => {
+    if (part.kind !== 'select' && part.kind !== 'plural' && part.kind !== 'ordinal') return []
+    const nested = [...part.cases.flatMap((choice) => selectsIn(choice.parts)), ...selectsIn(part.other)]
+    return part.kind === 'select' ? [part, ...nested] : nested
+  })
+}
+
+const wordsNothing = (parts: readonly MessagePart[]): boolean => parts.every((part) => part.kind === 'text' && part.text.trim() === '')
+
+/**
+ * The source's cases a translated select leaves to an `other` that words nothing: the source's own
+ * `other` may be empty because its cases cover every code, so a translation leaving one out would
+ * show nothing for it.
+ */
+function uncoveredCases(select: ChoicePart, sourceKind: ParameterKind | undefined): string[] {
+  if (sourceKind?.kind !== 'choice' || !wordsNothing(select.other)) return []
+  const covered = new Set(select.cases.map((choice) => choice.key))
+  return sourceKind.cases.filter((choice) => !covered.has(choice))
+}
 
 const describeKind = (kind: ParameterKind): string => (kind.kind === 'choice' ? `a select of ${kind.cases.join(', ')}` : kind.kind === 'number' ? 'a plural' : 'an argument')
 
@@ -60,6 +85,10 @@ function translationProblems(file: MessageFile, translated: ReadonlyMap<string, 
       if (sourceKind === undefined) problems.push(`${file.path} "${key}" uses {${name}}, which the source language's message lacks`)
       else if (kind === undefined) problems.push(`${file.path} "${key}" leaves out {${name}}`)
       else if (!sameKind(sourceKind, kind)) problems.push(`${file.path} "${key}" uses {${name}} as ${describeKind(kind)}, not ${describeKind(sourceKind)}`)
+    }
+    for (const select of selectsIn(message.parts)) {
+      const missing = uncoveredCases(select, expected.get(select.name))
+      if (missing.length > 0) problems.push(`${file.path} "${key}" leaves out ${missing.join(', ')} of {${select.name}}, which its empty other case would show as nothing`)
     }
   }
   return problems

@@ -12,6 +12,10 @@ export const sourceLanguage = 'en'
 export const messagesDirectory = 'messages'
 export const generatedDirectory = 'src/i18n/generated'
 
+/** Orders modules by file name, code unit by code unit, the order `readGeneratedModules` returns. */
+export const byFileName = (first: GeneratedModule, second: GeneratedModule): number =>
+  first.fileName < second.fileName ? -1 : first.fileName > second.fileName ? 1 : 0
+
 /*
  * The paths are the two fixed directories below the repository root and the names listed in them.
  */
@@ -29,8 +33,8 @@ export function readMessageSources(root: string): MessageSource[] {
 export function readGeneratedModules(root: string): GeneratedModule[] {
   const directory = join(root, generatedDirectory)
   return readdirSync(directory)
-    .sort()
     .map((fileName) => ({ fileName, content: readFileSync(join(directory, fileName), 'utf8') }))
+    .sort(byFileName)
 }
 
 /** Writes `modules` as the whole generated directory, removing any module no message file makes any more. */

@@ -3,6 +3,8 @@
  * JSON object: each key is a message's dotted path (`radar.directionNames.up-left`) and its value
  * the message in ICU MessageFormat; a key starting with `@` describes the message or group it
  * names, for whoever words it in another language. Anything off is reported, never repaired.
+ * A file is named after a bare language code that the JavaScript runtime has plural rules for;
+ * region subtags (pt-BR) are not supported yet.
  */
 
 export interface MessageFile {
@@ -20,9 +22,12 @@ export const maximumFileLength = 512 * 1024
 export const maximumKeyLength = 200
 export const maximumMessageLength = 2000
 
+/** What a path may hold, since the generated modules name their source file in a comment. */
+const safePath = /^[A-Za-z0-9_./-]{1,200}$/
 const languageOfPath = /(?:^|\/)([a-z]{2,3})\.json$/
 const codeSegment = /^[a-z][a-zA-Z0-9-]*$/
-const numberSegment = /^(?:0|[1-9][0-9]*)$/
+/** Up to six digits, so no two number keys of a group can read as the same property. */
+export const numberSegment = /^(?:0|[1-9][0-9]{0,5})$/
 /** Every JSON string in a text, in order; JSON.parse has already checked the text is well formed. */
 const jsonString = /"(?:[^"\\]|\\.)*"/g
 
@@ -65,8 +70,10 @@ function parsedObject(text: string): Checked<Readonly<Record<string, unknown>>> 
 /** Reads the file at `path` (named after its language, such as `messages/en.json`) from its `text`. */
 export function readMessageFile(path: string, text: string): Checked<MessageFile> {
   const failed = (problems: readonly string[]): Checked<MessageFile> => ({ ok: false, problems: problems.map((problem) => `${path} ${problem}`) })
+  if (!safePath.test(path)) return failed(['must be a path of letters, digits, dots, hyphens, underscores and slashes'])
   const language = languageOfPath.exec(path)?.[1]
   if (language === undefined) return failed(['must be named after a language code, such as en.json'])
+  if (Intl.PluralRules.supportedLocalesOf(language).length !== 1) return failed([`names ${language}, a language without plural rules in this JavaScript runtime`])
   if (text.length > maximumFileLength) return failed([`is longer than ${String(maximumFileLength)} characters`])
   const parsed = parsedObject(text)
   if (!parsed.ok) return failed(parsed.problems)
