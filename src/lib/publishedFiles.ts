@@ -39,7 +39,7 @@ export interface FileServer {
 }
 
 /** The URL of a path below the site root. */
-export function fileUrl(path: string, baseUrl: string): string {
+function fileUrl(path: string, baseUrl: string): string {
   return `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}${path}`
 }
 

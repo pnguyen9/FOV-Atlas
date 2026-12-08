@@ -4,8 +4,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import App from '../../src/App.vue'
 import { encodeMeasureParameter } from '../../src/lib/measureFile'
 import { testHmdSubmission } from './fixtures'
-import { publishedFilesKey } from '../../src/state/publishedFiles'
-import { serveSite, type ServedSite } from './serveSite'
+import { providedFiles, serveSite, type ServedSite } from './serveSite'
 import { siteFiles } from './siteFixtures'
 
 /** Waits for the page to load: some pages are loaded only when first opened. */
@@ -37,7 +36,7 @@ describe('App', () => {
 
   /** Mounts the app as `main.ts` does, with the site's files served by `site`. */
   function mountApp(options: { attachTo?: HTMLElement } = {}): VueWrapper {
-    return mount(App, { ...options, global: { provide: { [publishedFilesKey as symbol]: site.publishedFiles } } })
+    return mount(App, { ...options, global: { provide: providedFiles(site.publishedFiles) } })
   }
 
   it('opens on the home page with the navigation', () => {

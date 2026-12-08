@@ -1,7 +1,7 @@
 import type { PublishedFiles } from '../../src/lib/publishedFiles'
 import { compareStateKey, createCompareState, type CompareState } from '../../src/state/compareState'
 import { createLocalMeasures, localMeasuresKey, type LocalMeasures } from '../../src/state/localMeasures'
-import { publishedFilesKey } from '../../src/state/publishedFiles'
+import { providedFiles } from './serveSite'
 
 /** The state the app root provides, fresh for one test. */
 export interface VisitState {
@@ -21,7 +21,7 @@ export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
     provide: {
       [compareStateKey as symbol]: compareState,
       [localMeasuresKey as symbol]: localMeasures,
-      ...(publishedFiles === undefined ? {} : { [publishedFilesKey as symbol]: publishedFiles }),
+      ...(publishedFiles === undefined ? {} : providedFiles(publishedFiles)),
     },
   }
 }

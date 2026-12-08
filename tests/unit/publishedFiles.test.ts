@@ -1,25 +1,19 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createPublishedFiles, fileUrl, loadedValue, maximumFileLength, type Fetcher, type FetchedResponse } from '../../src/lib/publishedFiles'
+import { createPublishedFiles, loadedValue, maximumFileLength, type Fetcher } from '../../src/lib/publishedFiles'
+import { baseUrl, respond } from './serveSite'
 
-const baseUrl = '/FOV-Atlas/'
-const respond = (status: number, body = ''): FetchedResponse => ({
-  ok: status >= 200 && status < 300,
-  status,
-  text: () => Promise.resolve(body),
-})
-
-describe('fileUrl', () => {
-  it('places a path below the site base', () => {
-    expect(fileUrl('data/index.json', '/FOV-Atlas/')).toBe('/FOV-Atlas/data/index.json')
-    expect(fileUrl('data/index.json', '/FOV-Atlas')).toBe('/FOV-Atlas/data/index.json')
-  })
-})
 
 describe('createPublishedFiles', () => {
   it('reads a file below the base, revalidated and from the same origin only', async () => {
     const fetcher = vi.fn<Fetcher>(() => Promise.resolve(respond(200, '{}')))
     expect(await createPublishedFiles({ fetcher, baseUrl }).load('data/index.json')).toEqual({ ok: true, value: '{}' })
     expect(fetcher).toHaveBeenCalledWith('/FOV-Atlas/data/index.json', { cache: 'no-cache', credentials: 'same-origin', redirect: 'error' })
+  })
+
+  it('reads below a base given without its closing slash', async () => {
+    const fetcher = vi.fn<Fetcher>(() => Promise.resolve(respond(200, '{}')))
+    await createPublishedFiles({ fetcher, baseUrl: '/FOV-Atlas' }).load('data/index.json')
+    expect(fetcher).toHaveBeenCalledWith('/FOV-Atlas/data/index.json', expect.anything())
   })
 
   it.each([

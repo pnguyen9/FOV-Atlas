@@ -2,6 +2,7 @@
 
 import { createPublishedFiles, type FetchedResponse, type PublishedFiles } from '../../src/lib/publishedFiles'
 import { createDataSource, type DataSource } from '../../src/lib/siteData'
+import { publishedFilesKey } from '../../src/state/publishedFiles'
 
 export interface ServedSite {
   /** Paths below the site root, as `data/index.json`. */
@@ -17,7 +18,20 @@ export interface ServedSite {
   readonly dataSource: DataSource
 }
 
-const baseUrl = '/FOV-Atlas/'
+/** The URL the test site is served from. */
+export const baseUrl = '/FOV-Atlas/'
+
+/** A response with the given status and body. */
+export const respond = (status: number, body = ''): FetchedResponse => ({
+  ok: status >= 200 && status < 300,
+  status,
+  text: () => Promise.resolve(body),
+})
+
+/** For `mount`'s `global.provide`: the files as the app root provides them. */
+export const providedFiles = (publishedFiles: PublishedFiles): Record<symbol, unknown> => ({
+  [publishedFilesKey as symbol]: publishedFiles,
+})
 
 export function serveSite(files: Map<string, string> = new Map()): ServedSite {
   async function fetcher(url: string): Promise<FetchedResponse> {
@@ -26,7 +40,7 @@ export function serveSite(files: Map<string, string> = new Map()): ServedSite {
     await site.holdBack(path)
     const body = site.files.get(path)
     const status = site.failing.has(path) ? 500 : body === undefined ? 404 : 200
-    return { ok: status === 200, status, text: () => Promise.resolve(body ?? '') }
+    return respond(status, body)
   }
   const publishedFiles = createPublishedFiles({ fetcher, baseUrl })
   const site: ServedSite = {

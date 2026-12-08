@@ -10,7 +10,7 @@ const pagesImport = { group: ['**/pages/**'], message: sharedImportMessage }
 
 // Components and pages read data through the injected `useDataSource()`, so tests can serve it from memory.
 const dataSourceImport = {
-  group: ['**/lib/siteData.ts', '**/lib/publishedFiles.ts'],
+  group: ['**/lib/siteData', '**/lib/siteData.ts', '**/lib/publishedFiles', '**/lib/publishedFiles.ts'],
   importNames: ['createDataSource', 'createPublishedFiles'],
   message: 'Read data with `useDataSource()` from src/state/dataSource.ts.',
 }

@@ -4,8 +4,7 @@ import { mount } from '@vue/test-utils'
 import type { DataSource } from '../../src/lib/siteData'
 import { emptyIndex } from '../../src/lib/submissionStore'
 import { useDataSource } from '../../src/state/dataSource'
-import { publishedFilesKey } from '../../src/state/publishedFiles'
-import { serveSite } from './serveSite'
+import { providedFiles, serveSite } from './serveSite'
 
 const readerOf = (read: () => void) => ({
   setup: () => {
@@ -21,7 +20,7 @@ describe('useDataSource', () => {
     const reader = readerOf(() => {
       dataSource = useDataSource()
     })
-    mount(reader, { global: { provide: { [publishedFilesKey as symbol]: site.publishedFiles } } })
+    mount(reader, { global: { provide: providedFiles(site.publishedFiles) } })
     expect(await dataSource?.loadIndex()).toEqual({ ok: true, value: emptyIndex() })
     expect(site.requested).toEqual(['data/index.json'])
   })

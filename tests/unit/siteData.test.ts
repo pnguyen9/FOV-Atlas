@@ -16,13 +16,8 @@ import {
 import { renderedAverageOf } from '../../src/lib/renderedAverage'
 import type { Tool } from '../../src/lib/submission'
 import { atlasSubmission, testHmdSubmission } from './fixtures'
+import { baseUrl, respond } from './serveSite'
 
-const baseUrl = '/FOV-Atlas/'
-const respond = (status: number, body = ''): FetchedResponse => ({
-  ok: status >= 200 && status < 300,
-  status,
-  text: () => Promise.resolve(body),
-})
 
 /** Serves the given files by URL; anything else is a 404. */
 function fakeFetcher(files: Readonly<Record<string, string>>): Fetcher & { calls: string[] } {
