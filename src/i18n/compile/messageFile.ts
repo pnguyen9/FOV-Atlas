@@ -7,6 +7,8 @@
  * region subtags (pt-BR) are not supported yet.
  */
 
+import { isPlainObject, parseJson } from '../../lib/json.ts'
+
 export interface MessageFile {
   readonly path: string
   readonly language: string
@@ -55,16 +57,10 @@ function writtenKeys(text: string): string[] {
 }
 
 function parsedObject(text: string): Checked<Readonly<Record<string, unknown>>> {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(text)
-  } catch {
-    return { ok: false, problems: ['is not valid JSON'] }
-  }
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    return { ok: false, problems: ['must hold one JSON object of messages'] }
-  }
-  return { ok: true, value: parsed as Readonly<Record<string, unknown>> }
+  const parsed = parseJson(text)
+  if (parsed === undefined) return { ok: false, problems: ['is not valid JSON'] }
+  if (!isPlainObject(parsed)) return { ok: false, problems: ['must hold one JSON object of messages'] }
+  return { ok: true, value: parsed }
 }
 
 /** Reads the file at `path` (named after its language, such as `messages/en.json`) from its `text`. */

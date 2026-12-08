@@ -253,9 +253,8 @@ export type HeadsetNameProblem = Exclude<TextProblem, { readonly kind: 'heading-
 /** Why the name typed for a model missing from the catalog can't be sent, once something is typed. */
 export function headsetNameProblem(draft: MeasureDraft): HeadsetNameProblem | null {
   if (draft.headset !== otherHeadset || draft.otherHeadsetName.trim() === '') return null
-  const problem = headsetProblem(draft.headset, draft.otherHeadsetName)
-  if (problem === null) return null
-  return problem === 'headset-name-too-long' ? { kind: 'too-long', maximumLength: textLimits.otherHeadsetName } : { kind: 'not-plain-text' }
+  const problem = textProblemOf(draft.otherHeadsetName, textLimits.otherHeadsetName, false)
+  return problem === undefined || problem.kind === 'heading-line' ? null : problem
 }
 
 export const faceReady = (draft: MeasureDraft): boolean => draft.eyeDepth !== null && draft.noseBridge !== null

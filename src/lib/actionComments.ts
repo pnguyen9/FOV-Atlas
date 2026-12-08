@@ -8,7 +8,7 @@ import { formatDegrees } from './degrees.ts'
 import { issueFields, withdrawCommand, type IssueError } from './issueForm.ts'
 import type { PlainTextProblem } from './plainText.ts'
 import { differsFromAverageDegrees, type RenderedDifference, type RenderedValueName } from './renderedAverage.ts'
-import { toolNameOf, type Submission, type TextField } from './submission.ts'
+import { ipdRange, toolNameOf, type Submission, type TextField } from './submission.ts'
 
 const textFields: ReadonlySet<string> = new Set<TextField>(['headset-name', 'tuning-details', 'facial-interface', 'note'])
 
@@ -67,7 +67,7 @@ const errorMessages: Readonly<Record<FixedError, string>> = {
   'corner-mask-not-allowed': 'The corner-mask state does not fit this measure.',
   'input-not-allowed': 'This tool cannot be entered that way.',
   'reported-headset-invalid': 'The headset name reported by the tool is not plain text or is too long.',
-  'ipd-out-of-range': '“Lens IPD (mm)” must be between 45 and 85 mm.',
+  'ipd-out-of-range': `“Lens IPD (mm)” must be between ${String(ipdRange.minimum)} and ${String(ipdRange.maximum)} mm.`,
 }
 
 const messages = new Map<string, string>([

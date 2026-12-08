@@ -7,7 +7,7 @@
  * accepted the site has no data at all, and a missing index simply means an empty site.
  */
 
-import { isCount, isPlainObject, isPositiveCount, parseJson } from './json.ts'
+import { isCount, isFiniteNumber, isPlainObject, isPositiveCount, parseJson } from './json.ts'
 import { aggregatePath, contributorPath, dataRoot, indexPath, pagePath } from './storeLayout.ts'
 import {
   aggregateVersion,
@@ -146,7 +146,7 @@ export function createDataSource(files: PublishedFiles): DataSource {
 
 /** Within `limit` of zero, on both sides when `signed`. */
 const isDegrees = (value: unknown, limit: number, signed = false): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value >= (signed ? -limit : 0) && value <= limit
+  isFiniteNumber(value) && value >= (signed ? -limit : 0) && value <= limit
 
 function isStat(value: unknown, signed: boolean): value is Stat {
   if (!isPlainObject(value) || Object.keys(value).length !== 4) return false

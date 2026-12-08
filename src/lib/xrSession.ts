@@ -65,7 +65,8 @@ export interface TextPicture {
 export interface MeasureEnvironment {
   readonly xr: XrSystemLike
   readonly gl: WebGLRenderingContext
-  createLayer(session: XrSessionLike, gl: WebGLRenderingContext): XrLayerLike
+  /** A layer drawing on `gl` for `session`. */
+  createLayer(session: XrSessionLike): XrLayerLike
   /** A picture of these lines of text, to show in the headset, or null when the browser can't make one. */
   textPicture(lines: readonly string[]): TextPicture | null
 }
@@ -91,7 +92,7 @@ export async function openSession(environment: MeasureEnvironment, granted: (ses
   }
   granted(session)
   try {
-    const layer = environment.createLayer(session, environment.gl)
+    const layer = environment.createLayer(session)
     session.updateRenderState({ baseLayer: layer })
     const space = await session.requestReferenceSpace('local')
     return { ok: true, session, layer, space }

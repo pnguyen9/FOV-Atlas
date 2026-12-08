@@ -23,6 +23,7 @@ import {
   type Stat,
 } from './storeSchema.ts'
 import type { Tool } from './submission.ts'
+import { byKey } from './storeUpdates.ts'
 
 /** Running sums of one value in hundredths of a degree (see `toCenti`), so that they stay exact. */
 export interface Accumulator {
@@ -93,7 +94,7 @@ export function aggregatePages(tool: Tool, headset: string, pages: readonly Page
     else group.push(listed)
   }
   const cells = Object.fromEntries(
-    [...groups].sort(([first], [second]) => first.localeCompare(second)).map(([key, group]) => [key, cellOf(group)]),
+    [...groups].sort(byKey).map(([key, group]) => [key, cellOf(group)]),
   )
   return { version: aggregateVersion, tool, headset, count: entries.length, cells }
 }

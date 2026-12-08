@@ -30,7 +30,7 @@ describe('browserXr', () => {
     expect(getContext).toHaveBeenCalledWith('webgl', { xrCompatible: true })
     expect(environment?.gl).toBe(gl)
     const session = {}
-    expect(environment?.createLayer(session as never, gl as never)).toBeInstanceOf(FakeLayer)
+    expect(environment?.createLayer(session as never)).toBeInstanceOf(FakeLayer)
     expect(FakeLayer).toHaveBeenCalledWith(session, gl)
   })
 

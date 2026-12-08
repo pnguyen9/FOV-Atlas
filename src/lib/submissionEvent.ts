@@ -4,7 +4,7 @@
  */
 
 import { withdrawCommand } from './issueForm.ts'
-import { ownField } from './json.ts'
+import { isPositiveCount, ownField } from './json.ts'
 import { isIssueTimestamp } from './storeSchema.ts'
 import { loginPattern } from './submission.ts'
 
@@ -46,17 +46,22 @@ export function readEvent(eventName: string, payload: unknown): ActionEvent | nu
   const number = ownField(issue, 'number')
   const author = loginOf(ownField(issue, 'user'))
   const labels = labelsOf(issue)
-  if (typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1 || author === null) return null
+  if (!isPositiveCount(number) || author === null) return null
   if (!labels.includes(submissionLabel) || labels.includes(withdrawnLabel)) return null
   if (ownField(issue, 'pull_request') !== undefined) return null
   const createdAt = ownField(issue, 'created_at')
-  const created = isIssueTimestamp(createdAt) ? createdAt : null
+  const body = ownField(issue, 'body')
+  const submission: ActionEvent = {
+    kind: 'submission',
+    issue: number,
+    author,
+    body: typeof body === 'string' ? body : '',
+    created: isIssueTimestamp(createdAt) ? createdAt : null,
+  }
 
   if (eventName === 'issues') {
     const bodyChanged = ownField(ownField(payload, 'changes'), 'body') !== undefined
-    if (action !== 'opened' && !(action === 'edited' && bodyChanged)) return null
-    const body = ownField(issue, 'body')
-    return { kind: 'submission', issue: number, author, body: typeof body === 'string' ? body : '', created }
+    return action === 'opened' || (action === 'edited' && bodyChanged) ? submission : null
   }
   if (eventName === 'issue_comment' && action === 'created') {
     const comment = ownField(payload, 'comment')
@@ -67,10 +72,7 @@ export function readEvent(eventName: string, payload: unknown): ActionEvent | nu
     if (command === withdrawCommand && commenter?.toLowerCase() === author.toLowerCase()) {
       return { kind: 'withdraw', issue: number, author }
     }
-    if (command === recheckCommand && maintainerAssociations.includes(ownField(comment, 'author_association'))) {
-      const body = ownField(issue, 'body')
-      return { kind: 'submission', issue: number, author, body: typeof body === 'string' ? body : '', created }
-    }
+    if (command === recheckCommand && maintainerAssociations.includes(ownField(comment, 'author_association'))) return submission
   }
   return null
 }

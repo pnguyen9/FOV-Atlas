@@ -39,5 +39,5 @@ export function browserMeasureEnvironment(canvas: HTMLCanvasElement): MeasureEnv
   const Layer = (window as Window & { readonly XRWebGLLayer?: LayerConstructor }).XRWebGLLayer
   const gl = canvas.getContext('webgl', { xrCompatible: true })
   if (xr === undefined || Layer === undefined || gl === null) return null
-  return { xr, gl, createLayer: (session, context) => new Layer(session, context), textPicture }
+  return { xr, gl, createLayer: (session) => new Layer(session, gl), textPicture }
 }

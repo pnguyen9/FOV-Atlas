@@ -5,7 +5,7 @@
  * order, by issue number or headset id, whatever order the changes come in.
  */
 
-import type { ContributorMeasures, DataIndex, HeadsetSummary, IssueLookup, Location, Page, StoredEntry } from './storeSchema.ts'
+import { headsetsOf, type ContributorMeasures, type DataIndex, type HeadsetSummary, type IssueLookup, type Location, type Page, type StoredEntry } from './storeSchema.ts'
 import type { Tool } from './submission.ts'
 
 export function withEntry(page: Page, issue: number, entry: StoredEntry): Page {
@@ -16,15 +16,31 @@ export function withoutEntry(page: Page, issue: number): Page {
   return { ...page, entries: Object.fromEntries(Object.entries(page.entries).filter(([key]) => key !== String(issue))) }
 }
 
+/** Orders a record's entries by key, as `localeCompare` orders them. */
+export function byKey([first]: readonly [string, unknown], [second]: readonly [string, unknown]): number {
+  return first.localeCompare(second)
+}
+
+/** The record with one key set or, for null, dropped; ordered by `order` when given. */
+function withKey<Value>(
+  record: Readonly<Record<string, Value>>,
+  key: string,
+  value: Value | null,
+  order?: (first: readonly [string, Value], second: readonly [string, Value]) => number,
+): Record<string, Value> {
+  const entries = new Map(Object.entries(record))
+  if (value === null) entries.delete(key)
+  else entries.set(key, value)
+  return Object.fromEntries(order === undefined ? entries : [...entries].sort(order))
+}
+
 /** Issue locations with one set or, for null, dropped; ordered by issue number. */
 function withIssueLocation(
   issues: Readonly<Record<string, Location>>,
   issue: number,
   location: Location | null,
 ): Record<string, Location> {
-  const kept = Object.entries(issues).filter(([key]) => key !== String(issue))
-  if (location !== null) kept.push([String(issue), location])
-  return Object.fromEntries(kept.sort(([first], [second]) => Number(first) - Number(second)))
+  return withKey(issues, String(issue), location, ([first], [second]) => Number(first) - Number(second))
 }
 
 export function withLocation(lookup: IssueLookup, issue: number, location: Location | null): IssueLookup {
@@ -42,21 +58,15 @@ export function withContributorMeasure(
 }
 
 export function withSummary(index: DataIndex, tool: Tool, headset: string, summary: HeadsetSummary | null): DataIndex {
-  const byTool = new Map(Object.entries(index.headsets))
-  const summaries = new Map(Object.entries(byTool.get(tool) ?? {}))
-  if (summary === null) summaries.delete(headset)
-  else summaries.set(headset, summary)
-  if (summaries.size > 0) byTool.set(tool, Object.fromEntries([...summaries].sort(([first], [second]) => first.localeCompare(second))))
-  else byTool.delete(tool)
-  return { ...index, headsets: Object.fromEntries(byTool) }
+  const summaries = withKey(Object.fromEntries(headsetsOf(index, tool)), headset, summary, byKey)
+  const headsets = withKey(index.headsets, tool, Object.keys(summaries).length > 0 ? summaries : null)
+  return { ...index, headsets }
 }
 
 /** Lists a headset's averaged rendered field of view with the measures it pools, or drops it for null. */
 export function withRendered(index: DataIndex, headset: string, measures: number | null): DataIndex {
-  const rendered = new Map(Object.entries(index.rendered ?? {}))
-  if (measures === null) rendered.delete(headset)
-  else rendered.set(headset, measures)
+  const rendered = withKey(index.rendered ?? {}, headset, measures, byKey)
   const { headsets, version } = index
-  if (rendered.size === 0) return { version, headsets }
-  return { version, headsets, rendered: Object.fromEntries([...rendered].sort(([first], [second]) => first.localeCompare(second))) }
+  if (Object.keys(rendered).length === 0) return { version, headsets }
+  return { version, headsets, rendered }
 }
