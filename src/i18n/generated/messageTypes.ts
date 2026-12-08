@@ -85,6 +85,39 @@ export interface Messages {
     readonly pickTool: string
     readonly reset: string
   }
+  /** Short words for a measure's face fit and setup, shared by the filters, the lists and the form; each hint explains its face-fit answer. */
+  readonly measureLabels: {
+    readonly eyeDepths: {
+      readonly "deep-set": string
+      readonly "in-between": string
+      readonly "almost-flush": string
+    }
+    readonly eyeDepthHints: {
+      readonly "deep-set": string
+      readonly "in-between": string
+      readonly "almost-flush": string
+    }
+    readonly noseBridges: {
+      readonly low: string
+      readonly "in-between": string
+      readonly high: string
+    }
+    readonly noseBridgeHints: {
+      readonly low: string
+      readonly "in-between": string
+      readonly high: string
+    }
+    readonly tunings: {
+      readonly stock: string
+      readonly modded: string
+      readonly tuned: string
+      readonly both: string
+    }
+    readonly gazes: {
+      readonly fixed: string
+      readonly free: string
+    }
+  }
   readonly addMeasure: {
     readonly stepNames: {
       readonly 0: string
@@ -163,6 +196,24 @@ export interface Messages {
     }
     /** Said of a model whose units report drawing noticeably different pictures; {degrees} comes formatted, such as 10.0°. */
     readonly unitDifference: (parameters: { readonly degrees: string | number }) => string
+    /** A headset page's section on the model's averaged rendered field of view. */
+    readonly heading: string
+    readonly loading: string
+    readonly failed: string
+    readonly none: string
+    readonly intro: (parameters: { readonly count: number }) => string
+    /** The headers of the table of averaged values. */
+    readonly columns: {
+      readonly figure: string
+      readonly meanAndSpread: string
+      readonly count: string
+      readonly range: string
+    }
+    /** A value's mean and spread, both formatted, such as 97.0° ± 0.4°. */
+    readonly meanAndSpread: (parameters: { readonly mean: string | number; readonly spread: string | number }) => string
+    /** The lowest and highest value, both formatted. */
+    readonly range: (parameters: { readonly lowest: string | number; readonly highest: string | number }) => string
+    readonly edgesNote: string
   }
   readonly radar: {
     readonly sceneNames: {
@@ -326,6 +377,32 @@ export interface Messages {
       readonly button: string
       readonly hint: (parameters: { readonly kind: "largest" | "widest"; readonly basis: "area" | "pictureWidth" | "horizontal" }) => string
     }
+    /** Names the visitor as the sender of their own measure, added to compare only. */
+    readonly you: string
+    readonly compareOnly: string
+    /** Removes the visitor's own compare-only measure. */
+    readonly remove: string
+    readonly onRadar: string
+    /** The header tick box: untickAll while some measure is ticked, tickAll otherwise. */
+    readonly tickAll: string
+    readonly untickAll: string
+    /** A measure's tick box: the measure sent by {sender}, a GitHub login, in GitHub issue {issue}; showYours for the visitor's own. */
+    readonly show: (parameters: { readonly sender: string | number; readonly issue: string | number }) => string
+    readonly showYours: string
+    /** The tooltip of a sender's name, which opens everything they sent. */
+    readonly senderTitle: (parameters: { readonly sender: string | number }) => string
+    /** The lens IPD in millimetres. */
+    readonly ipd: (parameters: { readonly ipd: string | number }) => string
+    /** The link to the GitHub issue a measure was sent in, and its tooltip. */
+    readonly issue: (parameters: { readonly issue: string | number }) => string
+    readonly issueTitle: (parameters: { readonly issue: string | number }) => string
+    /** Opens a measure sent as a link on the measuring tool's own page; {tool} is the tool's name. */
+    readonly openInTool: (parameters: { readonly tool: string | number }) => string
+    readonly noMatch: string
+    readonly failed: string
+    /** The button loading older measures; retry replaces it after a page failed to load. */
+    readonly older: string
+    readonly retry: string
   }
   /** The Compare page: one measuring tool at a time, its headsets as a table or on a radar. */
   readonly compare: {
@@ -367,8 +444,9 @@ export interface Messages {
       readonly meanSee: (parameters: { readonly name: string | number }) => string
       readonly highestLabel: (parameters: { readonly name: string | number; readonly kind: "largest" | "widest" }) => string
       readonly highestSee: (parameters: { readonly kind: "largest" | "widest"; readonly name: string | number }) => string
-      /** {measure} names a published measure, such as "the measure quiet-owl sent in issue #12", or the visitor's own. */
-      readonly measureSee: (parameters: { readonly measure: string | number; readonly name: string | number }) => string
+      /** A published measure: {sender} is the GitHub login that sent it, {issue} the GitHub issue; yoursSee for the visitor's own. */
+      readonly measureSee: (parameters: { readonly sender: string | number; readonly issue: string | number; readonly name: string | number }) => string
+      readonly yoursSee: (parameters: { readonly name: string | number }) => string
       /** A measure of the visitor's own, kept in this browser. */
       readonly yours: (parameters: { readonly name: string | number }) => string
       readonly numbered: (parameters: { readonly name: string | number; readonly issue: string | number }) => string
@@ -379,12 +457,13 @@ export interface Messages {
       readonly headset: string
       readonly pickedMeasures: string
       readonly allMeasures: string
-      /** A picked measure's tick box; {measure} names it, such as "the measure sent by quiet-owl in issue 12". */
-      readonly stopComparing: (parameters: { readonly measure: string | number }) => string
+      /** A picked measure's tick box: {sender} is the GitHub login that sent it, {issue} the GitHub issue; stopComparingYours for the visitor's own. */
+      readonly stopComparing: (parameters: { readonly sender: string | number; readonly issue: string | number }) => string
+      readonly stopComparingYours: string
       readonly showOnRadar: (parameters: { readonly name: string | number }) => string
-      /** A picked measure's row header: {headset} is the headset's name, linked to its page, and {sender} the GitHub login that sent the measure, or "you"; measureRowNumbered adds the GitHub issue it was sent in. */
-      readonly measureRow: (parameters: { readonly headset: string | number; readonly sender: string | number }) => string
-      readonly measureRowNumbered: (parameters: { readonly headset: string | number; readonly sender: string | number; readonly issue: string | number }) => string
+      /** A picked measure's row header: {headset} is the headset's name, linked to its page, {sender} the GitHub login that sent the measure and {issue} the GitHub issue; measureRowYours for the visitor's own. */
+      readonly measureRow: (parameters: { readonly headset: string | number; readonly sender: string | number; readonly issue: string | number }) => string
+      readonly measureRowYours: (parameters: { readonly headset: string | number }) => string
       /** Tags beside a headset whose figures couldn't be loaded, or none of whose measures pass the filters. */
       readonly couldntLoad: string
       readonly noMatch: string
@@ -472,6 +551,111 @@ export interface Messages {
         readonly label: string
         readonly title: string
       }
+    }
+  }
+  /** A headset model's page: its figures per measuring tool, its radar, its measures and its catalog entry. */
+  readonly headsetPage: {
+    readonly back: string
+    readonly unknown: string
+    readonly notListed: string
+    /** {link} is the link worded by addFirst. */
+    readonly nothingPublished: (parameters: { readonly link: string | number }) => string
+    readonly addFirst: string
+    readonly tool: string
+    /** {tool} is a measuring tool's name, here and in the messages below. */
+    readonly loading: (parameters: { readonly tool: string | number }) => string
+    readonly failed: (parameters: { readonly tool: string | number }) => string
+    readonly figures: (parameters: { readonly tool: string | number }) => string
+    /** Under the measures matching the filters, then all measures, shown as two numbers. */
+    readonly counts: string
+    readonly radarOptions: string
+    readonly noMatch: string
+    readonly measures: string
+    readonly measuresHint: string
+    /** Where the radar would be with nothing drawn; radarNoMatch when no measure passes the filters. */
+    readonly radarEmpty: string
+    readonly radarNoMatch: string
+    /** The radar's shapes on a headset page: the mean of everyone, and single measures, {sender} being the GitHub login that sent one and {issue} its GitHub issue; the yours messages name the visitor's own measure. */
+    readonly series: {
+      readonly everyone: string
+      readonly everyoneSee: string
+      readonly label: (parameters: { readonly sender: string | number; readonly issue: string | number }) => string
+      readonly yoursLabel: string
+      readonly name: (parameters: { readonly sender: string | number; readonly issue: string | number }) => string
+      readonly yoursName: string
+      readonly see: (parameters: { readonly sender: string | number; readonly issue: string | number }) => string
+      readonly yoursSee: string
+    }
+    /** The model as the catalog lists it. */
+    readonly catalog: {
+      readonly heading: string
+      readonly brand: string
+      readonly model: string
+    }
+  }
+  /** A headset page's tables of mean, spread, highest and count, per figure and per direction and eye. */
+  readonly directionStats: {
+    readonly figure: string
+    readonly mean: string
+    /** The spread (standard deviation) column. */
+    readonly sigma: string
+    readonly highest: string
+    readonly count: string
+    /** The count column of the per-direction table, repeated for each eye. */
+    readonly countShort: string
+    readonly perDirection: string
+    readonly direction: string
+    readonly leftEye: string
+    readonly rightEye: string
+    readonly figureNames: {
+      readonly horizontal: string
+      readonly vertical: string
+      readonly overlap: string
+      readonly leftWidth: string
+      readonly rightWidth: string
+      readonly leftHeight: string
+      readonly rightHeight: string
+      readonly renderedHorizontal: string
+      readonly renderedOverlap: string
+      readonly renderedLeftWidth: string
+      readonly renderedRightWidth: string
+      readonly renderedLeftHeight: string
+      readonly renderedRightHeight: string
+    }
+    /** A direction's name heading its row. */
+    readonly directionNames: {
+      readonly up: string
+      readonly "up-up-left": string
+      readonly "up-left": string
+      readonly "left-up-left": string
+      readonly left: string
+      readonly "left-down-left": string
+      readonly "down-left": string
+      readonly "down-down-left": string
+      readonly down: string
+      readonly "down-down-right": string
+      readonly "down-right": string
+      readonly "right-down-right": string
+      readonly right: string
+      readonly "right-up-right": string
+      readonly "up-right": string
+      readonly "up-up-right": string
+    }
+  }
+  /** Every published measure of one person, by GitHub login, grouped by measuring tool. */
+  readonly contributor: {
+    readonly back: string
+    readonly loading: string
+    readonly failed: string
+    readonly none: string
+    /** {name} is the person's GitHub login. */
+    readonly intro: (parameters: { readonly name: string | number }) => string
+    readonly columns: {
+      readonly headset: string
+      readonly tuning: string
+      /** The day the measure was sent. */
+      readonly sent: string
+      readonly issue: string
     }
   }
   /** The Measure page, before, during and right after measuring. */

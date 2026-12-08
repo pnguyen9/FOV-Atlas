@@ -5,8 +5,9 @@
  * `localMeasures.ts`), then asks where to look at it.
  */
 import { computed, inject, ref } from 'vue'
-import { eyeDepthOptions, faceFitLabelOf, noseBridgeOptions } from '../../components/faceFit.ts'
-import { gazeLabelOf, headsetName } from '../../components/measureLabels.ts'
+import { headsetName } from '../../components/measureLabels.ts'
+import { wordsFor } from '../../i18n/messages.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { otherHeadset } from '../../lib/headsets.ts'
 import { renderIssueBody } from '../../lib/issueForm.ts'
@@ -17,6 +18,7 @@ import { startOverKey, useDraft } from './draftContext.ts'
 import { useLocalMeasures } from '../../state/localMeasures.ts'
 
 const draft = useDraft()
+const labels = useMessages().measureLabels
 const issue = computed(() => issueOf(draft))
 const issueBody = computed(() => (issue.value.ok ? renderIssueBody(issue.value.fields) : ''))
 const readsWimfovLater = computed(() => issue.value.ok && issue.value.fields['wimfov-link'] !== '')
@@ -43,12 +45,12 @@ const summary = computed(() => {
   return [
     { label: 'Tool', value: draft.tool === null ? '' : toolNameOf(draft.tool) },
     { label: 'Headset', value: headset },
-    { label: 'Eyes vs brow', value: faceFitLabelOf(eyeDepthOptions, draft.eyeDepth) },
-    { label: 'Nose bridge', value: faceFitLabelOf(noseBridgeOptions, draft.noseBridge) },
+    { label: 'Eyes vs brow', value: draft.eyeDepth === null ? '' : wordsFor(labels.eyeDepths, draft.eyeDepth) },
+    { label: 'Nose bridge', value: draft.noseBridge === null ? '' : wordsFor(labels.noseBridges, draft.noseBridge) },
     { label: 'Physically modded', value: yesNo(draft.physicallyModded) },
     { label: 'Driver tuned', value: yesNo(draft.driverTuned) },
     { label: 'Tuning details', value: draft.tuningDetails.trim() },
-    { label: 'Gaze', value: draft.gaze === null ? '' : gazeLabelOf(draft.gaze) },
+    { label: 'Gaze', value: draft.gaze === null ? '' : wordsFor(labels.gazes, draft.gaze) },
     { label: 'Lens IPD', value: draft.ipd.trim() === '' ? '' : `${draft.ipd.trim()} mm` },
     { label: 'Facial interface and cushion', value: draft.facialInterface.trim() },
     { label: 'Note', value: draft.note.trim() },

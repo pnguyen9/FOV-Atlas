@@ -349,7 +349,8 @@ describe('HeadsetPage', () => {
     visit.compareState.tool = 'vrhp'
     const wrapper = await mountPage('valve-index')
     const catalog = wrapper.find('[aria-labelledby="catalog-heading"]')
-    expect(catalog.text().replace(/\s+/g, ' ')).toBe('About this model BrandValveModelValve Index')
+    expect(catalog.find('h2').text()).toBe('About this model')
+    expect(catalog.find('dl').text()).toBe('BrandValveModelValve Index')
     expect(wrapper.text()).toContain('Not recorded')
     expect(wrapper.findAll('a').some((link) => link.attributes('href')?.includes('hmdgdb') === true)).toBe(false)
   })
@@ -367,7 +368,7 @@ describe('HeadsetPage', () => {
 
   it('warns when units of the model differ by more than a little', async () => {
     const wrapper = await mountPage('valve-index')
-    expect(wrapper.find('.rendered-average .unit-warning').text()).toContain('Headsets of this model differ by up to 10.0°')
+    expect(wrapper.find('.rendered-average .unit-warning').text()).toBe("Headsets of this model differ by up to 10.0°: they don't all draw the same picture.")
   })
 
   it('says in plain words when the model has no average, or it fails to load', async () => {

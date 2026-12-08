@@ -14,9 +14,11 @@ import type { ShownValuesProblem, StepIndex } from '../../src/lib/measureDraft'
 import type { HighestBasis, HighestKind } from '../../src/lib/measureRanking'
 import type { RenderedValueName } from '../../src/lib/renderedAverage'
 import type { SceneName } from '../../src/lib/scene'
-import type { Ceiling, Direction, Eye } from '../../src/lib/submission'
+import type { Tuning } from '../../src/lib/storeSchema'
+import type { Ceiling, Direction, Eye, EyeDepth, Gaze, NoseBridge } from '../../src/lib/submission'
 import type { HeadsetText, MeasureFailure } from '../../src/lib/webxrMeasure'
 import type { LinkColumnId, MeasureListColumnId } from '../../src/pages/compare/columns'
+import type { ListedFigure } from '../../src/pages/headset/listedFigures'
 
 const readerOf = (read: () => void) => ({
   setup: () => {
@@ -75,12 +77,20 @@ describe('Messages', () => {
     expectTypeOf<Parameters<Messages['compare']['series']['highestSee']>[0]['kind']>().toEqualTypeOf<HighestKind>()
     expectTypeOf<Parameters<Messages['measureList']['highest']['hint']>[0]['kind']>().toEqualTypeOf<HighestKind>()
     expectTypeOf<Parameters<Messages['measureList']['highest']['hint']>[0]['basis']>().toEqualTypeOf<HighestBasis>()
+    expectTypeOf<keyof Messages['measureLabels']['eyeDepths']>().toEqualTypeOf<EyeDepth>()
+    expectTypeOf<keyof Messages['measureLabels']['eyeDepthHints']>().toEqualTypeOf<EyeDepth>()
+    expectTypeOf<keyof Messages['measureLabels']['noseBridges']>().toEqualTypeOf<NoseBridge>()
+    expectTypeOf<keyof Messages['measureLabels']['noseBridgeHints']>().toEqualTypeOf<NoseBridge>()
+    expectTypeOf<keyof Messages['measureLabels']['tunings']>().toEqualTypeOf<Tuning>()
+    expectTypeOf<keyof Messages['measureLabels']['gazes']>().toEqualTypeOf<Gaze>()
+    expectTypeOf<keyof Messages['directionStats']['figureNames']>().toEqualTypeOf<ListedFigure>()
+    expectTypeOf<keyof Messages['directionStats']['directionNames']>().toEqualTypeOf<Direction>()
   })
 })
 
 describe('the English messages', () => {
   it('says how far apart units of a model are', () => {
-    expect(messages.renderedAverage.unitDifference({ degrees: '10.0°' })).toBe('Headsets of this model differ by up to 10.0°')
+    expect(messages.renderedAverage.unitDifference({ degrees: '10.0°' })).toBe("Headsets of this model differ by up to 10.0°: they don't all draw the same picture.")
   })
 
   it('puts the limits into the form’s sentences', () => {

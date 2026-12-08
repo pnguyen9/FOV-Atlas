@@ -21,6 +21,7 @@ import FilterPanel from '../components/FilterPanel.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
 import { aggregateSeries, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
+import { aroundValue } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { combineCells, figuresOfCombined, highestIssueOf } from '../lib/fovStats.ts'
@@ -45,6 +46,9 @@ const index = useDataIndex()
 const dataSource = useDataSource()
 const compareState = useCompareState()
 const messages = useMessages()
+const words = messages.headsetPage
+const seriesWords = words.series
+const nothingPublished = aroundValue((link) => words.nothingPublished({ link }))
 const { localEntriesOf, measuredHeadsetsOf } = useLocalMeasures()
 
 const availableTools = computed(() => {
@@ -161,10 +165,10 @@ const radarSeries = computed<RadarSeries[]>(() => {
     aggregateSeries({
       words: messages.radar.series,
       key: 'everyone',
-      name: 'Everyone',
+      name: seriesWords.everyone,
       colour: 1,
       combined: combined.value,
-      seeText: 'the mean of everyone who matches the filters',
+      seeText: seriesWords.everyoneSee,
       tool: currentTool,
       average: average.value,
     }),
@@ -172,16 +176,16 @@ const radarSeries = computed<RadarSeries[]>(() => {
   for (const pick of picks.value) {
     const listed = list.value === null ? undefined : listedEntry(list.value, Number(pick.key))
     if (listed === undefined) continue
-    const { local, sender, issue, phrase } = measureNamingOf(listed)
+    const naming = measureNamingOf(listed)
     series.push(
       measureSeries({
         words: messages.radar.series,
         key: pick.key,
-        label: issue === null ? `${sender} · compare only` : `${sender} · issue #${String(issue)}`,
-        name: issue === null ? sender : `${sender} #${String(issue)}`,
+        label: naming.local ? seriesWords.yoursLabel : seriesWords.label(naming),
+        name: naming.local ? seriesWords.yoursName : seriesWords.name(naming),
         colour: pick.slot,
-        dashed: local,
-        seeText: phrase,
+        dashed: naming.local,
+        seeText: naming.local ? seriesWords.yoursSee : seriesWords.see(naming),
         submission: listed.entry.submission,
         ownOutline: true,
       }),
@@ -190,11 +194,7 @@ const radarSeries = computed<RadarSeries[]>(() => {
   return series
 })
 
-const emptyRadarText = computed(() =>
-  combined.value?.count === 0
-    ? 'Nothing to draw: no measure matches the filters.'
-    : 'Nothing to draw: tick measures in the list below, or show the mean.',
-)
+const emptyRadarText = computed(() => (combined.value?.count === 0 ? words.radarNoMatch : words.radarEmpty))
 
 const headlines = computed(() => {
   if (tool.value === null || figures.value === null) return []
@@ -213,11 +213,11 @@ const headlines = computed(() => {
 <template>
   <div>
     <p>
-      <a :href="routeHref({ page: 'compare', view: 'table' })">← Compare</a>
+      <a :href="routeHref({ page: 'compare', view: 'table' })">{{ words.back }}</a>
     </p>
-    <h1>{{ catalog?.name ?? 'Unknown headset' }}</h1>
+    <h1>{{ catalog?.name ?? words.unknown }}</h1>
     <p v-if="catalog === undefined">
-      No headset in the list has this address.
+      {{ words.notListed }}
     </p>
     <template v-else>
       <DataIndexState :index="index" />
@@ -225,16 +225,16 @@ const headlines = computed(() => {
         v-if="index?.ok === true && tool === null"
         class="note"
       >
-        No measures of this headset are published yet. <a :href="routeHref({ page: 'submit', measure: null })">Add the first one</a>.
+        {{ nothingPublished.before }}<a :href="routeHref({ page: 'submit', measure: null })">{{ words.addFirst }}</a>{{ nothingPublished.after }}
       </p>
       <template v-else-if="tool !== null">
         <div class="control-group">
           <div class="field-label">
-            Measuring tool
+            {{ words.tool }}
           </div>
           <SegmentedControl
             :model-value="tool"
-            label="Measuring tool"
+            :label="words.tool"
             :options="toolOptions"
             @update:model-value="(picked) => (chosenTool = picked)"
           />
@@ -243,13 +243,13 @@ const headlines = computed(() => {
           v-if="aggregate === null"
           class="muted"
         >
-          Loading the {{ toolNameOf(tool) }} measures…
+          {{ words.loading({ tool: toolNameOf(tool) }) }}
         </p>
         <p
           v-else-if="!aggregate.ok"
           class="problem"
         >
-          The {{ toolNameOf(tool) }} figures couldn't be loaded. Try again in a moment.
+          {{ words.failed({ tool: toolNameOf(tool) }) }}
         </p>
         <div
           v-if="figures !== null"
@@ -273,7 +273,7 @@ const headlines = computed(() => {
               {{ figures.count }}<span class="small muted"> / {{ totalCount }}</span>
             </div>
             <div class="kpi-label">
-              Measures (filtered / all)
+              {{ words.counts }}
             </div>
           </div>
         </div>
@@ -284,7 +284,7 @@ const headlines = computed(() => {
           <div>
             <section
               class="card"
-              aria-label="Radar options"
+              :aria-label="words.radarOptions"
             >
               <HighestButton
                 v-if="list !== null"
@@ -304,7 +304,7 @@ const headlines = computed(() => {
             />
             <section aria-labelledby="figures-heading">
               <h2 id="figures-heading">
-                {{ toolNameOf(tool) }} figures
+                {{ words.figures({ tool: toolNameOf(tool) }) }}
               </h2>
               <DirectionStats
                 v-if="combined !== null && combined.count > 0"
@@ -314,7 +314,7 @@ const headlines = computed(() => {
                 v-else-if="combined !== null"
                 class="muted"
               >
-                No measure matches the filters.
+                {{ words.noMatch }}
               </p>
             </section>
           </div>
@@ -324,10 +324,10 @@ const headlines = computed(() => {
           aria-labelledby="submissions-heading"
         >
           <h2 id="submissions-heading">
-            Individual measures
+            {{ words.measures }}
           </h2>
           <p class="small muted">
-            Tick measures to put them on the radar above. A name opens everything that person sent; the number opens the GitHub issue.
+            {{ words.measuresHint }}
           </p>
           <MeasureListSection
             v-if="list !== null"

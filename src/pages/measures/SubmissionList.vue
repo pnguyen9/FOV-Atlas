@@ -9,7 +9,6 @@
  */
 import { computed } from 'vue'
 import { colourClass } from '../../components/radar/radarDrawing.ts'
-import { gazeLabelOf, tuningLabelOf } from '../../components/measureLabels.ts'
 import { cornerMaskReportOf } from '../../lib/ceiling.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import type { Tool } from '../../lib/submission.ts'
@@ -19,7 +18,15 @@ import IssueLink from './IssueLink.vue'
 import { sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
 import { useCompareState } from '../../state/compareState.ts'
 import { useLocalMeasures } from '../../state/localMeasures.ts'
-import { createSubmissionRows, sortAfterClick, sortSubmissionRows, submissionColumnsFor, type SubmissionColumn } from './submissionColumns.ts'
+import {
+  createSubmissionRows,
+  senderNameOf,
+  sortAfterClick,
+  sortSubmissionRows,
+  submissionColumnsFor,
+  type SubmissionColumn,
+} from './submissionColumns.ts'
+import type { MeasureNaming } from '../../state/localMeasures.ts'
 import ToolResultLink from './ToolResultLink.vue'
 
 const props = defineProps<{
@@ -34,6 +41,8 @@ const emit = defineEmits<{ toggle: [issue: number] }>()
 const compareState = useCompareState()
 const messages = useMessages()
 const ceilingWords = messages.ceiling
+const words = messages.measureList
+const labels = messages.measureLabels
 const { removeLocalMeasure } = useLocalMeasures()
 
 const rowsOf = createSubmissionRows()
@@ -51,9 +60,8 @@ const swatchClassOf = (issue: number): string | undefined => {
   return slot === undefined ? undefined : colourClass(slot)
 }
 const tickedRows = computed(() => sortedRows.value.filter((row) => props.slots.has(row.issue)))
-const tickAllLabel = computed(() =>
-  tickedRows.value.length > 0 ? 'Take every measure off the radar' : 'Show the measures on the radar, from the top of the list while colours last',
-)
+const tickAllLabel = computed(() => (tickedRows.value.length > 0 ? words.untickAll : words.tickAll))
+const showLabelOf = (naming: MeasureNaming): string => (naming.local ? words.showYours : words.show(naming))
 
 /** Unticks every ticked row, or with none ticked, ticks them from the top until no colour is left. */
 function toggleAll(): void {
@@ -70,7 +78,7 @@ function toggleAll(): void {
             class="pick"
             scope="col"
           >
-            <span class="visually-hidden">On the radar</span>
+            <span class="visually-hidden">{{ words.onRadar }}</span>
             <input
               type="checkbox"
               :checked="tickedRows.length > 0 && tickedRows.length === rows.length"
@@ -100,7 +108,7 @@ function toggleAll(): void {
       </thead>
       <tbody>
         <tr
-          v-for="{ issue, entry, naming, figures, eyeDepth, noseBridge, created, toolLink } in sortedRows"
+          v-for="{ issue, entry, naming, figures, created, toolLink } in sortedRows"
           :key="issue"
           class="clickable"
           :class="{ picked: slots.has(issue) }"
@@ -114,7 +122,7 @@ function toggleAll(): void {
               type="checkbox"
               :checked="slots.has(issue)"
               :disabled="full && !slots.has(issue)"
-              :aria-label="`Show ${naming.ariaName} on the radar`"
+              :aria-label="showLabelOf(naming)"
               @change="emit('toggle', issue)"
             >
           </td>
@@ -122,20 +130,20 @@ function toggleAll(): void {
             <span
               class="swatch"
               :class="swatchClassOf(issue)"
-            /><template v-if="naming.issue === null">
-              {{ naming.sender }}<span class="tag">compare only</span>
+            /><template v-if="naming.local">
+              {{ senderNameOf(naming, words) }}<span class="tag">{{ words.compareOnly }}</span>
               <button
                 type="button"
                 class="remove-button small"
                 @click.stop="removeLocalMeasure(issue)"
               >
-                Remove
+                {{ words.remove }}
               </button>
             </template>
             <template v-else>
               <a
                 :href="routeHref({ page: 'contributor', login: naming.sender })"
-                :title="`Every measure sent by ${naming.sender}`"
+                :title="words.senderTitle(naming)"
                 @click.stop
               >{{ naming.sender }}</a>
               <IssueLink
@@ -159,27 +167,27 @@ function toggleAll(): void {
           </td>
           <td
             class="text-cell"
-            :title="eyeDepth?.hint"
+            :title="labels.eyeDepthHints[entry.submission.face.eyeDepth]"
           >
-            {{ eyeDepth?.label }}
+            {{ labels.eyeDepths[entry.submission.face.eyeDepth] }}
           </td>
           <td
             class="text-cell"
-            :title="noseBridge?.hint"
+            :title="labels.noseBridgeHints[entry.submission.face.noseBridge]"
           >
-            {{ noseBridge?.label }}
+            {{ labels.noseBridges[entry.submission.face.noseBridge] }}
           </td>
           <td class="text-cell long-text">
-            {{ tuningLabelOf(tuningOf(entry.submission)) }}
+            {{ labels.tunings[tuningOf(entry.submission)] }}
             <span
               v-if="entry.submission.tuning.details"
               class="details small muted"
             >{{ entry.submission.tuning.details }}</span>
           </td>
           <td class="text-cell">
-            {{ gazeLabelOf(entry.submission.gaze) }}
+            {{ labels.gazes[entry.submission.gaze] }}
           </td>
-          <td>{{ entry.submission.ipd === null ? '—' : `${entry.submission.ipd} mm` }}</td>
+          <td>{{ entry.submission.ipd === null ? '—' : words.ipd({ ipd: entry.submission.ipd }) }}</td>
           <td
             v-for="(figure, figureIndex) in figures"
             :key="figureIndex"

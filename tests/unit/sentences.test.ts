@@ -36,8 +36,8 @@ describe('leftOutSentence', () => {
 
 describe('unitDifferenceSentence', () => {
   it('words how far apart a model’s units draw, in degrees to one decimal', () => {
-    expect(unitDifferenceSentence(messages.renderedAverage, 10)).toBe('Headsets of this model differ by up to 10.0°')
-    expect(unitDifferenceSentence(messages.renderedAverage, 3.25)).toBe('Headsets of this model differ by up to 3.3°')
+    expect(unitDifferenceSentence(messages.renderedAverage, 10)).toBe("Headsets of this model differ by up to 10.0°: they don't all draw the same picture.")
+    expect(unitDifferenceSentence(messages.renderedAverage, 3.25)).toBe("Headsets of this model differ by up to 3.3°: they don't all draw the same picture.")
   })
 })
 
@@ -62,11 +62,11 @@ describe('aroundValue', () => {
   })
 
   it('words the measure row and the outline note around their value', () => {
-    expect(aroundValue((headset) => messages.compare.table.measureRowNumbered({ headset, sender: 'amber-kite', issue: 4 }))).toEqual({
+    expect(aroundValue((headset) => messages.compare.table.measureRow({ headset, sender: 'amber-kite', issue: 4 }))).toEqual({
       before: '',
       after: ' · amber-kite #4',
     })
-    expect(aroundValue((headset) => messages.compare.table.measureRow({ headset, sender: 'you' }))).toEqual({ before: '', after: ' · you' })
+    expect(aroundValue((headset) => messages.compare.table.measureRowYours({ headset }))).toEqual({ before: '', after: ' · you' })
     expect(aroundValue((warning) => messages.radar.noteWithWarning({ note: 'Index: model average over 2 FOV Atlas measures', warning }))).toEqual({
       before: 'Index: model average over 2 FOV Atlas measures. ',
       after: '.',
@@ -82,7 +82,8 @@ const cutMessages: readonly (readonly [key: string, parameter: string])[] = [
   ['compare.selected', 'count'],
   ['compare.table.highestByArea', 'link'],
   ['compare.table.measureRow', 'headset'],
-  ['compare.table.measureRowNumbered', 'headset'],
+  ['compare.table.measureRowYours', 'headset'],
+  ['headsetPage.nothingPublished', 'link'],
   ['radar.noteWithWarning', 'warning'],
 ]
 

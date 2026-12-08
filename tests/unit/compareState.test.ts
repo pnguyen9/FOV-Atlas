@@ -131,14 +131,8 @@ describe('local measures', () => {
     expect(localMeasures.localHeadsetsOf('wimfov')).toEqual(new Set([wimfovBeyond.headset]))
     const [listed] = localMeasures.localEntriesOf('vrhp', vrhpBeyond.headset)
     if (listed === undefined) throw new Error('not listed')
-    expect(measureNamingOf(listed)).toEqual({ local: true, sender: 'you', issue: null, phrase: 'your measure', ariaName: 'your measure' })
-    expect(measureNamingOf({ issue: 4, entry: { author: 'quiet-owl', submission: vrhpBeyond } })).toEqual({
-      local: false,
-      sender: 'quiet-owl',
-      issue: 4,
-      phrase: 'the measure quiet-owl sent in issue #4',
-      ariaName: 'the measure sent by quiet-owl in issue 4',
-    })
+    expect(measureNamingOf(listed)).toEqual({ local: true })
+    expect(measureNamingOf({ issue: 4, entry: { author: 'quiet-owl', submission: vrhpBeyond } })).toEqual({ local: false, sender: 'quiet-owl', issue: 4 })
     expect(localMeasures.measuredHeadsetsOf(['valve-index'], 'vrhp')).toEqual(new Set(['valve-index', vrhpBeyond.headset]))
     expect(localMeasures.measuredHeadsetsOf([], 'atlas')).toEqual(new Set())
     expect(localMeasures.hasLocalMeasures()).toBe(true)

@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { onMounted, useTemplateRef, watch } from 'vue'
 import FaceFitDrawing from '../components/FaceFitDrawing.vue'
-import { eyeDepthOptions } from '../components/faceFit.ts'
+import { useMessages } from '../i18n/useMessages.ts'
 import { routeHref, type MethodSection } from '../lib/hashRoute.ts'
+import { eyeDepths } from '../lib/submission.ts'
 
 const props = withDefaults(defineProps<{ readonly section?: MethodSection | null }>(), { section: null })
+/** The face-fit answers' words, shared with the form and the filters. */
+const labels = useMessages().measureLabels
 const sections = { credits: useTemplateRef<HTMLElement>('credits'), highest: useTemplateRef<HTMLElement>('highest') }
 
 // The fragment holds the route, so a link to a section is scrolled to here.
@@ -162,15 +165,15 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
     </p>
     <ul class="face-fit">
       <li
-        v-for="option in eyeDepthOptions"
-        :key="option.value"
+        v-for="eyeDepth in eyeDepths"
+        :key="eyeDepth"
       >
         <FaceFitDrawing
           feature="eye-depth"
-          :value="option.value"
+          :value="eyeDepth"
         />
-        <b>{{ option.label }}</b>
-        <span class="small muted">{{ option.hint }}</span>
+        <b>{{ labels.eyeDepths[eyeDepth] }}</b>
+        <span class="small muted">{{ labels.eyeDepthHints[eyeDepth] }}</span>
       </li>
     </ul>
 

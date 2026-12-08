@@ -1,8 +1,11 @@
 <script setup lang="ts">
 /** The measuring tool's own page of a measure sent as a link (see `toolResultLinkOf`). */
 import { toolNameOf, type Tool } from '../../lib/submission.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 
 defineProps<{ readonly href: string; readonly tool: Tool }>()
+
+const words = useMessages().measureList
 </script>
 
 <template>
@@ -10,7 +13,7 @@ defineProps<{ readonly href: string; readonly tool: Tool }>()
     class="tool-link"
     :href="href"
     rel="noopener noreferrer"
-  >open in {{ toolNameOf(tool) }}</a>
+  >{{ words.openInTool({ tool: toolNameOf(tool) }) }}</a>
 </template>
 
 <style scoped>

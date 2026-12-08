@@ -42,9 +42,16 @@ const sortedMeasureRows = computed(() =>
   sortColumn.value === undefined ? [...props.measureRows] : sortRows(props.measureRows, sortColumn.value, compareState.sort.descending),
 )
 /** A picked measure's row header, cut around its headset's name, which links to the headset's page. */
-const measureHeaderOf = ({ naming: { sender, issue } }: MeasureRow): AroundValue =>
-  aroundValue((headset) => (issue === null ? words.measureRow({ headset, sender }) : words.measureRowNumbered({ headset, sender, issue })))
-const pickedRows = computed(() => sortedMeasureRows.value.map((row) => ({ row, header: measureHeaderOf(row) })))
+const measureHeaderOf = ({ naming }: MeasureRow): AroundValue =>
+  aroundValue((headset) =>
+    naming.local ? words.measureRowYours({ headset }) : words.measureRow({ headset, sender: naming.sender, issue: naming.issue }),
+  )
+/** A picked measure's tick box, naming the measure it takes off. */
+const stopComparingOf = ({ naming }: MeasureRow): string =>
+  naming.local ? words.stopComparingYours : words.stopComparing({ sender: naming.sender, issue: naming.issue })
+const pickedRows = computed(() =>
+  sortedMeasureRows.value.map((row) => ({ row, header: measureHeaderOf(row), stopComparing: stopComparingOf(row) })),
+)
 const groupSpan = computed(() => shownColumns.value.length + 2)
 
 /** The sort the table shows: a column the tool lacks gives way to the first shown one. */
@@ -131,7 +138,7 @@ function openHeadset(headset: string): void {
             </th>
           </tr>
           <tr
-            v-for="{ row, header } in pickedRows"
+            v-for="{ row, header, stopComparing } in pickedRows"
             :key="row.key"
             class="measure-row"
           >
@@ -139,7 +146,7 @@ function openHeadset(headset: string): void {
               <input
                 type="checkbox"
                 checked
-                :aria-label="words.stopComparing({ measure: row.naming.ariaName })"
+                :aria-label="stopComparing"
                 @change="toggleMeasure(row.headset, row.issue)"
               >
             </td>

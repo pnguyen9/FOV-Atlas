@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { tuningLabelOf } from '../../src/components/measureLabels'
 import { messages } from '../../src/i18n/generated/en'
 import { unsorted } from '../../src/lib/listSort'
 import type { ListedEntry } from '../../src/lib/storeSchema'
@@ -7,6 +6,7 @@ import type { Submission } from '../../src/lib/submission'
 import { measureListCells, measureListColumnsFor } from '../../src/pages/compare/columns'
 import {
   createSubmissionRows,
+  senderNameOf,
   sortAfterClick,
   sortSubmissionRows,
   submissionColumnsFor,
@@ -37,14 +37,14 @@ const sortedBy = (id: string, descending: boolean): number[] => issuesOf(sortSub
 
 describe('createSubmissionRows', () => {
   it('names each sender, the visitor’s own measure as “you”, and works out its cells', () => {
-    expect(rows.map((row) => [row.issue, row.naming.sender])).toEqual([
+    expect(rows.map((row) => [row.issue, senderNameOf(row.naming, messages.measureList)])).toEqual([
       [12, 'quiet-owl'],
       [7, 'amber-fox'],
       [-1, 'you'],
     ])
     const [first] = rows
     expect(first?.figures).toEqual(measureListCells(vrhpBeyond))
-    expect([first?.eyeDepth?.value, first?.noseBridge?.value, first?.created]).toEqual(['almost-flush', 'in-between', '2026-11-03'])
+    expect(first?.created).toBe('2026-11-03')
     expect(rows[1]?.created).toBeNull()
   })
 
@@ -95,7 +95,7 @@ describe('submissionColumnsFor', () => {
       ['sender', 'amber-fox'],
       ['eyeDepth', 0],
       ['noseBridge', 2],
-      ['tuning', tuningLabelOf('modded')],
+      ['tuning', 'Physically modded'],
       ['gaze', 'Looked around'],
       ['ipd', undefined],
       ['highestWidth', deepSet.figures[0]?.value],

@@ -22,7 +22,7 @@ describe('HomePage', () => {
 })
 
 describe('HowItWorksPage', () => {
-  const text = mount(HowItWorksPage).text()
+  const text = mount(HowItWorksPage, { global: withMessages }).text()
 
   it('credits the work it builds on', () => {
     expect(text).toContain('heavily inspired by VR Headset Picker')
@@ -31,10 +31,14 @@ describe('HowItWorksPage', () => {
     expect(text).toContain('No GitHub account? You can still measure')
   })
 
+  it('shows the eye-depth answers in the form’s words', () => {
+    expect(text).toContain('Deep-setEyes sit well behind the brow')
+  })
+
   it('scrolls to the credits when the address names them', async () => {
     const scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView
-    const wrapper = mount(HowItWorksPage, { props: { section: null } })
+    const wrapper = mount(HowItWorksPage, { global: withMessages, props: { section: null } })
     expect(scrollIntoView).not.toHaveBeenCalled()
     await wrapper.setProps({ section: 'credits' })
     expect(scrollIntoView).toHaveBeenCalledTimes(1)

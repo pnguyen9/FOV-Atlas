@@ -289,20 +289,23 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
       const highest = highestOf(pick.key)
       const kind = highestKindOf(tool)
       const measures = own.map(({ slot, listed }): RadarSeries => {
-        const { local, sender, issue, phrase } = measureNamingOf(listed)
-        const isHighest = issue === highest
+        const naming = measureNamingOf(listed)
+        const isHighest = listed.issue === highest
         const yours = compareSeriesWords.yours({ name })
+        const measureSee = naming.local
+          ? compareSeriesWords.yoursSee({ name })
+          : compareSeriesWords.measureSee({ sender: naming.sender, issue: naming.issue, name })
         return measureSeries({
           words: radarSeriesWords,
           key: String(listed.issue),
-          label: local ? yours : isHighest ? compareSeriesWords.highestLabel({ name, kind }) : name,
-          name: local ? yours : own.length > 1 ? compareSeriesWords.numbered({ name, issue: listed.issue }) : name,
+          label: naming.local ? yours : isHighest ? compareSeriesWords.highestLabel({ name, kind }) : name,
+          name: naming.local ? yours : own.length > 1 ? compareSeriesWords.numbered({ name, issue: listed.issue }) : name,
           colour: slot,
-          dashed: local,
-          seeText: isHighest ? compareSeriesWords.highestSee({ kind, name }) : compareSeriesWords.measureSee({ measure: phrase, name }),
+          dashed: naming.local,
+          seeText: isHighest ? compareSeriesWords.highestSee({ kind, name }) : measureSee,
           submission: listed.entry.submission,
           ownOutline: false,
-          drawn: issue === null ? undefined : { issue, author: sender },
+          drawn: naming.local ? undefined : { issue: naming.issue, author: naming.sender },
         })
       })
       return [group, ...measures]

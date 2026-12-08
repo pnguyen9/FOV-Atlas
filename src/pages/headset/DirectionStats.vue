@@ -5,26 +5,12 @@ import { formatDegrees } from '../../lib/degrees.ts'
 import { summarize, type Summary } from '../../lib/fovStats.ts'
 import { directions } from '../../lib/submission.ts'
 import type { CellStats } from '../../lib/storeSchema.ts'
-import type { FigureName } from '../../lib/figures.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
+import { listedFigures } from './listedFigures.ts'
 
 const props = defineProps<{ readonly stats: CellStats }>()
 
-/** The figures listed, in order; gaps to rendered and the pictures' turn are left to other views. */
-const figureLabels: ReadonlyMap<FigureName, string> = new Map([
-  ['horizontal', 'Horizontal'],
-  ['vertical', 'Vertical'],
-  ['overlap', 'Overlap'],
-  ['leftWidth', 'Width, left eye'],
-  ['rightWidth', 'Width, right eye'],
-  ['leftHeight', 'Height, left eye'],
-  ['rightHeight', 'Height, right eye'],
-  ['renderedHorizontal', 'Rendered horizontal'],
-  ['renderedOverlap', 'Rendered overlap'],
-  ['renderedLeftWidth', 'Rendered width, left eye'],
-  ['renderedRightWidth', 'Rendered width, right eye'],
-  ['renderedLeftHeight', 'Rendered height, left eye'],
-  ['renderedRightHeight', 'Rendered height, right eye'],
-])
+const words = useMessages().directionStats
 
 const directionRows = computed(() => {
   const leftStats = new Map(Object.entries(props.stats.left))
@@ -45,9 +31,9 @@ const directionRows = computed(() => {
 
 const figureRows = computed(() => {
   const stats = new Map(Object.entries(props.stats.figures))
-  return [...figureLabels].flatMap(([figure, label]) => {
+  return listedFigures.flatMap((figure) => {
     const stat = stats.get(figure)
-    return stat === undefined ? [] : [{ figure, label, summary: summarize(stat) }]
+    return stat === undefined ? [] : [{ figure, summary: summarize(stat) }]
   })
 })
 
@@ -66,19 +52,19 @@ const cells = (summary: Summary | undefined): string[] =>
             class="text-cell"
             scope="col"
           >
-            Figure
+            {{ words.figure }}
           </th>
           <th scope="col">
-            Mean
+            {{ words.mean }}
           </th>
           <th scope="col">
-            σ
+            {{ words.sigma }}
           </th>
           <th scope="col">
-            Highest
+            {{ words.highest }}
           </th>
           <th scope="col">
-            Measures
+            {{ words.count }}
           </th>
         </tr>
       </thead>
@@ -91,7 +77,7 @@ const cells = (summary: Summary | undefined): string[] =>
             class="text-cell"
             scope="row"
           >
-            {{ row.label }}
+            {{ words.figureNames[row.figure] }}
           </th>
           <td
             v-for="(cell, cellIndex) in cells(row.summary)"
@@ -106,7 +92,7 @@ const cells = (summary: Summary | undefined): string[] =>
   <div class="table-wrap direction-table">
     <table class="data-table">
       <caption class="visually-hidden">
-        Per direction and eye
+        {{ words.perDirection }}
       </caption>
       <thead>
         <tr>
@@ -115,19 +101,19 @@ const cells = (summary: Summary | undefined): string[] =>
             scope="col"
             rowspan="2"
           >
-            Direction
+            {{ words.direction }}
           </th>
           <th
             scope="colgroup"
             colspan="4"
           >
-            Left eye
+            {{ words.leftEye }}
           </th>
           <th
             scope="colgroup"
             colspan="4"
           >
-            Right eye
+            {{ words.rightEye }}
           </th>
         </tr>
         <tr>
@@ -136,16 +122,16 @@ const cells = (summary: Summary | undefined): string[] =>
             :key="eye"
           >
             <th scope="col">
-              Mean
+              {{ words.mean }}
             </th>
             <th scope="col">
-              σ
+              {{ words.sigma }}
             </th>
             <th scope="col">
-              Highest
+              {{ words.highest }}
             </th>
             <th scope="col">
-              n
+              {{ words.countShort }}
             </th>
           </template>
         </tr>
@@ -159,7 +145,7 @@ const cells = (summary: Summary | undefined): string[] =>
             class="text-cell"
             scope="row"
           >
-            {{ row.direction }}
+            {{ words.directionNames[row.direction] }}
           </th>
           <td
             v-for="(cell, cellIndex) in [...cells(row.left), ...cells(row.right)]"

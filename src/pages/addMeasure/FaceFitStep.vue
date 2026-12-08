@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import FaceFitDrawing from '../../components/FaceFitDrawing.vue'
-import { eyeDepthOptions, noseBridgeOptions } from '../../components/faceFit.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
+import { eyeDepths, noseBridges } from '../../lib/submission.ts'
 import { useDraft } from './draftContext.ts'
 
 const draft = useDraft()
+const labels = useMessages().measureLabels
 </script>
 
 <template>
@@ -17,23 +19,23 @@ const draft = useDraft()
       <legend><h3>Eyes vs brow</h3></legend>
       <div class="option-grid">
         <label
-          v-for="option in eyeDepthOptions"
-          :key="option.value"
+          v-for="eyeDepth in eyeDepths"
+          :key="eyeDepth"
           class="option-card centered"
-          :class="{ selected: draft.eyeDepth === option.value }"
+          :class="{ selected: draft.eyeDepth === eyeDepth }"
         >
           <input
             v-model="draft.eyeDepth"
             type="radio"
             name="eye-depth"
-            :value="option.value"
+            :value="eyeDepth"
           >
           <FaceFitDrawing
             feature="eye-depth"
-            :value="option.value"
+            :value="eyeDepth"
           />
-          <b>{{ option.label }}</b>
-          <span class="small muted">{{ option.hint }}</span>
+          <b>{{ labels.eyeDepths[eyeDepth] }}</b>
+          <span class="small muted">{{ labels.eyeDepthHints[eyeDepth] }}</span>
         </label>
       </div>
     </fieldset>
@@ -41,23 +43,23 @@ const draft = useDraft()
       <legend><h3>Nose bridge</h3></legend>
       <div class="option-grid">
         <label
-          v-for="option in noseBridgeOptions"
-          :key="option.value"
+          v-for="noseBridge in noseBridges"
+          :key="noseBridge"
           class="option-card centered"
-          :class="{ selected: draft.noseBridge === option.value }"
+          :class="{ selected: draft.noseBridge === noseBridge }"
         >
           <input
             v-model="draft.noseBridge"
             type="radio"
             name="nose-bridge"
-            :value="option.value"
+            :value="noseBridge"
           >
           <FaceFitDrawing
             feature="nose-bridge"
-            :value="option.value"
+            :value="noseBridge"
           />
-          <b>{{ option.label }}</b>
-          <span class="small muted">{{ option.hint }}</span>
+          <b>{{ labels.noseBridges[noseBridge] }}</b>
+          <span class="small muted">{{ labels.noseBridgeHints[noseBridge] }}</span>
         </label>
       </div>
     </fieldset>

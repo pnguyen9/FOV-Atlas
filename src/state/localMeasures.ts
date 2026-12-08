@@ -15,30 +15,17 @@ import type { ListedEntry } from '../lib/storeSchema.ts'
 
 export const isLocalIssue = (issue: number): boolean => issue < 0
 
-/** How the pages name a listed measure, the visitor's own or a published one. */
-export interface MeasureNaming {
-  /** True for a measure added here, which the radar draws dashed and the list can remove. */
-  readonly local: boolean
-  /** The GitHub login, or "you". */
-  readonly sender: string
-  /** The GitHub issue the measure was sent in; null for a measure added here. */
-  readonly issue: number | null
-  /** Inside a sentence: "your measure", or "the measure quiet-owl sent in issue #12". */
-  readonly phrase: string
-  /** For a tick box: "your measure", or "the measure sent by quiet-owl in issue 12". */
-  readonly ariaName: string
-}
+/**
+ * Who a listed measure is from, which the pages word: the visitor, for a measure added here, which
+ * the radar draws dashed and the list can remove, or the GitHub login that sent it with the GitHub
+ * issue it was sent in.
+ */
+export type MeasureNaming =
+  | { readonly local: true }
+  | { readonly local: false; readonly sender: string; readonly issue: number }
 
-export function measureNamingOf({ issue, entry: { author } }: ListedEntry): MeasureNaming {
-  if (isLocalIssue(issue)) return { local: true, sender: 'you', issue: null, phrase: 'your measure', ariaName: 'your measure' }
-  return {
-    local: false,
-    sender: author,
-    issue,
-    phrase: `the measure ${author} sent in issue #${String(issue)}`,
-    ariaName: `the measure sent by ${author} in issue ${String(issue)}`,
-  }
-}
+export const measureNamingOf = ({ issue, entry: { author } }: ListedEntry): MeasureNaming =>
+  isLocalIssue(issue) ? { local: true } : { local: false, sender: author, issue }
 
 export interface LocalMeasures {
   /** Adds a measure and returns the number it is listed under. */

@@ -37,10 +37,19 @@ const migratedTemplates = [
   'src/components/radar/RadarOptions.vue',
   'src/components/radar/RadarPanel.vue',
   'src/pages/ComparePage.vue',
+  'src/pages/ContributorPage.vue',
+  'src/pages/HeadsetPage.vue',
   'src/pages/HomePage.vue',
   'src/pages/NotFoundPage.vue',
   'src/pages/compare/CompareTable.vue',
+  'src/pages/headset/CatalogInfo.vue',
+  'src/pages/headset/DirectionStats.vue',
+  'src/pages/headset/RenderedAverageSection.vue',
   'src/pages/measures/HighestButton.vue',
+  'src/pages/measures/IssueLink.vue',
+  'src/pages/measures/MeasureListSection.vue',
+  'src/pages/measures/SubmissionList.vue',
+  'src/pages/measures/ToolResultLink.vue',
 ]
 
 // Symbols and the site's name read the same in every language.

@@ -4,14 +4,13 @@
  * ticking every choice of a group means the same as "Any".
  */
 import { computed } from 'vue'
-import { eyeDepthOptions, noseBridgeOptions } from './faceFit.ts'
-import { gazeLabelOf, tuningLabelOf } from './measureLabels.ts'
+import { wordsFor } from '../i18n/messages.ts'
 import { aroundValue } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import { useCompareState } from '../state/compareState.ts'
 import type { FilterChoices } from '../lib/fovStats.ts'
 import { tunings } from '../lib/storeSchema.ts'
-import { gazes } from '../lib/submission.ts'
+import { eyeDepths, gazes, noseBridges } from '../lib/submission.ts'
 
 const props = defineProps<{
   /** Measures passing the filters and all measures, or null before a tool is picked. */
@@ -19,7 +18,9 @@ const props = defineProps<{
 }>()
 
 const compareState = useCompareState()
-const words = useMessages().filters
+const messages = useMessages()
+const words = messages.filters
+const labels = messages.measureLabels
 
 /** How many measures match, cut around the matching count, which the template shows in bold. */
 const matchCount = computed(() => {
@@ -44,28 +45,36 @@ const groups: readonly Group[] = [
   {
     key: 'eyeDepth',
     label: words.groups.eyeDepth,
-    options: eyeDepthOptions,
+    options: eyeDepths.map((eyeDepth) => ({
+      value: eyeDepth,
+      label: wordsFor(labels.eyeDepths, eyeDepth),
+      hint: wordsFor(labels.eyeDepthHints, eyeDepth),
+    })),
     chosen: () => compareState.filters.eyeDepth,
     choose: (values) => (compareState.filters.eyeDepth = values as FilterChoices['eyeDepth']),
   },
   {
     key: 'noseBridge',
     label: words.groups.noseBridge,
-    options: noseBridgeOptions,
+    options: noseBridges.map((noseBridge) => ({
+      value: noseBridge,
+      label: wordsFor(labels.noseBridges, noseBridge),
+      hint: wordsFor(labels.noseBridgeHints, noseBridge),
+    })),
     chosen: () => compareState.filters.noseBridge,
     choose: (values) => (compareState.filters.noseBridge = values as FilterChoices['noseBridge']),
   },
   {
     key: 'tuning',
     label: words.groups.tuning,
-    options: tunings.map((tuning) => ({ value: tuning, label: tuningLabelOf(tuning) })),
+    options: tunings.map((tuning) => ({ value: tuning, label: wordsFor(labels.tunings, tuning) })),
     chosen: () => compareState.filters.tuning,
     choose: (values) => (compareState.filters.tuning = values as FilterChoices['tuning']),
   },
   {
     key: 'gaze',
     label: words.groups.gaze,
-    options: gazes.map((gaze) => ({ value: gaze, label: gazeLabelOf(gaze) })),
+    options: gazes.map((gaze) => ({ value: gaze, label: wordsFor(labels.gazes, gaze) })),
     chosen: () => compareState.filters.gaze,
     choose: (values) => (compareState.filters.gaze = values as FilterChoices['gaze']),
   },

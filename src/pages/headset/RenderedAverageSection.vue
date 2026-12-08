@@ -20,9 +20,12 @@ const rows = computed(() =>
     ? []
     : renderedSummaries(loadedAverage.value).map(({ name, summary }) => ({
         name,
-        meanAndSpread: `${formatDegrees(summary.mean)} ± ${formatDegrees(summary.sigma)}`,
+        meanAndSpread: words.meanAndSpread({ mean: formatDegrees(summary.mean), spread: formatDegrees(summary.sigma) }),
         count: summary.count,
-        range: summary.min === summary.max ? formatDegrees(summary.min) : `${formatDegrees(summary.min)} to ${formatDegrees(summary.max)}`,
+        range:
+          summary.min === summary.max
+            ? formatDegrees(summary.min)
+            : words.range({ lowest: formatDegrees(summary.min), highest: formatDegrees(summary.max) }),
       })),
 )
 
@@ -38,39 +41,35 @@ const warning = computed(() => {
     aria-labelledby="rendered-average-heading"
   >
     <h2 id="rendered-average-heading">
-      Average rendered field of view
+      {{ words.heading }}
     </h2>
     <p
       v-if="average === null"
       class="muted"
     >
-      Loading…
+      {{ words.loading }}
     </p>
     <p
       v-else-if="!average.ok"
       class="problem"
     >
-      The average rendered field of view couldn't be loaded. Try again in a moment.
+      {{ words.failed }}
     </p>
     <p
       v-else-if="loadedAverage === null"
       class="muted"
     >
-      No average yet: it needs a FOV Atlas measure of this model without driver tuning, since tuning changes what the
-      headset draws.
+      {{ words.none }}
     </p>
     <template v-else>
       <p class="small muted">
-        What headsets of this model draw for each eye, the most anyone can see with them, averaged over
-        {{ loadedAverage.count }} {{ loadedAverage.count === 1 ? 'FOV Atlas measure' : 'FOV Atlas measures' }} without
-        driver tuning. It's the reference for FOV Atlas, VR Headset Picker and TestHMD measures. Each figure is the mean
-        ± its spread (standard deviation).
+        {{ words.intro({ count: loadedAverage.count }) }}
       </p>
       <p
         v-if="warning !== null"
         class="note unit-warning"
       >
-        {{ warning }}: they don't all draw the same picture.
+        {{ warning }}
       </p>
       <div class="table-wrap">
         <table class="data-table">
@@ -80,16 +79,16 @@ const warning = computed(() => {
                 class="text-cell"
                 scope="col"
               >
-                Figure
+                {{ words.columns.figure }}
               </th>
               <th scope="col">
-                Mean ± σ
+                {{ words.columns.meanAndSpread }}
               </th>
               <th scope="col">
-                Measures
+                {{ words.columns.count }}
               </th>
               <th scope="col">
-                Lowest to highest
+                {{ words.columns.range }}
               </th>
             </tr>
           </thead>
@@ -109,7 +108,7 @@ const warning = computed(() => {
         </table>
       </div>
       <p class="small muted">
-        Edges are angles from straight ahead. Widths and heights are across each eye's own picture.
+        {{ words.edgesNote }}
       </p>
     </template>
   </section>

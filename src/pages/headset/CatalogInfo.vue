@@ -1,8 +1,11 @@
 <script setup lang="ts">
 /** The model as the catalog lists it. */
 import type { Headset } from '../../data/headsets.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 
 defineProps<{ readonly headset: Headset }>()
+
+const words = useMessages().headsetPage.catalog
 </script>
 
 <template>
@@ -11,15 +14,15 @@ defineProps<{ readonly headset: Headset }>()
     aria-labelledby="catalog-heading"
   >
     <h2 id="catalog-heading">
-      About this model
+      {{ words.heading }}
     </h2>
     <dl class="catalog">
       <div>
-        <dt>Brand</dt>
+        <dt>{{ words.brand }}</dt>
         <dd>{{ headset.brand }}</dd>
       </div>
       <div>
-        <dt>Model</dt>
+        <dt>{{ words.model }}</dt>
         <dd>{{ headset.name }}</dd>
       </div>
     </dl>

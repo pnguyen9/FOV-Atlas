@@ -4,20 +4,16 @@
  * list by its column.
  */
 
-import { eyeDepthOptions, faceFitOptionOf, noseBridgeOptions, type FaceFitOption } from '../../components/faceFit.ts'
-import { gazeLabelOf, tuningLabelOf } from '../../components/measureLabels.ts'
 import { wordsFor, type Messages } from '../../i18n/messages.ts'
 import { nextSort, sortByValue, type ListSort, type SortValue } from '../../lib/listSort.ts'
 import { tuningOf, type ListedEntry, type StoredEntry } from '../../lib/storeSchema.ts'
-import type { EyeDepth, NoseBridge, Tool } from '../../lib/submission.ts'
+import { eyeDepths, noseBridges, type Tool } from '../../lib/submission.ts'
 import { measureNamingOf, type MeasureNaming } from '../../state/localMeasures.ts'
 import { measureListCells, measureListColumnsFor, type MeasureListCell } from '../compare/columns.ts'
 import { sentDetailsOf, type SentDetails } from './sentDetails.ts'
 
 interface EntryCells extends SentDetails {
   readonly figures: readonly MeasureListCell[]
-  readonly eyeDepth: FaceFitOption<EyeDepth> | undefined
-  readonly noseBridge: FaceFitOption<NoseBridge> | undefined
 }
 
 export interface SubmissionRow extends EntryCells {
@@ -28,8 +24,6 @@ export interface SubmissionRow extends EntryCells {
 
 const cellsOf = (entry: StoredEntry): EntryCells => ({
   figures: measureListCells(entry.submission),
-  eyeDepth: faceFitOptionOf(eyeDepthOptions, entry.submission.face.eyeDepth),
-  noseBridge: faceFitOptionOf(noseBridgeOptions, entry.submission.face.noseBridge),
   ...sentDetailsOf(entry),
 })
 
@@ -60,21 +54,20 @@ export interface SubmissionColumn {
 }
 
 /** The words the list's own columns are headed and sorted by. */
-export type SubmissionListWords = Pick<Messages, 'measureList' | 'ceiling'>
+export type SubmissionListWords = Pick<Messages, 'measureList' | 'ceiling' | 'measureLabels'>
 
-/** The rank of a face-fit answer in its options, so face fits sort from one end of the scale to the other. */
-const rankOf = <Value extends string>(options: readonly FaceFitOption<Value>[], option: FaceFitOption<Value> | undefined): number | undefined =>
-  option === undefined ? undefined : options.indexOf(option)
+/** The sender's name as the list shows it: the GitHub login, or the visitor's own word. */
+export const senderNameOf = (naming: MeasureNaming, words: Messages['measureList']): string => (naming.local ? words.you : naming.sender)
 
-/** The list's columns for the tool, in table order. */
-export function submissionColumnsFor(tool: Tool, { measureList, ceiling }: SubmissionListWords): SubmissionColumn[] {
+/** The list's columns for the tool, in table order; face fits sort from one end of their scale to the other. */
+export function submissionColumnsFor(tool: Tool, { measureList, ceiling, measureLabels }: SubmissionListWords): SubmissionColumn[] {
   const labels = measureList.columns
   return [
-    { id: 'sender', label: labels.sender, words: true, value: (row) => row.naming.sender },
-    { id: 'eyeDepth', label: labels.eyeDepth, words: true, value: (row) => rankOf(eyeDepthOptions, row.eyeDepth) },
-    { id: 'noseBridge', label: labels.noseBridge, words: true, value: (row) => rankOf(noseBridgeOptions, row.noseBridge) },
-    { id: 'tuning', label: labels.tuning, words: true, value: (row) => tuningLabelOf(tuningOf(row.entry.submission)) },
-    { id: 'gaze', label: labels.gaze, words: true, value: (row) => gazeLabelOf(row.entry.submission.gaze) },
+    { id: 'sender', label: labels.sender, words: true, value: (row) => senderNameOf(row.naming, measureList) },
+    { id: 'eyeDepth', label: labels.eyeDepth, words: true, value: (row) => eyeDepths.indexOf(row.entry.submission.face.eyeDepth) },
+    { id: 'noseBridge', label: labels.noseBridge, words: true, value: (row) => noseBridges.indexOf(row.entry.submission.face.noseBridge) },
+    { id: 'tuning', label: labels.tuning, words: true, value: (row) => wordsFor(measureLabels.tunings, tuningOf(row.entry.submission)) },
+    { id: 'gaze', label: labels.gaze, words: true, value: (row) => wordsFor(measureLabels.gazes, row.entry.submission.gaze) },
     { id: 'ipd', label: labels.ipd, words: false, value: (row) => row.entry.submission.ipd ?? undefined },
     ...measureListColumnsFor(tool, measureList).map(
       (column, columnIndex): SubmissionColumn => ({

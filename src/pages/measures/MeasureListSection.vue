@@ -4,6 +4,7 @@ import SubmissionList from './SubmissionList.vue'
 import { isLoading, loadOlder, type MeasureList } from './measureList.ts'
 import type { Tool } from '../../lib/submission.ts'
 import type { ListedEntry } from '../../lib/storeSchema.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 
 defineProps<{
   readonly tool: Tool
@@ -15,6 +16,8 @@ defineProps<{
   readonly full: boolean
 }>()
 const emit = defineEmits<{ toggle: [issue: number] }>()
+
+const words = useMessages().measureList
 </script>
 
 <template>
@@ -30,13 +33,13 @@ const emit = defineEmits<{ toggle: [issue: number] }>()
     v-else-if="!isLoading(list) && !list.failed"
     class="muted"
   >
-    No loaded measure matches the filters.
+    {{ words.noMatch }}
   </p>
   <p
     v-if="list.failed"
     class="problem"
   >
-    Some measures couldn't be loaded.
+    {{ words.failed }}
   </p>
   <button
     v-if="list.nextPage >= 0"
@@ -45,7 +48,7 @@ const emit = defineEmits<{ toggle: [issue: number] }>()
     :disabled="isLoading(list)"
     @click="loadOlder(list)"
   >
-    {{ list.failed ? 'Try again' : 'Show older measures' }}
+    {{ list.failed ? words.retry : words.older }}
   </button>
 </template>
 

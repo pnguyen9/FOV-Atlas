@@ -5,7 +5,8 @@
  * headset opens with the measure ticked.
  */
 import { computed, shallowRef, watch } from 'vue'
-import { headsetName, tuningLabelOf } from '../components/measureLabels.ts'
+import { headsetName } from '../components/measureLabels.ts'
+import { wordsFor } from '../i18n/messages.ts'
 import { routeHref } from '../lib/hashRoute.ts'
 import type { Loaded } from '../lib/publishedFiles.ts'
 import type { ContributorEntry } from '../lib/siteData.ts'
@@ -22,6 +23,7 @@ const props = defineProps<{ readonly login: string }>()
 
 const { loadContributorEntries } = useDataSource()
 const messages = useMessages()
+const words = messages.contributor
 
 /** Null while loading. */
 const loaded = shallowRef<Loaded<ContributorEntry[]> | null>(null)
@@ -55,7 +57,7 @@ const groups = computed(() =>
             headset: headsetName({ headset }),
             href: routeHref({ page: 'headset', headset, measure: { tool, issue } }),
             figures: measureListCells(entry.submission),
-            tuning: tuningLabelOf(tuningOf(entry.submission)),
+            tuning: wordsFor(messages.measureLabels.tunings, tuningOf(entry.submission)),
             created: created ?? '—',
             toolLink,
           }
@@ -68,28 +70,27 @@ const groups = computed(() =>
 <template>
   <div>
     <p>
-      <a :href="routeHref({ page: 'compare', view: 'table' })">← Compare</a>
+      <a :href="routeHref({ page: 'compare', view: 'table' })">{{ words.back }}</a>
     </p>
     <h1>{{ name }}</h1>
     <p
       v-if="loaded === null"
       class="muted"
     >
-      Loading the measures…
+      {{ words.loading }}
     </p>
     <p
       v-else-if="!loaded.ok"
       class="problem"
     >
-      The measures couldn't be loaded. Try again in a moment.
+      {{ words.failed }}
     </p>
     <p v-else-if="groups.length === 0">
-      No measures from this person.
+      {{ words.none }}
     </p>
     <template v-else>
       <p class="muted">
-        Every measure {{ name }} sent, grouped by measuring tool. Click a headset to open it with the measure ticked on
-        its radar.
+        {{ words.intro({ name }) }}
       </p>
       <section
         v-for="group in groups"
@@ -107,7 +108,7 @@ const groups = computed(() =>
                   class="text-cell"
                   scope="col"
                 >
-                  Headset
+                  {{ words.columns.headset }}
                 </th>
                 <th
                   v-for="column in group.columns"
@@ -121,19 +122,19 @@ const groups = computed(() =>
                   class="text-cell"
                   scope="col"
                 >
-                  Tuning
+                  {{ words.columns.tuning }}
                 </th>
                 <th
                   class="text-cell"
                   scope="col"
                 >
-                  Sent
+                  {{ words.columns.sent }}
                 </th>
                 <th
                   class="text-cell"
                   scope="col"
                 >
-                  Issue
+                  {{ words.columns.issue }}
                 </th>
               </tr>
             </thead>

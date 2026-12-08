@@ -11,13 +11,12 @@ import {
   sortRows,
   type CompareRow,
 } from '../../src/pages/compare/columns'
-import { eyeDepthOptions, faceFitLabelOf, faceFitOptionOf } from '../../src/components/faceFit'
 import { combineCells, figuresOfCombined, figuresOfMeasure } from '../../src/lib/fovStats'
 import { aggregatePages } from '../../src/lib/storeAggregation'
 import { emptyPage } from '../../src/lib/storeSchema'
 import { withEntry } from '../../src/lib/storeUpdates'
 import { tools, type Submission } from '../../src/lib/submission'
-import { gazeLabelOf, headsetName, tuningLabelOf } from '../../src/components/measureLabels'
+import { headsetName } from '../../src/components/measureLabels'
 import { renderedAverageOf } from '../../src/lib/renderedAverage'
 import { atlasBeyond, atlasBeyondSecond, testHmdQuest, vrhpBeyond, vrhpIndex, wimfovBeyond } from './siteFixtures'
 
@@ -175,19 +174,9 @@ describe('measure list columns', () => {
   })
 })
 
-describe('face fit labels', () => {
-  it('words an answer, or nothing while it isn’t given', () => {
-    expect(faceFitLabelOf(eyeDepthOptions, 'deep-set')).toBe('Deep-set')
-    expect(faceFitLabelOf(eyeDepthOptions, null)).toBe('')
-    expect(faceFitOptionOf(eyeDepthOptions, 'almost-flush')?.hint).toBe('Eyes and brow almost level')
-  })
-})
-
-describe('measure labels', () => {
-  it('names headsets, tunings and gazes', () => {
+describe('headsetName', () => {
+  it('names a typed model, or an unknown one by its id', () => {
     expect(headsetName({ headset: 'other', otherHeadsetName: 'Boba 3' })).toBe('Boba 3')
     expect(headsetName({ headset: 'not-listed', otherHeadsetName: '' })).toBe('not-listed')
-    expect(tuningLabelOf('both')).toBe('Modded + tuned')
-    expect(gazeLabelOf('free')).toBe('Looked around')
   })
 })
