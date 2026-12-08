@@ -4,7 +4,8 @@
  * left eye keeps the left half, the right eye the right half, and both share the top and bottom.
  */
 
-import { hasAtMostDecimals, maximumTotalDegrees, type EyeMeasures } from './submission.ts'
+import { maximumTotalDegrees } from './degrees.ts'
+import { hasAtMostDecimals, type EyeMeasures } from './submission.ts'
 
 export interface TestHmdTotals {
   readonly horizontal: number

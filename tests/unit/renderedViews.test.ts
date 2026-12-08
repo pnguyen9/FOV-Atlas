@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { degreesOf, isFlatPicture, pictureOutline, pictureVertical, radians } from '../../src/lib/ceiling'
+import { degreesOf, radians } from '../../src/lib/degrees'
+import { isFlatPicture, pictureOutline, pictureVertical } from '../../src/lib/flatPicture'
 import { headDirection, identity, straightAhead, yawRotation } from '../../src/lib/headFrame'
 import { renderedValuesOf } from '../../src/lib/renderedAverage'
 import {

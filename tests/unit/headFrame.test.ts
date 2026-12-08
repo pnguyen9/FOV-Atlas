@@ -15,7 +15,7 @@ import {
   yawRotation,
   type Vector3,
 } from '../../src/lib/headFrame'
-import { degreesOf, radians } from '../../src/lib/ceiling'
+import { degreesOf, radians } from '../../src/lib/degrees'
 import { turnOf, type Direction } from '../../src/lib/submission'
 import { domPoint } from './xrFixtures'
 

@@ -9,3 +9,20 @@ export function formatDegrees(value: number | undefined, unit = '°'): string {
   const text = value.toFixed(1)
   return `${Number(text) === 0 ? '0.0' : text}${unit}`
 }
+
+export const radians = (degrees: number): number => (degrees * Math.PI) / 180
+export const degreesOf = (angle: number): number => (angle * 180) / Math.PI
+/** Hundredths of a degree, the finest step stored. */
+export const roundCenti = (degrees: number): number => toCenti(degrees) / 100
+
+/**
+ * Angles are radial, measured from straight ahead of the head, and can reach straight behind.
+ * VR Headset Picker links are the exception: they store each angle per rendered view, projected
+ * onto a flat plane in hmdq's tangent convention, where 90° from the view's own axis lies at
+ * infinity. A link value of 90 or more is therefore malformed, not a wide field of view; the
+ * format simply cannot express one, while a canted view still reaches past 90° in the head frame.
+ */
+export const maximumRadialDegrees = 180
+/** A total across a view (a width, or both eyes' horizontal) adds two radial angles. */
+export const maximumTotalDegrees = maximumRadialDegrees * 2
+export const projectedLimitDegrees = 90

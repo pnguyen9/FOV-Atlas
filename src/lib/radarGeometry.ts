@@ -7,8 +7,9 @@
 
 import { scaleLinear, type ScaleLinear } from 'd3-scale'
 import { curveCatmullRomClosed, curveCatmullRomOpen, curveLinearClosed, lineRadial, type CurveFactory, type LineRadial } from 'd3-shape'
-import type { OutlinePoint } from './ceiling.ts'
-import { directions, maximumRadialDegrees, principalDirections, turnOf, type Direction, type EyeMeasure } from './submission.ts'
+import { maximumRadialDegrees } from './degrees.ts'
+import type { OutlinePoint } from './flatPicture.ts'
+import { directions, principalDirections, turnOf, type Direction, type EyeMeasure } from './submission.ts'
 
 export const radarHalfSize = 260
 export const plotRadius = 210

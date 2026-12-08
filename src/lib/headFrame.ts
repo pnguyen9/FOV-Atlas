@@ -4,7 +4,7 @@
  * quaternions, as WebXR gives them.
  */
 
-import { degreesOf, radians } from './ceiling.ts'
+import { degreesOf, radians } from './degrees.ts'
 
 export interface Vector3 {
   readonly right: number

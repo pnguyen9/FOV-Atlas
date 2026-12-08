@@ -10,7 +10,7 @@
  * picture's centre; `pictureVertical` in `ceiling.ts` turns them back.
  */
 
-import { degreesOf, roundCenti } from './ceiling.ts'
+import { degreesOf, roundCenti } from './degrees.ts'
 import {
   conjugate,
   headDirection,
@@ -21,7 +21,8 @@ import {
   type Quaternion,
   type Vector3,
 } from './headFrame.ts'
-import { ceilingProblem, turnOf, type Ceiling, type Direction, type EdgeAngles, type Eye } from './submission.ts'
+import type { EdgeAngles } from './flatPicture.ts'
+import { ceilingProblem, turnOf, type Ceiling, type Direction, type Eye } from './submission.ts'
 
 /** How far the picture reaches across its own plane, one unit in front of the eye; left and down are negative. */
 export interface ViewTangents {

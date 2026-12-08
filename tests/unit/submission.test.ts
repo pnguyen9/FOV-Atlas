@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { maximumTotalDegrees } from '../../src/lib/degrees'
 import {
   toolNameOf,
   angleConventionOf,
@@ -8,7 +9,6 @@ import {
   ipdProblem,
   isEdgesShape,
   isEyeShape,
-  maximumTotalDegrees,
   measuresBothEyesAtOnce,
   principalDirections,
   readsOwnEdges,

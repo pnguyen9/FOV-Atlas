@@ -12,6 +12,7 @@
  */
 
 import { base64UrlToBytes, bytesToBase64Url } from './base64url.ts'
+import { maximumTotalDegrees } from './degrees.ts'
 import { isBoolean, isFiniteNumber, isPlainObject, isString, matches, oneOf, parseJson } from './json.ts'
 import {
   cornerMaskStates,
@@ -22,7 +23,6 @@ import {
   isEyeShape,
   noseBridges,
   keptSubmissionProblem,
-  maximumTotalDegrees,
   tools,
   type KeptSubmission,
   type SubmissionError,

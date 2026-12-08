@@ -9,9 +9,10 @@
  * result. Issues are public, so only the exact read-only form `…/wimfov/?id=<id>` is accepted.
  */
 
+import { maximumRadialDegrees } from './degrees.ts'
 import { isPlainObject, parseJson } from './json.ts'
 import { plainTextProblem } from './plainText.ts'
-import { maximumRadialDegrees, type Direction, type EyeMeasure, type EyeMeasures } from './submission.ts'
+import type { Direction, EyeMeasure, EyeMeasures } from './submission.ts'
 
 export const wimfovOrigin = 'https://andreasaronsson.com'
 export const wimfovPath = '/!apps/wimfov/'

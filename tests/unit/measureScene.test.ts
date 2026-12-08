@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { answerTargets, headPointingTarget, startTarget, targetLayout } from '../../src/lib/answerTargets'
-import { degreesOf } from '../../src/lib/ceiling'
+import { degreesOf } from '../../src/lib/degrees'
 import { angleBetween, cross, dot, headDirection, identity, normalized, straightAhead, upward, type Vector3 } from '../../src/lib/headFrame'
 import { basisAround, lineHalfLength, MeasureScene, Mesh, messageCorners, sceneLook } from '../../src/lib/measureScene'
 import { turnOf } from '../../src/lib/submission'

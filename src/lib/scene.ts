@@ -9,7 +9,7 @@
  * later ones paint over earlier ones.
  */
 
-import { degreesOf } from './ceiling.ts'
+import { degreesOf } from './degrees.ts'
 import type { RadialScale } from './radarGeometry.ts'
 
 export type Point3 = readonly [across: number, height: number, depth: number]

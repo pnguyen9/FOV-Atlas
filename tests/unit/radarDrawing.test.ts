@@ -14,7 +14,7 @@ import {
   type ChartCurve,
 } from '../../src/components/radar/radarDrawing'
 import { measureSeries, type RadarSeries } from '../../src/components/radar/radarSeries'
-import { pictureOutline } from '../../src/lib/ceiling'
+import { pictureOutline } from '../../src/lib/flatPicture'
 import { eyeView } from '../../src/lib/fovStats'
 import { atlasBeyond, atlasIndex, testHmdQuest, vrhpBeyond } from './siteFixtures'
 

@@ -15,7 +15,7 @@
  * Angles are degrees from straight ahead of the head, in hundredths of a degree.
  */
 
-import { roundCenti } from './ceiling.ts'
+import { roundCenti } from './degrees.ts'
 
 export const searchTuning = {
   /** The window is halved until narrower than this. */

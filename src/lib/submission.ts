@@ -6,7 +6,8 @@
  * and its own convention; nothing here converts one tool's figures into another's.
  */
 
-import { isFlatPicture } from './ceiling.ts'
+import { maximumRadialDegrees, projectedLimitDegrees } from './degrees.ts'
+import { isFlatPicture, type EdgeAngles } from './flatPicture.ts'
 import { catalogHeadset, otherHeadset } from './headsets.ts'
 import { isFiniteNumber, isPlainObject, matches } from './json.ts'
 import { plainTextProblem, type PlainTextProblem } from './plainText.ts'
@@ -53,18 +54,6 @@ export interface EyeMeasures {
   readonly right: EyeMeasure
 }
 export type Eye = keyof EyeMeasures
-
-/**
- * How far one eye's picture reaches, as the headset reports it to the browser while measuring
- * with FOV Atlas: angles from straight ahead of the head along each principal direction, like the
- * measures, so the turn of the eye's picture is included.
- */
-export interface EdgeAngles {
-  readonly left: number
-  readonly right: number
-  readonly up: number
-  readonly down: number
-}
 
 /**
  * The rendered field of view of the headset the measure was taken with: what that headset itself
@@ -157,17 +146,6 @@ export interface KeptSubmission extends Omit<Submission, 'face' | 'tuning' | 'ga
 export const leavesHeadsetOut = (kept: Pick<KeptSubmission, 'headset' | 'otherHeadsetName'>): boolean =>
   kept.headset === '' && kept.otherHeadsetName === ''
 
-/**
- * Angles are radial, measured from straight ahead of the head, and can reach straight behind.
- * VR Headset Picker links are the exception: they store each angle per rendered view, projected
- * onto a flat plane in hmdq's tangent convention, where 90° from the view's own axis lies at
- * infinity. A link value of 90 or more is therefore malformed, not a wide field of view; the
- * format simply cannot express one, while a canted view still reaches past 90° in the head frame.
- */
-export const maximumRadialDegrees = 180
-/** A total across a view (a width, or both eyes' horizontal) adds two radial angles. */
-export const maximumTotalDegrees = maximumRadialDegrees * 2
-export const projectedLimitDegrees = 90
 export type AngleConvention = 'radial' | 'projected'
 export const maximumCantingDegrees = 45
 export const ipdRange = { minimum: 45, maximum: 85 } as const

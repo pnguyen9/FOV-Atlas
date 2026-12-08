@@ -28,11 +28,12 @@ import {
   type Stat,
   type StoredEntry,
 } from './storeSchema.ts'
+import { maximumRadialDegrees, maximumTotalDegrees } from './degrees.ts'
 import { figureNames, signedFigures, type FigureName } from './figures.ts'
-import { parseRenderedAverage, renderedPath, type RenderedAverage } from './renderedAverage.ts'
 import { rankingsFor } from './measureRanking.ts'
 import type { Loaded, PublishedFiles } from './publishedFiles.ts'
-import { directions, isEyeShape, isHeadsetId, loginPattern, maximumRadialDegrees, maximumTotalDegrees, tools, type Tool } from './submission.ts'
+import { parseRenderedAverage, renderedPath, type RenderedAverage } from './renderedAverage.ts'
+import { directions, isEyeShape, isHeadsetId, loginPattern, tools, type Tool } from './submission.ts'
 
 /** `public/`, which the build copies to the site's root. */
 const publishedPrefix = dataRoot.slice(0, dataRoot.lastIndexOf('/') + 1)

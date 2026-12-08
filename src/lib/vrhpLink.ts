@@ -11,8 +11,8 @@
  * is rejected, never repaired.
  */
 import { base64UrlToBytes, isBase64Url } from './base64url.ts'
+import { maximumTotalDegrees, projectedLimitDegrees } from './degrees.ts'
 import { plainTextProblem } from './plainText.ts'
-import { maximumTotalDegrees, projectedLimitDegrees } from './submission.ts'
 
 const supportedVersion = 4
 const headerBytes = 2

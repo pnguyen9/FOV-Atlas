@@ -4,7 +4,7 @@
  * shape, and the keys and notes under the chart.
  */
 
-import { pictureOutline, type OutlinePoint } from '../../lib/ceiling.ts'
+import { pictureOutline, type OutlinePoint } from '../../lib/flatPicture.ts'
 import { eyeView, type EyeMode, type OneEyeValue } from '../../lib/fovStats.ts'
 import { hasUnmeasured } from '../../lib/radarGeometry.ts'
 import type { SceneName } from '../../lib/scene.ts'

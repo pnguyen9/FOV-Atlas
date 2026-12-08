@@ -21,7 +21,7 @@
  */
 
 import type { AnswerTarget, TargetAction } from './answerTargets.ts'
-import { degreesOf, radians } from './ceiling.ts'
+import { degreesOf, radians } from './degrees.ts'
 import { added, cross, dot, headDirection, lengthOf, normalized, scaled, straightAhead, upward, type Vector3 } from './headFrame.ts'
 import type { Highlight } from './measureFlow.ts'
 import type { Probe } from './measureSession.ts'

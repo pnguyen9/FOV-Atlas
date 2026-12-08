@@ -14,7 +14,7 @@
  * exactly on each stretch.
  */
 
-import { radians } from './ceiling.ts'
+import { radians } from './degrees.ts'
 import { directions, turnAt, type EyeMeasure, type EyeMeasures } from './submission.ts'
 
 type BothEyes = 'union' | 'overlap'

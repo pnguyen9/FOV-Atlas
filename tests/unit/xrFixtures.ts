@@ -2,7 +2,7 @@
 
 import { vi } from 'vitest'
 import { targetLayout } from '../../src/lib/answerTargets'
-import { radians } from '../../src/lib/ceiling'
+import { radians } from '../../src/lib/degrees'
 import { identity, multiply, yawRotation, type DomQuaternion, type Quaternion } from '../../src/lib/headFrame'
 import type { ViewReading, ViewTangents } from '../../src/lib/renderedViews'
 import type { Viewport } from '../../src/lib/sceneRenderer'
