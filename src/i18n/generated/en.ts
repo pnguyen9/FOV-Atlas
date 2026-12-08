@@ -746,8 +746,6 @@ export const messages: Messages = {
   },
   contributor: {
     back: "← Compare",
-    loading: "Loading the measures…",
-    failed: "The measures couldn't be loaded. Try again in a moment.",
     none: "No measures from this person.",
     intro: (parameters) => "Every measure " + String(parameters.name) + " sent, grouped by measuring tool. Click a headset to open it with the measure ticked on its radar.",
     columns: {

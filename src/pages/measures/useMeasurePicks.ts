@@ -18,6 +18,9 @@ export interface MeasurePicks {
   readonly tickAlone: (headset: string, issue: number) => void
 }
 
+/** The series colour of each ticked measure, by issue, for its list's swatches and tick boxes. */
+export const slotsByIssue = (picks: readonly SeriesPick[]): ReadonlyMap<number, number> => new Map(picks.map((pick) => [Number(pick.key), pick.slot]))
+
 export interface MeasurePicksOptions {
   /** The open lists by headset; a list missing here was replaced, and its late answers are dropped. */
   readonly lists: () => ReadonlyMap<string, MeasureList>

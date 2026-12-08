@@ -10,11 +10,11 @@ import { everyoneColour, headsetRadarSeries } from './headsetRadarSeries.ts'
 import { formatCell, headlineColumnsFor, type CompareRow } from '../columns.ts'
 import { useKeyedLoad } from '../keyedLoad.ts'
 import { listedEntry, loadOlder, openMeasureList, type MeasureList } from '../measures/measureList.ts'
-import { useMeasurePicks } from '../measures/useMeasurePicks.ts'
-import { compareRowOf, filterCountsOf, filteredAggregate, type FilterCounts } from '../toolFigures.ts'
+import { slotsByIssue, useMeasurePicks } from '../measures/useMeasurePicks.ts'
+import { compareRowOf, filterCountsOf, filteredAggregate } from '../toolFigures.ts'
 import type { RadarSeries } from '../../components/radar/radarSeries.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { highestIssueOf, type Combined } from '../../lib/fovStats.ts'
+import { highestIssueOf, type Combined, type FilterCounts } from '../../lib/fovStats.ts'
 import type { LinkedMeasure } from '../../lib/hashRoute.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
@@ -181,7 +181,7 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
   const filterCounts = computed(() => (tool.value === null || headlineRow.value === null ? null : filterCountsOf(tool.value, [headlineRow.value])))
 
   const shownEntries = computed(() => (list.value === null ? [] : (picking.shownEntries.value.get(list.value.headset) ?? [])))
-  const slots = computed(() => new Map(picks.value.map((pick) => [Number(pick.key), pick.slot])))
+  const slots = computed(() => slotsByIssue(picks.value))
   const full = computed(() => picks.value.length > seriesSlotCount - firstMeasureSlot)
 
   function togglePicked(issue: number): void {

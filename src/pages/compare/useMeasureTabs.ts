@@ -5,6 +5,7 @@
 
 import { computed, ref, type ComputedRef } from 'vue'
 import type { MeasureList } from '../measures/measureList.ts'
+import { slotsByIssue } from '../measures/useMeasurePicks.ts'
 import { headsetName } from '../../components/headsetName.ts'
 import { useCompareState } from '../../state/compareState.ts'
 
@@ -36,9 +37,7 @@ export function useMeasureTabs({ lists }: MeasureTabsOptions): MeasureTabs {
   const openTab = computed(() => compareState.picks.find((pick) => pick.key === chosenTab.value)?.key ?? compareState.picks[0]?.key ?? null)
   const tabOptions = computed(() => compareState.picks.map((pick) => ({ value: pick.key, label: headsetName({ headset: pick.key }) })))
   const tabList = computed(() => (openTab.value === null ? undefined : lists().get(openTab.value)))
-  const openSlots = computed(
-    () => new Map((openTab.value === null ? [] : (compareState.measures.get(openTab.value) ?? [])).map((pick) => [Number(pick.key), pick.slot])),
-  )
+  const openSlots = computed(() => slotsByIssue(openTab.value === null ? [] : (compareState.measures.get(openTab.value) ?? [])))
   const openFull = computed(() => openTab.value !== null && compareState.nextMeasureSlot(openTab.value) === undefined)
 
   function toggleTabMeasure(issue: number): void {

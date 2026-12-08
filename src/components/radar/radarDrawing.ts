@@ -9,9 +9,8 @@ import { eyeView, type EyeMode, type OneEyeValue } from '../../lib/fovStats.ts'
 import { hasUnmeasured } from '../../lib/radarGeometry.ts'
 import type { SceneName } from '../../lib/scene.ts'
 import type { Eye, EyeMeasure, EyeMeasures } from '../../lib/submission.ts'
+import { colourClass } from '../seriesColour.ts'
 import type { DrawnMeasure, RadarSeries } from './radarSeries.ts'
-
-export const colourClass = (colour: number): string => `series-${String(colour)}`
 
 /** A series as the chart draws it, for one eye mode. */
 export interface ChartCurve {

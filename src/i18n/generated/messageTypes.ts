@@ -50,7 +50,7 @@ export interface Messages {
     readonly text: (parameters: { readonly link: string | number }) => string
     readonly homeLink: string
   }
-  /** A page listing measures, while the published list of measures loads or when it couldn't be loaded. */
+  /** A page listing measures (Compare, a headset page, a contributor's page), while its published measures load or when they couldn't be loaded. */
   readonly dataIndex: {
     readonly loading: string
     readonly failed: string
@@ -855,8 +855,6 @@ export interface Messages {
   /** Every published measure of one person, by GitHub login, grouped by measuring tool. */
   readonly contributor: {
     readonly back: string
-    readonly loading: string
-    readonly failed: string
     readonly none: string
     /** {name} is the person's GitHub login. */
     readonly intro: (parameters: { readonly name: string | number }) => string

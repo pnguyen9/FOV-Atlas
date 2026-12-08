@@ -12,6 +12,8 @@ import { nextSort, sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
 import { formatDegrees } from '../../lib/degrees.ts'
 import { angleOriginOf, hasViewArea, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { seriesSlotCount, slotOf, useCompareState } from '../../state/compareState.ts'
+import LinkInMessage from '../../components/LinkInMessage.vue'
+import { colourClass, swatchClassOf } from '../../components/seriesColour.ts'
 import { useNavigate } from '../../state/route.ts'
 import { aroundValue, type AroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
@@ -20,6 +22,8 @@ const props = defineProps<{
   readonly tool: Tool
   readonly rows: readonly CompareRow[]
   readonly measureRows: readonly MeasureRow[]
+  /** Whether every series colour is taken. */
+  readonly full: boolean
 }>()
 
 const compareState = useCompareState()
@@ -27,7 +31,7 @@ const navigate = useNavigate()
 const messages = useMessages()
 const words = messages.compare.table
 const highestByArea = aroundValue((link) => words.highestByArea({ link }))
-const { slotsFull, toggleHeadset, toggleMeasure } = compareState
+const { toggleHeadset, toggleMeasure } = compareState
 
 const columns = computed(() => columnsFor(props.tool, messages.compare))
 const shownIds = computed(() => compareState.columns[props.tool])
@@ -37,9 +41,6 @@ const sortedRows = computed(() =>
   sortColumn.value === undefined ? [...props.rows] : sortRows(props.rows, sortColumn.value, compareState.sort.descending),
 )
 
-const sortedMeasureRows = computed(() =>
-  sortColumn.value === undefined ? [...props.measureRows] : sortRows(props.measureRows, sortColumn.value, compareState.sort.descending),
-)
 /** A picked measure's row header, cut around its headset's name, which links to the headset's page. */
 const measureHeaderOf = ({ naming }: MeasureRow): AroundValue =>
   aroundValue((headset) =>
@@ -49,7 +50,11 @@ const measureHeaderOf = ({ naming }: MeasureRow): AroundValue =>
 const stopComparingOf = ({ naming }: MeasureRow): string =>
   naming.local ? words.stopComparingYours : words.stopComparing({ sender: naming.sender, issue: naming.issue })
 const pickedRows = computed(() =>
-  sortedMeasureRows.value.map((row) => ({ row, header: measureHeaderOf(row), stopComparing: stopComparingOf(row) })),
+  (sortColumn.value === undefined ? props.measureRows : sortRows(props.measureRows, sortColumn.value, compareState.sort.descending)).map((row) => ({
+    row,
+    header: measureHeaderOf(row),
+    stopComparing: stopComparingOf(row),
+  })),
 )
 const groupSpan = computed(() => shownColumns.value.length + 2)
 
@@ -77,12 +82,8 @@ const unitWarnings = computed(() =>
   })),
 )
 
-const full = computed(() => slotsFull())
-const slotClass = (headset: string): string | undefined => {
-  const slot = slotOf(compareState.picks, headset)
-  return slot === undefined ? undefined : `series-${String(slot)}`
-}
-const picked = (headset: string): boolean => slotOf(compareState.picks, headset) !== undefined
+/** Each headset row with its colour slot, undefined while the headset is not ticked. */
+const headsetRows = computed(() => sortedRows.value.map((row) => ({ row, slot: slotOf(compareState.picks, row.headset) })))
 
 function openHeadset(headset: string): void {
   navigate({ page: 'headset', headset })
@@ -124,7 +125,7 @@ function openHeadset(headset: string): void {
         </tr>
       </thead>
       <tbody>
-        <template v-if="sortedMeasureRows.length > 0">
+        <template v-if="pickedRows.length > 0">
           <tr class="group-row">
             <th
               :colspan="groupSpan"
@@ -149,8 +150,12 @@ function openHeadset(headset: string): void {
             <td class="text-cell">
               <span
                 class="swatch"
-                :class="`series-${row.slot}`"
-              />{{ header.before }}<a :href="routeHref({ page: 'headset', headset: row.headset })">{{ row.name }}</a>{{ header.after }}
+                :class="colourClass(row.slot)"
+              /><LinkInMessage
+                :message="header"
+                :href="routeHref({ page: 'headset', headset: row.headset })"
+                :label="row.name"
+              />
             </td>
             <td
               v-for="column in shownColumns"
@@ -169,7 +174,7 @@ function openHeadset(headset: string): void {
           </tr>
         </template>
         <tr
-          v-for="row in sortedRows"
+          v-for="{ row, slot } in headsetRows"
           :key="row.key"
           class="clickable"
           @click="openHeadset(row.headset)"
@@ -180,8 +185,8 @@ function openHeadset(headset: string): void {
           >
             <input
               type="checkbox"
-              :checked="picked(row.headset)"
-              :disabled="full && !picked(row.headset)"
+              :checked="slot !== undefined"
+              :disabled="full && slot === undefined"
               :aria-label="words.showOnRadar({ name: row.name })"
               @change="toggleHeadset(row.headset)"
             >
@@ -189,7 +194,7 @@ function openHeadset(headset: string): void {
           <td class="text-cell">
             <span
               class="swatch"
-              :class="slotClass(row.headset)"
+              :class="swatchClassOf(slot)"
             /><a
               :href="routeHref({ page: 'headset', headset: row.headset })"
               @click.stop
@@ -249,7 +254,11 @@ function openHeadset(headset: string): void {
     v-if="hasViewArea(tool)"
     class="small muted"
   >
-    {{ highestByArea.before }}<a :href="routeHref({ page: 'method', section: 'highest' })">{{ words.why }}</a>{{ highestByArea.after }}
+    <LinkInMessage
+      :message="highestByArea"
+      :href="routeHref({ page: 'method', section: 'highest' })"
+      :label="words.why"
+    />
   </p>
   <p
     v-if="angleOriginOf(tool) === 'picture'"

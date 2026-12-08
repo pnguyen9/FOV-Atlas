@@ -8,7 +8,7 @@
  * header sorts the list by its column, and the header tick box ticks or unticks every row at once.
  */
 import { computed } from 'vue'
-import { colourClass } from '../../components/radar/radarDrawing.ts'
+import { swatchClassOf } from '../../components/seriesColour.ts'
 import { cornerMaskReportOf } from '../../lib/ceiling.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import type { Tool } from '../../lib/submission.ts'
@@ -54,10 +54,6 @@ function sortBy(column: SubmissionColumn): void {
   compareState.measureSort = sortAfterClick(compareState.measureSort, column)
 }
 
-const swatchClassOf = (issue: number): string | undefined => {
-  const slot = props.slots.get(issue)
-  return slot === undefined ? undefined : colourClass(slot)
-}
 const tickedRows = computed(() => sortedRows.value.filter((row) => props.slots.has(row.issue)))
 const tickAllLabel = computed(() => (tickedRows.value.length > 0 ? words.untickAll : words.tickAll))
 const showLabelOf = (naming: MeasureNaming): string => (naming.local ? words.showYours : words.show(naming))
@@ -128,7 +124,7 @@ function toggleAll(): void {
           <td class="text-cell">
             <span
               class="swatch"
-              :class="swatchClassOf(issue)"
+              :class="swatchClassOf(slots.get(issue))"
             /><template v-if="naming.local">
               {{ words.you }}<span class="tag">{{ words.compareOnly }}</span>
               <button

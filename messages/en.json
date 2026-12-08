@@ -31,7 +31,7 @@
   "notFound.text": "There is no page at this address. {link}.",
   "notFound.homeLink": "Go to the home page",
 
-  "@dataIndex": "A page listing measures, while the published list of measures loads or when it couldn't be loaded.",
+  "@dataIndex": "A page listing measures (Compare, a headset page, a contributor's page), while its published measures load or when they couldn't be loaded.",
   "dataIndex.loading": "Loading the measures…",
   "dataIndex.failed": "The measures couldn't be loaded. Try again in a moment.",
 
@@ -715,8 +715,6 @@
 
   "@contributor": "Every published measure of one person, by GitHub login, grouped by measuring tool.",
   "contributor.back": "← Compare",
-  "contributor.loading": "Loading the measures…",
-  "contributor.failed": "The measures couldn't be loaded. Try again in a moment.",
   "contributor.none": "No measures from this person.",
   "@contributor.intro": "{name} is the person's GitHub login.",
   "contributor.intro": "Every measure {name} sent, grouped by measuring tool. Click a headset to open it with the measure ticked on its radar.",

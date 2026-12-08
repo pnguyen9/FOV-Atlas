@@ -10,6 +10,7 @@ import type { Loaded } from '../lib/publishedFiles.ts'
 import type { ContributorEntry } from '../lib/siteData.ts'
 import { toolNameOf } from '../lib/submission.ts'
 import { useMessages } from '../i18n/useMessages.ts'
+import DataIndexState from '../components/DataIndexState.vue'
 import { useDataSource } from '../state/dataSource.ts'
 import { contributorGroupsOf } from './contributor/contributorGroups.ts'
 import { useKeyedLoad } from './keyedLoad.ts'
@@ -50,22 +51,11 @@ const groups = computed(() => contributorGroupsOf(entries.value, messages))
       <a :href="routeHref({ page: 'compare', view: 'table' })">{{ words.back }}</a>
     </p>
     <h1>{{ name }}</h1>
-    <p
-      v-if="loaded === null"
-      class="muted"
-    >
-      {{ words.loading }}
-    </p>
-    <p
-      v-else-if="!loaded.ok"
-      class="problem"
-    >
-      {{ words.failed }}
-    </p>
-    <p v-else-if="groups.length === 0">
+    <DataIndexState :loaded="loaded" />
+    <p v-if="loaded?.ok === true && groups.length === 0">
       {{ words.none }}
     </p>
-    <template v-else>
+    <template v-else-if="groups.length > 0">
       <p class="muted">
         {{ words.intro({ name }) }}
       </p>

@@ -16,6 +16,7 @@ import MeasureListSection from './measures/MeasureListSection.vue'
 import { useDataIndex } from './dataIndex.ts'
 import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
+import LinkInMessage from '../components/LinkInMessage.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
@@ -65,12 +66,16 @@ const {
       {{ words.notListed }}
     </p>
     <template v-else>
-      <DataIndexState :index="index" />
+      <DataIndexState :loaded="index" />
       <p
         v-if="index?.ok === true && tool === null"
         class="note"
       >
-        {{ nothingPublished.before }}<a :href="routeHref({ page: 'submit', measure: null })">{{ words.addFirst }}</a>{{ nothingPublished.after }}
+        <LinkInMessage
+          :message="nothingPublished"
+          :href="routeHref({ page: 'submit', measure: null })"
+          :label="words.addFirst"
+        />
       </p>
       <template v-else-if="tool !== null">
         <div class="control-group">

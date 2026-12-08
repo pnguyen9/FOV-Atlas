@@ -80,7 +80,8 @@ ones included.
     pieces (`src/i18n/sentences.ts` combines whole messages). The comment on `wordsFor` in
     `src/i18n/messages.ts` says how each layer maps a code to its words.
   - A link or a bold figure inside a sentence: cut the message with `aroundValue`/`aroundValues`
-    (bold values render through `components/ValuesInBold.vue`), and add each new cut message and
+    (bold values render through `components/ValuesInBold.vue`, a single link through
+    `components/LinkInMessage.vue`), and add each new cut message and
     parameter to the hand-kept `cutMessages` list in `tests/unit/sentences.test.ts`.
 
 ## Rules

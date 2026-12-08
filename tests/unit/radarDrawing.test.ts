@@ -3,7 +3,6 @@ import { messages } from '../../src/i18n/generated/en'
 import {
   chartCurvesOf,
   chartOutlinesOf,
-  colourClass,
   drawnSeriesOf,
   outlinedSeriesOf,
   renderedNotesOf,
@@ -14,6 +13,7 @@ import {
   throughSeriesOf,
   type ChartCurve,
 } from '../../src/components/radar/radarDrawing'
+import { colourClass } from '../../src/components/seriesColour'
 import { measureSeries, type RadarSeries } from '../../src/components/radar/radarSeries'
 import { pictureOutline } from '../../src/lib/flatPicture'
 import { eyeView } from '../../src/lib/fovStats'

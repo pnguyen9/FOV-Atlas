@@ -8,9 +8,11 @@ import HighestButton from './measures/HighestButton.vue'
 import MeasureListSection from './measures/MeasureListSection.vue'
 import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
+import LinkInMessage from '../components/LinkInMessage.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
+import { swatchClassOf } from '../components/seriesColour.ts'
 import { wordsFor } from '../i18n/messages.ts'
 import { aroundValue } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
@@ -93,12 +95,16 @@ function showView(view: CompareView): void {
         />
       </div>
     </div>
-    <DataIndexState :index="index" />
+    <DataIndexState :loaded="index" />
     <p
       v-if="index?.ok === true && !publishedAnything"
       class="note"
     >
-      {{ nothingPublished.before }}<a :href="routeHref({ page: 'submit', measure: null })">{{ words.addFirst }}</a>{{ nothingPublished.after }}
+      <LinkInMessage
+        :message="nothingPublished"
+        :href="routeHref({ page: 'submit', measure: null })"
+        :label="words.addFirst"
+      />
     </p>
     <div
       v-if="index?.ok === true"
@@ -132,7 +138,7 @@ function showView(view: CompareView): void {
               >
                 <span
                   class="swatch"
-                  :class="choice.slot === undefined ? undefined : `series-${choice.slot}`"
+                  :class="swatchClassOf(choice.slot)"
                 />{{ choice.name }}
               </button>
             </div>
@@ -181,6 +187,7 @@ function showView(view: CompareView): void {
             :tool="compareState.tool"
             :rows="rows"
             :measure-rows="measureRows"
+            :full="full"
           />
           <p
             v-if="rows.length === 0 && publishedAnything"

@@ -32,6 +32,13 @@ export interface FilterChoices {
 }
 export type Filters = { readonly [Group in keyof FilterChoices]: readonly FilterChoices[Group][number][] }
 
+/** What the filter panel says it lets through: of the shown headsets' measures with the tool, how many match. */
+export interface FilterCounts {
+  readonly matching: number
+  readonly total: number
+  readonly toolName: string
+}
+
 /**
  * A filter group's values once `value` is ticked or unticked. Ticking every one of the group's
  * `choices` accepts any value, so it gives the empty list that means the same.

@@ -38,7 +38,6 @@ export interface MeasureRow extends CompareRow {
   readonly slot: number
 }
 
-
 /** A column's figure: what it sorts by and what its cells show, before any words. */
 export interface FigureColumn {
   readonly id: CompareColumnId
@@ -72,14 +71,6 @@ const summaryValue =
   (row: CompareRow): number | undefined => {
     const summary = summaryOf(row, figure)
     return summary === undefined ? undefined : statistic(summary)
-  }
-
-/** The smallest gap between a measure and what its own headset draws: the highest "past rendered" turned around. */
-const smallestGap =
-  (figure: FigureName) =>
-  (row: CompareRow): number | undefined => {
-    const closest = summaryOf(row, figure)?.highest
-    return closest === undefined ? undefined : -closest
   }
 
 /** The figure a row's highest measure, the one the radar draws, was chosen by (see `leadingFigureOf`). */
@@ -168,7 +159,7 @@ const allColumns: readonly FigureColumn[] = [
   eyePairColumn('meanWidth', summaryValue('leftWidth', mean), summaryValue('rightWidth', mean)),
   eyePairColumn('meanHeight', summaryValue('leftHeight', mean), summaryValue('rightHeight', mean)),
   figureColumn('renderedHorizontal', summaryValue('renderedHorizontal', highest)),
-  figureColumn('renderedGap', smallestGap('horizontalPastRendered')),
+  figureColumn('renderedGap', turnedAround(summaryValue('horizontalPastRendered', highest))),
   measurePairColumn('renderedWidth', 'renderedWidth'),
   measurePairColumn('renderedHeight', 'renderedHeight'),
   measurePairColumn('widthGap', 'widthPastRendered', turnedAround),
@@ -233,7 +224,7 @@ const toolColumns: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
       'meanVertical',
       'sigmaVertical',
       'averagedHorizontal',
-        'averagedGap',
+      'averagedGap',
     ],
   ],
 ])

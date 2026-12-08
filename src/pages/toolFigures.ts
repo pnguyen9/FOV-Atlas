@@ -5,7 +5,7 @@
  */
 
 import type { CompareRow } from './columns.ts'
-import { combineCells, figuresOfCombined, type Combined, type Filters } from '../lib/fovStats.ts'
+import { combineCells, figuresOfCombined, type Combined, type FilterCounts, type Filters } from '../lib/fovStats.ts'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../lib/publishedFiles.ts'
 import type { DataSource } from '../lib/siteData.ts'
@@ -67,13 +67,7 @@ export const compareRowOf = ({ headset, name, aggregate, combined, averaged }: C
   averaged,
 })
 
-/** What the filter panel says it lets through: of the rows' measures with the tool, how many match. */
-export interface FilterCounts {
-  readonly matching: number
-  readonly total: number
-  readonly toolName: string
-}
-
+/** What the filter panel says it lets through for the rows. */
 export const filterCountsOf = (tool: Tool, rows: readonly CompareRow[]): FilterCounts => ({
   matching: rows.reduce((total, row) => total + (row.figures?.count ?? 0), 0),
   total: rows.reduce((total, row) => total + row.total, 0),

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LinkInMessage from '../../components/LinkInMessage.vue'
 import { aroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
@@ -54,7 +55,11 @@ const listedTools = importTools.map((tool, toolIndex) => ({ tool, separator: too
           rel="noopener noreferrer"
         >{{ toolNameOf(listed.tool) }}</a>
       </template>{{ howTo.after }}
-      {{ measureHere.before }}<a :href="routeHref({ page: 'measure' })">{{ words.measureHereLink }}</a>{{ measureHere.after }}
+      <LinkInMessage
+        :message="measureHere"
+        :href="routeHref({ page: 'measure' })"
+        :label="words.measureHereLink"
+      />
     </p>
   </fieldset>
 </template>

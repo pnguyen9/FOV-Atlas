@@ -4,6 +4,7 @@ import { formatDegrees } from '../lib/degrees.ts'
 import { wordsFor } from '../i18n/messages.ts'
 import { aroundValue, leftOutSentence } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
+import LinkInMessage from '../components/LinkInMessage.vue'
 import MeasurePreview from '../components/MeasurePreview.vue'
 import ValuesInBold from '../components/ValuesInBold.vue'
 import { answerModes } from '../lib/answerTargets.ts'
@@ -259,7 +260,11 @@ const answerModeChoices = answerModeChoicesWords(words)
         </section>
       </div>
       <p class="small muted">
-        {{ otherTool.before }}<a :href="routeHref({ page: 'submit', measure: null })">{{ words.otherToolLink }}</a>{{ otherTool.after }}
+        <LinkInMessage
+          :message="otherTool"
+          :href="routeHref({ page: 'submit', measure: null })"
+          :label="words.otherToolLink"
+        />
       </p>
     </template>
   </div>

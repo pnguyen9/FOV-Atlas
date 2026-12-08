@@ -26,15 +26,6 @@ export interface MeasureList {
   pending: Promise<void> | null
 }
 
-/** A list with nothing loaded yet; `pages` is how many the index says the headset has. */
-export const createMeasureList = (
-  dataSource: DataSource,
-  tool: Tool,
-  headset: string,
-  pages: number,
-  localEntries: () => readonly ListedEntry[],
-): MeasureList => shallowReactive({ dataSource, tool, headset, localEntries, published: [], nextPage: pages - 1, failed: false, pending: null })
-
 export interface MeasureListRequest {
   readonly dataSource: DataSource
   readonly dataIndex: DataIndex
@@ -45,7 +36,16 @@ export interface MeasureListRequest {
 
 /** A list with nothing loaded yet, of as many pages as the index gives the headset with the tool. */
 export const openMeasureList = ({ dataSource, dataIndex, tool, headset, localEntriesOf }: MeasureListRequest): MeasureList =>
-  createMeasureList(dataSource, tool, headset, headsetsOf(dataIndex, tool).get(headset)?.pages ?? 0, () => localEntriesOf(tool, headset))
+  shallowReactive({
+    dataSource,
+    tool,
+    headset,
+    localEntries: () => localEntriesOf(tool, headset),
+    published: [],
+    nextPage: (headsetsOf(dataIndex, tool).get(headset)?.pages ?? 0) - 1,
+    failed: false,
+    pending: null,
+  })
 
 export const isLoading = (list: MeasureList): boolean => list.pending !== null
 
@@ -71,8 +71,10 @@ export function loadOlder(list: MeasureList): Promise<void> {
 /** Every measure the list shows, filters aside: the visitor's own, then the published ones loaded so far. */
 export const listedEntries = (list: MeasureList): ListedEntry[] => [...list.localEntries(), ...list.published]
 
-export const listedEntry = (list: MeasureList, issue: number): ListedEntry | undefined =>
-  listedEntries(list).find((listed) => listed.issue === issue)
+export function listedEntry(list: MeasureList, issue: number): ListedEntry | undefined {
+  const isIssue = (listed: ListedEntry): boolean => listed.issue === issue
+  return list.localEntries().find(isIssue) ?? list.published.find(isIssue)
+}
 
 /** Loads older pages until every one of the published `issues` is listed, or no page is left or one fails. */
 export async function loadUntilListed(list: MeasureList, issues: readonly number[]): Promise<void> {

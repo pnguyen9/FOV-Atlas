@@ -8,13 +8,13 @@ import { wordsFor } from '../i18n/messages.ts'
 import { aroundValue } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import { useCompareState } from '../state/compareState.ts'
-import { toggledChoice, type FilterChoices } from '../lib/fovStats.ts'
+import { toggledChoice, type FilterChoices, type FilterCounts } from '../lib/fovStats.ts'
 import { tunings } from '../lib/storeSchema.ts'
 import { eyeDepths, gazes, noseBridges } from '../lib/submission.ts'
 
 const props = defineProps<{
   /** Measures passing the filters and all measures, or null before a tool is picked. */
-  readonly counts: { readonly matching: number; readonly total: number; readonly toolName: string } | null
+  readonly counts: FilterCounts | null
 }>()
 
 const compareState = useCompareState()

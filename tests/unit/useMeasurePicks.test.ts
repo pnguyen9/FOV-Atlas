@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { shallowRef, type EffectScope } from 'vue'
 import { loadOlder, loadUntilListed, openMeasureList, type MeasureList } from '../../src/pages/measures/measureList'
-import { useMeasurePicks, type MeasurePicksControls } from '../../src/pages/measures/useMeasurePicks'
+import { slotsByIssue, useMeasurePicks, type MeasurePicksControls } from '../../src/pages/measures/useMeasurePicks'
 import type { DataIndex } from '../../src/lib/storeSchema'
 import type { SeriesPick } from '../../src/state/compareState'
 import { serveSite, type ServedSite } from './serveSite'
@@ -147,5 +147,12 @@ describe('useMeasurePicks', () => {
     visit.compareState.filters.eyeDepth = ['almost-flush']
     await flushPromises()
     expect(pickedIssues(picks)).toEqual(['12', '3'])
+  })
+})
+
+describe('slotsByIssue', () => {
+  it('gives each ticked measure’s series colour by its issue', () => {
+    expect(slotsByIssue([{ key: '12', slot: 2 }, { key: '-1', slot: 3 }])).toEqual(new Map([[12, 2], [-1, 3]]))
+    expect(slotsByIssue([])).toEqual(new Map())
   })
 })
