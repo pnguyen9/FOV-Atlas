@@ -18,71 +18,44 @@ Node version in `.nvmrc` (`nvm use`).
 
 ## Architecture
 
-Dependencies point inward: pages → components → state → lib → data. `src/i18n` sits beside
-`src/state` (it may import lib), and `src/platform` sits outside, bound only by `src/main.ts`.
-ESLint (`eslint.config.js`) enforces the import bans below, dynamic `import()` included (its path
-must be a literal string); `tests/unit/importCycles.test.ts` fails on any import cycle, type-only
-ones included.
+Dependencies point inward: pages → components → state → lib → data, with `src/i18n` beside
+`src/state` and `src/platform` outside, bound only by `src/main.ts`. Each layer imports only what
+its line names; `eslint.config.js` holds the exact bans and messages, dynamic `import()` included
+(literal paths only). `tests/unit/importCycles.test.ts` fails on any cycle, type-only ones included.
 
-- **`src/data`:** the headset catalogue (`headsets.ts`), plain data that `src/lib` reads.
-- **`src/lib`:** pure domain logic, unit tested. Returns codes and numbers, never English, except
-  `actionComments.ts`, the English comments the submission Action posts on issues. It may
-  not import `vue`, `src/components`, `src/state`, `src/i18n`, `src/pages` or `src/platform`, nor
-  use browser globals (`window`, `document`, `navigator`, `localStorage`, `location`, timers…),
-  the clock (`Date.now()`, `new Date()`) or `Math.random()`: it takes what it needs as a parameter.
-  Untrusted JSON is read with the checks in `json.ts` (`ownField` for a single field).
-- **`src/state`:** per-visit state from `create*()` factories (`createCompareState`,
-  `createLocalMeasures`), provided and injected under `InjectionKey`s (`provide*()`/`use*()`), and
-  the reactive route (`route.ts`, `useHashRoute`, over the pure parsing in `lib/hashRoute.ts`).
-  No module singletons. May not import `src/components`, `src/i18n`, `src/pages` or `src/platform`.
-- **`src/i18n`:** messages and the code that words lib's codes; may not import `src/components`,
-  `src/state`, `src/pages` or `src/platform`.
-- **`src/platform`:** browser adapters (`browserXr.ts`, `browserStorage.ts`, `browserPage.ts`) that touch
-  `navigator`, `document` and `window`; they may import lib types only, never state, i18n or views.
-- **`src/components`:** shared views; may not import `src/pages` or `src/platform`.
-- **Views (`src/pages`, `src/components`)** may not use browser globals (the lib list, plus
-  `addEventListener`, `scrollTo`, `open`, `print`; `URL.createObjectURL` everywhere): they navigate
-  with `useNavigate()` (`state/route.ts`) and reach the page's address, the clipboard, downloads
-  and page-wide keys with `usePageBrowser()` (`state/pageBrowser.ts`). Template refs cover focus,
+- **`src/data`:** the headset catalogue (`headsets.ts`), plain data.
+- **`src/lib`** may import data: pure domain logic, unit tested. No `vue`, browser globals, clock or
+  `Math.random()`: it takes them as parameters, so its results are repeatable. Returns codes and
+  numbers, never English, except `actionComments.ts` (the Action's comments on issues). Untrusted
+  JSON goes through the checks in `json.ts`.
+- **`src/state`** may import lib: per-visit state from `create*()` factories, provided and injected
+  under `InjectionKey`s (`provide*()`/`use*()`), and the reactive route. No module singletons.
+- **`src/i18n`** may import lib: the messages and the code that words lib's codes.
+- **`src/platform`** may import lib types only: the browser adapters.
+- **`src/components`** may import state, i18n and lib: shared views.
+- **`src/pages`** may import all but platform. Each page is a view whose logic sits in presenter
+  composables beside it (`compare/useComparePresenter.ts`, `measure/useMeasureRun.ts`), tested
+  without the template; code several pages share sits at the top of `src/pages` (`toolFigures.ts`).
+- **Views** use no browser globals and load nothing themselves: they reach the outside through
+  what the app roots provide, so tests can fake every side effect (`useDataSource()`,
+  `useNavigate()`, `usePageBrowser()`, `useMeasureBrowser()`). Template refs cover focus,
   measuring and scrolling.
-- **`src/pages`:** each page is a view; its logic sits in presenter composables beside it
-  (`compare/useComparePresenter.ts`, composing `useCompareFigures`, `useTickedMeasureLists`,
-  `useMeasureTabs` and the pure `compareRadarSeries`; `headset/useHeadsetPresenter.ts`
-  with the pure `headsetRadarSeries`,
-  `measure/useMeasureRun.ts`, `measures/useMeasurePicks.ts`), tested without the template (`runInVisit` in
-  `tests/unit/visitState.ts` runs one with the visit's state provided). Code several pages share sits at the top of `src/pages`:
-  `columns.ts` (figure columns of Compare, the headset page and the measure lists), `keyedLoad.ts`
-  (`useKeyedLoad`, which keeps only the answer to the latest request), `toolFigures.ts` (loading,
-  filtering and counting figures, and `compareRowOf`, a headset's row of them) and `dataIndex.ts`; `measures/` holds the measure lists both
-  Compare's tabs and the headset page open (`openMeasureList`, `useMeasurePicks`).
-- **Composition roots:** `src/main.ts` binds the outside world once: `fetch` (through
-  `createPublishedFiles`), WebXR and browser storage (the `MeasureBrowser` under
-  `measureBrowserKey`, loading `platform/browserXr` lazily as its own chunk), the `PageBrowser`
-  under `pageBrowserKey` (`platform/browserPage`) and the messages. `src/App.vue` creates and
-  provides the per-visit state, passes `window` to `useHashRoute` and provides
-  `hashNavigate(window)` with `provideNavigate`.
-  `fetch` is a restricted global everywhere else in `src`.
-- **Data access:** pages and components call `useDataSource()` (`src/state/dataSource.ts`, which
-  wraps the provided files in `createDataSource`) and the Measure page `useMeasureBrowser()`;
-  importing `createDataSource`, `createPublishedFiles` or anything in `src/platform` there is a
-  lint error. Tests build the same state with `tests/unit/visitState.ts` (`freshVisitState`,
-  `providedMessages`, `providedMeasureBrowser`, `providedPageBrowser`; `visit.navigated` records
-  where the pages navigated) and serve files from memory with
-  `tests/unit/serveSite.ts` (`serveSite`); they never stub the global `fetch` or use `vi.mock`.
+- **Composition roots:** `src/main.ts` binds `fetch`, WebXR and storage (`platform/browserXr` as a
+  lazy chunk), the page browser and the messages; `src/App.vue` creates and provides the per-visit
+  state and navigation over `window`'s hash.
+- **Tests** build the roots' state with `tests/unit/visitState.ts` (`freshVisitState` and its
+  `navigated`, `runInVisit` for a presenter, `providedMessages`, `providedMeasureBrowser`,
+  `providedPageBrowser`) and serve files with `serveSite`; never a stubbed `fetch` or `vi.mock`.
 - **Size guards:** `max-lines` 500, `max-lines-per-function` 250, `complexity` 30 over `src`
   (generated messages exempt). Split a file that hits one; don't raise the limit.
-- **Messages:** every word a template shows comes from `messages/en.json`: flat dotted keys,
-  ICU MessageFormat with named parameters and CLDR plurals, an `"@key"` entry describing a key or
-  group. Run `npm run messages` and commit `src/i18n/generated/`; views read them with
-  `useMessages()`. `vue/no-bare-strings-in-template` fails on a bare word in any `.vue` file but
-  `src/pages/HowItWorksPage.vue`, a long explanation kept as one page per language.
-  - Lib hands out codes; the view picks a whole message per code, never concatenating sentence
-    pieces (`src/i18n/sentences.ts` combines whole messages). The comment on `wordsFor` in
-    `src/i18n/messages.ts` says how each layer maps a code to its words.
-  - A link or a bold figure inside a sentence: cut the message with `aroundValue`/`aroundValues`
-    (bold values render through `components/ValuesInBold.vue`, a single link through
-    `components/LinkInMessage.vue`), and add each new cut message and
-    parameter to the hand-kept `cutMessages` list in `tests/unit/sentences.test.ts`.
+- **Messages:** every word a template shows comes from `messages/en.json` (flat dotted keys, ICU
+  MessageFormat, an `"@key"` entry describing a key or group), read with `useMessages()`; lint
+  fails on a bare word in any `.vue` file but `HowItWorksPage.vue`, kept as one page per language.
+  Lib hands out codes and the view picks a whole message per code, never concatenating pieces
+  (`sentences.ts` combines whole messages; the comment on `wordsFor` says how each layer maps
+  codes). A link or bold figure inside a sentence: cut the message with `aroundValue(s)`, render
+  it through `ValuesInBold.vue` or `LinkInMessage.vue`, and add the message and parameter to
+  `cutMessages` in `tests/unit/sentences.test.ts`.
 
 ## Rules
 
