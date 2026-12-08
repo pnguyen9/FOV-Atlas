@@ -7,16 +7,26 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import RadarChart from './RadarChart.vue'
 import SegmentedControl from '../SegmentedControl.vue'
-import { colourClass, type ChartCurve, type ChartOutline, type RadarSeries } from './radarSeries.ts'
+import {
+  chartCurvesOf,
+  chartOutlinesOf,
+  drawnSeriesOf,
+  outlinedSeriesOf,
+  renderedNotesOf,
+  sceneViewOf,
+  shapedSeriesOf,
+  showsOneEyeIn,
+  showsUnmeasuredIn,
+  throughSeriesOf,
+} from './radarDrawing.ts'
+import type { RadarSeries } from './radarSeries.ts'
 import { useCompareState } from '../../state/compareState.ts'
 import { wordsFor } from '../../i18n/messages.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { pictureOutline } from '../../lib/ceiling.ts'
-import { eyeModeFor, eyeView, type EyeMode } from '../../lib/fovStats.ts'
+import { eyeModeFor, type EyeMode } from '../../lib/fovStats.ts'
 import { issueUrl } from '../../lib/issueForm.ts'
-import { hasUnmeasured } from '../../lib/radarGeometry.ts'
 import { sceneNames, type SceneName } from '../../lib/scene.ts'
-import { showsRenderedAverage, toolNameOf, type Eye, type EyeMeasure, type EyeMeasures, type Tool } from '../../lib/submission.ts'
+import { showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
 
 const props = defineProps<{
   readonly series: readonly RadarSeries[]
@@ -30,96 +40,25 @@ const messages = useMessages()
 
 const eyeMode = computed(() => eyeModeFor(props.tool, compareState.radar.eye))
 
-const withShapes = computed(() =>
-  props.series.flatMap((item) => (item.measures === null ? [] : [{ ...item, measures: item.measures }])),
-)
+const withShapes = computed(() => shapedSeriesOf(props.series))
 const seeing = computed(() => compareState.radar.view === 'see' && withShapes.value.length > 0)
-const through = computed(() => withShapes.value.find((item) => item.key === compareState.radar.through) ?? withShapes.value[0])
+const through = computed(() => throughSeriesOf(withShapes.value, compareState.radar.through))
 
 const showsMeans = computed(() => compareState.radar.showMean && !seeing.value)
 
-const viewOf = (measures: EyeMeasures) => eyeView(measures, eyeMode.value)
-
-/** The series drawn, each with its main shape when it has one and its mean when asked. */
-const drawnSeries = computed(() =>
-  props.series.flatMap((item) => {
-    const meanMeasures = showsMeans.value ? item.meanMeasures : null
-    return item.measures === null && meanMeasures === null ? [] : [{ ...item, meanMeasures }]
-  }),
-)
-
-const curves = computed<ChartCurve[]>(() =>
-  drawnSeries.value.flatMap((item) => {
-    const shared = { colourClass: colourClass(item.colour), dashed: item.dashed === true }
-    const main: ChartCurve[] =
-      item.measures === null
-        ? []
-        : [
-            {
-              ...shared,
-              key: item.key,
-              label: item.label,
-              drawn: item.drawn,
-              ...viewOf(item.measures),
-              filled: !seeing.value,
-              emphasised: seeing.value && item.key === through.value?.key,
-              mean: false,
-            },
-          ]
-    if (item.meanMeasures === null) return main
-    const meanCurve: ChartCurve = {
-      ...shared,
-      key: `${item.key}:mean`,
-      label: item.meanLabel,
-      drawn: null,
-      shape: viewOf(item.meanMeasures).shape,
-      oneEye: [],
-      filled: false,
-      emphasised: false,
-      mean: true,
-    }
-    return [...main, meanCurve]
-  }),
-)
+const drawnSeries = computed(() => drawnSeriesOf(props.series, showsMeans.value))
+const curves = computed(() => chartCurvesOf(drawnSeries.value, { eyeMode: eyeMode.value, seeing: seeing.value, through: through.value?.key }))
 const showsOutlines = computed(() => showsRenderedAverage(props.tool) && compareState.radar.showRendered)
-/** Union and overlap show both eyes' pictures: their union and overlap are then plain to see. */
-const eyesShown = computed<readonly Eye[]>(() => {
-  if (eyeMode.value === 'left' || eyeMode.value === 'right') return [eyeMode.value]
-  return ['left', 'right']
-})
-/** An outline is drawn only next to a shape: a group with no matching measure has none. */
-const outlined = computed(() => {
-  if (!showsOutlines.value) return []
-  const drawnKeys = new Set(drawnSeries.value.map((item) => item.key))
-  return props.series.filter((item) => drawnKeys.has(item.key) || item.outlineAlone === true)
-})
-const outlines = computed<ChartOutline[]>(() =>
-  outlined.value.flatMap(({ key, colour, rendered }) => {
-    if (rendered === undefined) return []
-    const pictures = eyesShown.value.flatMap((eye) => {
-      const points = pictureOutline(eye === 'left' ? rendered.left : rendered.right, rendered.turn, eye)
-      return points === null ? [] : [points]
-    })
-    return pictures.length === 0 ? [] : [{ key, colourClass: colourClass(colour), outlines: pictures }]
-  }),
+const outlined = computed(() => outlinedSeriesOf(props.series, drawnSeries.value, showsOutlines.value))
+const outlines = computed(() => chartOutlinesOf(outlined.value, eyeMode.value))
+
+const sceneProps = computed(() =>
+  sceneViewOf({ seeing: seeing.value, through: through.value, curves: curves.value, scene: compareState.radar.scene, eyeMode: eyeMode.value }),
 )
-
-function bothEyesOf(measures: EyeMeasures): EyeMeasure | null {
-  return eyeMode.value === 'union' ? eyeView(measures, 'overlap').shape : null
-}
-
-const sceneProps = computed(() => {
-  const shown = through.value
-  const windowShape = curves.value.find((curve) => curve.key === shown?.key)?.shape
-  if (!seeing.value || shown === undefined || windowShape === undefined) return { scene: null, window: null, bothEyes: null }
-  return { scene: compareState.radar.scene, window: windowShape, bothEyes: bothEyesOf(shown.measures) }
-})
 
 const toolName = computed(() => toolNameOf(props.tool))
-const showsUnmeasured = computed(() =>
-  [...curves.value.map((curve) => curve.shape), sceneProps.value.bothEyes].some((shape) => shape !== null && hasUnmeasured(shape)),
-)
-const showsOneEye = computed(() => curves.value.some((curve) => curve.oneEye.length > 0))
+const showsUnmeasured = computed(() => showsUnmeasuredIn(curves.value, sceneProps.value.bothEyes))
+const showsOneEye = computed(() => showsOneEyeIn(curves.value))
 
 const eyeWords: Readonly<Record<EyeMode, string>> = {
   union: 'what either eye sees',
@@ -137,9 +76,10 @@ const sceneOptions = sceneNames.map((name: SceneName) => ({ value: name, label: 
 const throughOptions = computed(() => withShapes.value.map((item) => ({ value: item.key, label: item.name })))
 
 const renderedNotes = computed(() =>
-  outlined.value.flatMap((item) =>
-    item.renderedNote === '' ? [] : [{ key: item.key, colour: colourClass(item.colour), text: item.renderedNote, warning: item.unitDifference === null ? null : messages.renderedAverage.unitDifference(item.unitDifference) }],
-  ),
+  renderedNotesOf(outlined.value).map((note) => ({
+    ...note,
+    warning: note.unitDifference === null ? null : messages.renderedAverage.unitDifference(note.unitDifference),
+  })),
 )
 
 /** The key of the series pointed at in the legend or the outline notes, which the chart draws bolder. */
@@ -294,7 +234,7 @@ onBeforeUnmount(() => {
           <li
             v-for="note in renderedNotes"
             :key="note.key"
-            :class="note.colour"
+            :class="note.colourClass"
             @pointerenter="pointAt(note.key)"
             @pointerleave="pointAway"
           >

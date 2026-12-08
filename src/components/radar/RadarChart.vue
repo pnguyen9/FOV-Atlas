@@ -24,7 +24,7 @@ import {
 import { photoLimitDegrees, sceneOf, sceneShapes, type SceneName } from '../../lib/scene.ts'
 import type { EyeMeasure } from '../../lib/submission.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
-import type { ChartCurve, ChartOutline } from './radarSeries.ts'
+import type { ChartCurve, ChartOutline } from './radarDrawing.ts'
 
 const props = defineProps<{
   readonly curves: readonly ChartCurve[]

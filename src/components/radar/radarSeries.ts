@@ -1,10 +1,10 @@
 /** One shape on the radar: a headset's figures, or one measure. */
 
-import { renderedFrameOf, type OutlinePoint, type RenderedFrame } from '../../lib/ceiling.ts'
-import { meanShapeOf, type Combined, type OneEyeValue } from '../../lib/fovStats.ts'
+import { renderedFrameOf, type RenderedFrame } from '../../lib/ceiling.ts'
+import { meanShapeOf, type Combined } from '../../lib/fovStats.ts'
 import { averagedHeadFrame, averagedPictureFrame, unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
-import { angleOriginOf, hasViewArea, showsRenderedAverage, type EyeMeasure, type EyeMeasures, type Submission, type Tool } from '../../lib/submission.ts'
+import { angleOriginOf, hasViewArea, showsRenderedAverage, type EyeMeasures, type Submission, type Tool } from '../../lib/submission.ts'
 
 /** A published measure drawn on its own for a group, which the legend names and links to. */
 export interface DrawnMeasure {
@@ -41,8 +41,6 @@ export interface RadarSeries {
   /** Draws the rendered outline even while no shape of the series is shown: a headset whose measures are their own series. */
   readonly outlineAlone?: boolean
 }
-
-export const colourClass = (colour: number): string => `series-${String(colour)}`
 
 interface AggregateSeriesOptions {
   readonly key: string
@@ -153,28 +151,4 @@ export function measureSeries({ key, label, name, colour, dashed, seeText, submi
     unitDifference: null,
     seeText,
   }
-}
-
-/** A series as the chart draws it, for one eye mode. */
-export interface ChartCurve {
-  readonly key: string
-  readonly colourClass: string
-  readonly label: string
-  /** The published measure the shape is, for the legend to name and link. */
-  readonly drawn: DrawnMeasure | null
-  readonly shape: EyeMeasure
-  /** Angles only one eye has, drawn as marked dots beside an either-eye or both-eyes shape. */
-  readonly oneEye: readonly OneEyeValue[]
-  readonly filled: boolean
-  readonly dashed: boolean
-  readonly emphasised: boolean
-  /** A group's mean: thinner and dash-dotted. */
-  readonly mean: boolean
-}
-
-/** The outlines of a series' rendered pictures, one per eye shown. */
-export interface ChartOutline {
-  readonly key: string
-  readonly colourClass: string
-  readonly outlines: readonly (readonly OutlinePoint[])[]
 }
