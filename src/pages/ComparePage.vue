@@ -401,7 +401,7 @@ function toggleTabMeasure(issue: number): void {
           class="card empty"
         >
           <strong>Pick a measuring tool first</strong>
-          Each tool is its own standard, so this page only ever shows one at a time.
+          Every tool gives different numbers, so you see one at a time.
           <div class="tool-buttons">
             <button
               v-for="option in toolOptions"

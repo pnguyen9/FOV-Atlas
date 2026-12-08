@@ -22,7 +22,7 @@ const toolLinks: Readonly<Record<ImportTool, string>> = {
   <fieldset class="step-fieldset">
     <legend><h2>Which tool did you measure with?</h2></legend>
     <p class="muted">
-      Each tool is its own standard, so your measure is only ever compared with measures from the same tool.
+      Every tool gives different numbers, so your measure is only compared with ones taken with the same tool.
     </p>
     <div class="option-grid">
       <label
