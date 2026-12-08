@@ -15,10 +15,11 @@ import type { HighestBasis, HighestKind } from '../../src/lib/measureRanking'
 import type { RenderedValueName } from '../../src/lib/renderedAverage'
 import type { SceneName } from '../../src/lib/scene'
 import type { Tuning } from '../../src/lib/storeSchema'
-import type { Ceiling, Direction, Eye, EyeDepth, Gaze, NoseBridge, SubmissionError } from '../../src/lib/submission'
+import type { Ceiling, CornerMask, Direction, Eye, EyeDepth, Gaze, NoseBridge, SubmissionError } from '../../src/lib/submission'
 import type { HeadsetText, MeasureFailure } from '../../src/lib/webxrMeasure'
 import type { SummaryField } from '../../src/pages/addMeasure/reviewSummary'
 import type { SavedMeasureError } from '../../src/pages/addMeasure/savedMeasureWords'
+import type { RenderedRow } from '../../src/pages/measure/useMeasureRun'
 import type { LinkColumnId, MeasureListColumnId } from '../../src/pages/compare/columns'
 import type { ListedFigure } from '../../src/pages/headset/listedFigures'
 
@@ -61,6 +62,8 @@ describe('Messages', () => {
     expectTypeOf<keyof Messages['measure']['answerModes']>().toEqualTypeOf<AnswerMode>()
     expectTypeOf<keyof Messages['measure']['renderedEyeNames']>().toEqualTypeOf<Eye>()
     expectTypeOf<keyof Messages['measure']['leftOutDirectionNames']>().toEqualTypeOf<Direction>()
+    expectTypeOf<keyof Messages['measure']['results']['columns']>().toEqualTypeOf<keyof RenderedRow>()
+    expectTypeOf<keyof Messages['measure']['results']['cornerMaskStates']>().toEqualTypeOf<CornerMask>()
     expectTypeOf<keyof Messages['headset']>().toEqualTypeOf<keyof HeadsetText>()
     expectTypeOf<Parameters<Messages['measure']['directionsDoneForEye']>[0]['eye']>().toEqualTypeOf<Eye>()
     expectTypeOf<keyof Messages['radar']['spokeNames']>().toEqualTypeOf<Direction>()

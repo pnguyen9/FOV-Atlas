@@ -200,6 +200,34 @@ describe('MeasurePage', () => {
     expect(wrapper.find('.keep-now a').attributes('download')).toBe('fov-atlas-bigscreen-beyond-2-atlas.json')
   })
 
+  it('words the steps and the choices around their names in bold', async () => {
+    const wrapper = await mounted(new FakeSession())
+    const steps = wrapper.findAll('ol li')
+    expect(steps[1]?.text()).toBe('Choose how you answer, then press Start in the headset.')
+    expect(steps[1]?.find('b').text()).toBe('Start in the headset')
+    expect(steps[2]?.findAll('b').map((bold) => bold.text())).toEqual(['Start', 'Head', 'Controller'])
+    expect(steps[2]?.text()).toContain('Below the dot in the middle is a Start button, a triangle. With Head, look at it')
+    expect(steps[4]?.findAll('b').map((bold) => bold.text())).toEqual(['Yes', 'No', 'Head', 'Controller'])
+    expect(steps[4]?.text()).toContain('Answer Yes (the tick) or No (the cross);')
+    const choices = wrapper.findAll('label.choice-line').slice(0, 2)
+    expect(choices.map((choice) => choice.find('b').text())).toEqual(['Head', 'Controller'])
+    expect(choices[1]?.text()).toBe('Controller: point at Yes or No and pull the trigger. The small arrow below them goes back one answer.')
+    const other = wrapper.findAll('p').at(-1)
+    expect(other?.text()).toBe('Measured with another tool? Add a measure brings its result here.')
+    expect(other?.find('a').attributes('href')).toBe('#submit')
+  })
+
+  it('words the finished measure’s account note and corner mask around their links and states', async () => {
+    const session = new FakeSession()
+    const wrapper = await mounted(session)
+    await measureEverything(wrapper, session, onNo)
+    const note = wrapper.find('div.note')
+    expect(note.text()).toBe("Publishing needs a free GitHub account: that is also how you remove your measure later. Create one if you don't have one.")
+    expect(note.find('a').attributes('href')).toBe('https://github.com/signup')
+    expect(wrapper.findAll('p.small b').map((bold) => bold.text())).toContain('not reported')
+    expect(wrapper.text()).toContain("“Not reported” means the browser didn't say either way.")
+  })
+
   it('estimates the time from the directions and the way of answering', async () => {
     const wrapper = await mounted(new FakeSession())
     expect(wrapper.text()).toContain('8 directions per eye (about 6 minutes)')

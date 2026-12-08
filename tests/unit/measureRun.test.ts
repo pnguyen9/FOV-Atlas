@@ -177,7 +177,7 @@ describe('useMeasureRun', () => {
       { eye: 'left', ear: 54.8, nose: 42, up: 44, down: 52.9 },
       { eye: 'right', ear: 54.8, nose: 42, up: 44, down: 52.9 },
     ])
-    expect(run.maskDetected.value).toBe(true)
+    expect(run.cornerMask.value).toBe('on')
     expect(run.leftOut.value).toEqual([])
     expect(run.keptNow.value?.tool).toBe('atlas')
     expect(host.providedDraft).toBe(run.draft)
@@ -215,7 +215,7 @@ describe('useMeasureRun', () => {
 
   it('reports no corner mask and nothing to keep before a measure', async () => {
     const run = await measuredAll(new FakeSession(), onNo)
-    expect(run.maskDetected.value).toBe(false)
+    expect(run.cornerMask.value).toBe('unknown')
     const { run: fresh } = hosted(browserWith(new FakeSession()))
     expect(fresh.keptNow.value).toBeNull()
     expect(fresh.renderedRows.value).toEqual([])

@@ -1,18 +1,19 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { formatDegrees } from '../lib/degrees.ts'
-import { wordsFor } from '../i18n/messages.ts'
-import { leftOutSentence } from '../i18n/sentences.ts'
+import { wordsFor, type MeasureMessages } from '../i18n/messages.ts'
+import { aroundValue, aroundValues, leftOutSentence } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import MeasurePreview from '../components/MeasurePreview.vue'
-import { answerModes } from '../lib/answerTargets.ts'
+import ValuesInBold from '../components/ValuesInBold.vue'
+import { answerModes, type AnswerMode } from '../lib/answerTargets.ts'
 import { routeHref } from '../lib/hashRoute.ts'
 import { finishSteps } from '../lib/measureDraft.ts'
 import KeepMeasureButtons from './addMeasure/KeepMeasureButtons.vue'
 import StepWizard from './addMeasure/StepWizard.vue'
 import { useMeasureRun } from './measure/useMeasureRun.ts'
 
-const messages = useMessages()
+const words = useMessages().measure
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const {
   availability,
@@ -24,7 +25,7 @@ const {
   noPressArrived,
   choiceOptions,
   renderedRows,
-  maskDetected,
+  cornerMask,
   leftOut,
   start,
   stop,
@@ -32,12 +33,27 @@ const {
 } = useMeasureRun({ canvas: () => canvas.value })
 
 const progressWords = computed(() => {
-  const words = messages.measure
   const current = progress.value
   if (current.kind === 'waiting') return words.putOn
   if (current.kind === 'ready') return wordsFor(words.ready, current.mode)
   return current.eye === null ? words.directionsDone(current) : words.directionsDoneForEye({ ...current, eye: current.eye })
 })
+
+const answerModeLabels = { head: words.answerModes.head.label, controller: words.answerModes.controller.label }
+const howItGoes = {
+  choose: aroundValue((button) => words.howItGoes.choose({ button })),
+  putOn: aroundValues(words.howItGoes.putOn, { start: words.howItGoes.startTarget, ...answerModeLabels }),
+  answer: aroundValues(words.howItGoes.answer, { yes: words.howItGoes.yes, no: words.howItGoes.no, ...answerModeLabels }),
+}
+const createAccount = aroundValue((link) => words.finish.createAccount({ link }))
+const cornerMaskLine = aroundValue((state) => words.results.cornerMask({ state }))
+const otherTool = aroundValue((link) => words.otherTool({ link }))
+/** An answer mode to choose: its name, shown in bold, and the words of the choice around it. */
+const choiceOf = ({ label, how }: MeasureMessages['answerModes'][AnswerMode]) => ({
+  label,
+  ...aroundValue((value) => words.start.answerModeChoice({ label: value, how })),
+})
+const answerModeChoices = { head: choiceOf(words.answerModes.head), controller: choiceOf(words.answerModes.controller) }
 </script>
 
 <template>
@@ -47,33 +63,30 @@ const progressWords = computed(() => {
       hidden
     />
     <template v-if="phase.kind === 'finishing'">
-      <h1>Finish your measure</h1>
+      <h1>{{ words.finish.heading }}</h1>
       <p class="muted">
-        Your measure is done. Answer a few questions, then publish it, or save it without publishing.
+        {{ words.finish.intro }}
         <a
           class="button ghost"
           :href="routeHref({ page: 'submit', measure: null })"
           @click="discard"
-        >Discard it</a>
+        >{{ words.finish.discard }}</a>
       </p>
       <div class="note">
-        Publishing needs a free GitHub account: that is also how you remove your measure later.
-        <a
+        {{ words.finish.account }}
+        {{ createAccount.before }}<a
           href="https://github.com/signup"
           target="_blank"
           rel="noopener noreferrer"
-        >Create one</a>
-        if you don't have one.
+        >{{ words.finish.createAccountLink }}</a>{{ createAccount.after }}
       </div>
       <section
         v-if="keptNow !== null"
         class="card keep-now"
       >
-        <h2>Save it without publishing</h2>
+        <h2>{{ words.finish.keepHeading }}</h2>
         <p class="small muted">
-          No GitHub account, or not ready yet? Save the measure, now or at any step below, and open it later on “Add a
-          measure” to publish it or compare only. It includes every answer you've given so far. Nothing is sent
-          anywhere: the link holds the measure after the “#”, a part of the address browsers never send.
+          {{ words.finish.keepIntro }}
         </p>
         <KeepMeasureButtons :submission="keptNow" />
       </section>
@@ -81,28 +94,27 @@ const progressWords = computed(() => {
         v-if="leftOut.length > 0"
         class="note"
       >
-        {{ leftOutSentence(messages.measure, leftOut) }}
+        {{ leftOutSentence(words, leftOut) }}
       </p>
       <div class="results">
         <section class="card">
-          <h2>What you saw</h2>
+          <h2>{{ words.results.sawHeading }}</h2>
           <MeasurePreview :measures="phase.measure.measures" />
         </section>
         <section class="card">
-          <h2>What your headset draws</h2>
+          <h2>{{ words.results.drawsHeading }}</h2>
           <p class="small muted">
-            Your headset's rendered field of view: how far it draws the picture for each eye, from straight ahead. It's
-            the most you could see, and your measure shows how much of it you actually got.
+            {{ words.results.drawsIntro }}
           </p>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Eye</th>
-                  <th>Toward the ear</th>
-                  <th>Toward the nose</th>
-                  <th>Up</th>
-                  <th>Down</th>
+                  <th>{{ words.results.columns.eye }}</th>
+                  <th>{{ words.results.columns.ear }}</th>
+                  <th>{{ words.results.columns.nose }}</th>
+                  <th>{{ words.results.columns.up }}</th>
+                  <th>{{ words.results.columns.down }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -110,7 +122,7 @@ const progressWords = computed(() => {
                   v-for="row in renderedRows"
                   :key="row.eye"
                 >
-                  <td>{{ messages.measure.renderedEyeNames[row.eye] }}</td>
+                  <td>{{ words.renderedEyeNames[row.eye] }}</td>
                   <td>{{ formatDegrees(row.ear) }}</td>
                   <td>{{ formatDegrees(row.nose) }}</td>
                   <td>{{ formatDegrees(row.up) }}</td>
@@ -120,12 +132,12 @@ const progressWords = computed(() => {
             </table>
           </div>
           <p class="small">
-            Corner mask: <b>{{ maskDetected ? 'detected' : 'not reported' }}</b>
+            {{ cornerMaskLine.before }}<b>{{ words.results.cornerMaskStates[cornerMask] }}</b>{{ cornerMaskLine.after }}
           </p>
           <p class="small muted">
-            Some headsets leave the corners of each picture dark. When the browser says so, your measure records it.
-            <template v-if="!maskDetected">
-              “Not reported” means the browser didn't say either way.
+            {{ words.results.cornerMaskIntro }}
+            <template v-if="cornerMask === 'unknown'">
+              {{ words.results.cornerMaskUnknown }}
             </template>
           </p>
         </section>
@@ -134,51 +146,45 @@ const progressWords = computed(() => {
     </template>
 
     <template v-else>
-      <h1>Measure my field of view</h1>
+      <h1>{{ words.heading }}</h1>
       <div class="columns">
         <section class="card">
-          <h2>How it goes</h2>
+          <h2>{{ words.howItGoes.heading }}</h2>
           <ol>
-            <li>Open this page in your headset's browser, or on a PC in Chrome or Edge with the headset running.</li>
-            <li>Choose how you answer, then press <b>Start in the headset</b>.</li>
+            <li>{{ words.howItGoes.where }}</li>
+            <li>{{ howItGoes.choose.before }}<b>{{ words.start.button }}</b>{{ howItGoes.choose.after }}</li>
             <li>
-              Put the headset on. Below the dot in the middle is a <b>Start</b> button, a triangle. With <b>Head</b>,
-              look at it and hold until its ring fills; with a <b>Controller</b>, point at it and pull the trigger.
-              The questions start only then.
+              <ValuesInBold :message="howItGoes.putOn" />
             </li>
-            <li>A short line appears somewhere toward the edge, across its direction, and stays still. Keep looking at the dot.</li>
+            <li>{{ words.howItGoes.line }}</li>
             <li>
-              Can you see the line? Answer <b>Yes</b> (the tick) or <b>No</b> (the cross); the small arrow further down
-              goes back one answer. With <b>Head</b>, turn your head a little toward one and hold until its ring fills.
-              With a <b>Controller</b>, point at one and pull the trigger.
+              <ValuesInBold :message="howItGoes.answer" />
             </li>
-            <li>The line jumps to a new spot after each answer, halving the gap each time, until it settles on the last spot you can still see.</li>
-            <li>The left eye goes first, then the right eye. The other eye's screen stays black meanwhile.</li>
+            <li>{{ words.howItGoes.jumps }}</li>
+            <li>{{ words.howItGoes.eyes }}</li>
           </ol>
           <p class="small muted">
-            The page also reads your headset's rendered field of view, how far it draws the picture for each eye, so you
-            can see how much of it you get. Nothing is sent anywhere while you measure.
+            {{ words.howItGoes.rendered }}
           </p>
         </section>
         <section class="card">
-          <h2>Start</h2>
+          <h2>{{ words.start.heading }}</h2>
           <p
             v-if="availability === 'checking'"
             class="muted"
           >
-            Checking whether this browser can reach a headset…
+            {{ words.start.checking }}
           </p>
           <template v-else-if="availability === 'no-webxr'">
-            <p>This browser can't reach a VR headset, so the measure can't start here.</p>
+            <p>{{ words.start.noWebxr }}</p>
             <p class="muted">
-              Open this page in your headset's own browser (on a Quest, its Browser app), or on a PC in Chrome or Edge
-              while SteamVR or your headset's software is running.
+              {{ words.start.noWebxrHelp }}
             </p>
           </template>
           <template v-else-if="availability === 'no-headset'">
-            <p>This browser can work with VR headsets, but no headset answered.</p>
+            <p>{{ words.start.noHeadset }}</p>
             <p class="muted">
-              Connect your headset and start its software, then reload this page.
+              {{ words.start.noHeadsetHelp }}
             </p>
           </template>
           <template v-else-if="phase.kind === 'measuring'">
@@ -190,20 +196,20 @@ const progressWords = computed(() => {
               class="problem"
               role="alert"
             >
-              {{ messages.measure.noPress }}
+              {{ words.noPress }}
             </p>
             <button
               type="button"
               class="button ghost"
               @click="stop"
             >
-              Stop
+              {{ words.start.stop }}
             </button>
           </template>
           <template v-else>
             <fieldset class="step-fieldset">
               <legend class="field-label">
-                How you answer
+                {{ words.start.answerModeLegend }}
               </legend>
               <label
                 v-for="answerMode in answerModes"
@@ -216,12 +222,12 @@ const progressWords = computed(() => {
                   name="answer-mode"
                   :value="answerMode"
                 >
-                <b>{{ messages.measure.answerModes[answerMode].label }}</b>: {{ messages.measure.answerModes[answerMode].how }}
+                {{ answerModeChoices[answerMode].before }}<b>{{ answerModeChoices[answerMode].label }}</b>{{ answerModeChoices[answerMode].after }}
               </label>
             </fieldset>
             <fieldset class="step-fieldset">
               <legend class="field-label">
-                How many directions
+                {{ words.start.directionLegend }}
               </legend>
               <label
                 v-for="option in choiceOptions"
@@ -234,7 +240,7 @@ const progressWords = computed(() => {
                   name="direction-choice"
                   :value="option.value"
                 >
-                {{ messages.measure.directionChoice(option) }}
+                {{ words.directionChoice(option) }}
               </label>
             </fieldset>
             <p
@@ -242,27 +248,27 @@ const progressWords = computed(() => {
               class="problem"
               role="status"
             >
-              The measure stopped before the end, so nothing was kept. Start again whenever you are ready.
+              {{ words.start.stopped }}
             </p>
             <p
               v-else-if="phase.kind === 'failed'"
               class="problem"
               role="status"
             >
-              {{ messages.measure.failures[phase.reason] }}
+              {{ words.failures[phase.reason] }}
             </p>
             <button
               type="button"
               class="button"
               @click="start"
             >
-              Start in the headset
+              {{ words.start.button }}
             </button>
           </template>
         </section>
       </div>
       <p class="small muted">
-        Measured with another tool? <a :href="routeHref({ page: 'submit', measure: null })">Add a measure</a> brings its result here.
+        {{ otherTool.before }}<a :href="routeHref({ page: 'submit', measure: null })">{{ words.otherToolLink }}</a>{{ otherTool.after }}
       </p>
     </template>
   </div>

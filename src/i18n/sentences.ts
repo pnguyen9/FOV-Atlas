@@ -53,3 +53,37 @@ export function aroundValue(message: (value: string) => string): AroundValue {
   const [before = '', ...rest] = message(valueMarker).split(valueMarker)
   return { before, after: rest.join('') }
 }
+
+/** One value of a message cut by `aroundValues`, with the message's words just before it. */
+export interface ValueRun {
+  readonly before: string
+  readonly value: string
+}
+
+/** A message's words around several of its values, in the order the message places them. */
+export interface AroundValues {
+  readonly runs: readonly ValueRun[]
+  readonly after: string
+}
+
+/**
+ * Cuts a message at each of several values, so a template can put each value in an element, such
+ * as bold text, and each language still places them in its own word order. `message` words the
+ * message with the values it is given. The message must hold each value exactly once, which
+ * `sentences.test.ts` checks for every message cut here.
+ */
+export function aroundValues<Name extends string>(
+  message: (values: Readonly<Record<Name, string>>) => string,
+  values: Readonly<Record<Name, string>>,
+): AroundValues {
+  const names = Object.keys(values) as Name[]
+  const markers = Object.fromEntries(names.map((name, nameIndex) => [name, `${valueMarker}${String(nameIndex)}${valueMarker}`]))
+  // The cuts alternate between the message's words and the index of the value that follows them.
+  const cuts = message(markers as Record<Name, string>).split(valueMarker)
+  const runs: ValueRun[] = []
+  for (let cutIndex = 1; cutIndex < cuts.length; cutIndex += 2) {
+    const name = names.at(Number(cuts.at(cutIndex)))
+    runs.push({ before: cuts.at(cutIndex - 1) ?? '', value: name === undefined ? '' : wordsFor(values, name) })
+  }
+  return { runs, after: cuts.at(-1) ?? '' }
+}

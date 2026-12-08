@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readMessageFile } from '../../src/i18n/compile/messageFile'
 import { parseMessage, type MessagePart } from '../../src/i18n/compile/messageSyntax'
 import { messages } from '../../src/i18n/generated/en'
-import { aroundValue, dotLabel, headsetLines, leftOutSentence, unitDifferenceSentence } from '../../src/i18n/sentences'
+import { aroundValue, aroundValues, dotLabel, headsetLines, leftOutSentence, unitDifferenceSentence } from '../../src/i18n/sentences'
 import { directions } from '../../src/lib/submission'
 import { readMessageSources } from '../../scripts/messageFiles'
 
@@ -74,7 +74,29 @@ describe('aroundValue', () => {
   })
 })
 
-/** Every message the pages cut with `aroundValue`, with the parameter they cut it around. */
+describe('aroundValues', () => {
+  it('gives each value with the words before it, in the message’s order, and the words after the last', () => {
+    const cut = aroundValues(messages.measure.howItGoes.answer, { yes: 'Y', no: 'N', head: 'H', controller: 'C' })
+    expect(cut.runs).toEqual([
+      { before: 'Can you see the line? Answer ', value: 'Y' },
+      { before: ' (the tick) or ', value: 'N' },
+      { before: ' (the cross); the small arrow further down goes back one answer. With ', value: 'H' },
+      { before: ', turn your head a little toward one and hold until its ring fills. With a ', value: 'C' },
+    ])
+    expect(cut.after).toBe(', point at one and pull the trigger.')
+  })
+
+  it('follows the order a language gives the values, not the order they are passed in', () => {
+    const cut = aroundValues(({ first, second }) => `${second} then ${first}.`, { first: 'one', second: 'two' })
+    expect(cut).toEqual({ runs: [{ before: '', value: 'two' }, { before: ' then ', value: 'one' }], after: '.' })
+  })
+
+  it('keeps the whole message after the values when a language leaves them out', () => {
+    expect(aroundValues(() => 'No value here', { first: 'one' })).toEqual({ runs: [], after: 'No value here' })
+  })
+})
+
+/** Every message the pages cut with `aroundValue` or `aroundValues`, with each parameter they cut it around. */
 const cutMessages: readonly (readonly [key: string, parameter: string])[] = [
   ['notFound.text', 'link'],
   ['filters.matchCount', 'matching'],
@@ -90,6 +112,18 @@ const cutMessages: readonly (readonly [key: string, parameter: string])[] = [
   ['addMeasure.toolStep.howTo', 'tools'],
   ['addMeasure.toolStep.measureHere', 'link'],
   ['addMeasure.review.withdraw', 'command'],
+  ['measure.howItGoes.choose', 'button'],
+  ['measure.howItGoes.putOn', 'start'],
+  ['measure.howItGoes.putOn', 'head'],
+  ['measure.howItGoes.putOn', 'controller'],
+  ['measure.howItGoes.answer', 'yes'],
+  ['measure.howItGoes.answer', 'no'],
+  ['measure.howItGoes.answer', 'head'],
+  ['measure.howItGoes.answer', 'controller'],
+  ['measure.start.answerModeChoice', 'label'],
+  ['measure.finish.createAccount', 'link'],
+  ['measure.results.cornerMask', 'state'],
+  ['measure.otherTool', 'link'],
 ]
 
 /** How many times `name` is worded along each path through the selects and plurals of `parts`. */

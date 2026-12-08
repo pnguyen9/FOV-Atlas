@@ -11,7 +11,7 @@ import { rememberAnswerMode, rememberedAnswerMode } from '../../lib/answerModeMe
 import type { AnswerMode } from '../../lib/answerTargets.ts'
 import { emptyDraft, finishDraft, keptFinishedMeasure, type MeasureDraft } from '../../lib/measureDraft.ts'
 import { directionsOf, estimatedMinutes, type AtlasMeasure, type DirectionChoice, type EyeDirection } from '../../lib/measureSession.ts'
-import type { Eye, KeptSubmission } from '../../lib/submission.ts'
+import type { CornerMask, Eye, KeptSubmission } from '../../lib/submission.ts'
 import {
   measureAvailability,
   runMeasure,
@@ -66,7 +66,8 @@ export interface MeasureRun {
   readonly noPressArrived: ComputedRef<boolean>
   readonly choiceOptions: ComputedRef<readonly DirectionChoiceOption[]>
   readonly renderedRows: ComputedRef<readonly RenderedRow[]>
-  readonly maskDetected: ComputedRef<boolean>
+  /** Whether the browser reported dark corners on the finished measure's pictures. */
+  readonly cornerMask: ComputedRef<CornerMask>
   readonly leftOut: ComputedRef<readonly EyeDirection[]>
   readonly start: () => Promise<void>
   readonly stop: () => void
@@ -199,7 +200,7 @@ export function useMeasureRun({ canvas }: MeasureRunOptions): MeasureRun {
     noPressArrived: computed(() => update.value?.noPressArrived === true),
     choiceOptions,
     renderedRows,
-    maskDetected: computed(() => finished.value?.cornerMask === 'on'),
+    cornerMask: computed(() => finished.value?.cornerMask ?? 'unknown'),
     leftOut: computed(() => finished.value?.unsettled ?? []),
     start,
     stop,

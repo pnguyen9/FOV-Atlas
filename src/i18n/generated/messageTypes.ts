@@ -870,6 +870,45 @@ export interface Messages {
   }
   /** The Measure page, before, during and right after measuring. */
   readonly measure: {
+    readonly heading: string
+    /** The steps of a measure, as a numbered list before starting. */
+    readonly howItGoes: {
+      readonly heading: string
+      readonly where: string
+      /** {button} is the start button's own label, start.button, shown in bold. */
+      readonly choose: (parameters: { readonly button: string | number }) => string
+      /** {start} is startTarget, {head} and {controller} the answer modes' labels, each shown in bold. */
+      readonly putOn: (parameters: { readonly start: string | number; readonly head: string | number; readonly controller: string | number }) => string
+      /** The name of the triangle the visitor looks or points at in the headset to start. */
+      readonly startTarget: string
+      readonly line: string
+      /** {yes} and {no} are the answers drawn in the headset as a tick and a cross, {head} and {controller} the answer modes' labels, each shown in bold. */
+      readonly answer: (parameters: { readonly yes: string | number; readonly no: string | number; readonly head: string | number; readonly controller: string | number }) => string
+      readonly yes: string
+      readonly no: string
+      readonly jumps: string
+      readonly eyes: string
+      readonly rendered: string
+    }
+    /** The card that starts a measure: whether this browser reaches a headset, the choices, and the measure's status. */
+    readonly start: {
+      readonly heading: string
+      readonly checking: string
+      readonly noWebxr: string
+      readonly noWebxrHelp: string
+      readonly noHeadset: string
+      readonly noHeadsetHelp: string
+      readonly answerModeLegend: string
+      /** One answer mode to choose: {label} is its name from answerModes, shown in bold, and {how} how answering goes with it. */
+      readonly answerModeChoice: (parameters: { readonly label: string | number; readonly how: string | number }) => string
+      readonly directionLegend: string
+      readonly stopped: string
+      readonly button: string
+      readonly stop: string
+    }
+    /** {link} is the link worded by otherToolLink, to the Add a measure page. */
+    readonly otherTool: (parameters: { readonly link: string | number }) => string
+    readonly otherToolLink: string
     /** Why a measure couldn't start or didn't finish. */
     readonly failures: {
       readonly "session-refused": string
@@ -930,6 +969,42 @@ export interface Messages {
       readonly "right-up-right": string
       readonly "up-right": string
       readonly "up-up-right": string
+    }
+    /** The top of the page once a measure is done, before the questions that finish it. */
+    readonly finish: {
+      readonly heading: string
+      readonly intro: string
+      readonly discard: string
+      readonly account: string
+      /** {link} is the link worded by createAccountLink, to GitHub's sign-up page. */
+      readonly createAccount: (parameters: { readonly link: string | number }) => string
+      readonly createAccountLink: string
+      readonly keepHeading: string
+      readonly keepIntro: string
+    }
+    /** What the finished measure saw, and the field of view the headset reports it draws. */
+    readonly results: {
+      readonly sawHeading: string
+      readonly drawsHeading: string
+      readonly drawsIntro: string
+      /** The columns of the rendered field of view's table: the eye, then the angle from straight ahead in each direction. */
+      readonly columns: {
+        readonly eye: string
+        readonly ear: string
+        readonly nose: string
+        readonly up: string
+        readonly down: string
+      }
+      /** {state} is one of cornerMaskStates, shown in bold. */
+      readonly cornerMask: (parameters: { readonly state: string | number }) => string
+      /** Whether the browser reported dark corners on the headset's pictures. */
+      readonly cornerMaskStates: {
+        readonly on: string
+        readonly unknown: string
+      }
+      readonly cornerMaskIntro: string
+      /** Follows cornerMaskIntro when the browser reported no corner mask; quotes the state cornerMaskStates.unknown. */
+      readonly cornerMaskUnknown: string
     }
   }
   /** Drawn in the headset while measuring, before the questions start; each line break starts a new line there. */
