@@ -3,211 +3,56 @@
  * One headset model: its figures per tool (one tool at a time), the radar of the measures ticked
  * in the list, the highest ticked on opening, or the measure the link names, with the mean of
  * everyone who matches the filters when asked, every published measure and the visitor's own
- * compare-only ones, the model's averaged rendered field of view, and its catalog entry.
+ * compare-only ones, the model's averaged rendered field of view, and its catalog entry. Its logic
+ * is in `useHeadsetPresenter`.
  */
-import { computed, ref, shallowRef, watch } from 'vue'
-import { formatCell, headlineColumnsFor, type CompareRow } from './columns.ts'
+import { computed } from 'vue'
 import CatalogInfo from './headset/CatalogInfo.vue'
 import DirectionStats from './headset/DirectionStats.vue'
 import RenderedAverageSection from './headset/RenderedAverageSection.vue'
+import { useHeadsetPresenter } from './headset/useHeadsetPresenter.ts'
 import HighestButton from './measures/HighestButton.vue'
 import MeasureListSection from './measures/MeasureListSection.vue'
-import { createMeasureList, listedEntry, loadOlder, type MeasureList } from './measures/measureList.ts'
-import { useMeasurePicks } from './measures/useMeasurePicks.ts'
 import { useDataIndex } from './dataIndex.ts'
-import { useKeyedLoad } from './keyedLoad.ts'
 import DataIndexState from '../components/DataIndexState.vue'
 import FilterPanel from '../components/FilterPanel.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
-import { aggregateSeries, measureSeries, type RadarSeries } from '../components/radar/radarSeries.ts'
+import SegmentedControl from '../components/SegmentedControl.vue'
 import { aroundValue } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
-import SegmentedControl from '../components/SegmentedControl.vue'
-import { combineCells, figuresOfCombined, highestIssueOf } from '../lib/fovStats.ts'
 import { catalogHeadset } from '../lib/headsets.ts'
 import { routeHref, type LinkedMeasure } from '../lib/hashRoute.ts'
-import type { RenderedAverage } from '../lib/renderedAverage.ts'
-import { loadedValue, type Loaded } from '../lib/publishedFiles.ts'
-import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
-import { headsetsOf, type Aggregate } from '../lib/storeSchema.ts'
-import { seriesSlotCount, togglePick, useCompareState, type SeriesPick } from '../state/compareState.ts'
-import { useDataSource } from '../state/dataSource.ts'
-import { measureNamingOf, useLocalMeasures } from '../state/localMeasures.ts'
+import { toolNameOf } from '../lib/submission.ts'
 
 const props = withDefaults(defineProps<{ readonly headset: string; readonly measure?: LinkedMeasure | null }>(), { measure: null })
 
-/** Everyone's mean takes the first colour; ticked measures take the next ones. */
-const firstMeasureSlot = 2
-
 const catalog = computed(() => catalogHeadset(props.headset))
-
 const index = useDataIndex()
-const dataSource = useDataSource()
-const compareState = useCompareState()
-const messages = useMessages()
-const words = messages.headsetPage
-const seriesWords = words.series
+const words = useMessages().headsetPage
 const nothingPublished = aroundValue((link) => words.nothingPublished({ link }))
-const { localEntriesOf, measuredHeadsetsOf } = useLocalMeasures()
 
-const availableTools = computed(() => {
-  const dataIndex = loadedValue(index.value)
-  return dataIndex === null
-    ? []
-    : tools.filter((tool) => measuredHeadsetsOf(headsetsOf(dataIndex, tool).keys(), tool).has(props.headset))
-})
-const chosenTool = ref<Tool | null>(props.measure?.tool ?? null)
-watch(
-  () => props.measure,
-  (measure) => {
-    if (measure !== null) chosenTool.value = measure.tool
-  },
-)
-const tool = computed<Tool | null>(() => {
-  const available = availableTools.value
-  if (chosenTool.value !== null && available.includes(chosenTool.value)) return chosenTool.value
-  if (compareState.tool !== null && available.includes(compareState.tool)) return compareState.tool
-  return available[0] ?? null
-})
-const toolOptions = computed(() => availableTools.value.map((available) => ({ value: available, label: toolNameOf(available) })))
-
-/** Shown for the tools that show it, and while the model has no measure at all. */
-const showsAverage = computed(() => tool.value === null || showsRenderedAverage(tool.value))
-
-/** Null while loading or when the model has none; the section tells which. */
-const average = shallowRef<Loaded<RenderedAverage | null> | null>(null)
-
-useKeyedLoad({
-  key: () => {
-    const dataIndex = loadedValue(index.value)
-    return dataIndex === null || !showsAverage.value ? null : { dataIndex, headset: props.headset }
-  },
-  onWanted: () => {
-    average.value = null
-  },
-  load: ({ dataIndex, headset }) => dataSource.loadRenderedAverage(dataIndex, headset),
-  onLoaded: (loaded) => {
-    average.value = loaded
-  },
-})
-const modelAverage = computed(() => loadedValue(average.value))
-
-const aggregate = shallowRef<Loaded<Aggregate> | null>(null)
-/** Replaced for each headset and tool, so answers to requests made for another one land in a list nobody shows. */
-const list = shallowRef<MeasureList | null>(null)
-const picks = ref<SeriesPick[]>([])
-
-const combined = computed(() => {
-  const loaded = loadedValue(aggregate.value)
-  return loaded === null ? null : combineCells(loaded, compareState.filters)
-})
-
-const { shownEntries, tickAlone, tickHighest, canTickHighest } = useMeasurePicks({
-  lists: () => new Map<string, MeasureList>(list.value === null ? [] : [[list.value.headset, list.value]]),
-  highestOf: () => highestIssueOf(combined.value),
-  picks: {
-    get: () => picks.value,
-    set: (_headset, kept) => {
-      picks.value = kept
-    },
-    tickAlone: (_headset, issue) => {
-      picks.value = [{ key: String(issue), slot: firstMeasureSlot }]
-    },
-  },
-})
-
-useKeyedLoad({
-  key: () => {
-    const dataIndex = loadedValue(index.value)
-    const currentTool = tool.value
-    return currentTool === null || dataIndex === null ? null : { dataIndex, tool: currentTool, headset: props.headset, measure: props.measure }
-  },
-  onWanted: () => {
-    aggregate.value = null
-    list.value = null
-    picks.value = []
-  },
-  load: async ({ dataIndex, tool: currentTool, headset }) => {
-    const opened = createMeasureList(dataSource, currentTool, headset, headsetsOf(dataIndex, currentTool).get(headset)?.pages ?? 0, () =>
-      localEntriesOf(currentTool, headset),
-    )
-    const [loadedAggregate] = await Promise.all([dataSource.loadFigures(dataIndex, currentTool, headset), loadOlder(opened)])
-    return { opened, loadedAggregate }
-  },
-  onLoaded: async ({ opened, loadedAggregate }, { tool: currentTool, measure: linked }) => {
-    list.value = opened
-    aggregate.value = loadedAggregate
-    if (linked?.tool !== currentTool || !(await tickAlone(opened, linked.issue))) await tickHighest(opened)
-  },
-})
-
-const figures = computed(() => (combined.value === null ? null : figuresOfCombined(combined.value)))
-const totalCount = computed(() => loadedValue(aggregate.value)?.count ?? 0)
-
-const filterCounts = computed(() =>
-  tool.value === null || combined.value === null
-    ? null
-    : { matching: combined.value.count, total: totalCount.value, toolName: toolNameOf(tool.value) },
-)
-
-const slots = computed(() => new Map(picks.value.map((pick) => [Number(pick.key), pick.slot])))
-const full = computed(() => picks.value.length > seriesSlotCount - firstMeasureSlot)
-
-function togglePicked(issue: number): void {
-  picks.value = togglePick(picks.value, String(issue), firstMeasureSlot)
-}
-
-const radarSeries = computed<RadarSeries[]>(() => {
-  const currentTool = tool.value
-  if (currentTool === null) return []
-  const series: RadarSeries[] = [
-    aggregateSeries({
-      words: messages.radar.series,
-      key: 'everyone',
-      name: seriesWords.everyone,
-      colour: 1,
-      combined: combined.value,
-      seeText: seriesWords.everyoneSee,
-      tool: currentTool,
-      average: average.value,
-    }),
-  ]
-  for (const pick of picks.value) {
-    const listed = list.value === null ? undefined : listedEntry(list.value, Number(pick.key))
-    if (listed === undefined) continue
-    const naming = measureNamingOf(listed)
-    series.push(
-      measureSeries({
-        words: messages.radar.series,
-        key: pick.key,
-        label: naming.local ? seriesWords.yoursLabel : seriesWords.label(naming),
-        name: naming.local ? seriesWords.yoursName : seriesWords.name(naming),
-        colour: pick.slot,
-        dashed: naming.local,
-        seeText: naming.local ? seriesWords.yoursSee : seriesWords.see(naming),
-        submission: listed.entry.submission,
-        ownOutline: true,
-      }),
-    )
-  }
-  return series
-})
-
-const emptyRadarText = computed(() => (combined.value?.count === 0 ? words.radarNoMatch : words.radarEmpty))
-
-const headlines = computed(() => {
-  if (tool.value === null || figures.value === null) return []
-  const row: CompareRow = {
-    key: props.headset,
-    headset: props.headset,
-    name: '',
-    figures: figures.value,
-    total: totalCount.value,
-    averaged: modelAverage.value,
-  }
-  return headlineColumnsFor(tool.value, messages.compare).map((column) => ({ id: column.id, label: column.label, title: column.title, value: formatCell(column, row) }))
-})
+const {
+  tool,
+  toolOptions,
+  chooseTool,
+  showsAverage,
+  average,
+  aggregate,
+  combined,
+  totalCount,
+  headlines,
+  filterCounts,
+  list,
+  shownEntries,
+  slots,
+  full,
+  togglePicked,
+  tickHighest,
+  canTickHighest,
+  radarSeries,
+  emptyRadarText,
+} = useHeadsetPresenter({ index, headset: () => props.headset, measure: () => props.measure })
 </script>
 
 <template>
@@ -236,7 +81,7 @@ const headlines = computed(() => {
             :model-value="tool"
             :label="words.tool"
             :options="toolOptions"
-            @update:model-value="(picked) => (chosenTool = picked)"
+            @update:model-value="chooseTool"
           />
         </div>
         <p
@@ -252,7 +97,7 @@ const headlines = computed(() => {
           {{ words.failed({ tool: toolNameOf(tool) }) }}
         </p>
         <div
-          v-if="figures !== null"
+          v-if="combined !== null"
           class="kpis"
         >
           <div
@@ -270,7 +115,7 @@ const headlines = computed(() => {
           </div>
           <div class="kpi">
             <div class="kpi-value">
-              {{ figures.count }}<span class="small muted"> / {{ totalCount }}</span>
+              {{ combined.count }}<span class="small muted"> / {{ totalCount }}</span>
             </div>
             <div class="kpi-label">
               {{ words.counts }}
@@ -333,7 +178,7 @@ const headlines = computed(() => {
             v-if="list !== null"
             :tool="tool"
             :list="list"
-            :entries="shownEntries.get(list.headset) ?? []"
+            :entries="shownEntries"
             :slots="slots"
             :full="full"
             @toggle="togglePicked"

@@ -44,11 +44,13 @@ ESLint (`eslint.config.js`) enforces the import bans below, dynamic `import()` i
   and page-wide keys with `usePageBrowser()` (`state/pageBrowser.ts`). Template refs cover focus,
   measuring and scrolling.
 - **`src/pages`:** each page is a view; its logic sits in presenter composables beside it
-  (`compare/useComparePresenter.ts`, `measure/useMeasureRun.ts`, `measures/useMeasurePicks.ts`),
-  tested without the template. Code several pages share sits at the top of `src/pages`:
+  (`compare/useComparePresenter.ts`, `headset/useHeadsetPresenter.ts`, `measure/useMeasureRun.ts`,
+  `measures/useMeasurePicks.ts`), tested without the template (`runInVisit` in
+  `tests/unit/visitState.ts` runs one with the visit's state provided). Code several pages share sits at the top of `src/pages`:
   `columns.ts` (figure columns of Compare, the headset page and the measure lists), `keyedLoad.ts`
-  (`useKeyedLoad`, which keeps only the answer to the latest request), `toolFigures.ts` and
-  `dataIndex.ts`.
+  (`useKeyedLoad`, which keeps only the answer to the latest request), `toolFigures.ts` (loading,
+  filtering and counting figures) and `dataIndex.ts`; `measures/` holds the measure lists both
+  Compare's tabs and the headset page open (`openMeasureList`, `useMeasurePicks`).
 - **Composition roots:** `src/main.ts` binds the outside world once: `fetch` (through
   `createPublishedFiles`), WebXR and browser storage (the `MeasureBrowser` under
   `measureBrowserKey`, loading `platform/browserXr` lazily as its own chunk), the `PageBrowser`

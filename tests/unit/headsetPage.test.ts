@@ -324,15 +324,6 @@ describe('HeadsetPage', () => {
     expect(authors(wrapper)).toEqual(['nova-wren'])
   })
 
-  it('ignores answers that arrive after another headset was opened', async () => {
-    visit.compareState.tool = 'vrhp'
-    const wrapper = mount(HeadsetPage, { global: { provide: pageProvide }, props: { headset: 'bigscreen-beyond-2' } })
-    await flushPromises()
-    await wrapper.setProps({ headset: 'valve-index' })
-    await flushPromises()
-    expect(authors(wrapper)).toEqual(['amber-kite'])
-  })
-
   it('outlines a ticked FOV Atlas measure by what its own headset reported', async () => {
     visit.compareState.tool = 'atlas'
     visit.compareState.radar.showMean = true
