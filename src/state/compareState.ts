@@ -5,7 +5,8 @@
  * the state object each time, since its operations replace nested objects such as `picks`.
  */
 
-import { inject, provide, reactive, type InjectionKey } from 'vue'
+import { provide, reactive, type InjectionKey } from 'vue'
+import { injectProvided } from './provided.ts'
 import type { EyeChoice, FilterChoices } from '../lib/fovStats.ts'
 import type { SceneName } from '../lib/scene.ts'
 import { tools, type Tool } from '../lib/submission.ts'
@@ -204,7 +205,5 @@ export function provideCompareState(state: CompareState): void {
 }
 
 export function useCompareState(): CompareState {
-  const state = inject(compareStateKey)
-  if (state === undefined) throw new Error('No compare state was provided: the app root provides it with `provideCompareState`')
-  return state
+  return injectProvided(compareStateKey, 'compare state')
 }

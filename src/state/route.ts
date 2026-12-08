@@ -4,7 +4,8 @@
  * same window; tests pass a fake source and provide a navigate that records where it was sent.
  */
 
-import { inject, onBeforeUnmount, provide, readonly, ref, type InjectionKey, type Ref } from 'vue'
+import { onBeforeUnmount, provide, readonly, ref, type InjectionKey, type Ref } from 'vue'
+import { injectProvided } from './provided.ts'
 import { parseRoute, routeHref, type Route } from '../lib/hashRoute.ts'
 
 export interface HashSource {
@@ -43,7 +44,5 @@ export function provideNavigate(navigate: Navigate): void {
 }
 
 export function useNavigate(): Navigate {
-  const navigate = inject(navigateKey)
-  if (navigate === undefined) throw new Error('No navigate was provided: the app root provides it with `provideNavigate`')
-  return navigate
+  return injectProvided(navigateKey, 'navigate')
 }

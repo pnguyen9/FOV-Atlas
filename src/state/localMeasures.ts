@@ -8,7 +8,8 @@
  * of its own tool and headset, and never enters any figure, mean or highest.
  */
 
-import { inject, provide, shallowRef, type InjectionKey } from 'vue'
+import { provide, shallowRef, type InjectionKey } from 'vue'
+import { injectProvided } from './provided.ts'
 import { slotOf, type CompareState } from './compareState.ts'
 import type { Submission, Tool } from '../lib/submission.ts'
 import type { ListedEntry } from '../lib/storeSchema.ts'
@@ -91,7 +92,5 @@ export function provideLocalMeasures(measures: LocalMeasures): void {
 }
 
 export function useLocalMeasures(): LocalMeasures {
-  const measures = inject(localMeasuresKey)
-  if (measures === undefined) throw new Error('No local measures were provided: the app root provides them with `provideLocalMeasures`')
-  return measures
+  return injectProvided(localMeasuresKey, 'local measures')
 }

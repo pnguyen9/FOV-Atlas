@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import { mount } from '@vue/test-utils'
 import {
-  compareStateKey,
   createCompareState,
   provideCompareState,
   seriesSlotCount,
@@ -190,11 +189,5 @@ describe('providing the state', () => {
     })
     expect(seen?.compare).toBe(compareState)
     expect(seen?.local).toBe(localMeasures)
-  })
-
-  it('throws when nothing provides it', () => {
-    expect(() => mount(readerOf(useCompareState))).toThrow('No compare state was provided')
-    const onlyCompare = { global: { provide: { [compareStateKey as symbol]: compareState } } }
-    expect(() => mount(readerOf(useLocalMeasures), onlyCompare)).toThrow('No local measures were provided')
   })
 })

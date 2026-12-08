@@ -4,7 +4,8 @@
  * page. The app root binds them to the browser once, so the pages can be tested with a fake one.
  */
 
-import { inject, type InjectionKey } from 'vue'
+import type { InjectionKey } from 'vue'
+import { injectProvided } from './provided.ts'
 
 export interface PageBrowser {
   /** The full address of the page open now, the base of a link back to the site. */
@@ -21,7 +22,5 @@ export interface PageBrowser {
 export const pageBrowserKey: InjectionKey<PageBrowser> = Symbol('page browser')
 
 export function usePageBrowser(): PageBrowser {
-  const browser = inject(pageBrowserKey)
-  if (browser === undefined) throw new Error('No page browser was provided: the app root provides it under `pageBrowserKey`')
-  return browser
+  return injectProvided(pageBrowserKey, 'page browser')
 }

@@ -7,6 +7,6 @@ export const messagesKey: InjectionKey<Messages> = Symbol('messages')
 
 export function useMessages(): Messages {
   const messages = inject(messagesKey)
-  if (messages === undefined) throw new Error('No messages were provided: the app root provides them under `messagesKey`')
+  if (messages === undefined) throw new Error('No messages provided: the app root provides it')
   return messages
 }

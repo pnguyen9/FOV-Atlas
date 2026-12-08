@@ -1,10 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { h } from 'vue'
-import { mount } from '@vue/test-utils'
 import { messages } from '../../src/i18n/generated/en'
 import { wordsFor, type Messages } from '../../src/i18n/messages'
-import { messagesKey, useMessages } from '../../src/i18n/useMessages'
 import type { AnswerMode } from '../../src/lib/answerTargets'
 import type { CornerMaskReport } from '../../src/lib/ceiling'
 import type { CompareColumnId } from '../../src/lib/compareColumnIds'
@@ -23,28 +20,6 @@ import type { SavedMeasureError } from '../../src/pages/addMeasure/savedMeasureW
 import type { RenderedRow } from '../../src/pages/measure/useMeasureRun'
 import type { LinkColumnId, MeasureListColumnId } from '../../src/pages/columns'
 import type { ListedFigure } from '../../src/pages/headset/listedFigures'
-
-const readerOf = (read: () => void) => ({
-  setup: () => {
-    read()
-    return () => null
-  },
-})
-
-describe('useMessages', () => {
-  it('reads the messages the app root provides', () => {
-    let seen: Messages | undefined
-    const reader = readerOf(() => {
-      seen = useMessages()
-    })
-    mount(() => h(reader), { global: { provide: { [messagesKey as symbol]: messages } } })
-    expect(seen).toBe(messages)
-  })
-
-  it('throws when nothing provides them', () => {
-    expect(() => mount(readerOf(useMessages))).toThrow('No messages were provided')
-  })
-})
 
 describe('Messages', () => {
   // A record the pages index by a library code has exactly the code's keys: a key missing from

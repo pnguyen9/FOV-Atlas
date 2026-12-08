@@ -7,7 +7,8 @@
  * which keeps the measuring code out of the bundle every page loads.
  */
 
-import { inject, type InjectionKey } from 'vue'
+import type { InjectionKey } from 'vue'
+import { injectProvided } from './provided.ts'
 import type { AnswerModeStorage } from '../lib/answerModeMemory.ts'
 import type { MeasureEnvironment, XrSystemLike } from '../lib/xrSession.ts'
 
@@ -23,7 +24,5 @@ export interface MeasureBrowser {
 export const measureBrowserKey: InjectionKey<MeasureBrowser> = Symbol('measure browser')
 
 export function useMeasureBrowser(): MeasureBrowser {
-  const browser = inject(measureBrowserKey)
-  if (browser === undefined) throw new Error('No measure browser was provided: the app root provides it under `measureBrowserKey`')
-  return browser
+  return injectProvided(measureBrowserKey, 'measure browser')
 }
