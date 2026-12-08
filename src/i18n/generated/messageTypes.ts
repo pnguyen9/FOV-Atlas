@@ -67,7 +67,7 @@ export interface Messages {
       readonly overlap: string
     }
   }
-  /** The soft filters beside Compare's table and radar and on headset pages. */
+  /** The soft filters beside Compare's table and radar, on headset pages and on contributor pages. */
   readonly filters: {
     readonly heading: string
     readonly hint: string
@@ -838,6 +838,10 @@ export interface Messages {
       readonly sent: string
       readonly issue: string
     }
+    /** In place of the tables when the filters hide every measure of the person. */
+    readonly noMatch: string
+    /** In place of one tool's table when the filters hide every measure in it. */
+    readonly toolNoMatch: string
   }
   /** The Measure page, before, during and right after measuring. */
   readonly measure: {

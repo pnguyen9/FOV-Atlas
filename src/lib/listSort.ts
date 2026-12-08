@@ -46,3 +46,20 @@ export const sortMarkOf = (current: ListSort, column: string): string => {
   if (current.column !== column) return ''
   return current.descending ? ' ▾' : ' ▴'
 }
+
+/** A column a table can be sorted by. */
+export interface SortableColumn<Row> {
+  readonly id: string
+  /** Words, left-aligned and sorted A to Z first; figures sort largest first. */
+  readonly words: boolean
+  readonly value: (row: Row) => SortValue
+}
+
+/** The rows in the visitor's order; a column the table lacks keeps the table's own order. */
+export function sortRowsBy<Row>(rows: readonly Row[], columns: readonly SortableColumn<Row>[], sort: ListSort): readonly Row[] {
+  const column = columns.find((candidate) => candidate.id === sort.column)
+  return column === undefined ? rows : sortByValue(rows, column.value, sort.descending)
+}
+
+/** The sort after a click on `column`'s header: figures start largest first, words A to Z. */
+export const sortAfterClick = (sort: ListSort, column: Pick<SortableColumn<never>, 'id' | 'words'>): ListSort => nextSort(sort, column.id, !column.words)

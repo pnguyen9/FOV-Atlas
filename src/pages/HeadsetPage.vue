@@ -25,11 +25,13 @@ import { useMessages } from '../i18n/useMessages.ts'
 import { catalogHeadset } from '../lib/headsets.ts'
 import { routeHref, type LinkedMeasure } from '../lib/hashRoute.ts'
 import { toolNameOf } from '../lib/submission.ts'
+import { useCompareState } from '../state/compareState.ts'
 
 const props = withDefaults(defineProps<{ readonly headset: string; readonly measure?: LinkedMeasure | null }>(), { measure: null })
 
 const catalog = computed(() => catalogHeadset(props.headset))
 const index = useDataIndex()
+const compareState = useCompareState()
 const messages = useMessages()
 const words = messages.headsetPage
 const toolWords = messages.toolPage
@@ -146,7 +148,10 @@ const {
               />
               <RadarOptions :tool="tool" />
             </section>
-            <FilterPanel :counts="filterCounts" />
+            <FilterPanel
+              v-model:filters="compareState.filters"
+              :counts="filterCounts"
+            />
           </div>
           <div>
             <RadarPanel

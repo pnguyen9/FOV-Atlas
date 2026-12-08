@@ -724,6 +724,8 @@ export const messages: Messages = {
       sent: "Sent",
       issue: "Issue",
     },
+    noMatch: "None of this person's measures match the filters.",
+    toolNoMatch: "No measure with this tool matches the filters.",
   },
   measure: {
     heading: "Measure my field of view",

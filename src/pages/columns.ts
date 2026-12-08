@@ -8,7 +8,7 @@
  */
 
 import { formatDegrees } from '../lib/degrees.ts'
-import { sortByValue } from '../lib/listSort.ts'
+import { sortByValue, type SortableColumn } from '../lib/listSort.ts'
 import { figuresOfMeasure, type Figures, type Summary } from '../lib/fovStats.ts'
 import { eyePairFigures, leadingFigureOf, type EyePair } from '../lib/measureRanking.ts'
 import { renderedMean, unitDifference, type RenderedAverage, type RenderedValueName } from '../lib/renderedAverage.ts'
@@ -279,6 +279,25 @@ const measureListIdsOf = (tool: Tool): MeasureListColumnId[] => withArea(tool, m
 /** The figures a headset page lists for each single measure of the tool, in short words. */
 export const measureListColumnsFor = (tool: Tool, { figureLabels, figureTitles }: Messages['measureList']): Column[] =>
   columnsOf(measureListIdsOf(tool), (id) => ({ label: wordsFor(figureLabels, id), title: wordsFor(figureTitles, id) }))
+
+/** A sortable column of a list of single measures, headed in words. */
+export interface MeasureListSortColumn<Row> extends SortableColumn<Row> {
+  readonly label: string
+  readonly title?: string | undefined
+}
+
+/** The tool's measure list columns, each sorting a list's rows by that column's cell in `row.figures`. */
+export const measureListSortColumnsFor = <Row extends { readonly figures: readonly MeasureListCell[] }>(
+  tool: Tool,
+  words: Messages['measureList'],
+): MeasureListSortColumn<Row>[] =>
+  measureListColumnsFor(tool, words).map(({ id, label, title }, columnIndex) => ({
+    id,
+    label,
+    title,
+    words: false,
+    value: (row) => row.figures.at(columnIndex)?.value,
+  }))
 
 export function formatCell(column: FigureColumn, row: CompareRow): string {
   if (column.display !== undefined) return column.display(row)

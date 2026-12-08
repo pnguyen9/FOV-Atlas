@@ -32,6 +32,12 @@ export interface FilterChoices {
 }
 export type Filters = { readonly [Group in keyof FilterChoices]: readonly FilterChoices[Group][number][] }
 
+/** Filters letting every measure through. */
+export const noFilters = (): FilterChoices => ({ eyeDepth: [], noseBridge: [], tuning: [], gaze: [] })
+
+/** Whether any filter group holds a choice, so some measures may be hidden. */
+export const filtersActive = (filters: Filters): boolean => Object.values(filters).some((chosen) => chosen.length > 0)
+
 /** What the filter panel says it lets through: of the shown headsets' measures with the tool, how many match. */
 export interface FilterCounts {
   readonly matching: number

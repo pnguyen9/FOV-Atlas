@@ -8,11 +8,12 @@ import { computed } from 'vue'
 import { columnsFor, formatCell, sortColumnOf, sortRows, toggledColumns, unitWarningsOf, type CompareRow, type MeasureRow } from '../columns.ts'
 import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
-import { nextSort, sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
+import { nextSort } from '../../lib/listSort.ts'
 import { formatDegrees } from '../../lib/degrees.ts'
 import { angleOriginOf, hasViewArea, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { seriesSlotCount, slotOf, useCompareState } from '../../state/compareState.ts'
 import LinkInMessage from '../../components/LinkInMessage.vue'
+import SortableHeader from '../../components/SortableHeader.vue'
 import { colourClass, swatchClassOf } from '../../components/seriesColour.ts'
 import { useNavigate } from '../../state/route.ts'
 import { aroundValue, type AroundValue } from '../../i18n/sentences.ts'
@@ -108,20 +109,13 @@ function openHeadset(headset: string): void {
           >
             {{ words.headset }}
           </th>
-          <th
+          <SortableHeader
             v-for="column in shownColumns"
             :key="column.id"
-            scope="col"
-            :title="column.title"
-            :aria-sort="sortDirectionOf(shownSort, column.id)"
-          >
-            <button
-              type="button"
-              @click="sortBy(column.id)"
-            >
-              {{ column.label }}{{ sortMarkOf(shownSort, column.id) }}
-            </button>
-          </th>
+            :column="column"
+            :sort="shownSort"
+            @sort="sortBy(column.id)"
+          />
         </tr>
       </thead>
       <tbody>

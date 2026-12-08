@@ -44,7 +44,7 @@
   "measurePreview.figures.vertical": "Vertical",
   "measurePreview.figures.overlap": "Overlap",
 
-  "@filters": "The soft filters beside Compare's table and radar and on headset pages.",
+  "@filters": "The soft filters beside Compare's table and radar, on headset pages and on contributor pages.",
   "filters.heading": "Filters",
   "filters.hint": "Shows the measures that match a ticked choice in every group.",
   "@filters.any": "The choice clearing a group, so it lets every measure through.",
@@ -695,6 +695,10 @@
   "@contributor.columns.sent": "The day the measure was sent.",
   "contributor.columns.sent": "Sent",
   "contributor.columns.issue": "Issue",
+  "@contributor.noMatch": "In place of the tables when the filters hide every measure of the person.",
+  "contributor.noMatch": "None of this person's measures match the filters.",
+  "@contributor.toolNoMatch": "In place of one tool's table when the filters hide every measure in it.",
+  "contributor.toolNoMatch": "No measure with this tool matches the filters.",
 
   "@measure": "The Measure page, before, during and right after measuring.",
   "measure.heading": "Measure my field of view",

@@ -155,6 +155,7 @@ function showView(view: CompareView): void {
         </section>
         <FilterPanel
           v-if="publishedAnything"
+          v-model:filters="compareState.filters"
           :counts="filterCounts"
         />
       </div>

@@ -6,6 +6,7 @@ import HomePage from './pages/HomePage.vue'
 import HowItWorksPage from './pages/HowItWorksPage.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
 import { createCompareState, provideCompareState } from './state/compareState.ts'
+import { createContributorState, provideContributorState } from './state/contributorState.ts'
 import { createLocalMeasures, provideLocalMeasures } from './state/localMeasures.ts'
 import { hashNavigate, provideNavigate, useHashRoute } from './state/route.ts'
 
@@ -20,6 +21,7 @@ const messages = useMessages()
 const compareState = createCompareState()
 provideCompareState(compareState)
 provideLocalMeasures(createLocalMeasures(compareState))
+provideContributorState(createContributorState())
 
 const route = useHashRoute(window)
 provideNavigate(hashNavigate(window))

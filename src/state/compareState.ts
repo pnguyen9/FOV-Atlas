@@ -7,7 +7,7 @@
 
 import { provide, reactive, type InjectionKey } from 'vue'
 import { injectProvided } from './provided.ts'
-import type { EyeChoice, FilterChoices } from '../lib/fovStats.ts'
+import { noFilters, type EyeChoice, type FilterChoices } from '../lib/fovStats.ts'
 import type { SceneName } from '../lib/scene.ts'
 import { tools, type Tool } from '../lib/submission.ts'
 import { defaultColumnsFor, type CompareColumnId } from '../lib/compareColumnIds.ts'
@@ -106,7 +106,7 @@ function initialChoices(): CompareChoices {
     tool: null,
     picks: [],
     measures: new Map(),
-    filters: { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] },
+    filters: noFilters(),
     columns: Object.fromEntries(tools.map((tool) => [tool, defaultColumnsFor(tool)])) as Record<Tool, CompareColumnId[]>,
     sort: { column: null, descending: true },
     measureSort: unsorted,

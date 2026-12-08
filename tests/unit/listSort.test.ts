@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { nextSort, sortByValue, sortDirectionOf, sortMarkOf, unsorted, type SortValue } from '../../src/lib/listSort'
+import {
+  nextSort,
+  sortAfterClick,
+  sortByValue,
+  sortDirectionOf,
+  sortMarkOf,
+  sortRowsBy,
+  unsorted,
+  type SortableColumn,
+  type SortValue,
+} from '../../src/lib/listSort'
 
 const valueOf = (value: SortValue): SortValue => value
 
@@ -42,5 +52,40 @@ describe('sortDirectionOf and sortMarkOf', () => {
     expect(sortMarkOf({ column: 'width', descending: true }, 'width')).toBe(' ▾')
     expect(sortMarkOf({ column: 'width', descending: false }, 'width')).toBe(' ▴')
     expect(sortMarkOf(unsorted, 'width')).toBe('')
+  })
+})
+
+interface Row {
+  readonly name: string
+  readonly width: number
+}
+const rows: readonly Row[] = [
+  { name: 'beta', width: 90 },
+  { name: 'alpha', width: 110 },
+  { name: 'gamma', width: 100 },
+]
+const columns: readonly SortableColumn<Row>[] = [
+  { id: 'name', words: true, value: (row) => row.name },
+  { id: 'width', words: false, value: (row) => row.width },
+]
+const namesOf = (sorted: readonly Row[]): string[] => sorted.map((row) => row.name)
+
+describe('sortRowsBy', () => {
+  it('keeps the table’s own order while unsorted, or sorted by a column the table lacks', () => {
+    expect(sortRowsBy(rows, columns, unsorted)).toBe(rows)
+    expect(sortRowsBy(rows, columns, { column: 'height', descending: true })).toBe(rows)
+  })
+
+  it('orders the rows by the chosen column, either way', () => {
+    expect(namesOf(sortRowsBy(rows, columns, { column: 'name', descending: false }))).toEqual(['alpha', 'beta', 'gamma'])
+    expect(namesOf(sortRowsBy(rows, columns, { column: 'width', descending: true }))).toEqual(['alpha', 'gamma', 'beta'])
+  })
+})
+
+describe('sortAfterClick', () => {
+  it('starts figures largest first and words A to Z, and turns the sorted column around', () => {
+    expect(sortAfterClick(unsorted, { id: 'width', words: false })).toEqual({ column: 'width', descending: true })
+    expect(sortAfterClick(unsorted, { id: 'name', words: true })).toEqual({ column: 'name', descending: false })
+    expect(sortAfterClick({ column: 'name', descending: false }, { id: 'name', words: true })).toEqual({ column: 'name', descending: true })
   })
 })

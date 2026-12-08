@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { messages } from '../../src/i18n/generated/en'
-import { unsorted } from '../../src/lib/listSort'
+import { sortAfterClick, sortRowsBy, unsorted } from '../../src/lib/listSort'
 import type { ListedEntry } from '../../src/lib/storeSchema'
 import type { Submission } from '../../src/lib/submission'
 import { measureListCells, measureListColumnsFor } from '../../src/pages/columns'
 import {
   createSubmissionRows,
   senderNameOf,
-  sortAfterClick,
-  sortSubmissionRows,
   submissionColumnsFor,
   type SubmissionColumn,
   type SubmissionRow,
@@ -33,7 +31,7 @@ const columnOf = (id: string): SubmissionColumn => {
   return column
 }
 const issuesOf = (sorted: readonly SubmissionRow[]): number[] => sorted.map((row) => row.issue)
-const sortedBy = (id: string, descending: boolean): number[] => issuesOf(sortSubmissionRows(rows, columns, { column: id, descending }))
+const sortedBy = (id: string, descending: boolean): number[] => issuesOf(sortRowsBy(rows, columns, { column: id, descending }))
 
 describe('createSubmissionRows', () => {
   it('names each sender, the visitor’s own measure as “you”, and works out its cells', () => {
@@ -112,10 +110,10 @@ describe('submissionColumnsFor', () => {
   })
 })
 
-describe('sortSubmissionRows', () => {
+describe('sorting the submission columns', () => {
   it('keeps the list’s own order while unsorted, or sorted by a column the tool lacks', () => {
-    expect(sortSubmissionRows(rows, columns, unsorted)).toBe(rows)
-    expect(sortSubmissionRows(rows, columns, { column: 'area', descending: true })).toBe(rows)
+    expect(sortRowsBy(rows, columns, unsorted)).toBe(rows)
+    expect(sortRowsBy(rows, columns, { column: 'area', descending: true })).toBe(rows)
   })
 
   it('sorts words A to Z and figures by size, either way', () => {
@@ -125,7 +123,7 @@ describe('sortSubmissionRows', () => {
   })
 })
 
-describe('sortAfterClick', () => {
+describe('clicking a submission column', () => {
   it('starts figures largest first and words A to Z, and turns the sorted column around', () => {
     expect(sortAfterClick(unsorted, columnOf('ipd'))).toEqual({ column: 'ipd', descending: true })
     expect(sortAfterClick(unsorted, columnOf('sender'))).toEqual({ column: 'sender', descending: false })

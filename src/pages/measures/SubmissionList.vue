@@ -15,16 +15,11 @@ import type { Tool } from '../../lib/submission.ts'
 import { tuningOf, type ListedEntry } from '../../lib/storeSchema.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import IssueLink from './IssueLink.vue'
-import { sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
+import { sortAfterClick, sortRowsBy } from '../../lib/listSort.ts'
+import SortableHeader from '../../components/SortableHeader.vue'
 import { useCompareState } from '../../state/compareState.ts'
 import { useLocalMeasures } from '../../state/localMeasures.ts'
-import {
-  createSubmissionRows,
-  sortAfterClick,
-  sortSubmissionRows,
-  submissionColumnsFor,
-  type SubmissionColumn,
-} from './submissionColumns.ts'
+import { createSubmissionRows, submissionColumnsFor, type SubmissionColumn } from './submissionColumns.ts'
 import type { MeasureNaming } from '../../state/localMeasures.ts'
 import ToolResultLink from './ToolResultLink.vue'
 
@@ -48,7 +43,7 @@ const rowsOf = createSubmissionRows()
 const rows = computed(() => rowsOf(props.entries))
 
 const headerColumns = computed(() => submissionColumnsFor(props.tool, messages))
-const sortedRows = computed(() => sortSubmissionRows(rows.value, headerColumns.value, compareState.measureSort))
+const sortedRows = computed(() => sortRowsBy(rows.value, headerColumns.value, compareState.measureSort))
 
 function sortBy(column: SubmissionColumn): void {
   compareState.measureSort = sortAfterClick(compareState.measureSort, column)
@@ -84,21 +79,13 @@ function toggleAll(): void {
               @change="toggleAll"
             >
           </th>
-          <th
+          <SortableHeader
             v-for="column in headerColumns"
             :key="column.id"
-            :class="{ 'text-cell': column.words }"
-            scope="col"
-            :title="column.title"
-            :aria-sort="sortDirectionOf(compareState.measureSort, column.id)"
-          >
-            <button
-              type="button"
-              @click="sortBy(column)"
-            >
-              {{ column.label }}{{ sortMarkOf(compareState.measureSort, column.id) }}
-            </button>
-          </th>
+            :column="column"
+            :sort="compareState.measureSort"
+            @sort="sortBy(column)"
+          />
         </tr>
       </thead>
       <tbody>

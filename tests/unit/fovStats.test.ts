@@ -8,8 +8,10 @@ import {
   eyeView,
   figuresOfCombined,
   figuresOfMeasure,
+  filtersActive,
   largestAngle,
   meanShapeOf,
+  noFilters,
   submissionMatches,
   summarize,
   toggledChoice,
@@ -285,5 +287,18 @@ describe('toggledChoice', () => {
 
   it('compares the ticked values with the choices, not their count', () => {
     expect(toggledChoice<string>(['stale'], 'stock', choices)).toEqual(['stale', 'stock'])
+  })
+})
+
+describe('noFilters and filtersActive', () => {
+  it('lets every measure through until a group holds a choice', () => {
+    const filters = noFilters()
+    expect(filtersActive(filters)).toBe(false)
+    expect(submissionMatches(atlasBeyond, filters)).toBe(true)
+    expect(filtersActive({ ...filters, gaze: ['free'] })).toBe(true)
+  })
+
+  it('gives a new set each time, so one page’s choices never reach another’s', () => {
+    expect(noFilters()).not.toBe(noFilters())
   })
 })

@@ -4,6 +4,7 @@ import { messagesKey } from '../../src/i18n/useMessages'
 import type { Route } from '../../src/lib/hashRoute'
 import type { PublishedFiles } from '../../src/lib/publishedFiles'
 import { compareStateKey, createCompareState, type CompareState } from '../../src/state/compareState'
+import { contributorStateKey, createContributorState, type ContributorChoices } from '../../src/state/contributorState'
 import { createLocalMeasures, localMeasuresKey, type LocalMeasures } from '../../src/state/localMeasures'
 import { measureBrowserKey, type MeasureBrowser } from '../../src/state/measureBrowser'
 import { pageBrowserKey, type PageBrowser } from '../../src/state/pageBrowser'
@@ -16,6 +17,7 @@ export const providedMessages: Record<symbol, unknown> = { [messagesKey as symbo
 /** The state the app root provides, fresh for one test. */
 export interface VisitState {
   readonly compareState: CompareState
+  readonly contributorState: ContributorChoices
   readonly localMeasures: LocalMeasures
   /** Each route the pages navigated to, oldest first; the address bar itself stays put. */
   readonly navigated: Route[]
@@ -26,6 +28,7 @@ export interface VisitState {
 /** With `publishedFiles`, from `serveSite`, the pages read the site's data from them. */
 export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
   const compareState = createCompareState()
+  const contributorState = createContributorState()
   const localMeasures = createLocalMeasures(compareState)
   const navigated: Route[] = []
   const navigate: Navigate = (route) => {
@@ -33,10 +36,12 @@ export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
   }
   return {
     compareState,
+    contributorState,
     localMeasures,
     navigated,
     provide: {
       [compareStateKey as symbol]: compareState,
+      [contributorStateKey as symbol]: contributorState,
       [localMeasuresKey as symbol]: localMeasures,
       [navigateKey as symbol]: navigate,
       ...providedMessages,

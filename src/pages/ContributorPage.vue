@@ -2,47 +2,26 @@
 /**
  * Every published measure of one person, by GitHub login, grouped by measuring tool: someone whose
  * measures match a person's on one headset can see what that person measured on others. Each
- * headset opens with the measure ticked.
+ * headset opens with the measure ticked. The page's own soft filters and header sort apply to
+ * every tool's table; its logic is in `useContributorPresenter`.
  */
-import { computed, shallowRef } from 'vue'
 import { routeHref } from '../lib/hashRoute.ts'
-import type { Loaded } from '../lib/publishedFiles.ts'
-import type { ContributorEntry } from '../lib/siteData.ts'
 import { toolNameOf } from '../lib/submission.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import DataIndexState from '../components/DataIndexState.vue'
-import { useDataSource } from '../state/dataSource.ts'
-import { contributorGroupsOf } from './contributor/contributorGroups.ts'
-import { useKeyedLoad } from './keyedLoad.ts'
+import FilterPanel from '../components/FilterPanel.vue'
+import MatchCount from '../components/MatchCount.vue'
+import SortableHeader from '../components/SortableHeader.vue'
+import { useContributorPresenter } from './contributor/useContributorPresenter.ts'
 import IssueLink from './measures/IssueLink.vue'
 import ToolResultLink from './measures/ToolResultLink.vue'
 
 const props = defineProps<{ readonly login: string }>()
 
-const { loadContributorEntries } = useDataSource()
 const messages = useMessages()
 const words = messages.contributor
 
-/** Null while loading. */
-const loaded = shallowRef<Loaded<ContributorEntry[]> | null>(null)
-
-useKeyedLoad({
-  key: () => props.login,
-  load: loadContributorEntries,
-  onWanted: () => {
-    loaded.value = null
-  },
-  onLoaded: (answer) => {
-    loaded.value = answer
-  },
-})
-
-const entries = computed(() => (loaded.value?.ok === true ? loaded.value.value : []))
-
-/** GitHub's own spelling of the login, which the address may write in another case. */
-const name = computed(() => entries.value[0]?.entry.author ?? props.login)
-
-const groups = computed(() => contributorGroupsOf(entries.value, messages))
+const { loaded, name, none, tables, filters, filtering, allHidden, sort, sortBy } = useContributorPresenter({ login: () => props.login })
 </script>
 
 <template>
@@ -52,93 +31,93 @@ const groups = computed(() => contributorGroupsOf(entries.value, messages))
     </p>
     <h1>{{ name }}</h1>
     <DataIndexState :loaded="loaded" />
-    <p v-if="loaded?.ok === true && groups.length === 0">
+    <p v-if="none">
       {{ words.none }}
     </p>
-    <template v-else-if="groups.length > 0">
+    <template v-else-if="tables.length > 0">
       <p class="muted">
         {{ words.intro({ name }) }}
       </p>
-      <section
-        v-for="group in groups"
-        :key="group.tool"
-        :aria-labelledby="`tool-${group.tool}`"
-      >
-        <h2 :id="`tool-${group.tool}`">
-          {{ toolNameOf(group.tool) }}
-        </h2>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th
-                  class="text-cell"
-                  scope="col"
-                >
-                  {{ words.columns.headset }}
-                </th>
-                <th
-                  v-for="column in group.columns"
-                  :key="column.id"
-                  scope="col"
-                  :title="column.title"
-                >
-                  {{ column.label }}
-                </th>
-                <th
-                  class="text-cell"
-                  scope="col"
-                >
-                  {{ messages.measureLabels.attributes.tuning }}
-                </th>
-                <th
-                  class="text-cell"
-                  scope="col"
-                >
-                  {{ words.columns.sent }}
-                </th>
-                <th
-                  class="text-cell"
-                  scope="col"
-                >
-                  {{ words.columns.issue }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="row in group.rows"
-                :key="row.issue"
-              >
-                <td class="text-cell">
-                  <a :href="row.href">{{ row.headset }}</a>
-                </td>
-                <td
-                  v-for="(figure, figureIndex) in row.figures"
-                  :key="figureIndex"
-                >
-                  {{ figure.parts.join(' ') }}
-                </td>
-                <td class="text-cell">
-                  {{ row.tuning }}
-                </td>
-                <td class="text-cell">
-                  {{ row.created }}
-                </td>
-                <td class="text-cell">
-                  <IssueLink :issue="row.issue" />
-                  <ToolResultLink
-                    v-if="row.toolLink !== null"
-                    class="small"
-                    :href="row.toolLink"
-                    :tool="group.tool"
-                  />
-                </td>
-              </tr>
-            </tbody>
-          </table>
+      <div class="side-layout">
+        <div>
+          <FilterPanel v-model:filters="filters" />
         </div>
-      </section>
+        <div>
+          <p
+            v-if="allHidden"
+            class="card empty"
+          >
+            {{ words.noMatch }}
+          </p>
+          <template v-else>
+            <section
+              v-for="table in tables"
+              :key="table.tool"
+              :aria-labelledby="`tool-${table.tool}`"
+            >
+              <h2 :id="`tool-${table.tool}`">
+                {{ toolNameOf(table.tool) }}
+              </h2>
+              <p
+                v-if="table.rows.length === 0"
+                class="muted"
+              >
+                {{ words.toolNoMatch }}
+              </p>
+              <template v-else>
+                <MatchCount
+                  v-if="filtering"
+                  :counts="table.counts"
+                />
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <SortableHeader
+                          v-for="column in table.columns"
+                          :key="column.id"
+                          :column="column"
+                          :sort="sort"
+                          @sort="sortBy(column)"
+                        />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="row in table.rows"
+                        :key="row.issue"
+                      >
+                        <td class="text-cell">
+                          <a :href="row.href">{{ row.headset }}</a>
+                        </td>
+                        <td
+                          v-for="(figure, figureIndex) in row.figures"
+                          :key="figureIndex"
+                        >
+                          {{ figure.parts.join(' ') }}
+                        </td>
+                        <td class="text-cell">
+                          {{ row.tuning }}
+                        </td>
+                        <td>{{ row.created ?? '—' }}</td>
+                        <td>
+                          <IssueLink :issue="row.issue" />
+                          <ToolResultLink
+                            v-if="row.toolLink !== null"
+                            class="small"
+                            :href="row.toolLink"
+                            :tool="table.tool"
+                          />
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </template>
+            </section>
+          </template>
+        </div>
+      </div>
     </template>
   </div>
 </template>

@@ -1,36 +1,27 @@
 <script setup lang="ts">
 /**
  * The soft filters: any ticked choice within a group, and every group. "Any" clears its group, and
- * ticking every choice of a group means the same as "Any".
+ * ticking every choice of a group means the same as "Any". Each page binds the filters it keeps.
  */
-import { computed } from 'vue'
 import { wordsFor } from '../i18n/messages.ts'
-import { aroundValue } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
-import { useCompareState } from '../state/compareState.ts'
-import { toggledChoice, type FilterChoices, type FilterCounts } from '../lib/fovStats.ts'
+import { filtersActive, noFilters, toggledChoice, type FilterChoices, type FilterCounts } from '../lib/fovStats.ts'
 import { tunings } from '../lib/storeSchema.ts'
 import { eyeDepths, gazes, noseBridges } from '../lib/submission.ts'
+import MatchCount from './MatchCount.vue'
 
-const props = defineProps<{
-  /** Measures passing the filters and all measures, or null before a tool is picked. */
-  readonly counts: FilterCounts | null
+defineProps<{
+  /**
+   * Measures passing the filters and all measures, or null before a tool is picked. Left out on a
+   * page that counts beside each tool's table.
+   */
+  readonly counts?: FilterCounts | null | undefined
 }>()
+const filters = defineModel<FilterChoices>('filters', { required: true })
 
-const compareState = useCompareState()
 const messages = useMessages()
 const words = messages.filters
 const labels = messages.measureLabels
-
-/** How many measures match, cut around the matching count, which the template shows in bold. */
-const matchCount = computed(() => {
-  const counts = props.counts
-  if (counts === null) return null
-  return {
-    matching: counts.matching,
-    ...aroundValue((matching) => words.matchCount({ matching, total: counts.total, tool: counts.toolName })),
-  }
-})
 
 interface Group {
   readonly key: keyof FilterChoices
@@ -50,8 +41,8 @@ const groups: readonly Group[] = [
       label: wordsFor(labels.eyeDepths, eyeDepth),
       hint: wordsFor(labels.eyeDepthHints, eyeDepth),
     })),
-    chosen: () => compareState.filters.eyeDepth,
-    choose: (values) => (compareState.filters.eyeDepth = values as FilterChoices['eyeDepth']),
+    chosen: () => filters.value.eyeDepth,
+    choose: (values) => (filters.value = { ...filters.value, eyeDepth: values as FilterChoices['eyeDepth'] }),
   },
   {
     key: 'noseBridge',
@@ -61,22 +52,22 @@ const groups: readonly Group[] = [
       label: wordsFor(labels.noseBridges, noseBridge),
       hint: wordsFor(labels.noseBridgeHints, noseBridge),
     })),
-    chosen: () => compareState.filters.noseBridge,
-    choose: (values) => (compareState.filters.noseBridge = values as FilterChoices['noseBridge']),
+    chosen: () => filters.value.noseBridge,
+    choose: (values) => (filters.value = { ...filters.value, noseBridge: values as FilterChoices['noseBridge'] }),
   },
   {
     key: 'tuning',
     label: labels.attributes.tuning,
     options: tunings.map((tuning) => ({ value: tuning, label: wordsFor(labels.tunings, tuning) })),
-    chosen: () => compareState.filters.tuning,
-    choose: (values) => (compareState.filters.tuning = values as FilterChoices['tuning']),
+    chosen: () => filters.value.tuning,
+    choose: (values) => (filters.value = { ...filters.value, tuning: values as FilterChoices['tuning'] }),
   },
   {
     key: 'gaze',
     label: labels.attributes.gaze,
     options: gazes.map((gaze) => ({ value: gaze, label: wordsFor(labels.gazes, gaze) })),
-    chosen: () => compareState.filters.gaze,
-    choose: (values) => (compareState.filters.gaze = values as FilterChoices['gaze']),
+    chosen: () => filters.value.gaze,
+    choose: (values) => (filters.value = { ...filters.value, gaze: values as FilterChoices['gaze'] }),
   },
 ]
 
@@ -90,10 +81,8 @@ function toggle(group: Group, value: string): void {
   )
 }
 
-const anyActive = computed(() => groups.some((group) => group.chosen().length > 0))
-
 function clearAll(): void {
-  for (const group of groups) group.choose([])
+  filters.value = noFilters()
 }
 </script>
 
@@ -145,14 +134,12 @@ function clearAll(): void {
         </button>
       </div>
     </div>
+    <MatchCount
+      v-if="counts !== null && counts !== undefined"
+      :counts="counts"
+    />
     <p
-      v-if="matchCount !== null"
-      class="small match-count"
-    >
-      {{ matchCount.before }}<strong>{{ matchCount.matching }}</strong>{{ matchCount.after }}
-    </p>
-    <p
-      v-else
+      v-else-if="counts === null"
       class="small muted"
     >
       {{ words.pickTool }}
@@ -160,7 +147,7 @@ function clearAll(): void {
     <button
       type="button"
       class="button ghost wide"
-      :disabled="!anyActive"
+      :disabled="!filtersActive(filters)"
       @click="clearAll"
     >
       {{ words.reset }}
