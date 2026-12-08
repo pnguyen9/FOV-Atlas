@@ -9,7 +9,7 @@ import { inject, provide, reactive, type InjectionKey } from 'vue'
 import type { EyeChoice, FilterChoices } from '../lib/fovStats.ts'
 import type { SceneName } from '../lib/scene.ts'
 import { tools, type Tool } from '../lib/submission.ts'
-import { defaultColumnsFor, type CompareColumnId } from '../pages/compare/columns.ts'
+import type { CompareColumnId } from '../lib/compareColumnIds.ts'
 import { unsorted, type ListSort } from '../lib/listSort.ts'
 
 /** Colours a chart can tell apart; a further series would have to repeat one. */
@@ -100,7 +100,13 @@ export interface CompareActions {
 /** The reactive choices with the operations that change them together. */
 export type CompareState = CompareChoices & CompareActions
 
-function initialChoices(): CompareChoices {
+/** What the state needs from the Compare table, which belongs to its page. */
+export interface CompareStateNeeds {
+  /** The columns a tool shows until the visitor changes them. */
+  readonly defaultColumnsFor: (tool: Tool) => CompareColumnId[]
+}
+
+function initialChoices({ defaultColumnsFor }: CompareStateNeeds): CompareChoices {
   return {
     tool: null,
     picks: [],
@@ -113,8 +119,8 @@ function initialChoices(): CompareChoices {
   }
 }
 
-export function createCompareState(): CompareState {
-  const choices = reactive<CompareChoices>(initialChoices())
+export function createCompareState(needs: CompareStateNeeds): CompareState {
+  const choices = reactive<CompareChoices>(initialChoices(needs))
 
   function setMeasures(headset: string, measures: SeriesPick[]): void {
     choices.measures = new Map([...choices.measures, [headset, measures]])

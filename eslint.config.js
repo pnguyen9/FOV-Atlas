@@ -31,12 +31,12 @@ export default defineConfigWithVueTs(
     },
   },
   {
-    // Shared components and the library serve every page, so they never reach into one.
-    files: ['src/components/**', 'src/lib/**'],
+    // Shared components, state and the library serve every page, so they never reach into one.
+    files: ['src/components/**', 'src/lib/**', 'src/state/**'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['**/pages/**'], message: 'Shared code takes what it needs from src/state or src/lib.' }] },
+        { patterns: [{ group: ['**/pages/**'], message: 'Shared code never imports from a page; take what it needs as a parameter.' }] },
       ],
     },
   },

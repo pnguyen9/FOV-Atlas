@@ -5,7 +5,8 @@
  * among themselves.
  */
 import { computed } from 'vue'
-import { columnsFor, formatCell, sortRows, type CompareColumnId, type CompareRow, type MeasureRow } from './columns.ts'
+import { columnsFor, formatCell, sortRows, type CompareRow, type MeasureRow } from './columns.ts'
+import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { nextSort, sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
 import { unitDifference, unitDifferenceWords } from '../../lib/renderedAverage.ts'

@@ -15,6 +15,7 @@ import type { Submission, Tool } from '../../lib/submission.ts'
 import { hasViewArea } from '../../lib/viewArea.ts'
 import type { FigureName } from '../../lib/submissionStore.ts'
 import type { MeasureNaming } from '../../state/localMeasures.ts'
+import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
 
 export interface CompareRow {
   /** The headset id, or the issue of a picked measure. */
@@ -36,40 +37,6 @@ export interface MeasureRow extends CompareRow {
   readonly slot: number
 }
 
-export const compareColumnIds = [
-  'area',
-  'highestHorizontal',
-  'highestVertical',
-  'highestWidth',
-  'highestHeight',
-  'diagonal',
-  'highestOverlap',
-  'overlapShare',
-  'overlapArea',
-  'count',
-  'meanHorizontal',
-  'sigmaHorizontal',
-  'meanVertical',
-  'sigmaVertical',
-  'meanOverlap',
-  'sigmaOverlap',
-  'meanWidth',
-  'meanHeight',
-  'renderedHorizontal',
-  'renderedGap',
-  'renderedWidth',
-  'renderedHeight',
-  'widthGap',
-  'heightGap',
-  'linkOverlap',
-  'averagedHorizontal',
-  'averagedGap',
-  'averagedWidth',
-  'averagedHeight',
-  'averagedWidthGap',
-  'averagedHeightGap',
-] as const
-export type CompareColumnId = (typeof compareColumnIds)[number]
 
 export interface Column {
   readonly id: CompareColumnId

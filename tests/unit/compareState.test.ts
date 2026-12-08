@@ -21,6 +21,7 @@ import {
   useLocalMeasures,
   type LocalMeasures,
 } from '../../src/state/localMeasures'
+import { defaultColumnsFor } from '../../src/pages/compare/columns'
 import { emptyIndex } from '../../src/lib/submissionStore'
 import { savedMeasureProblem } from '../../src/pages/addMeasure/savedMeasureWords'
 import { vrhpBeyond, wimfovBeyond } from './siteFixtures'
@@ -28,7 +29,7 @@ import { vrhpBeyond, wimfovBeyond } from './siteFixtures'
 let compareState: CompareState
 let localMeasures: LocalMeasures
 beforeEach(() => {
-  compareState = createCompareState()
+  compareState = createCompareState({ defaultColumnsFor })
   localMeasures = createLocalMeasures(compareState)
 })
 
@@ -182,7 +183,7 @@ describe('providing the state', () => {
   })
 
   it('gives each visit its own state', () => {
-    const other = createCompareState()
+    const other = createCompareState({ defaultColumnsFor })
     compareState.pickHeadset('first')
     localMeasures.addLocalMeasure(vrhpBeyond)
     expect(other.picks).toEqual([])
