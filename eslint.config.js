@@ -106,6 +106,17 @@ export default defineConfigWithVueTs(
     rules: { 'no-restricted-imports': ['error', { patterns: [dataSourceImport, measureBrowserImport] }] },
   },
   {
+    // Size guards: each limit sits just above the largest file, function or branching in src when it was set, so it stops regressions.
+    files: ['src/**/*.ts', 'src/**/*.vue'],
+    // Written by `npm run messages`, one line per message.
+    ignores: ['src/i18n/generated/**'],
+    rules: {
+      'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
+      complexity: ['error', 30],
+    },
+  },
+  {
     // Every template's words come from messages/en.json, so a bare word in one is a missed message.
     files: ['src/**/*.vue'],
     // How it works is a long explanation that stays one page per language.
