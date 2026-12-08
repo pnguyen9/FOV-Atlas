@@ -44,7 +44,7 @@ interface Group {
 const groups: readonly Group[] = [
   {
     key: 'eyeDepth',
-    label: words.groups.eyeDepth,
+    label: labels.attributes.eyeDepth,
     options: eyeDepths.map((eyeDepth) => ({
       value: eyeDepth,
       label: wordsFor(labels.eyeDepths, eyeDepth),
@@ -55,7 +55,7 @@ const groups: readonly Group[] = [
   },
   {
     key: 'noseBridge',
-    label: words.groups.noseBridge,
+    label: labels.attributes.noseBridge,
     options: noseBridges.map((noseBridge) => ({
       value: noseBridge,
       label: wordsFor(labels.noseBridges, noseBridge),
@@ -66,14 +66,14 @@ const groups: readonly Group[] = [
   },
   {
     key: 'tuning',
-    label: words.groups.tuning,
+    label: labels.attributes.tuning,
     options: tunings.map((tuning) => ({ value: tuning, label: wordsFor(labels.tunings, tuning) })),
     chosen: () => compareState.filters.tuning,
     choose: (values) => (compareState.filters.tuning = values as FilterChoices['tuning']),
   },
   {
     key: 'gaze',
-    label: words.groups.gaze,
+    label: labels.attributes.gaze,
     options: gazes.map((gaze) => ({ value: gaze, label: wordsFor(labels.gazes, gaze) })),
     chosen: () => compareState.filters.gaze,
     choose: (values) => (compareState.filters.gaze = values as FilterChoices['gaze']),

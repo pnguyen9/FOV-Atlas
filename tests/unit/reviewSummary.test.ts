@@ -20,27 +20,27 @@ describe('summaryRows', () => {
       facialInterface: 'stock',
       note: 'Twice',
     } as const
-    expect(summaryRows(messages, draft).map((row) => [row.field, row.answer])).toEqual([
-      ['tool', 'TestHMD'],
-      ['headset', 'Boba 3 (not listed yet)'],
-      ['eyeDepth', 'Almost flush'],
-      ['noseBridge', 'Low'],
-      ['physicallyModded', 'Yes'],
-      ['driverTuned', 'No'],
-      ['tuningDetails', 'Large'],
-      ['gaze', 'Looked around'],
-      ['ipd', '63.5 mm'],
-      ['facialInterface', 'stock'],
-      ['note', 'Twice'],
+    expect(summaryRows(messages, draft).map((row) => [row.field, row.label, row.answer])).toEqual([
+      ['tool', 'Tool', 'TestHMD'],
+      ['headset', 'Headset', 'Boba 3 (not listed yet)'],
+      ['eyeDepth', 'Eyes vs brow', 'Almost flush'],
+      ['noseBridge', 'Nose bridge', 'Low'],
+      ['physicallyModded', 'Physically modded', 'Yes'],
+      ['driverTuned', 'Driver tuned', 'No'],
+      ['tuningDetails', 'Tuning details', 'Large'],
+      ['gaze', 'Gaze', 'Looked around'],
+      ['ipd', 'Lens IPD', '63.5 mm'],
+      ['facialInterface', 'Facial interface and cushion', 'stock'],
+      ['note', 'Note', 'Twice'],
     ])
   })
 
   it('leaves out the questions not answered yet, and names a catalog headset', () => {
     const draft = { ...emptyDraft(), brand: 'HTC', headset: 'htc-vive', note: '  ' }
     expect(summaryRows(messages, draft)).toEqual([
-      { field: 'headset', answer: 'HTC Vive' },
-      { field: 'physicallyModded', answer: 'No' },
-      { field: 'driverTuned', answer: 'No' },
+      { field: 'headset', label: 'Headset', answer: 'HTC Vive' },
+      { field: 'physicallyModded', label: 'Physically modded', answer: 'No' },
+      { field: 'driverTuned', label: 'Driver tuned', answer: 'No' },
     ])
   })
 })

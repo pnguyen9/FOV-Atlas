@@ -5,7 +5,7 @@ import { useMessages } from '../../i18n/useMessages.ts'
 
 defineProps<{ readonly rings: readonly Ring[] }>()
 
-const radarWords = useMessages().radar
+const directionNames = useMessages().directions.short
 const spokes = spokesOf()
 </script>
 
@@ -44,7 +44,7 @@ const spokes = spokesOf()
       class="spoke-label"
       :x="spoke.label.screenX"
       :y="spoke.label.screenY"
-    >{{ radarWords.spokeNames[spoke.direction] }}</text>
+    >{{ directionNames[spoke.direction] }}</text>
   </g>
 </template>
 

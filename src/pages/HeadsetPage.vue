@@ -30,7 +30,9 @@ const props = withDefaults(defineProps<{ readonly headset: string; readonly meas
 
 const catalog = computed(() => catalogHeadset(props.headset))
 const index = useDataIndex()
-const words = useMessages().headsetPage
+const messages = useMessages()
+const words = messages.headsetPage
+const toolWords = messages.toolPage
 const nothingPublished = aroundValue((link) => words.nothingPublished({ link }))
 
 const {
@@ -59,7 +61,7 @@ const {
 <template>
   <div>
     <p>
-      <a :href="routeHref({ page: 'compare', view: 'table' })">{{ words.back }}</a>
+      <a :href="routeHref({ page: 'compare', view: 'table' })">{{ messages.backLink.compare }}</a>
     </p>
     <h1>{{ catalog?.name ?? words.unknown }}</h1>
     <p v-if="catalog === undefined">
@@ -74,17 +76,17 @@ const {
         <LinkInMessage
           :message="nothingPublished"
           :href="routeHref({ page: 'submit', measure: null })"
-          :label="words.addFirst"
+          :label="toolWords.addFirst"
         />
       </p>
       <template v-else-if="tool !== null">
         <div class="control-group">
           <div class="field-label">
-            {{ words.tool }}
+            {{ toolWords.tool }}
           </div>
           <SegmentedControl
             :model-value="tool"
-            :label="words.tool"
+            :label="toolWords.tool"
             :options="toolOptions"
             @update:model-value="chooseTool"
           />
@@ -93,7 +95,7 @@ const {
           v-if="aggregate === null"
           class="muted"
         >
-          {{ words.loading({ tool: toolNameOf(tool) }) }}
+          {{ toolWords.loading({ tool: toolNameOf(tool) }) }}
         </p>
         <p
           v-else-if="!aggregate.ok"
@@ -134,7 +136,7 @@ const {
           <div>
             <section
               class="card"
-              :aria-label="words.radarOptions"
+              :aria-label="toolWords.radarOptions"
             >
               <HighestButton
                 v-if="list !== null"

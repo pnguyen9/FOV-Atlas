@@ -62,12 +62,13 @@ export const senderNameOf = (naming: MeasureNaming, words: Messages['measureList
 /** The list's columns for the tool, in table order; face fits sort from one end of their scale to the other. */
 export function submissionColumnsFor(tool: Tool, { measureList, ceiling, measureLabels }: SubmissionListWords): SubmissionColumn[] {
   const labels = measureList.columns
+  const attributes = measureLabels.attributes
   return [
     { id: 'sender', label: labels.sender, words: true, value: (row) => senderNameOf(row.naming, measureList) },
-    { id: 'eyeDepth', label: labels.eyeDepth, words: true, value: (row) => eyeDepths.indexOf(row.entry.submission.face.eyeDepth) },
-    { id: 'noseBridge', label: labels.noseBridge, words: true, value: (row) => noseBridges.indexOf(row.entry.submission.face.noseBridge) },
-    { id: 'tuning', label: labels.tuning, words: true, value: (row) => wordsFor(measureLabels.tunings, tuningOf(row.entry.submission)) },
-    { id: 'gaze', label: labels.gaze, words: true, value: (row) => wordsFor(measureLabels.gazes, row.entry.submission.gaze) },
+    { id: 'eyeDepth', label: attributes.eyeDepth, words: true, value: (row) => eyeDepths.indexOf(row.entry.submission.face.eyeDepth) },
+    { id: 'noseBridge', label: attributes.noseBridge, words: true, value: (row) => noseBridges.indexOf(row.entry.submission.face.noseBridge) },
+    { id: 'tuning', label: attributes.tuning, words: true, value: (row) => wordsFor(measureLabels.tunings, tuningOf(row.entry.submission)) },
+    { id: 'gaze', label: attributes.gaze, words: true, value: (row) => wordsFor(measureLabels.gazes, row.entry.submission.gaze) },
     { id: 'ipd', label: labels.ipd, words: false, value: (row) => row.entry.submission.ipd ?? undefined },
     ...measureListColumnsFor(tool, measureList).map(
       (column, columnIndex): SubmissionColumn => ({

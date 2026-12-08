@@ -15,7 +15,6 @@ import type { Tuning } from '../../src/lib/storeSchema'
 import type { Ceiling, CornerMask, Direction, Eye, EyeDepth, Gaze, NoseBridge, SubmissionError } from '../../src/lib/submission'
 import type { HeadsetText } from '../../src/lib/measureDrawer'
 import type { MeasureFailure } from '../../src/lib/webxrMeasure'
-import type { SummaryField } from '../../src/pages/addMeasure/reviewSummary'
 import type { SavedMeasureError } from '../../src/pages/addMeasure/savedMeasureWords'
 import type { RenderedRow } from '../../src/pages/measure/useMeasureRun'
 import type { LinkColumnId, MeasureListColumnId } from '../../src/pages/columns'
@@ -42,12 +41,12 @@ describe('Messages', () => {
     expectTypeOf<keyof Messages['measure']['results']['cornerMaskStates']>().toEqualTypeOf<CornerMask>()
     expectTypeOf<keyof Messages['headset']>().toEqualTypeOf<keyof HeadsetText>()
     expectTypeOf<Parameters<Messages['measure']['directionsDoneForEye']>[0]['eye']>().toEqualTypeOf<Eye>()
-    expectTypeOf<keyof Messages['radar']['spokeNames']>().toEqualTypeOf<Direction>()
+    expectTypeOf<keyof Messages['directions']['short']>().toEqualTypeOf<Direction>()
     expectTypeOf<keyof Messages['radar']['eyeLetters']>().toEqualTypeOf<Eye>()
     expectTypeOf<keyof Messages['radar']['eyeWords']>().toEqualTypeOf<EyeMode>()
     expectTypeOf<keyof Messages['radar']['eyeChoices']>().toEqualTypeOf<EyeChoice>()
     expectTypeOf<Parameters<Messages['radar']['series']['measureOutline']>[0]['source']>().toEqualTypeOf<Ceiling['source']>()
-    expectTypeOf<keyof Messages['filters']['groups']>().toEqualTypeOf<keyof FilterChoices>()
+    expectTypeOf<keyof FilterChoices>().toExtend<keyof Messages['measureLabels']['attributes']>()
     expectTypeOf<keyof Messages['compare']['views']>().toEqualTypeOf<CompareView>()
     expectTypeOf<keyof Messages['compare']['columnLabels']>().toEqualTypeOf<CompareColumnId>()
     expectTypeOf<keyof Messages['compare']['columnTitles']>().toEqualTypeOf<CompareColumnId>()
@@ -65,12 +64,10 @@ describe('Messages', () => {
     expectTypeOf<keyof Messages['measureLabels']['tunings']>().toEqualTypeOf<Tuning>()
     expectTypeOf<keyof Messages['measureLabels']['gazes']>().toEqualTypeOf<Gaze>()
     expectTypeOf<keyof Messages['directionStats']['figureNames']>().toEqualTypeOf<ListedFigure>()
-    expectTypeOf<keyof Messages['directionStats']['directionNames']>().toEqualTypeOf<Direction>()
     expectTypeOf<keyof Messages['addMeasure']['toolStep']['descriptions']>().toEqualTypeOf<ImportTool>()
     expectTypeOf<keyof Messages['addMeasure']['valuesStep']['vrhp']['eyes']>().toEqualTypeOf<Eye>()
     expectTypeOf<keyof Messages['addMeasure']['valuesStep']['wimfov']['inputs']>().toEqualTypeOf<WimfovInput>()
     expectTypeOf<keyof Messages['addMeasure']['setupStep']['gazes']>().toEqualTypeOf<Gaze>()
-    expectTypeOf<keyof Messages['addMeasure']['review']['labels']>().toEqualTypeOf<SummaryField>()
     expectTypeOf<keyof Messages['addMeasure']['saved']['reasons']>().toEqualTypeOf<Exclude<SavedMeasureError, SubmissionError>>()
     expectTypeOf<Parameters<Messages['addMeasure']['keep']['copied']>[0]['what']>().toEqualTypeOf<'link' | 'text'>()
   })

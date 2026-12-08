@@ -25,7 +25,9 @@ const props = withDefaults(defineProps<{ readonly view?: CompareView }>(), { vie
 
 const index = useDataIndex()
 const navigate = useNavigate()
-const words = useMessages().compare
+const messages = useMessages()
+const words = messages.compare
+const toolWords = messages.toolPage
 const compareState = useCompareState()
 const { chooseTool, keepHeadsets, toggleHeadset } = compareState
 const {
@@ -74,11 +76,11 @@ function showView(view: CompareView): void {
     <div class="toolbar">
       <div class="control-group">
         <div class="field-label">
-          {{ words.tool }}
+          {{ toolWords.tool }}
         </div>
         <SegmentedControl
           :model-value="compareState.tool ?? ''"
-          :label="words.tool"
+          :label="toolWords.tool"
           :options="toolOptions"
           @update:model-value="(tool) => chooseTool(tool as Tool)"
         />
@@ -103,7 +105,7 @@ function showView(view: CompareView): void {
       <LinkInMessage
         :message="nothingPublished"
         :href="routeHref({ page: 'submit', measure: null })"
-        :label="words.addFirst"
+        :label="toolWords.addFirst"
       />
     </p>
     <div
@@ -114,7 +116,7 @@ function showView(view: CompareView): void {
         <section
           v-if="view === 'radar' && compareState.tool !== null && showsResults"
           class="card"
-          :aria-label="words.radarOptions"
+          :aria-label="toolWords.radarOptions"
         >
           <div class="control-group">
             <div class="field-label">
@@ -180,7 +182,7 @@ function showView(view: CompareView): void {
           v-else-if="!ready"
           class="muted"
         >
-          {{ words.loading({ tool: toolNameOf(compareState.tool) }) }}
+          {{ toolWords.loading({ tool: toolNameOf(compareState.tool) }) }}
         </p>
         <template v-else-if="view === 'table'">
           <CompareTable

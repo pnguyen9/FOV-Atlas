@@ -10,7 +10,9 @@ import { listedFigures } from './listedFigures.ts'
 
 const props = defineProps<{ readonly stats: CellStats }>()
 
-const words = useMessages().directionStats
+const messages = useMessages()
+const words = messages.directionStats
+const directionNames = messages.directions.short
 
 const directionRows = computed(() => {
   const leftStats = new Map(Object.entries(props.stats.left))
@@ -145,7 +147,7 @@ const cells = (summary: Summary | undefined): string[] =>
             class="text-cell"
             scope="row"
           >
-            {{ words.directionNames[row.direction] }}
+            {{ directionNames[row.direction] }}
           </th>
           <td
             v-for="(cell, cellIndex) in [...cells(row.left), ...cells(row.right)]"

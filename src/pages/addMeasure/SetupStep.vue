@@ -9,6 +9,7 @@ import { setupProblemsWords } from './draftProblemWords.ts'
 const draft = useDraft()
 const messages = useMessages()
 const words = messages.addMeasure.setupStep
+const attributes = messages.measureLabels.attributes
 /** The same in every language: the form reads a decimal point. */
 const ipdExample = '63.5'
 const problems = computed(() => setupProblemsWords(messages.addMeasure, setupProblems(draft)))
@@ -19,7 +20,7 @@ const problems = computed(() => setupProblemsWords(messages.addMeasure, setupPro
     <h2>{{ words.heading }}</h2>
     <fieldset class="step-fieldset">
       <legend class="field-label">
-        {{ words.tuning }}
+        {{ attributes.tuning }}
       </legend>
       <p class="small muted">
         {{ words.tuningHint }}
@@ -28,11 +29,11 @@ const problems = computed(() => setupProblemsWords(messages.addMeasure, setupPro
         <label><input
           v-model="draft.physicallyModded"
           type="checkbox"
-        > {{ words.modded }}</label>
+        > {{ attributes.physicallyModded }}</label>
         <label><input
           v-model="draft.driverTuned"
           type="checkbox"
-        > {{ words.tuned }}</label>
+        > {{ attributes.driverTuned }}</label>
       </div>
     </fieldset>
     <label class="field">

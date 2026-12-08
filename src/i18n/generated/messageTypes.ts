@@ -71,13 +71,6 @@ export interface Messages {
   readonly filters: {
     readonly heading: string
     readonly hint: string
-    /** Each filter group's name. */
-    readonly groups: {
-      readonly eyeDepth: string
-      readonly noseBridge: string
-      readonly tuning: string
-      readonly gaze: string
-    }
     /** The choice clearing a group, so it lets every measure through. */
     readonly any: string
     /** How many measures pass the filters; {matching} is shown in bold, {tool} is a measuring tool's name. */
@@ -87,6 +80,15 @@ export interface Messages {
   }
   /** Short words for a measure's face fit and setup, shared by the filters, the lists and the form; each hint explains its face-fit answer. */
   readonly measureLabels: {
+    /** The name of each face-fit and setup attribute, shared by the filter groups, the list columns (headset page, Compare's tabs, a contributor's page), the form's questions and its review summary. */
+    readonly attributes: {
+      readonly eyeDepth: string
+      readonly noseBridge: string
+      readonly tuning: string
+      readonly gaze: string
+      readonly physicallyModded: string
+      readonly driverTuned: string
+    }
     readonly eyeDepths: {
       readonly "deep-set": string
       readonly "in-between": string
@@ -287,20 +289,15 @@ export interface Messages {
       readonly otherNameExample: string
       readonly otherNameHint: string
     }
-    /** The face-fit step; each answer's words are in measureLabels. */
+    /** The face-fit step; each question's name and answer words are in measureLabels. */
     readonly faceFitStep: {
       readonly heading: string
       readonly intro: string
-      readonly eyeDepth: string
-      readonly noseBridge: string
     }
-    /** The setup step: tuning, gaze and the optional details. */
+    /** The setup step: tuning, gaze and the optional details; the tuning question's name and tick boxes are in measureLabels.attributes. */
     readonly setupStep: {
       readonly heading: string
-      readonly tuning: string
       readonly tuningHint: string
-      readonly modded: string
-      readonly tuned: string
       readonly tuningDetails: string
       readonly tuningDetailsExample: string
       readonly gaze: string
@@ -317,16 +314,11 @@ export interface Messages {
     /** The last step: the answers once more, then publishing on GitHub or comparing only. */
     readonly review: {
       readonly heading: string
-      /** The name of each answer in the summary. */
+      /** The name of each answer in the summary; the face-fit and setup attributes take theirs from measureLabels.attributes. */
       readonly labels: {
         readonly tool: string
         readonly headset: string
-        readonly eyeDepth: string
-        readonly noseBridge: string
-        readonly physicallyModded: string
-        readonly driverTuned: string
         readonly tuningDetails: string
-        readonly gaze: string
         readonly ipd: string
         readonly facialInterface: string
         readonly note: string
@@ -425,6 +417,27 @@ export interface Messages {
     readonly range: (parameters: { readonly lowest: string | number; readonly highest: string | number }) => string
     readonly edgesNote: string
   }
+  readonly directions: {
+    /** A direction's name standing alone: at the end of its spoke on the radar, and heading its row in a headset page's per-direction table. */
+    readonly short: {
+      readonly up: string
+      readonly "up-up-left": string
+      readonly "up-left": string
+      readonly "left-up-left": string
+      readonly left: string
+      readonly "left-down-left": string
+      readonly "down-left": string
+      readonly "down-down-left": string
+      readonly down: string
+      readonly "down-down-right": string
+      readonly "down-right": string
+      readonly "right-down-right": string
+      readonly right: string
+      readonly "right-up-right": string
+      readonly "up-right": string
+      readonly "up-up-right": string
+    }
+  }
   readonly radar: {
     readonly sceneNames: {
       readonly void: string
@@ -456,25 +469,6 @@ export interface Messages {
     readonly dotLabelOneEye: (parameters: { readonly direction: string | number; readonly degrees: string | number; readonly eye: "left" | "right" }) => string
     /** A dot's tooltip: the legend's name of its shape, then what the dot says. */
     readonly dotTitle: (parameters: { readonly series: string | number; readonly dot: string | number }) => string
-    /** A direction's name at the end of its spoke on the radar. */
-    readonly spokeNames: {
-      readonly up: string
-      readonly "up-up-left": string
-      readonly "up-left": string
-      readonly "left-up-left": string
-      readonly left: string
-      readonly "left-down-left": string
-      readonly "down-left": string
-      readonly "down-down-left": string
-      readonly down: string
-      readonly "down-down-right": string
-      readonly "down-right": string
-      readonly "right-down-right": string
-      readonly right: string
-      readonly "right-up-right": string
-      readonly "up-right": string
-      readonly "up-up-right": string
-    }
     /** The one-letter mark of an angle measured on one eye only. */
     readonly eyeLetters: {
       readonly left: string
@@ -550,13 +544,9 @@ export interface Messages {
     }
   }
   readonly measureList: {
-    /** The headers of a list of measures' own columns, beside the tool's figures. */
+    /** The headers of a list of measures' own columns, beside the tool's figures; the face-fit and setup columns take theirs from measureLabels.attributes. */
     readonly columns: {
       readonly sender: string
-      readonly eyeDepth: string
-      readonly noseBridge: string
-      readonly tuning: string
-      readonly gaze: string
       readonly ipd: string
       readonly rendered: string
       readonly facialInterface: string
@@ -614,21 +604,31 @@ export interface Messages {
     readonly older: string
     readonly retry: string
   }
+  /** Words Compare and a headset page share, both showing one measuring tool's figures at a time. */
+  readonly toolPage: {
+    readonly tool: string
+    /** The link inside compare.nothingPublished and headsetPage.nothingPublished. */
+    readonly addFirst: string
+    readonly radarOptions: string
+    /** {tool} is a measuring tool's name. */
+    readonly loading: (parameters: { readonly tool: string | number }) => string
+  }
+  /** The link back to Compare at the top of a headset page and a contributor's page. */
+  readonly backLink: {
+    readonly compare: string
+  }
   /** The Compare page: one measuring tool at a time, its headsets as a table or on a radar. */
   readonly compare: {
     readonly heading: string
     readonly introTable: string
     readonly introRadar: string
-    readonly tool: string
     readonly showAs: string
     readonly views: {
       readonly table: string
       readonly radar: string
     }
-    /** {link} is the link worded by addFirst. */
+    /** {link} is the link worded by toolPage.addFirst. */
     readonly nothingPublished: (parameters: { readonly link: string | number }) => string
-    readonly addFirst: string
-    readonly radarOptions: string
     readonly headsets: string
     readonly headsetsOnRadar: string
     /** {tool} is a measuring tool's name, here and in the messages below. */
@@ -636,7 +636,6 @@ export interface Messages {
     readonly pickToolFirst: string
     readonly oneToolAtATime: string
     readonly whyApart: string
-    readonly loading: (parameters: { readonly tool: string | number }) => string
     readonly noneForTool: (parameters: { readonly tool: string | number }) => string
     /** The headsets ticked in the table: {count}, shown in bold, and their names, listed. */
     readonly selected: (parameters: { readonly count: string | number; readonly names: string | number }) => string
@@ -765,20 +764,15 @@ export interface Messages {
   }
   /** A headset model's page: its figures per measuring tool, its radar, its measures and its catalog entry. */
   readonly headsetPage: {
-    readonly back: string
     readonly unknown: string
     readonly notListed: string
-    /** {link} is the link worded by addFirst. */
+    /** {link} is the link worded by toolPage.addFirst. */
     readonly nothingPublished: (parameters: { readonly link: string | number }) => string
-    readonly addFirst: string
-    readonly tool: string
     /** {tool} is a measuring tool's name, here and in the messages below. */
-    readonly loading: (parameters: { readonly tool: string | number }) => string
     readonly failed: (parameters: { readonly tool: string | number }) => string
     readonly figures: (parameters: { readonly tool: string | number }) => string
     /** Under the measures matching the filters, then all measures, shown as two numbers. */
     readonly counts: string
-    readonly radarOptions: string
     readonly noMatch: string
     readonly measures: string
     readonly measuresHint: string
@@ -832,35 +826,14 @@ export interface Messages {
       readonly renderedLeftHeight: string
       readonly renderedRightHeight: string
     }
-    /** A direction's name heading its row. */
-    readonly directionNames: {
-      readonly up: string
-      readonly "up-up-left": string
-      readonly "up-left": string
-      readonly "left-up-left": string
-      readonly left: string
-      readonly "left-down-left": string
-      readonly "down-left": string
-      readonly "down-down-left": string
-      readonly down: string
-      readonly "down-down-right": string
-      readonly "down-right": string
-      readonly "right-down-right": string
-      readonly right: string
-      readonly "right-up-right": string
-      readonly "up-right": string
-      readonly "up-up-right": string
-    }
   }
   /** Every published measure of one person, by GitHub login, grouped by measuring tool. */
   readonly contributor: {
-    readonly back: string
     readonly none: string
     /** {name} is the person's GitHub login. */
     readonly intro: (parameters: { readonly name: string | number }) => string
     readonly columns: {
       readonly headset: string
-      readonly tuning: string
       /** The day the measure was sent. */
       readonly sent: string
       readonly issue: string
@@ -949,7 +922,7 @@ export interface Messages {
     /** One left-out direction, its name from leftOutDirectionNames. */
     readonly leftOutDirection: (parameters: { readonly eye: "left" | "right"; readonly direction: string | number }) => string
     readonly leftOutSeparator: string
-    /** A direction's name inside the sentence of left-out directions. */
+    /** A direction's name inside the sentence of left-out directions, kept apart from directions.short because another language may need a different grammatical case inside a sentence. */
     readonly leftOutDirectionNames: {
       readonly up: string
       readonly "up-up-left": string

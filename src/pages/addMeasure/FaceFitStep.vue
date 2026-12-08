@@ -17,7 +17,7 @@ const labels = messages.measureLabels
       {{ words.intro }}
     </p>
     <fieldset class="step-fieldset">
-      <legend><h3>{{ words.eyeDepth }}</h3></legend>
+      <legend><h3>{{ labels.attributes.eyeDepth }}</h3></legend>
       <div class="option-grid">
         <label
           v-for="eyeDepth in eyeDepths"
@@ -41,7 +41,7 @@ const labels = messages.measureLabels
       </div>
     </fieldset>
     <fieldset class="step-fieldset">
-      <legend><h3>{{ words.noseBridge }}</h3></legend>
+      <legend><h3>{{ labels.attributes.noseBridge }}</h3></legend>
       <div class="option-grid">
         <label
           v-for="noseBridge in noseBridges"

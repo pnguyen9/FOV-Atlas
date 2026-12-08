@@ -53,7 +53,7 @@ const summary = computed(() => summaryRows(messages, draft))
         v-for="row in summary"
         :key="row.field"
       >
-        <dt>{{ words.labels[row.field] }}</dt>
+        <dt>{{ row.label }}</dt>
         <dd>{{ row.answer }}</dd>
       </div>
     </dl>

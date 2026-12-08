@@ -48,7 +48,7 @@ const groups = computed(() => contributorGroupsOf(entries.value, messages))
 <template>
   <div>
     <p>
-      <a :href="routeHref({ page: 'compare', view: 'table' })">{{ words.back }}</a>
+      <a :href="routeHref({ page: 'compare', view: 'table' })">{{ messages.backLink.compare }}</a>
     </p>
     <h1>{{ name }}</h1>
     <DataIndexState :loaded="loaded" />
@@ -89,7 +89,7 @@ const groups = computed(() => contributorGroupsOf(entries.value, messages))
                   class="text-cell"
                   scope="col"
                 >
-                  {{ words.columns.tuning }}
+                  {{ messages.measureLabels.attributes.tuning }}
                 </th>
                 <th
                   class="text-cell"

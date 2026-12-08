@@ -21,6 +21,8 @@ export type SummaryField =
 
 export interface SummaryRow {
   readonly field: SummaryField
+  /** The answer's name in the summary. */
+  readonly label: string
   readonly answer: string
 }
 
@@ -30,21 +32,23 @@ type SummaryWords = Pick<Messages, 'addMeasure' | 'measureLabels'>
 /** The answered questions in the form's order; an empty answer leaves its question out. */
 export function summaryRows(messages: SummaryWords, draft: MeasureDraft): SummaryRow[] {
   const words = messages.addMeasure.review
+  const own = words.labels
   const labels = messages.measureLabels
+  const { attributes } = labels
   const yesNo = (value: boolean): string => (value ? words.yes : words.no)
   const ipd = draft.ipd.trim()
   const rows: readonly SummaryRow[] = [
-    { field: 'tool', answer: draft.tool === null ? '' : toolNameOf(draft.tool) },
-    { field: 'headset', answer: draft.headset === otherHeadset ? words.unlistedHeadset({ headset: headsetName(draft) }) : headsetName(draft) },
-    { field: 'eyeDepth', answer: draft.eyeDepth === null ? '' : wordsFor(labels.eyeDepths, draft.eyeDepth) },
-    { field: 'noseBridge', answer: draft.noseBridge === null ? '' : wordsFor(labels.noseBridges, draft.noseBridge) },
-    { field: 'physicallyModded', answer: yesNo(draft.physicallyModded) },
-    { field: 'driverTuned', answer: yesNo(draft.driverTuned) },
-    { field: 'tuningDetails', answer: draft.tuningDetails.trim() },
-    { field: 'gaze', answer: draft.gaze === null ? '' : wordsFor(labels.gazes, draft.gaze) },
-    { field: 'ipd', answer: ipd === '' ? '' : words.ipd({ ipd }) },
-    { field: 'facialInterface', answer: draft.facialInterface.trim() },
-    { field: 'note', answer: draft.note.trim() },
+    { field: 'tool', label: own.tool, answer: draft.tool === null ? '' : toolNameOf(draft.tool) },
+    { field: 'headset', label: own.headset, answer: draft.headset === otherHeadset ? words.unlistedHeadset({ headset: headsetName(draft) }) : headsetName(draft) },
+    { field: 'eyeDepth', label: attributes.eyeDepth, answer: draft.eyeDepth === null ? '' : wordsFor(labels.eyeDepths, draft.eyeDepth) },
+    { field: 'noseBridge', label: attributes.noseBridge, answer: draft.noseBridge === null ? '' : wordsFor(labels.noseBridges, draft.noseBridge) },
+    { field: 'physicallyModded', label: attributes.physicallyModded, answer: yesNo(draft.physicallyModded) },
+    { field: 'driverTuned', label: attributes.driverTuned, answer: yesNo(draft.driverTuned) },
+    { field: 'tuningDetails', label: own.tuningDetails, answer: draft.tuningDetails.trim() },
+    { field: 'gaze', label: attributes.gaze, answer: draft.gaze === null ? '' : wordsFor(labels.gazes, draft.gaze) },
+    { field: 'ipd', label: own.ipd, answer: ipd === '' ? '' : words.ipd({ ipd }) },
+    { field: 'facialInterface', label: own.facialInterface, answer: draft.facialInterface.trim() },
+    { field: 'note', label: own.note, answer: draft.note.trim() },
   ]
   return rows.filter((row) => row.answer !== '')
 }
