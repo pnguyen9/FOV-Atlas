@@ -13,9 +13,10 @@ import {
   type DirectionChoice,
 } from '../../src/lib/measureSession'
 import { readRenderedViews } from '../../src/lib/renderedViews'
-import { runAction, type DataFiles } from '../../src/lib/submissionAction'
+import { runAction } from '../../src/lib/submissionAction'
 import { pagePath } from '../../src/lib/storeLayout'
 import { parsePage } from '../../src/lib/storeSchema'
+import { memoryFiles } from './actionFixtures'
 import { readingsOf, straightHeadset, turnedHeadset, type HeadsetShape } from './xrFixtures'
 
 /** A measure taken by a wearer who sees 90 % of what each direction draws. */
@@ -44,20 +45,6 @@ function answered(measure: AtlasMeasure): MeasureDraft {
     gaze: 'fixed',
     ipd: '65',
     note: 'Measured in the headset',
-  }
-}
-
-function memoryFiles(): DataFiles & { contents: Map<string, string> } {
-  const contents = new Map<string, string>()
-  return {
-    contents,
-    read: (path) => contents.get(path) ?? null,
-    write: (path, content) => {
-      contents.set(path, content)
-    },
-    remove: (path) => {
-      contents.delete(path)
-    },
   }
 }
 

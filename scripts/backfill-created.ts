@@ -9,7 +9,7 @@
  */
 
 import { repository } from '../src/lib/issueForm.ts'
-import { backfillCreated } from '../src/lib/submissionAction.ts'
+import { backfillCreated } from '../src/lib/storeMaintenance.ts'
 import { dataFiles } from './files.ts'
 
 const maximumResponseLength = 1_000_000

@@ -2,7 +2,7 @@
 
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve, sep } from 'node:path'
-import type { DataFiles } from '../src/lib/submissionAction.ts'
+import type { DataFiles } from '../src/lib/storeFiles.ts'
 import { dataRootOf } from '../src/lib/storeLayout.ts'
 
 const isMissingFile = (error: unknown): boolean => error instanceof Error && 'code' in error && error.code === 'ENOENT'

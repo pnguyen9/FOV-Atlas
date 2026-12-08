@@ -10,7 +10,8 @@
  */
 
 import { wimfovResultToFetch } from '../src/lib/issueForm.ts'
-import { readEvent, runAction } from '../src/lib/submissionAction.ts'
+import { runAction } from '../src/lib/submissionAction.ts'
+import { readEvent } from '../src/lib/submissionEvent.ts'
 import { maximumPageLength } from '../src/lib/wimfov.ts'
 import { appendText, dataFiles, readText } from './files.ts'
 

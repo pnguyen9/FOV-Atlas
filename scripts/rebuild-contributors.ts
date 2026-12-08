@@ -5,7 +5,7 @@
  *   node scripts/rebuild-contributors.ts
  */
 
-import { rebuildContributors } from '../src/lib/submissionAction.ts'
+import { rebuildContributors } from '../src/lib/storeMaintenance.ts'
 import { dataFiles } from './files.ts'
 
 const written = rebuildContributors(dataFiles(process.cwd()))

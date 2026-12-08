@@ -5,7 +5,7 @@
  *   node scripts/rebuild-aggregates.ts
  */
 
-import { rebuildAggregates } from '../src/lib/submissionAction.ts'
+import { rebuildAggregates } from '../src/lib/storeMaintenance.ts'
 import { dataFiles } from './files.ts'
 
 const written = rebuildAggregates(dataFiles(process.cwd()))

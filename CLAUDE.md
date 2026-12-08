@@ -24,7 +24,8 @@ ESLint (`eslint.config.js`) enforces the import bans below, dynamic `import()` i
 `tests/unit/importCycles.test.ts` fails on any import cycle, type-only ones included.
 
 - **`src/data`:** the headset catalogue (`headsets.ts`), plain data that `src/lib` reads.
-- **`src/lib`:** pure domain logic, unit tested. Returns codes and numbers, never English. It may
+- **`src/lib`:** pure domain logic, unit tested. Returns codes and numbers, never English, except
+  `actionComments.ts`, the English comments the submission Action posts on issues. It may
   not import `vue`, `src/components`, `src/state`, `src/i18n`, `src/pages` or `src/platform`, nor
   use browser globals (`window`, `document`, `navigator`, `localStorage`, `location`, timers…):
   it takes what it needs as a parameter. Untrusted JSON is read with the checks in `json.ts`
