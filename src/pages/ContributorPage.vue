@@ -5,19 +5,15 @@
  * headset opens with the measure ticked.
  */
 import { computed, shallowRef } from 'vue'
-import { headsetName } from '../components/headsetName.ts'
-import { wordsFor } from '../i18n/messages.ts'
 import { routeHref } from '../lib/hashRoute.ts'
 import type { Loaded } from '../lib/publishedFiles.ts'
 import type { ContributorEntry } from '../lib/siteData.ts'
-import { toolNameOf, tools } from '../lib/submission.ts'
-import { tuningOf } from '../lib/storeSchema.ts'
+import { toolNameOf } from '../lib/submission.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import { useDataSource } from '../state/dataSource.ts'
-import { measureListCells, measureListColumnsFor } from './columns.ts'
+import { contributorGroupsOf } from './contributor/contributorGroups.ts'
 import { useKeyedLoad } from './keyedLoad.ts'
 import IssueLink from './measures/IssueLink.vue'
-import { sentDetailsOf } from './measures/sentDetails.ts'
 import ToolResultLink from './measures/ToolResultLink.vue'
 
 const props = defineProps<{ readonly login: string }>()
@@ -45,28 +41,7 @@ const entries = computed(() => (loaded.value?.ok === true ? loaded.value.value :
 /** GitHub's own spelling of the login, which the address may write in another case. */
 const name = computed(() => entries.value[0]?.entry.author ?? props.login)
 
-const groups = computed(() =>
-  tools
-    .map((tool) => ({
-      tool,
-      columns: measureListColumnsFor(tool, messages.measureList),
-      rows: entries.value
-        .filter((listed) => listed.tool === tool)
-        .map(({ issue, headset, entry }) => {
-          const { created, toolLink } = sentDetailsOf(entry)
-          return {
-            issue,
-            headset: headsetName({ headset }),
-            href: routeHref({ page: 'headset', headset, measure: { tool, issue } }),
-            figures: measureListCells(entry.submission),
-            tuning: wordsFor(messages.measureLabels.tunings, tuningOf(entry.submission)),
-            created: created ?? '—',
-            toolLink,
-          }
-        }),
-    }))
-    .filter((group) => group.rows.length > 0),
-)
+const groups = computed(() => contributorGroupsOf(entries.value, messages))
 </script>
 
 <template>
