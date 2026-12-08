@@ -25,45 +25,6 @@ const measureBrowserImport = {
   message: 'Reach the browser with `useMeasureBrowser()` from src/state/measureBrowser.ts; only src/main.ts binds it.',
 }
 
-// The templates whose words all come from messages/en.json, so a bare word in one is a missed message.
-// src/pages/HowItWorksPage.vue stays one page per language and never joins this list.
-const migratedTemplates = [
-  'src/App.vue',
-  'src/FramedNotice.vue',
-  'src/components/DataIndexState.vue',
-  'src/components/FilterPanel.vue',
-  'src/components/MeasurePreview.vue',
-  'src/components/ValuesInBold.vue',
-  'src/components/radar/RadarChart.vue',
-  'src/components/radar/RadarOptions.vue',
-  'src/components/radar/RadarPanel.vue',
-  'src/pages/AddMeasurePage.vue',
-  'src/pages/ComparePage.vue',
-  'src/pages/ContributorPage.vue',
-  'src/pages/HeadsetPage.vue',
-  'src/pages/HomePage.vue',
-  'src/pages/MeasurePage.vue',
-  'src/pages/NotFoundPage.vue',
-  'src/pages/addMeasure/FaceFitStep.vue',
-  'src/pages/addMeasure/HeadsetStep.vue',
-  'src/pages/addMeasure/KeepMeasureButtons.vue',
-  'src/pages/addMeasure/ReviewStep.vue',
-  'src/pages/addMeasure/SavedMeasureCard.vue',
-  'src/pages/addMeasure/SetupStep.vue',
-  'src/pages/addMeasure/StepWizard.vue',
-  'src/pages/addMeasure/ToolStep.vue',
-  'src/pages/addMeasure/ValuesStep.vue',
-  'src/pages/compare/CompareTable.vue',
-  'src/pages/headset/CatalogInfo.vue',
-  'src/pages/headset/DirectionStats.vue',
-  'src/pages/headset/RenderedAverageSection.vue',
-  'src/pages/measures/HighestButton.vue',
-  'src/pages/measures/IssueLink.vue',
-  'src/pages/measures/MeasureListSection.vue',
-  'src/pages/measures/SubmissionList.vue',
-  'src/pages/measures/ToolResultLink.vue',
-]
-
 // Symbols and the site's name read the same in every language.
 const bareStringAllowlist = [
   ...['(', ')', ',', '.', '&', '+', '-', '=', '*', '/', '%', '!', '?', ':', '[', ']', '{', '}', '<', '>'],
@@ -145,7 +106,10 @@ export default defineConfigWithVueTs(
     rules: { 'no-restricted-imports': ['error', { patterns: [dataSourceImport, measureBrowserImport] }] },
   },
   {
-    files: migratedTemplates,
+    // Every template's words come from messages/en.json, so a bare word in one is a missed message.
+    files: ['src/**/*.vue'],
+    // How it works is a long explanation that stays one page per language.
+    ignores: ['src/pages/HowItWorksPage.vue'],
     rules: { 'vue/no-bare-strings-in-template': ['error', { allowlist: bareStringAllowlist, attributes: bareStringAttributes }] },
   },
 )
