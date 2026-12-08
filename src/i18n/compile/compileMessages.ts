@@ -8,7 +8,7 @@
 
 import { languageModule, typeModule } from './emitMessages.ts'
 import { readMessageFile, type Checked, type MessageFile } from './messageFile.ts'
-import { parseMessage, type MessagePart, type ParameterKind, type ParsedMessage } from './messageSyntax.ts'
+import { parseMessage, pluralCategoriesOf, type MessagePart, type ParameterKind, type ParsedMessage } from './messageSyntax.ts'
 
 export interface MessageSource {
   /** Such as `messages/en.json`; problems name it. */
@@ -57,8 +57,9 @@ const describeKind = (kind: ParameterKind): string => (kind.kind === 'choice' ? 
 
 function parsedMessages(file: MessageFile, problems: string[]): Map<string, ParsedMessage> {
   const parsed = new Map<string, ParsedMessage>()
+  const categories = pluralCategoriesOf(file.language)
   for (const [key, source] of file.messages) {
-    const result = parseMessage(source, file.language)
+    const result = parseMessage(source, categories)
     if (result.ok) parsed.set(key, result.message)
     else problems.push(`${file.path} "${key}" ${result.problem}`)
   }

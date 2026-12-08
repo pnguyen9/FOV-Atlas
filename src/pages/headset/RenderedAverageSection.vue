@@ -2,7 +2,6 @@
 /** The model's averaged rendered field of view: mean, spread and count per value, and how much units differ. */
 import { computed } from 'vue'
 import { formatDegrees } from '../../lib/degrees.ts'
-import { unitDifferenceSentence } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { renderedSummaries, unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
@@ -31,7 +30,7 @@ const rows = computed(() =>
 
 const warning = computed(() => {
   const difference = loadedAverage.value === null ? null : unitDifference(loadedAverage.value)
-  return difference === null ? null : unitDifferenceSentence(words, difference)
+  return difference === null ? null : words.unitDifference({ degrees: formatDegrees(difference) })
 })
 </script>
 

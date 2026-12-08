@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { readMessageFile } from '../../src/i18n/compile/messageFile'
-import { parseMessage, type MessagePart } from '../../src/i18n/compile/messageSyntax'
+import { parseMessage, pluralCategoriesOf, type MessagePart } from '../../src/i18n/compile/messageSyntax'
 import { messages } from '../../src/i18n/generated/en'
-import { aroundValue, aroundValues, dotLabel, headsetLines, leftOutSentence, unitDifferenceSentence } from '../../src/i18n/sentences'
+import { aroundValue, aroundValues, dotLabel, headsetLines, leftOutSentence } from '../../src/i18n/sentences'
 import { directions } from '../../src/lib/submission'
 import { readMessageSources } from '../../scripts/messageFiles'
 
@@ -31,13 +31,6 @@ describe('leftOutSentence', () => {
 
   it.each(directions)('names %s in lower case', (direction) => {
     expect(leftOutSentence(messages.measure, [{ eye: 'left', direction }])).toContain(`: left eye, ${direction}.`)
-  })
-})
-
-describe('unitDifferenceSentence', () => {
-  it('words how far apart a model’s units draw, in degrees to one decimal', () => {
-    expect(unitDifferenceSentence(messages.renderedAverage, 10)).toBe("Headsets of this model differ by up to 10.0°: they don't all draw the same picture.")
-    expect(unitDifferenceSentence(messages.renderedAverage, 3.25)).toBe("Headsets of this model differ by up to 3.3°: they don't all draw the same picture.")
   })
 })
 
@@ -151,7 +144,7 @@ describe('the messages cut around a value', () => {
     const file = readMessageFile(path, text)
     if (!file.ok) throw new Error(file.problems.join('\n'))
     for (const [key, parameter] of cutMessages) {
-      const parsed = parseMessage(file.value.messages.get(key) ?? '', file.value.language)
+      const parsed = parseMessage(file.value.messages.get(key) ?? '', pluralCategoriesOf(file.value.language))
       if (!parsed.ok) throw new Error(`${path} "${key}" ${parsed.problem}`)
       expect([key, [...timesWorded(parsed.message.parts, parameter)]]).toEqual([key, [1]])
     }
@@ -159,7 +152,7 @@ describe('the messages cut around a value', () => {
 
   it('finds a value worded twice, or in only some cases', () => {
     const timesIn = (source: string): number[] => {
-      const parsed = parseMessage(source, 'en')
+      const parsed = parseMessage(source, pluralCategoriesOf('en'))
       return parsed.ok ? [...timesWorded(parsed.message.parts, 'link')] : []
     }
     expect(timesIn('{link} and {link}')).toEqual([2])

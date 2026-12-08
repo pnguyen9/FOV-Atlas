@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { parseMessage, type ParsedMessage } from '../../src/i18n/compile/messageSyntax'
+import { parseMessage, pluralCategoriesOf, type ParsedMessage } from '../../src/i18n/compile/messageSyntax'
 
 const parsed = (source: string, language = 'en'): ParsedMessage => {
-  const result = parseMessage(source, language)
+  const result = parseMessage(source, pluralCategoriesOf(language))
   if (!result.ok) throw new Error(result.problem)
   return result.message
 }
 const problemOf = (source: string, language = 'en'): string => {
-  const result = parseMessage(source, language)
+  const result = parseMessage(source, pluralCategoriesOf(language))
   return result.ok ? '' : result.problem
 }
 
@@ -64,7 +64,7 @@ describe('parseMessage', () => {
   })
 
   it('checks plural categories against the language', () => {
-    expect(parseMessage('{count, plural, few {#} other {#}}', 'pl').ok).toBe(true)
+    expect(parseMessage('{count, plural, few {#} other {#}}', pluralCategoriesOf('pl')).ok).toBe(true)
     expect(problemOf('{count, plural, few {#} other {#}}', 'en')).toContain('is not valid ICU MessageFormat')
   })
 

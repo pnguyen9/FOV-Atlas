@@ -62,12 +62,19 @@ function merged(name: string, known: ParameterKind | undefined, used: ParameterK
   throw new SyntaxProblem(`uses {${name}} both as a number and as a select`)
 }
 
-function pluralCategories(language: string, type: Intl.PluralRuleType): PluralCategory[] {
-  return new Intl.PluralRules(language, { type }).resolvedOptions().pluralCategories
+/** The plural categories a language's messages may name, for numbers and for ordinals. */
+export interface PluralCategories {
+  readonly cardinal: readonly PluralCategory[]
+  readonly ordinal: readonly PluralCategory[]
 }
 
-/** Parses `source`, a message in `language`, or says why it can't be compiled. */
-export function parseMessage(source: string, language: string): Parsed {
+export function pluralCategoriesOf(language: string): PluralCategories {
+  const categoriesOf = (type: Intl.PluralRuleType): PluralCategory[] => new Intl.PluralRules(language, { type }).resolvedOptions().pluralCategories
+  return { cardinal: categoriesOf('cardinal'), ordinal: categoriesOf('ordinal') }
+}
+
+/** Parses `source`, a message in the language whose `categories` are given, or says why it can't be compiled. */
+export function parseMessage(source: string, categories: PluralCategories): Parsed {
   const parameters = new Map<string, ParameterKind>()
   const use = (name: string, kind: ParameterKind): void => {
     if (!parameterName.test(name)) throw new SyntaxProblem(`names a parameter {${name}}: use a word of letters and digits, starting lower-case`)
@@ -129,8 +136,8 @@ export function parseMessage(source: string, language: string): Parsed {
   try {
     const tokens = parse(source, {
       strict: true,
-      cardinal: pluralCategories(language, 'cardinal'),
-      ordinal: pluralCategories(language, 'ordinal'),
+      cardinal: [...categories.cardinal],
+      ordinal: [...categories.ordinal],
     })
     return { ok: true, message: { parts: partsOf(tokens, null), parameters } }
   } catch (error) {

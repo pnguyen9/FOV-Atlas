@@ -9,8 +9,8 @@ import type { GeneratedModule, MessageSource } from '../src/i18n/compile/compile
 
 /** The language whose file sets the keys, the parameters and the `Messages` type. */
 export const sourceLanguage = 'en'
-export const messagesDirectory = 'messages'
-export const generatedDirectory = 'src/i18n/generated'
+const messagesDirectory = 'messages'
+const generatedDirectory = 'src/i18n/generated'
 
 /** Orders modules by file name, code unit by code unit, the order `readGeneratedModules` returns. */
 export const byFileName = (first: GeneratedModule, second: GeneratedModule): number =>

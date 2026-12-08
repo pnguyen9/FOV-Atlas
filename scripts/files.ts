@@ -1,4 +1,4 @@
-/** File access for the submission workflow; nothing else in the scripts touches the file system. */
+/** File access for the submission workflow; nothing else in the workflow's scripts touches the file system. */
 
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve, sep } from 'node:path'

@@ -15,11 +15,6 @@ export function dotLabel(words: Messages['radar'], direction: Direction, degrees
   return eye === undefined ? words.dotLabel(named) : words.dotLabelOneEye({ ...named, eye })
 }
 
-/** The warning for a model whose units report drawn pictures up to `degrees` apart. */
-export function unitDifferenceSentence(words: Messages['renderedAverage'], degrees: number): string {
-  return words.unitDifference({ degrees: formatDegrees(degrees) })
-}
-
 /** The sentence listing the directions a finished measure left out. */
 export function leftOutSentence(words: Messages['measure'], unsettled: readonly EyeDirection[]): string {
   const listed = unsettled.map(({ eye, direction }) =>
