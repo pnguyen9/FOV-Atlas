@@ -18,26 +18,40 @@ Node version in `.nvmrc` (`nvm use`).
 
 ## Architecture
 
-Dependencies point inward: pages → components → state → lib. ESLint (`eslint.config.js`) enforces
-the import bans below; `tests/unit/importCycles.test.ts` fails on any import cycle, type-only ones
-included.
+Dependencies point inward: pages → components → state → lib → data. `src/i18n` sits beside
+`src/state` (it may import lib), and `src/platform` sits outside, bound only by `src/main.ts`.
+ESLint (`eslint.config.js`) enforces the import bans below, dynamic `import()` included;
+`tests/unit/importCycles.test.ts` fails on any import cycle, type-only ones included.
 
-- **`src/lib`:** pure domain logic, unit tested. Returns codes and numbers, never English; it may
-  not import `src/i18n` or `src/pages`.
+- **`src/data`:** the headset catalogue (`headsets.ts`), plain data that `src/lib` reads.
+- **`src/lib`:** pure domain logic, unit tested. Returns codes and numbers, never English. It may
+  not import `vue`, `src/components`, `src/state`, `src/i18n`, `src/pages` or `src/platform`, nor
+  use browser globals (`window`, `document`, `navigator`, `localStorage`, `location`, timers…):
+  it takes what it needs as a parameter. Untrusted JSON is read with the checks in `json.ts`
+  (`ownField` for a single field).
 - **`src/state`:** per-visit state from `create*()` factories (`createCompareState`,
-  `createLocalMeasures`), provided and injected under `InjectionKey`s (`provide*()`/`use*()`).
-  No module singletons. May not import `src/i18n` or `src/pages`.
-- **`src/components`:** shared views; may not import `src/pages`.
+  `createLocalMeasures`), provided and injected under `InjectionKey`s (`provide*()`/`use*()`), and
+  the reactive route (`route.ts`, `useHashRoute`, over the pure parsing in `lib/hashRoute.ts`).
+  No module singletons. May not import `src/components`, `src/i18n`, `src/pages` or `src/platform`.
+- **`src/i18n`:** messages and the code that words lib's codes; may not import `src/components`,
+  `src/state`, `src/pages` or `src/platform`.
+- **`src/platform`:** browser adapters (`browserXr.ts`, `browserStorage.ts`) that touch
+  `navigator`, `document` and `window`; they may import lib types only, never state, i18n or views.
+- **`src/components`:** shared views; may not import `src/pages` or `src/platform`.
 - **`src/pages`:** each page is a view; its logic sits in presenter composables beside it
-  (`compare/useComparePresenter.ts`, `measure/useMeasureRun.ts`, `measures/useMeasurePicks.ts`,
-  `useKeyedLoad` in `toolFigures.ts`), tested without the template.
+  (`compare/useComparePresenter.ts`, `measure/useMeasureRun.ts`, `measures/useMeasurePicks.ts`),
+  tested without the template. Code several pages share sits at the top of `src/pages`:
+  `columns.ts` (figure columns of Compare, the headset page and the measure lists), `keyedLoad.ts`
+  (`useKeyedLoad`, which keeps only the answer to the latest request), `toolFigures.ts` and
+  `dataIndex.ts`.
 - **Composition roots:** `src/main.ts` binds the outside world once: `fetch` (through
   `createPublishedFiles`), WebXR and browser storage (the `MeasureBrowser` under
-  `measureBrowserKey`, loading `lib/browserXr` lazily) and the messages. `src/App.vue` creates and
-  provides the per-visit state. `fetch` is a restricted global everywhere else in `src`.
+  `measureBrowserKey`, loading `platform/browserXr` lazily as its own chunk) and the messages.
+  `src/App.vue` creates and provides the per-visit state and passes `window` to `useHashRoute`.
+  `fetch` is a restricted global everywhere else in `src`.
 - **Data access:** pages and components call `useDataSource()` (`src/state/dataSource.ts`, which
   wraps the provided files in `createDataSource`) and the Measure page `useMeasureBrowser()`;
-  importing `createDataSource`, `createPublishedFiles`, `browserXr` or `browserStorage` there is a
+  importing `createDataSource`, `createPublishedFiles` or anything in `src/platform` there is a
   lint error. Tests build the same state with `tests/unit/visitState.ts` (`freshVisitState`,
   `providedMessages`, `providedMeasureBrowser`) and serve files from memory with
   `tests/unit/serveSite.ts` (`serveSite`); they never stub the global `fetch` or use `vi.mock`.
