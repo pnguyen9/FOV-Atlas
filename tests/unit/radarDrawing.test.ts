@@ -70,6 +70,7 @@ describe('chartCurvesOf', () => {
       mean: false,
     })
     expect(second?.dashed).toBe(true)
+    expect(chartCurvesOf([single], { ...shapes, through: '7' })[0]?.emphasised).toBe(false)
     expect(chartCurvesOf([single], { ...shapes, eyeMode: 'left' })[0]?.shape).toBe(atlasBeyond.measures.left)
   })
 
@@ -159,6 +160,7 @@ describe('the keys under the chart', () => {
     expect(showsUnmeasuredIn([curveOf(partial)], null)).toBe(true)
     expect(showsUnmeasuredIn([], partial)).toBe(true)
     expect(showsUnmeasuredIn([], null)).toBe(false)
+    expect(showsUnmeasuredIn([curveOf(atlasBeyond.measures.left)], null)).toBe(false)
   })
 
   it('explains one-eye angles when a curve has some', () => {

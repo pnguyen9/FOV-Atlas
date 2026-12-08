@@ -55,6 +55,14 @@ describe('createSubmissionRows', () => {
     expect(again?.figures).toBe(once?.figures)
     expect(again).not.toBe(once)
   })
+
+  it('works the cells out anew for an entry replaced under the same issue', () => {
+    const rowsOf = createSubmissionRows()
+    const [before] = rowsOf([listed(-1, 'ignored', vrhpBeyond)])
+    const [after] = rowsOf([listed(-1, 'ignored', vrhpBeyondDeepSet)])
+    expect(after?.figures).not.toBe(before?.figures)
+    expect(after?.figures).toEqual(measureListCells(vrhpBeyondDeepSet))
+  })
 })
 
 describe('submissionColumnsFor', () => {
@@ -102,7 +110,6 @@ describe('submissionColumnsFor', () => {
       'Studioform 3 mm cushion',
     ])
   })
-
 })
 
 describe('sortSubmissionRows', () => {

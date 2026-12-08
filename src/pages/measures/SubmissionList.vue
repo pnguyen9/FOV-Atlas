@@ -8,6 +8,7 @@
  * header sorts the list by its column, and the header tick box ticks or unticks every row at once.
  */
 import { computed } from 'vue'
+import { colourClass } from '../../components/radar/radarDrawing.ts'
 import { gazeLabelOf, tuningLabelOf } from '../../components/measureLabels.ts'
 import { cornerMaskReportOf } from '../../lib/ceiling.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
@@ -45,6 +46,10 @@ function sortBy(column: SubmissionColumn): void {
   compareState.measureSort = sortAfterClick(compareState.measureSort, column)
 }
 
+const swatchClassOf = (issue: number): string | undefined => {
+  const slot = props.slots.get(issue)
+  return slot === undefined ? undefined : colourClass(slot)
+}
 const tickedRows = computed(() => sortedRows.value.filter((row) => props.slots.has(row.issue)))
 const tickAllLabel = computed(() =>
   tickedRows.value.length > 0 ? 'Take every measure off the radar' : 'Show the measures on the radar, from the top of the list while colours last',
@@ -116,7 +121,7 @@ function toggleAll(): void {
           <td class="text-cell">
             <span
               class="swatch"
-              :class="slots.has(issue) ? `series-${slots.get(issue)}` : undefined"
+              :class="swatchClassOf(issue)"
             /><template v-if="naming.issue === null">
               {{ naming.sender }}<span class="tag">compare only</span>
               <button
