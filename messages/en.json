@@ -292,6 +292,7 @@
   "measureList.figureTitles.widthGap": "Rendered width of each eye’s picture, as the link gives it, minus the width measured; left eye / right eye",
   "@measureList.highest": "The button ticking a list's highest measure alone; kind and basis say how the tool's highest is chosen.",
   "measureList.highest.button": "Highest",
+  "measureList.highest.hint": "Ticks only the {kind, select, largest {largest measure} widest {widest measure} other {}}, judged by {basis, select, area {the area both eyes see} pictureWidth {the width of one eye} horizontal {the horizontal of both eyes} other {}}.",
   "@measureList.you": "Names the visitor as the sender of their own measure, added to compare only.",
   "measureList.you": "you",
   "measureList.compareOnly": "compare only",
@@ -318,7 +319,6 @@
   "@measureList.older": "The button loading older measures; retry replaces it after a page failed to load.",
   "measureList.older": "Show older measures",
   "measureList.retry": "Try again",
-  "measureList.highest.hint": "Ticks only the {kind, select, largest {largest measure} widest {widest measure} other {}}, judged by {basis, select, area {the area both eyes see} pictureWidth {the width of one eye} horizontal {the horizontal of both eyes} other {}}.",
 
   "@compare": "The Compare page: one measuring tool at a time, its headsets as a table or on a radar.",
   "compare.heading": "Compare headsets",

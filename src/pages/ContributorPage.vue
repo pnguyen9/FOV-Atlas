@@ -5,7 +5,7 @@
  * headset opens with the measure ticked.
  */
 import { computed, shallowRef, watch } from 'vue'
-import { headsetName } from '../components/measureLabels.ts'
+import { headsetName } from '../components/headsetName.ts'
 import { wordsFor } from '../i18n/messages.ts'
 import { routeHref } from '../lib/hashRoute.ts'
 import type { Loaded } from '../lib/publishedFiles.ts'

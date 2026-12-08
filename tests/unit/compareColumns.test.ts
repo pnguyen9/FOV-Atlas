@@ -16,7 +16,7 @@ import { aggregatePages } from '../../src/lib/storeAggregation'
 import { emptyPage } from '../../src/lib/storeSchema'
 import { withEntry } from '../../src/lib/storeUpdates'
 import { tools, type Submission } from '../../src/lib/submission'
-import { headsetName } from '../../src/components/measureLabels'
+import { headsetName } from '../../src/components/headsetName'
 import { renderedAverageOf } from '../../src/lib/renderedAverage'
 import { atlasBeyond, atlasBeyondSecond, testHmdQuest, vrhpBeyond, vrhpIndex, wimfovBeyond } from './siteFixtures'
 

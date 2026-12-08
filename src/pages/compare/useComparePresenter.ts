@@ -10,7 +10,7 @@ import { leadingFigureOfRow, type CompareRow, type MeasureRow } from './columns.
 import { createMeasureList, listedEntry, loadOlder, loadUntilListed, type MeasureList } from '../measures/measureList.ts'
 import { useMeasurePicks } from '../measures/useMeasurePicks.ts'
 import { loadToolFigures, useKeyedLoad } from '../toolFigures.ts'
-import { headsetName } from '../../components/measureLabels.ts'
+import { headsetName } from '../../components/headsetName.ts'
 import { aggregateSeries, measureSeries, type RadarSeries } from '../../components/radar/radarSeries.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { highestKindOf } from '../../lib/measureRanking.ts'

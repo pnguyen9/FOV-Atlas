@@ -5,7 +5,7 @@
  * `localMeasures.ts`), then asks where to look at it.
  */
 import { computed, inject, ref } from 'vue'
-import { headsetName } from '../../components/measureLabels.ts'
+import { headsetName } from '../../components/headsetName.ts'
 import { wordsFor } from '../../i18n/messages.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'

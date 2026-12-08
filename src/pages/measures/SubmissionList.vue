@@ -20,7 +20,6 @@ import { useCompareState } from '../../state/compareState.ts'
 import { useLocalMeasures } from '../../state/localMeasures.ts'
 import {
   createSubmissionRows,
-  senderNameOf,
   sortAfterClick,
   sortSubmissionRows,
   submissionColumnsFor,
@@ -131,7 +130,7 @@ function toggleAll(): void {
               class="swatch"
               :class="swatchClassOf(issue)"
             /><template v-if="naming.local">
-              {{ senderNameOf(naming, words) }}<span class="tag">{{ words.compareOnly }}</span>
+              {{ words.you }}<span class="tag">{{ words.compareOnly }}</span>
               <button
                 type="button"
                 class="remove-button small"

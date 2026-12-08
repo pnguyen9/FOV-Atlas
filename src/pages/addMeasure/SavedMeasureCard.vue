@@ -7,7 +7,7 @@
 import { ref, watch } from 'vue'
 import { savedMeasureProblem, type SavedMeasureError } from './savedMeasureWords.ts'
 import { maximumMeasureTextLength, parseMeasureInput, parseMeasureParameter, type MeasureFileResult } from '../../lib/measureFile.ts'
-import { headsetName } from '../../components/measureLabels.ts'
+import { headsetName } from '../../components/headsetName.ts'
 import { toolNameOf, type KeptSubmission } from '../../lib/submission.ts'
 
 const props = defineProps<{

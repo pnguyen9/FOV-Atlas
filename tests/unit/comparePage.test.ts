@@ -460,7 +460,9 @@ describe('ComparePage picked measures', () => {
     expect(tabSection(wrapper).text()).toContain('Tick the measures that stand for each headset')
     expect(tabAuthors(wrapper)).toEqual(['nova-wren', 'quiet-owl', 'lens-fox'])
     expect(tickedAuthors(wrapper)).toEqual(['lens-fox'])
+    expect(tabSection(wrapper).find('input[aria-label="Show the measure sent by lens-fox in issue 3 on the radar"]').exists()).toBe(true)
     expect(measureRowNames(wrapper)).toEqual(['Bigscreen Beyond 2 · lens-fox #3'])
+    expect(wrapper.find('.measure-row input').attributes('aria-label')).toBe('Stop comparing the measure sent by lens-fox in issue 3')
     expect(wrapper.find('.group-row').text()).toBe('Picked measures')
     expect(wrapper.find('.measure-row .swatch').classes()).toContain('series-1')
     expect(wrapper.find('.measure-row').findAll('td').slice(2).map((cell) => cell.text())).toEqual(['97.0° / 95.8°', '96.9° / 96.7°', '59.0°', '1', '0.0° / 0.9°'])
@@ -579,6 +581,9 @@ describe('ComparePage local measures', () => {
     const wrapper = await mountPage('radar')
     expect(wrapper.find('.curve.dashed').exists()).toBe(true)
     expect(wrapper.find('.legend').text()).toContain('Valve Index · you')
+    await clickButton(wrapper, 'What you see')
+    await clickButton(wrapper, 'Valve Index · you')
+    expect(wrapper.text()).toContain('through your measure on the Valve Index')
   })
 
   it('gives a headset with only the visitor’s measure of the tool a row with its model’s average, until it is removed', async () => {
