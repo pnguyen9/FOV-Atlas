@@ -9,7 +9,7 @@ import {
   unitDifferenceWords,
   type RenderedAverage,
 } from '../../lib/renderedAverage.ts'
-import { loadedValue, type Loaded } from '../../lib/siteData.ts'
+import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
 
 const props = defineProps<{
   /** Null while loading; a loaded null when the model has no average. */

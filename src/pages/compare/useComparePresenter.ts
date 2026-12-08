@@ -15,10 +15,11 @@ import { aggregateSeries, highestMeasureWords, measureSeries, type RadarSeries }
 import { combineCells, figuresOfCombined, figuresOfMeasure, highestIssueOf, type Combined } from '../../lib/fovStats.ts'
 import type { CompareView } from '../../lib/hashRoute.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
-import { loadedValue, type Loaded } from '../../lib/siteData.ts'
+import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
 import { showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
 import { headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '../../lib/submissionStore.ts'
 import { slotOf, useCompareState } from '../../state/compareState.ts'
+import { useDataSource } from '../../state/dataSource.ts'
 import { isLocalIssue, measureNamingOf, useLocalMeasures } from '../../state/localMeasures.ts'
 
 type DataIndexRef = Readonly<Ref<Loaded<DataIndex> | null>>
@@ -82,6 +83,7 @@ interface ChosenMeasure {
 
 export function useComparePresenter({ index, view }: ComparePresenterOptions): ComparePresenter {
   const compareState = useCompareState()
+  const dataSource = useDataSource()
   const { keepHeadsets, nextMeasureSlot, pickHeadset, setMeasures, slotsFull, tickMeasureAlone, toggleMeasure } = compareState
   const { hasLocalMeasures, localEntriesOf, localHeadsetsOf, measuredHeadsetsOf } = useLocalMeasures()
 
@@ -166,7 +168,7 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
     },
     /** A headset with only the visitor's own measures of the tool has no figures, but still a row. */
     load: ({ dataIndex, tool }) =>
-      loadToolFigures({
+      loadToolFigures(dataSource, {
         dataIndex,
         tool,
         headsets: [...measuredHeadsetsOf(headsetsOf(dataIndex, tool).keys(), tool)],
@@ -220,7 +222,7 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
             opened.set(pick.key, existing)
             continue
           }
-          const list = createMeasureList(tool, pick.key, headsetsOf(dataIndex, tool).get(pick.key)?.pages ?? 0, () => localEntriesOf(tool, pick.key))
+          const list = createMeasureList(dataSource, tool, pick.key, headsetsOf(dataIndex, tool).get(pick.key)?.pages ?? 0, () => localEntriesOf(tool, pick.key))
           opened.set(pick.key, list)
           void openList(list)
         }

@@ -1,12 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createApp, effectScope, ref, shallowRef, type EffectScope } from 'vue'
 import { useComparePresenter, type ComparePresenter } from '../../src/pages/compare/useComparePresenter'
 import type { CompareView } from '../../src/lib/hashRoute'
-import { loadIndex, type Loaded } from '../../src/lib/siteData'
+import type { Loaded } from '../../src/lib/publishedFiles'
 import type { DataIndex } from '../../src/lib/submissionStore'
 import { compareStateKey } from '../../src/state/compareState'
 import { localMeasuresKey } from '../../src/state/localMeasures'
+import { publishedFilesKey } from '../../src/state/publishedFiles'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles, vrhpBeyond } from './siteFixtures'
 import { freshVisitState, type VisitState } from './visitState'
@@ -17,13 +18,12 @@ let scopes: EffectScope[] = []
 
 beforeEach(() => {
   site = serveSite(siteFiles())
-  visit = freshVisitState()
+  visit = freshVisitState(site.publishedFiles)
 })
 
 afterEach(() => {
   for (const scope of scopes) scope.stop()
   scopes = []
-  vi.unstubAllGlobals()
 })
 
 /** Runs a composable with the visit's state provided, as the app root provides it, without mounting a page. */
@@ -31,6 +31,7 @@ function runWithVisit<Result>(composable: () => Result): Result {
   const app = createApp({})
   app.provide(compareStateKey, visit.compareState)
   app.provide(localMeasuresKey, visit.localMeasures)
+  app.provide(publishedFilesKey, site.publishedFiles)
   const scope = effectScope()
   scopes.push(scope)
   const result = app.runWithContext(() => scope.run(composable))
@@ -39,7 +40,7 @@ function runWithVisit<Result>(composable: () => Result): Result {
 }
 
 async function loadedIndex(): Promise<Loaded<DataIndex>> {
-  const index = await loadIndex()
+  const index = await site.dataSource.loadIndex()
   site.requested.length = 0
   return index
 }
@@ -78,16 +79,11 @@ describe('useComparePresenter', () => {
 
   it('drops the figures of a tool left while they load', async () => {
     const { presenter } = await startPresenter()
-    const served = globalThis.fetch
     let answerLeftTool = (): void => {}
     const leftToolAnswered = new Promise<void>((resolve) => {
       answerLeftTool = resolve
     })
-    vi.stubGlobal('fetch', async (url: string) => {
-      const response = served(url)
-      if (url.includes('/aggregates/vrhp/')) await leftToolAnswered
-      return response
-    })
+    site.holdBack = (path) => (path.startsWith('data/aggregates/vrhp/') ? leftToolAnswered : Promise.resolve())
     visit.compareState.chooseTool('vrhp')
     await flushPromises()
     visit.compareState.chooseTool('wimfov')

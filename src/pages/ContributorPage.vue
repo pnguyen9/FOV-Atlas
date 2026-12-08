@@ -7,15 +7,19 @@
 import { computed, shallowRef, watch } from 'vue'
 import { headsetName, tuningLabelOf } from '../components/measureLabels.ts'
 import { routeHref } from '../lib/hashRoute.ts'
-import { loadContributorEntries, type ContributorEntry, type Loaded } from '../lib/siteData.ts'
+import type { Loaded } from '../lib/publishedFiles.ts'
+import type { ContributorEntry } from '../lib/siteData.ts'
 import { toolNameOf, tools } from '../lib/submission.ts'
 import { tuningOf } from '../lib/submissionStore.ts'
+import { useDataSource } from '../state/dataSource.ts'
 import { measureListCells, measureListColumnsFor } from './compare/columns.ts'
 import IssueLink from './measures/IssueLink.vue'
 import { sentDetailsOf } from './measures/sentDetails.ts'
 import ToolResultLink from './measures/ToolResultLink.vue'
 
 const props = defineProps<{ readonly login: string }>()
+
+const { loadContributorEntries } = useDataSource()
 
 /** Null while loading. */
 const loaded = shallowRef<Loaded<ContributorEntry[]> | null>(null)

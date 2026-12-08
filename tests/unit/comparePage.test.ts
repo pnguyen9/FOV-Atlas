@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ComparePage from '../../src/pages/ComparePage.vue'
 import { serveSite, type ServedSite } from './serveSite'
@@ -13,12 +13,8 @@ enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   site = serveSite(siteFiles())
-  visit = freshVisitState()
+  visit = freshVisitState(site.publishedFiles)
   window.location.hash = '#compare'
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
 })
 
 async function mountPage(view: 'table' | 'radar' = 'table'): Promise<VueWrapper> {

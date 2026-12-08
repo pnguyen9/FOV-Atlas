@@ -26,10 +26,11 @@ import { combineCells, figuresOfCombined, highestIssueOf } from '../lib/fovStats
 import { catalogHeadset } from '../lib/headsets.ts'
 import { routeHref, type LinkedMeasure } from '../lib/hashRoute.ts'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
-import { loadFigures, loadRenderedAverage, loadedValue, type Loaded } from '../lib/siteData.ts'
+import { loadedValue, type Loaded } from '../lib/publishedFiles.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../lib/submission.ts'
 import { headsetsOf, type Aggregate } from '../lib/submissionStore.ts'
 import { seriesSlotCount, togglePick, useCompareState, type SeriesPick } from '../state/compareState.ts'
+import { useDataSource } from '../state/dataSource.ts'
 import { measureNamingOf, useLocalMeasures } from '../state/localMeasures.ts'
 
 const props = withDefaults(defineProps<{ readonly headset: string; readonly measure?: LinkedMeasure | null }>(), { measure: null })
@@ -40,6 +41,7 @@ const firstMeasureSlot = 2
 const catalog = computed(() => catalogHeadset(props.headset))
 
 const index = useDataIndex()
+const dataSource = useDataSource()
 const compareState = useCompareState()
 const { localEntriesOf, measuredHeadsetsOf } = useLocalMeasures()
 
@@ -78,7 +80,7 @@ useKeyedLoad({
   onWanted: () => {
     average.value = null
   },
-  load: ({ dataIndex, headset }) => loadRenderedAverage(dataIndex, headset),
+  load: ({ dataIndex, headset }) => dataSource.loadRenderedAverage(dataIndex, headset),
   onLoaded: (loaded) => {
     average.value = loaded
   },
@@ -121,10 +123,10 @@ useKeyedLoad({
     picks.value = []
   },
   load: async ({ dataIndex, tool: currentTool, headset }) => {
-    const opened = createMeasureList(currentTool, headset, headsetsOf(dataIndex, currentTool).get(headset)?.pages ?? 0, () =>
+    const opened = createMeasureList(dataSource, currentTool, headset, headsetsOf(dataIndex, currentTool).get(headset)?.pages ?? 0, () =>
       localEntriesOf(currentTool, headset),
     )
-    const [loadedAggregate] = await Promise.all([loadFigures(dataIndex, currentTool, headset), loadOlder(opened)])
+    const [loadedAggregate] = await Promise.all([dataSource.loadFigures(dataIndex, currentTool, headset), loadOlder(opened)])
     return { opened, loadedAggregate }
   },
   onLoaded: async ({ opened, loadedAggregate }, { tool: currentTool, measure: linked }) => {

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import App from '../../src/App.vue'
 import { encodeMeasureParameter } from '../../src/lib/measureFile'
 import { testHmdSubmission } from './fixtures'
-import { serveSite } from './serveSite'
+import { publishedFilesKey } from '../../src/state/publishedFiles'
+import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles } from './siteFixtures'
 
 /** Waits for the page to load: some pages are loaded only when first opened. */
@@ -22,19 +23,25 @@ async function goTo(hash: string): Promise<void> {
 
 describe('App', () => {
   let scrollTo = vi.fn()
+  let site: ServedSite
   beforeEach(() => {
     window.location.hash = ''
     scrollTo = vi.fn()
     vi.stubGlobal('scrollTo', scrollTo)
-    vi.stubGlobal('fetch', () => Promise.resolve({ ok: false, status: 404, text: () => Promise.resolve('') }))
+    site = serveSite()
   })
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
 
+  /** Mounts the app as `main.ts` does, with the site's files served by `site`. */
+  function mountApp(options: { attachTo?: HTMLElement } = {}): VueWrapper {
+    return mount(App, { ...options, global: { provide: { [publishedFilesKey as symbol]: site.publishedFiles } } })
+  }
+
   it('opens on the home page with the navigation', () => {
-    const wrapper = mount(App)
+    const wrapper = mountApp()
     expect(wrapper.find('h1').text()).toContain('How much do people really see')
     expect(wrapper.findAll('nav a').map((link) => link.text())).toEqual(['Home', 'Measure', 'Compare', 'Add a measure', 'How it works'])
     expect(wrapper.find('nav a[aria-current="page"]').text()).toBe('Home')
@@ -49,7 +56,7 @@ describe('App', () => {
     ['#headset/htc-vive/wimfov/3', 'HTC Vive', 'Compare'],
     ['#contributor/lens-fox', 'lens-fox', 'Compare'],
   ])('shows %s with its navigation entry marked', async (hash, heading, current) => {
-    const wrapper = mount(App, { attachTo: document.body })
+    const wrapper = mountApp({ attachTo: document.body })
     await goTo(hash)
     expect(wrapper.find('h1').text()).toBe(heading)
     expect(wrapper.find('nav a[aria-current="page"]').text()).toBe(current)
@@ -61,7 +68,7 @@ describe('App', () => {
   it('links the credits from the footer and carries a kept measure to "Add a measure"', async () => {
     const scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView
-    const wrapper = mount(App)
+    const wrapper = mountApp()
     const footerLink = wrapper.find('footer a')
     expect(footerLink.attributes('href')).toBe('#method/credits')
     await goTo('#method/credits')
@@ -73,14 +80,14 @@ describe('App', () => {
   })
 
   it('shows a missing page without marking any entry', async () => {
-    const wrapper = mount(App)
+    const wrapper = mountApp()
     await goTo('#nowhere')
     expect(wrapper.find('h1').text()).toBe('Page not found')
     expect(wrapper.find('nav a[aria-current="page"]').exists()).toBe(false)
   })
 
   it('keeps a half-filled form while another page is open', async () => {
-    const wrapper = mount(App)
+    const wrapper = mountApp()
     await goTo('#submit')
     await wrapper.find('input[value="testhmd"]').setValue()
     await goTo('#method')
@@ -89,8 +96,8 @@ describe('App', () => {
   })
 
   it('keeps the tool and the headsets ticked on Compare while another page is open', async () => {
-    serveSite(siteFiles())
-    const wrapper = mount(App)
+    site = serveSite(siteFiles())
+    const wrapper = mountApp()
     await goTo('#compare')
     const vrhpButton = wrapper.findAll('.segmented button').find((button) => button.text() === 'VR Headset Picker')
     await vrhpButton?.trigger('click')

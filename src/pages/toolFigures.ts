@@ -6,7 +6,8 @@
 
 import { onScopeDispose, watch } from 'vue'
 import type { RenderedAverage } from '../lib/renderedAverage.ts'
-import { loadFigures, loadRenderedAverage, type Loaded } from '../lib/siteData.ts'
+import type { Loaded } from '../lib/publishedFiles.ts'
+import type { DataSource } from '../lib/siteData.ts'
 import type { Tool } from '../lib/submission.ts'
 import type { Aggregate, DataIndex } from '../lib/submissionStore.ts'
 
@@ -29,7 +30,10 @@ async function byHeadset<Value>(headsets: readonly string[], load: (headset: str
   return new Map(await Promise.all(headsets.map(async (headset) => [headset, await load(headset)] as const)))
 }
 
-export async function loadToolFigures({ dataIndex, tool, headsets, averages }: FiguresRequest): Promise<LoadedFigures> {
+export async function loadToolFigures(
+  { loadFigures, loadRenderedAverage }: DataSource,
+  { dataIndex, tool, headsets, averages }: FiguresRequest,
+): Promise<LoadedFigures> {
   const [loadedAggregates, loadedAverages] = await Promise.all([
     byHeadset(headsets, (headset) => loadFigures(dataIndex, tool, headset)),
     byHeadset(averages ? headsets : [], (headset) => loadRenderedAverage(dataIndex, headset)),

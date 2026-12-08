@@ -6,12 +6,13 @@
 
 import { shallowReactive } from 'vue'
 import { submissionMatches, type FilterChoices } from '../../lib/fovStats.ts'
-import { loadPage } from '../../lib/siteData.ts'
+import type { DataSource } from '../../lib/siteData.ts'
 import type { Tool } from '../../lib/submission.ts'
 import { listedEntriesOf, type ListedEntry } from '../../lib/submissionStore.ts'
 import { isLocalIssue } from '../../state/localMeasures.ts'
 
 export interface MeasureList {
+  readonly dataSource: DataSource
   readonly tool: Tool
   readonly headset: string
   /** The visitor's own measures of the tool and headset, newest first. */
@@ -26,13 +27,18 @@ export interface MeasureList {
 }
 
 /** A list with nothing loaded yet; `pages` is how many the index says the headset has. */
-export const createMeasureList = (tool: Tool, headset: string, pages: number, localEntries: () => readonly ListedEntry[]): MeasureList =>
-  shallowReactive({ tool, headset, localEntries, published: [], nextPage: pages - 1, failed: false, pending: null })
+export const createMeasureList = (
+  dataSource: DataSource,
+  tool: Tool,
+  headset: string,
+  pages: number,
+  localEntries: () => readonly ListedEntry[],
+): MeasureList => shallowReactive({ dataSource, tool, headset, localEntries, published: [], nextPage: pages - 1, failed: false, pending: null })
 
 export const isLoading = (list: MeasureList): boolean => list.pending !== null
 
 async function loadNext(list: MeasureList): Promise<void> {
-  const loaded = await loadPage(list.tool, list.headset, list.nextPage)
+  const loaded = await list.dataSource.loadPage(list.tool, list.headset, list.nextPage)
   list.pending = null
   if (!loaded.ok) {
     list.failed = true

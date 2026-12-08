@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import ContributorPage from '../../src/pages/ContributorPage.vue'
 import { serveSite, type ServedSite } from './serveSite'
@@ -11,11 +11,7 @@ let visit: VisitState
 
 beforeEach(() => {
   site = serveSite(siteFiles())
-  visit = freshVisitState()
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
+  visit = freshVisitState(site.publishedFiles)
 })
 
 async function mountPage(login: string): Promise<VueWrapper> {

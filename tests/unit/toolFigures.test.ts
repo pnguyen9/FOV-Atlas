@@ -1,8 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { effectScope, ref, type EffectScope } from 'vue'
 import { loadToolFigures, useKeyedLoad } from '../../src/pages/toolFigures'
-import { loadIndex, loadedValue } from '../../src/lib/siteData'
+import { loadedValue } from '../../src/lib/publishedFiles'
 import type { Tool } from '../../src/lib/submission'
 import type { DataIndex } from '../../src/lib/submissionStore'
 import { serveSite, type ServedSite } from './serveSite'
@@ -18,11 +18,10 @@ beforeEach(() => {
 afterEach(() => {
   for (const scope of scopes) scope.stop()
   scopes = []
-  vi.unstubAllGlobals()
 })
 
 async function servedIndex(): Promise<DataIndex> {
-  const dataIndex = loadedValue(await loadIndex())
+  const dataIndex = loadedValue(await site.dataSource.loadIndex())
   if (dataIndex === null) throw new Error('the index did not load')
   site.requested.length = 0
   return dataIndex
@@ -30,7 +29,7 @@ async function servedIndex(): Promise<DataIndex> {
 
 describe('loadToolFigures', () => {
   it('loads the aggregates of the tool and the rendered averages when asked', async () => {
-    const loaded = await loadToolFigures({
+    const loaded = await loadToolFigures(site.dataSource, {
       dataIndex: await servedIndex(),
       tool: 'vrhp',
       headsets: ['bigscreen-beyond-2', 'valve-index', 'htc-vive'],
@@ -44,7 +43,7 @@ describe('loadToolFigures', () => {
   })
 
   it('leaves the rendered averages out unless asked', async () => {
-    const loaded = await loadToolFigures({ dataIndex: await servedIndex(), tool: 'wimfov', headsets: ['bigscreen-beyond-2'], averages: false })
+    const loaded = await loadToolFigures(site.dataSource, { dataIndex: await servedIndex(), tool: 'wimfov', headsets: ['bigscreen-beyond-2'], averages: false })
     expect([...loaded.aggregates.keys()]).toEqual(['bigscreen-beyond-2'])
     expect(loaded.averages.size).toBe(0)
     expect(site.requested.filter((path) => path.startsWith('data/rendered/'))).toEqual([])
