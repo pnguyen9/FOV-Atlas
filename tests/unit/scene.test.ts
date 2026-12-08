@@ -58,14 +58,13 @@ describe('scenePath', () => {
 describe('scenes', () => {
   const voidScene = sceneOf('void')
   if (voidScene.kind !== 'sketch') throw new Error('The grid void is a sketch')
-  it('projects the sketched scene once per reach', () => {
-    const shapes = sceneShapes(voidScene, 90, scale)
+  it('projects the sketched scene', () => {
+    const shapes = sceneShapes(voidScene, scale)
     expect(shapes.length).toBeGreaterThan(10)
-    expect(sceneShapes(voidScene, 90, scale)).toBe(shapes)
     expect(voidScene).toMatchObject({ kind: 'sketch', id: 'void' })
   })
   it('draws lines without fill and areas with one', () => {
-    const shapes = sceneShapes(voidScene, 90, scale)
+    const shapes = sceneShapes(voidScene, scale)
     expect(shapes.some((shape) => shape.fill === 'none' && shape.strokeOpacity === 0.7)).toBe(true)
     expect(shapes.some((shape) => shape.fill !== 'none' && shape.stroke === undefined)).toBe(true)
   })
@@ -73,7 +72,7 @@ describe('scenes', () => {
     const room = sceneOf('room')
     if (room.kind !== 'sketch') throw new Error('The living room is a sketch')
     expect(room.id).toBe('room')
-    expect(sceneShapes(room, 90, scale).some((shape) => shape.fill !== 'none' && shape.stroke === '#fafafa')).toBe(true)
+    expect(sceneShapes(room, scale).some((shape) => shape.fill !== 'none' && shape.stroke === '#fafafa')).toBe(true)
     expect(sceneOf('cockpit')).toMatchObject({ kind: 'photo', id: 'cockpit', photo: 'scenes/cockpit.webp' })
   })
 })

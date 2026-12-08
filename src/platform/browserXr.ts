@@ -4,7 +4,7 @@
  * here, once.
  */
 
-import type { MeasureEnvironment, TextPicture, XrLayerLike, XrSessionLike, XrSystemLike } from './webxrMeasure.ts'
+import type { MeasureEnvironment, TextPicture, XrLayerLike, XrSessionLike, XrSystemLike } from '../lib/webxrMeasure.ts'
 
 type LayerConstructor = new (session: XrSessionLike, gl: WebGLRenderingContext) => XrLayerLike
 

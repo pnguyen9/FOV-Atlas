@@ -5,12 +5,26 @@ import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescri
 // Rendering goes through reactive state and templates, never raw HTML or DOM lookups.
 const domRestriction = (property) => ({ property, message: 'Render through Vue templates.' })
 
-const sharedImportMessage = 'Shared code never imports from a page; take what it needs as a parameter.'
-const pagesImport = { group: ['**/pages/**'], message: sharedImportMessage }
+/**
+ * One import ban per layer: `group` for static imports and `source` for `import('…')`, which
+ * no-restricted-imports doesn't see.
+ */
+const layerBan = (name, message) => ({
+  pattern: { group: [`**/${name}/**`, `**/${name}`], message },
+  source: `(^|[/])${name}([/]|$)`,
+  message,
+})
 
+const pagesBan = layerBan('pages', 'Shared code never imports from a page; take what it needs as a parameter.')
+const componentsBan = layerBan('components', 'Inner layers never import a view; hand out data and let the view render it.')
+const stateBan = layerBan('state', 'Only views read the visit\'s state; take what is needed as a parameter.')
 // The library and the state hand out codes and numbers; the pages and components word them with `useMessages()`.
-const i18nImportMessage = 'Return a code here and word it in a page or component with `useMessages()`.'
-const i18nImport = { group: ['**/i18n/**', '**/i18n'], message: i18nImportMessage }
+const i18nBan = layerBan('i18n', 'Return a code here and word it in a page or component with `useMessages()`.')
+// Pages and components reach the headset and the browser's storage through the injected `useMeasureBrowser()`, so tests can fake them.
+const platformBan = layerBan('platform', 'Reach the browser with `useMeasureBrowser()` from src/state/measureBrowser.ts; only src/main.ts binds src/platform.')
+// The library is plain TypeScript; reactivity and lifecycle hooks belong in src/state or a presenter.
+const vueMessage = 'src/lib is framework free; put reactive code in src/state or a presenter.'
+const vueBan = { pattern: { group: ['vue', '@vue/*'], message: vueMessage }, source: '^(vue|@vue[/].*)$', message: vueMessage }
 
 // Components and pages read data through the injected `useDataSource()`, so tests can serve it from memory.
 const dataSourceImport = {
@@ -19,11 +33,38 @@ const dataSourceImport = {
   message: 'Read data with `useDataSource()` from src/state/dataSource.ts.',
 }
 
-// The Measure page reaches the headset and the browser's storage through the injected `useMeasureBrowser()`, so tests can fake them.
-const measureBrowserImport = {
-  group: ['**/lib/browserXr', '**/lib/browserXr.ts', '**/lib/browserStorage', '**/lib/browserStorage.ts'],
-  message: 'Reach the browser with `useMeasureBrowser()` from src/state/measureBrowser.ts; only src/main.ts binds it.',
-}
+/** The import rules of one folder: its layer bans, static and dynamic, and any extra static patterns. */
+const importRules = (bans, extraPatterns = []) => ({
+  'no-restricted-imports': ['error', { patterns: [...bans.map((ban) => ban.pattern), ...extraPatterns] }],
+  'no-restricted-syntax': ['error', ...bans.map((ban) => ({ selector: `ImportExpression[source.value=/${ban.source}/]`, message: ban.message }))],
+})
+
+const fetchGlobal = { name: 'fetch', message: 'Read data with `useDataSource()`; only src/main.ts binds fetch.' }
+
+// The browser's globals, which src/platform wraps and src/main.ts binds.
+const browserGlobals = [
+  'window',
+  'self',
+  'globalThis',
+  'document',
+  'navigator',
+  'location',
+  'history',
+  'localStorage',
+  'sessionStorage',
+  'indexedDB',
+  'screen',
+  'matchMedia',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'setTimeout',
+  'setInterval',
+  'alert',
+  'confirm',
+  'prompt',
+  'XMLHttpRequest',
+  'WebSocket',
+].map((name) => ({ name, message: 'src/lib is pure; take the browser object as a parameter and bind it in src/main.ts.' }))
 
 // Symbols and the site's name read the same in every language.
 const bareStringAllowlist = [
@@ -74,36 +115,37 @@ export default defineConfigWithVueTs(
     files: ['src/**'],
     ignores: ['src/main.ts'],
     rules: {
-      'no-restricted-globals': ['error', { name: 'fetch', message: 'Read data with `useDataSource()`; only src/main.ts binds fetch.' }],
+      'no-restricted-globals': ['error', fetchGlobal],
     },
   },
   {
-    // Shared components, state and the library serve every page, so they never reach into one.
-    files: ['src/components/**', 'src/lib/**', 'src/state/**'],
+    // Dependencies point inward: pages → components → state → lib. src/i18n sits beside state and
+    // src/platform beside the app root, the one place that binds it.
+    files: ['src/lib/**'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [pagesImport] }],
-      // no-restricted-imports sees only static imports; this catches `import('../pages/…')`.
-      'no-restricted-syntax': ['error', { selector: 'ImportExpression[source.value=/pages[/]/]', message: sharedImportMessage }],
+      ...importRules([pagesBan, componentsBan, stateBan, i18nBan, platformBan, vueBan]),
+      'no-restricted-globals': ['error', fetchGlobal, ...browserGlobals],
     },
   },
   {
-    files: ['src/lib/**', 'src/state/**'],
-    rules: {
-      'no-restricted-imports': ['error', { patterns: [pagesImport, i18nImport] }],
-      'no-restricted-syntax': [
-        'error',
-        { selector: 'ImportExpression[source.value=/pages[/]/]', message: sharedImportMessage },
-        { selector: 'ImportExpression[source.value=/i18n([/]|$)/]', message: i18nImportMessage },
-      ],
-    },
+    files: ['src/state/**'],
+    rules: importRules([pagesBan, componentsBan, i18nBan, platformBan]),
+  },
+  {
+    files: ['src/platform/**'],
+    rules: importRules([pagesBan, componentsBan, stateBan, i18nBan]),
+  },
+  {
+    files: ['src/i18n/**'],
+    rules: importRules([pagesBan, componentsBan, stateBan, platformBan]),
   },
   {
     files: ['src/components/**'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [pagesImport, dataSourceImport, measureBrowserImport] }] },
+    rules: importRules([pagesBan, platformBan], [dataSourceImport]),
   },
   {
     files: ['src/pages/**'],
-    rules: { 'no-restricted-imports': ['error', { patterns: [dataSourceImport, measureBrowserImport] }] },
+    rules: importRules([platformBan], [dataSourceImport]),
   },
   {
     // Size guards: each limit sits just above the largest file, function or branching in src when it was set, so it stops regressions.

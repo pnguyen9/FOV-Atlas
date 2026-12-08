@@ -110,13 +110,20 @@ const drawnOutlines = computed(() =>
   props.outlines.map((outline) => ({ ...outline, paths: outline.outlines.map((points) => outlinePath(points, scale.value)) })),
 )
 
+/** Apart from the scene view, so a new window, or new curves that keep the scale, don't project the scene again. */
+const sketchShapes = computed(() => {
+  if (props.scene === null) return []
+  const scene = sceneOf(props.scene)
+  return scene.kind === 'sketch' ? sceneShapes(scene, scale.value) : []
+})
+
 const sceneView = computed(() => {
   if (props.scene === null || props.window === null) return null
   const scene = sceneOf(props.scene)
   const outside = `M${String(-plotRadius)},${String(-plotRadius)}h${String(2 * plotRadius)}v${String(2 * plotRadius)}h${String(-2 * plotRadius)}Z`
   return {
     photo: scene.kind === 'photo' ? { href: `${import.meta.env.BASE_URL}${scene.photo}`, radius: scale.value(photoLimitDegrees) } : null,
-    shapes: scene.kind === 'sketch' ? sceneShapes(scene, reach.value, scale.value) : [],
+    shapes: sketchShapes.value,
     sky: scene.sky,
     ground: scene.ground,
     dimmer: `${outside} ${shapePath(props.window, scale.value)}`,

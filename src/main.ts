@@ -2,7 +2,7 @@ import { createApp } from 'vue'
 import { rootComponent } from './rootComponent'
 import { messages } from './i18n/generated/en'
 import { messagesKey } from './i18n/useMessages'
-import { browserStorage } from './lib/browserStorage'
+import { browserStorage } from './platform/browserStorage'
 import { createPublishedFiles } from './lib/publishedFiles'
 import { measureBrowserKey, type MeasureBrowser } from './state/measureBrowser'
 import { publishedFilesKey } from './state/publishedFiles'
@@ -12,7 +12,7 @@ const publishedFiles = createPublishedFiles({ fetcher: (url, init) => fetch(url,
 
 // The one place the site reaches the headset and the browser's storage. The headset code loads
 // with its first use, on the Measure page.
-const browserXrModule = () => import('./lib/browserXr')
+const browserXrModule = () => import('./platform/browserXr')
 const measureBrowser: MeasureBrowser = {
   xr: async () => (await browserXrModule()).browserXr(),
   environmentOn: async (canvas) => (await browserXrModule()).browserMeasureEnvironment(canvas),

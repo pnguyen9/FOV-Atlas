@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue'
 import { useMessages } from './i18n/useMessages.ts'
-import { navigation, navigationPageOf, routeHref, useHashRoute } from './lib/hashRoute.ts'
+import { navigation, navigationPageOf, routeHref } from './lib/hashRoute.ts'
 import HomePage from './pages/HomePage.vue'
 import HowItWorksPage from './pages/HowItWorksPage.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
 import { createCompareState, provideCompareState } from './state/compareState.ts'
 import { createLocalMeasures, provideLocalMeasures } from './state/localMeasures.ts'
+import { useHashRoute } from './state/route.ts'
 
 // The pages that measure, add or compare load when first opened, so the home page doesn't wait for them.
 const AddMeasurePage = defineAsyncComponent(() => import('./pages/AddMeasurePage.vue'))

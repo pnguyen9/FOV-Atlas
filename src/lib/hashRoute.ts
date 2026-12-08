@@ -9,7 +9,6 @@
  * the closest one.
  */
 
-import { onBeforeUnmount, readonly, ref, type Ref } from 'vue'
 import { isMeasureRoutePath, maximumEncodedLength, measureParameter, measureParameterOfLink, measureRoute } from './measureFile.ts'
 import { isHeadsetId, issueNumberPattern, loginPattern, tools, type Tool } from './submission.ts'
 
@@ -108,23 +107,4 @@ export function routeHref(route: Route): string {
 export function navigationPageOf(route: Route): PageName | null {
   if (route.page === 'headset' || route.page === 'contributor') return 'compare'
   return route.page === 'not-found' ? null : route.page
-}
-
-export interface HashSource {
-  readonly location: { readonly hash: string }
-  addEventListener(type: 'hashchange', listener: () => void): void
-  removeEventListener(type: 'hashchange', listener: () => void): void
-}
-
-/** The current route, following the address bar until the calling component unmounts. */
-export function useHashRoute(source: HashSource): Readonly<Ref<Route>> {
-  const route = ref<Route>(parseRoute(source.location.hash))
-  const update = (): void => {
-    route.value = parseRoute(source.location.hash)
-  }
-  source.addEventListener('hashchange', update)
-  onBeforeUnmount(() => {
-    source.removeEventListener('hashchange', update)
-  })
-  return readonly(route)
 }

@@ -316,17 +316,10 @@ function shapeOf(item: Item, scale: RadialScale): SceneShape | null {
   return { path: scenePath(clipped, true, scale), fill: item.fill, ...item.outline }
 }
 
-/** Projecting a scene is the slow part, so each scene is projected once per chart reach. */
-const projected = new Map<string, readonly SceneShape[]>()
-
-export function sceneShapes(scene: SketchScene, reach: number, scale: RadialScale): readonly SceneShape[] {
-  const key = `${scene.id}:${String(reach)}`
-  const cached = projected.get(key)
-  if (cached !== undefined) return cached
-  const shapes = scene.items().flatMap((item) => {
+/** The scene's sketch as drawn on a radar of this scale. Projecting is the slow part, so a chart keeps the result while scene and scale stay. */
+export function sceneShapes(scene: SketchScene, scale: RadialScale): readonly SceneShape[] {
+  return scene.items().flatMap((item) => {
     const shape = shapeOf(item, scale)
     return shape === null ? [] : [shape]
   })
-  projected.set(key, shapes)
-  return shapes
 }

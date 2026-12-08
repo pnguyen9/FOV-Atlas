@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { browserStorage } from '../../src/lib/browserStorage'
+import { browserStorage } from '../../src/platform/browserStorage'
 
 afterEach(() => {
   vi.restoreAllMocks()

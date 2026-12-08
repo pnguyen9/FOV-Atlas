@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { browserMeasureEnvironment, browserXr } from '../../src/lib/browserXr'
+import { browserMeasureEnvironment, browserXr } from '../../src/platform/browserXr'
 
 afterEach(() => {
   vi.unstubAllGlobals()
