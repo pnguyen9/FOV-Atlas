@@ -8,20 +8,17 @@
  * header sorts the list by its column, and the header tick box ticks or unticks every row at once.
  */
 import { computed } from 'vue'
-import { eyeDepthOptions, faceFitOptionOf, noseBridgeOptions, type FaceFitOption } from '../../components/faceFit.ts'
 import { gazeLabelOf, tuningLabelOf } from '../../components/measureLabels.ts'
-import { wordsFor } from '../../i18n/messages.ts'
-import { useMessages } from '../../i18n/useMessages.ts'
 import { cornerMaskReportOf } from '../../lib/ceiling.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
-import type { EyeDepth, NoseBridge, Tool } from '../../lib/submission.ts'
-import { tuningOf, type ListedEntry, type StoredEntry } from '../../lib/storeSchema.ts'
-import { measureListCells, measureListColumnsFor, type MeasureListCell } from '../compare/columns.ts'
+import type { Tool } from '../../lib/submission.ts'
+import { tuningOf, type ListedEntry } from '../../lib/storeSchema.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 import IssueLink from './IssueLink.vue'
-import { nextSort, sortByValue, sortDirectionOf, sortMarkOf, type SortValue } from '../../lib/listSort.ts'
+import { sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
 import { useCompareState } from '../../state/compareState.ts'
-import { measureNamingOf, useLocalMeasures, type MeasureNaming } from '../../state/localMeasures.ts'
-import { sentDetailsOf, type SentDetails } from './sentDetails.ts'
+import { useLocalMeasures } from '../../state/localMeasures.ts'
+import { createSubmissionRows, sortAfterClick, sortSubmissionRows, submissionColumnsFor, type SubmissionColumn } from './submissionColumns.ts'
 import ToolResultLink from './ToolResultLink.vue'
 
 const props = defineProps<{
@@ -34,83 +31,18 @@ const props = defineProps<{
 const emit = defineEmits<{ toggle: [issue: number] }>()
 
 const compareState = useCompareState()
-const ceilingWords = useMessages().ceiling
+const messages = useMessages()
+const ceilingWords = messages.ceiling
 const { removeLocalMeasure } = useLocalMeasures()
 
-interface EntryCells extends SentDetails {
-  readonly figures: readonly MeasureListCell[]
-  readonly eyeDepth: FaceFitOption<EyeDepth> | undefined
-  readonly noseBridge: FaceFitOption<NoseBridge> | undefined
-}
+const rowsOf = createSubmissionRows()
+const rows = computed(() => rowsOf(props.entries))
 
-/** A stored entry never changes, so its cells are worked out once, when it is first listed. */
-const cellsByEntry = new WeakMap<StoredEntry, EntryCells>()
+const headerColumns = computed(() => submissionColumnsFor(props.tool, messages))
+const sortedRows = computed(() => sortSubmissionRows(rows.value, headerColumns.value, compareState.measureSort))
 
-function cellsOf(entry: StoredEntry): EntryCells {
-  const known = cellsByEntry.get(entry)
-  if (known !== undefined) return known
-  const { submission } = entry
-  const cells: EntryCells = {
-    figures: measureListCells(submission),
-    eyeDepth: faceFitOptionOf(eyeDepthOptions, submission.face.eyeDepth),
-    noseBridge: faceFitOptionOf(noseBridgeOptions, submission.face.noseBridge),
-    ...sentDetailsOf(entry),
-  }
-  cellsByEntry.set(entry, cells)
-  return cells
-}
-
-interface Row extends EntryCells {
-  readonly issue: number
-  readonly entry: StoredEntry
-  readonly naming: MeasureNaming
-}
-
-const rows = computed<Row[]>(() =>
-  props.entries.map((listed) => ({ issue: listed.issue, entry: listed.entry, naming: measureNamingOf(listed), ...cellsOf(listed.entry) })),
-)
-
-interface HeaderColumn {
-  readonly id: string
-  readonly label: string
-  readonly title?: string | undefined
-  /** Words, left-aligned and sorted A to Z first; figures sort largest first. */
-  readonly words: boolean
-  readonly value: (row: Row) => SortValue
-}
-
-/** The rank of a face-fit answer in its options, so face fits sort from one end of the scale to the other. */
-const rankOf = <Value extends string>(options: readonly FaceFitOption<Value>[], option: FaceFitOption<Value> | undefined): number | undefined =>
-  option === undefined ? undefined : options.indexOf(option)
-
-const headerColumns = computed<HeaderColumn[]>(() => [
-  { id: 'sender', label: 'Sent by', words: true, value: (row) => row.naming.sender },
-  { id: 'eyeDepth', label: 'Eyes vs brow', words: true, value: (row) => rankOf(eyeDepthOptions, row.eyeDepth) },
-  { id: 'noseBridge', label: 'Nose bridge', words: true, value: (row) => rankOf(noseBridgeOptions, row.noseBridge) },
-  { id: 'tuning', label: 'Tuning', words: true, value: (row) => tuningLabelOf(tuningOf(row.entry.submission)) },
-  { id: 'gaze', label: 'Gaze', words: true, value: (row) => gazeLabelOf(row.entry.submission.gaze) },
-  { id: 'ipd', label: 'IPD', words: false, value: (row) => row.entry.submission.ipd ?? undefined },
-  ...measureListColumnsFor(props.tool).map(
-    (column, columnIndex): HeaderColumn => ({
-      id: column.id,
-      label: column.label,
-      title: column.title,
-      words: false,
-      value: (row) => row.figures.at(columnIndex)?.value,
-    }),
-  ),
-  { id: 'rendered', label: 'Rendered', words: true, value: (row) => wordsFor(ceilingWords.source, row.entry.submission.ceiling.source) },
-  { id: 'facialInterface', label: 'Facial interface', words: true, value: (row) => row.entry.submission.facialInterface || undefined },
-])
-
-/** A column the tool's list lacks keeps the list's own order. */
-const sortColumn = computed(() => headerColumns.value.find((column) => column.id === compareState.measureSort.column))
-const sortedRows = computed(() =>
-  sortColumn.value === undefined ? rows.value : sortByValue(rows.value, sortColumn.value.value, compareState.measureSort.descending),
-)
-
-function sortBy(column: HeaderColumn): void {
-  compareState.measureSort = nextSort(compareState.measureSort, column.id, !column.words)
+function sortBy(column: SubmissionColumn): void {
+  compareState.measureSort = sortAfterClick(compareState.measureSort, column)
 }
 
 const tickedRows = computed(() => sortedRows.value.filter((row) => props.slots.has(row.issue)))

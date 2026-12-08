@@ -77,6 +77,19 @@ export interface Messages {
     /** What a pointed-at dot says: the direction and the angle there, and the eye for a one-eye angle. */
     readonly dotLabel: (direction: Direction, degrees: number, eye?: Eye) => string
   }
+  /** The headers of a list of measures' own columns, beside the tool's figures. */
+  readonly measureList: {
+    readonly columns: {
+      readonly sender: string
+      readonly eyeDepth: string
+      readonly noseBridge: string
+      readonly tuning: string
+      readonly gaze: string
+      readonly ipd: string
+      readonly rendered: string
+      readonly facialInterface: string
+    }
+  }
   readonly measure: MeasureMessages
   /** Drawn in the headset while measuring. */
   readonly headset: HeadsetText

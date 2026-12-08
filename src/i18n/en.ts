@@ -104,6 +104,18 @@ export const en: Messages = {
       return eye === undefined ? named : `${named}, ${wordsFor(eyeNames, eye)} eye only`
     },
   },
+  measureList: {
+    columns: {
+      sender: 'Sent by',
+      eyeDepth: 'Eyes vs brow',
+      noseBridge: 'Nose bridge',
+      tuning: 'Tuning',
+      gaze: 'Gaze',
+      ipd: 'IPD',
+      rendered: 'Rendered',
+      facialInterface: 'Facial interface',
+    },
+  },
   measure: {
     failures: {
       'session-refused': "The headset didn't open. Check that it is connected and awake, then try again.",
