@@ -100,11 +100,13 @@ const commentValueLabels: Readonly<Record<RenderedValueName, string>> = {
   rightEyeDown: 'right eye, bottom edge',
   turn: 'outward turn of each eye’s picture',
 }
-const commentValueLabelsByName = new Map(Object.entries(commentValueLabels))
+const commentValueLabelsByName: ReadonlyMap<string, string> = new Map(Object.entries(commentValueLabels))
 
 /** Each value's words in the maintainers' note. */
 export function commentValueLabel(name: RenderedValueName): string {
-  return commentValueLabelsByName.get(name) ?? name
+  const label = commentValueLabelsByName.get(name)
+  if (label === undefined) throw new Error(`No comment label for ${name}`)
+  return label
 }
 
 function differenceSentence({ name, value, mean, count }: RenderedDifference): string {

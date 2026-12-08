@@ -59,6 +59,8 @@ describe('readEvent', () => {
     ['an issue number that is text', 'issues', payload({ number: '42' })],
     ['an invalid login', 'issues', payload({ login: 'some one' })],
     ['/withdraw from someone else', 'issue_comment', comment('/withdraw', 'other')],
+    ['/withdraw from a comment without a user', 'issue_comment', payload({ action: 'created', extra: { comment: { body: '/withdraw' } } })],
+    ['/withdraw from an invalid login', 'issue_comment', comment('/withdraw', 'some one')],
     ['another comment', 'issue_comment', comment('/withdraw please')],
     ['/recheck from the issue author', 'issue_comment', comment('/recheck')],
     ['/recheck from a contributor without write access', 'issue_comment', comment('/recheck', 'other', 'created', 'CONTRIBUTOR')],

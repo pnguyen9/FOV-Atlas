@@ -282,4 +282,8 @@ describe('toggledChoice', () => {
   it('treats ticking every choice as any value', () => {
     expect(toggledChoice(['stock'], 'tuned', choices)).toEqual([])
   })
+
+  it('compares the ticked values with the choices, not their count', () => {
+    expect(toggledChoice<string>(['stale'], 'stock', choices)).toEqual(['stale', 'stock'])
+  })
 })

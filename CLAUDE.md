@@ -20,16 +20,17 @@ Node version in `.nvmrc` (`nvm use`).
 
 Dependencies point inward: pages → components → state → lib → data. `src/i18n` sits beside
 `src/state` (it may import lib), and `src/platform` sits outside, bound only by `src/main.ts`.
-ESLint (`eslint.config.js`) enforces the import bans below, dynamic `import()` included;
-`tests/unit/importCycles.test.ts` fails on any import cycle, type-only ones included.
+ESLint (`eslint.config.js`) enforces the import bans below, dynamic `import()` included (its path
+must be a literal string); `tests/unit/importCycles.test.ts` fails on any import cycle, type-only
+ones included.
 
 - **`src/data`:** the headset catalogue (`headsets.ts`), plain data that `src/lib` reads.
 - **`src/lib`:** pure domain logic, unit tested. Returns codes and numbers, never English, except
   `actionComments.ts`, the English comments the submission Action posts on issues. It may
   not import `vue`, `src/components`, `src/state`, `src/i18n`, `src/pages` or `src/platform`, nor
-  use browser globals (`window`, `document`, `navigator`, `localStorage`, `location`, timers…):
-  it takes what it needs as a parameter. Untrusted JSON is read with the checks in `json.ts`
-  (`ownField` for a single field).
+  use browser globals (`window`, `document`, `navigator`, `localStorage`, `location`, timers…),
+  the clock (`Date.now()`, `new Date()`) or `Math.random()`: it takes what it needs as a parameter.
+  Untrusted JSON is read with the checks in `json.ts` (`ownField` for a single field).
 - **`src/state`:** per-visit state from `create*()` factories (`createCompareState`,
   `createLocalMeasures`), provided and injected under `InjectionKey`s (`provide*()`/`use*()`), and
   the reactive route (`route.ts`, `useHashRoute`, over the pure parsing in `lib/hashRoute.ts`).

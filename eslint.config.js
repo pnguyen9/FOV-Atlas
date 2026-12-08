@@ -33,10 +33,18 @@ const dataSourceImport = {
   message: 'Read data with `useDataSource()` from src/state/dataSource.ts.',
 }
 
-/** The import rules of one folder: its layer bans, static and dynamic, and any extra static patterns. */
-const importRules = (bans, extraPatterns = []) => ({
+// The dynamic import bans read the path, so a path computed at run time would slip past them.
+const computedImport = { selector: "ImportExpression[source.type!='Literal']", message: 'Import paths are literal strings, so the layer bans can read them.' }
+
+/** The import rules of one folder: its layer bans, static and dynamic, and any extra static patterns and syntax bans. */
+const importRules = (bans, { extraPatterns = [], extraSyntax = [] } = {}) => ({
   'no-restricted-imports': ['error', { patterns: [...bans.map((ban) => ban.pattern), ...extraPatterns] }],
-  'no-restricted-syntax': ['error', ...bans.map((ban) => ({ selector: `ImportExpression[source.value=/${ban.source}/]`, message: ban.message }))],
+  'no-restricted-syntax': [
+    'error',
+    computedImport,
+    ...bans.map((ban) => ({ selector: `ImportExpression[source.value=/${ban.source}/]`, message: ban.message })),
+    ...extraSyntax,
+  ],
 })
 
 const fetchGlobal = { name: 'fetch', message: 'Read data with `useDataSource()`; only src/main.ts binds fetch.' }
@@ -57,8 +65,15 @@ const browserGlobalNames = [
   'matchMedia',
   'requestAnimationFrame',
   'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'queueMicrotask',
   'setTimeout',
   'setInterval',
+  'clearTimeout',
+  'clearInterval',
+  'performance',
+  'crypto',
   'alert',
   'confirm',
   'prompt',
@@ -70,12 +85,37 @@ const browserGlobalNames = [
   'open',
   'print',
 ]
+// The clock and the random source are outside inputs too: src/lib takes them as parameters, so its results are repeatable.
+const libClockMessage = 'src/lib is pure; take the time or the random value as a parameter.'
+const libClockProperties = [
+  { object: 'Date', property: 'now', message: libClockMessage },
+  { object: 'Math', property: 'random', message: libClockMessage },
+]
+const libClockSyntax = [{ selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: libClockMessage }]
 const browserGlobals = (message) => browserGlobalNames.map((name) => ({ name, message }))
 const libGlobals = browserGlobals('src/lib is pure; take the browser object as a parameter and bind it in src/main.ts.')
 // Views reach the browser through seams the app roots bind, so tests can fake every side effect.
 const viewGlobals = browserGlobals(
   'Reach the browser through `useNavigate()`, `usePageBrowser()` or `useMeasureBrowser()` from src/state, which the app roots bind; a template ref covers focus, measuring and scrolling.',
 )
+
+const restrictedProperties = [
+  { object: 'document', property: 'write', message: 'Render through Vue templates.' },
+  ...[
+    'innerHTML',
+    'outerHTML',
+    'insertAdjacentHTML',
+    'querySelector',
+    'querySelectorAll',
+    'getElementById',
+    'getElementsByClassName',
+    'getElementsByTagName',
+  ].map(domRestriction),
+  // The bare global is restricted below, outside the app root.
+  ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: 'Read data with `useDataSource()`.' })),
+  // Files to download are served by src/platform/browserPage.ts, through `usePageBrowser()`.
+  ...['createObjectURL', 'revokeObjectURL'].map((property) => ({ object: 'URL', property, message: 'Serve a file with `usePageBrowser().fileUrlOf`.' })),
+]
 
 // Symbols and the site's name read the same in every language.
 const bareStringAllowlist = [
@@ -102,24 +142,7 @@ export default defineConfigWithVueTs(
   {
     rules: {
       'no-eval': 'error',
-      'no-restricted-properties': [
-        'error',
-        { object: 'document', property: 'write', message: 'Render through Vue templates.' },
-        ...[
-          'innerHTML',
-          'outerHTML',
-          'insertAdjacentHTML',
-          'querySelector',
-          'querySelectorAll',
-          'getElementById',
-          'getElementsByClassName',
-          'getElementsByTagName',
-        ].map(domRestriction),
-        // The bare global is restricted below, outside the app root.
-        ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: 'Read data with `useDataSource()`.' })),
-        // Files to download are served by src/platform/browserPage.ts, through `usePageBrowser()`.
-        ...['createObjectURL', 'revokeObjectURL'].map((property) => ({ object: 'URL', property, message: 'Serve a file with `usePageBrowser().fileUrlOf`.' })),
-      ],
+      'no-restricted-properties': ['error', ...restrictedProperties],
       'id-length': ['error', { min: 2, exceptions: ['_'] }],
     },
   },
@@ -136,8 +159,9 @@ export default defineConfigWithVueTs(
     // src/platform beside the app root, the one place that binds it.
     files: ['src/lib/**'],
     rules: {
-      ...importRules([pagesBan, componentsBan, stateBan, i18nBan, platformBan, vueBan]),
+      ...importRules([pagesBan, componentsBan, stateBan, i18nBan, platformBan, vueBan], { extraSyntax: libClockSyntax }),
       'no-restricted-globals': ['error', fetchGlobal, ...libGlobals],
+      'no-restricted-properties': ['error', ...restrictedProperties, ...libClockProperties],
     },
   },
   {
@@ -146,7 +170,14 @@ export default defineConfigWithVueTs(
   },
   {
     files: ['src/platform/**'],
-    rules: importRules([pagesBan, componentsBan, stateBan, i18nBan]),
+    rules: {
+      ...importRules([pagesBan, componentsBan, stateBan, i18nBan]),
+      // The adapters implement interfaces src/lib declares and call none of its code, so domain logic never hides in an adapter.
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['**/lib/**', '**/lib'], allowTypeImports: true, message: 'src/platform may import lib types only.' }] },
+      ],
+    },
   },
   {
     files: ['src/i18n/**'],
@@ -154,11 +185,11 @@ export default defineConfigWithVueTs(
   },
   {
     files: ['src/components/**'],
-    rules: { ...importRules([pagesBan, platformBan], [dataSourceImport]), 'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals] },
+    rules: { ...importRules([pagesBan, platformBan], { extraPatterns: [dataSourceImport] }), 'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals] },
   },
   {
     files: ['src/pages/**'],
-    rules: { ...importRules([platformBan], [dataSourceImport]), 'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals] },
+    rules: { ...importRules([platformBan], { extraPatterns: [dataSourceImport] }), 'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals] },
   },
   {
     // Size guards: each limit sits just above the largest file, function or branching in src when it was set, so it stops regressions.

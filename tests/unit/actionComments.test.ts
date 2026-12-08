@@ -9,7 +9,7 @@ import {
   notFoundComment,
   withdrawnComment,
 } from '../../src/lib/actionComments'
-import { renderedValueNames, type RenderedDifference } from '../../src/lib/renderedAverage'
+import { renderedValueNames, type RenderedDifference, type RenderedValueName } from '../../src/lib/renderedAverage'
 import { messages } from '../../src/i18n/generated/en'
 import { wordsFor } from '../../src/i18n/messages'
 import { atlasSubmission } from './fixtures'
@@ -35,6 +35,10 @@ describe('messageFor', () => {
 describe('commentValueLabel', () => {
   it.each(renderedValueNames)('words %s as the site does, in lower case', (name) => {
     expect(commentValueLabel(name)).toBe(wordsFor(messages.renderedAverage.valueLabels, name).toLowerCase())
+  })
+
+  it('throws on a name outside the rendered values', () => {
+    expect(() => commentValueLabel('unknown' as RenderedValueName)).toThrow('No comment label for unknown')
   })
 })
 
