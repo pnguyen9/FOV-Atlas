@@ -99,8 +99,14 @@ const viewGlobals = browserGlobals(
   'Reach the browser through `useNavigate()`, `usePageBrowser()` or `useMeasureBrowser()` from src/state, which the app roots bind; a template ref covers focus, measuring and scrolling.',
 )
 
+/** The rules of a view folder: its layer bans, and data and the browser reached only through what the app roots provide. */
+const viewRules = (bans) => ({
+  ...importRules(bans, { extraPatterns: [dataSourceImport] }),
+  'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals],
+})
+
 const restrictedProperties = [
-  { object: 'document', property: 'write', message: 'Render through Vue templates.' },
+  { object: 'document', ...domRestriction('write') },
   ...[
     'innerHTML',
     'outerHTML',
@@ -185,11 +191,11 @@ export default defineConfigWithVueTs(
   },
   {
     files: ['src/components/**'],
-    rules: { ...importRules([pagesBan, platformBan], { extraPatterns: [dataSourceImport] }), 'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals] },
+    rules: viewRules([pagesBan, platformBan]),
   },
   {
     files: ['src/pages/**'],
-    rules: { ...importRules([platformBan], { extraPatterns: [dataSourceImport] }), 'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals] },
+    rules: viewRules([platformBan]),
   },
   {
     // Size guards: each limit sits just above the largest file, function or branching in src when it was set, so it stops regressions.
