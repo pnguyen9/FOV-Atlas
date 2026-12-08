@@ -11,7 +11,9 @@ import {
 } from '../../src/lib/measureRanking'
 import { readFileSync } from 'node:fs'
 import { combineCells } from '../../src/lib/fovStats'
-import { aggregatePages, figuresOf, listedEntriesOf, parsePage } from '../../src/lib/submissionStore'
+import { aggregatePages } from '../../src/lib/storeAggregation'
+import { figuresOf } from '../../src/lib/figures'
+import { listedEntriesOf, parsePage } from '../../src/lib/storeSchema'
 import { atlasBeyond, testHmdQuest, vrhpBeyond } from './siteFixtures'
 
 describe('eye pairs', () => {

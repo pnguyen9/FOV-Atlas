@@ -8,7 +8,7 @@
 import { computed } from 'vue'
 import { largestAngle } from '../lib/fovStats.ts'
 import { radialScale, ringsOf, shapePoints } from '../lib/radarGeometry.ts'
-import { bothEyeFiguresOf } from '../lib/submissionStore.ts'
+import { bothEyeFiguresOf } from '../lib/figures.ts'
 import type { EyeMeasure, EyeMeasures } from '../lib/submission.ts'
 
 const props = defineProps<{ readonly measures: EyeMeasures }>()

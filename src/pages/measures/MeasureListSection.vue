@@ -3,7 +3,7 @@
 import SubmissionList from './SubmissionList.vue'
 import { isLoading, loadOlder, type MeasureList } from './measureList.ts'
 import type { Tool } from '../../lib/submission.ts'
-import type { ListedEntry } from '../../lib/submissionStore.ts'
+import type { ListedEntry } from '../../lib/storeSchema.ts'
 
 defineProps<{
   readonly tool: Tool

@@ -9,7 +9,7 @@ import type { RenderedAverage } from '../lib/renderedAverage.ts'
 import type { Loaded } from '../lib/publishedFiles.ts'
 import type { DataSource } from '../lib/siteData.ts'
 import type { Tool } from '../lib/submission.ts'
-import type { Aggregate, DataIndex } from '../lib/submissionStore.ts'
+import type { Aggregate, DataIndex } from '../lib/storeSchema.ts'
 
 export interface FiguresRequest {
   readonly dataIndex: DataIndex

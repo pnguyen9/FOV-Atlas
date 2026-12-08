@@ -8,7 +8,7 @@ import { eyeDepthOptions, noseBridgeOptions } from './faceFit.ts'
 import { gazeLabelOf, tuningLabelOf } from './measureLabels.ts'
 import { useCompareState } from '../state/compareState.ts'
 import type { FilterChoices } from '../lib/fovStats.ts'
-import { tunings } from '../lib/submissionStore.ts'
+import { tunings } from '../lib/storeSchema.ts'
 import { gazes } from '../lib/submission.ts'
 
 defineProps<{

@@ -5,7 +5,7 @@
  */
 
 import { computed, watch, type ComputedRef } from 'vue'
-import type { ListedEntry } from '../../lib/submissionStore.ts'
+import type { ListedEntry } from '../../lib/storeSchema.ts'
 import { useCompareState, type SeriesPick } from '../../state/compareState.ts'
 import { isLocalIssue } from '../../state/localMeasures.ts'
 import { isLoading, listedEntry, loadUntilListed, matchingEntries, type MeasureList } from './measureList.ts'

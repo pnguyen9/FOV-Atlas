@@ -1,18 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { createPublishedFiles, type Fetcher, type FetchedResponse } from '../../src/lib/publishedFiles'
 import { createDataSource, parseAggregate, publishedPath, type DataSource } from '../../src/lib/siteData'
-import {
-  aggregatePages,
-  emptyAggregate,
-  emptyContributor,
-  emptyIndex,
-  emptyPage,
-  serialize,
-  serializeContributor,
-  serializePage,
-  withEntry,
-  type ContributorMeasures,
-} from '../../src/lib/submissionStore'
+import { aggregatePages } from '../../src/lib/storeAggregation'
+import { emptyAggregate, emptyContributor, emptyIndex, emptyPage, type ContributorMeasures } from '../../src/lib/storeSchema'
+import { serialize, serializeContributor, serializePage } from '../../src/lib/storeSerialization'
+import { withEntry } from '../../src/lib/storeUpdates'
 import { renderedAverageOf } from '../../src/lib/renderedAverage'
 import type { Tool } from '../../src/lib/submission'
 import { atlasSubmission, testHmdSubmission } from './fixtures'

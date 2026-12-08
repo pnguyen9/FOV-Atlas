@@ -15,7 +15,7 @@
 import { execFileSync } from 'node:child_process'
 import { readIssueForm, repository, vrhpBodyWithFullLink } from '../src/lib/issueForm.ts'
 import { storedPages } from '../src/lib/submissionAction.ts'
-import { listedEntriesOf } from '../src/lib/submissionStore.ts'
+import { listedEntriesOf } from '../src/lib/storeSchema.ts'
 import { dataFiles } from './files.ts'
 
 const apply = process.argv.includes('--apply')

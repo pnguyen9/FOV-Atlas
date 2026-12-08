@@ -4,7 +4,9 @@ import { combineCells, meanShapeOf, type Filters } from '../../src/lib/fovStats'
 import { averagedHeadFrame, averagedPictureFrame, renderedAverageOf } from '../../src/lib/renderedAverage'
 import { renderedFrameOf } from '../../src/lib/ceiling'
 import type { Tool } from '../../src/lib/submission'
-import { aggregatePages, emptyPage, withEntry } from '../../src/lib/submissionStore'
+import { aggregatePages } from '../../src/lib/storeAggregation'
+import { emptyPage } from '../../src/lib/storeSchema'
+import { withEntry } from '../../src/lib/storeUpdates'
 import { atlasBeyond, atlasBeyondSecond, vrhpBeyond, wimfovBeyond } from './siteFixtures'
 
 const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }

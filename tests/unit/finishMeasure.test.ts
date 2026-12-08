@@ -14,7 +14,8 @@ import {
 } from '../../src/lib/measureSession'
 import { readRenderedViews } from '../../src/lib/renderedViews'
 import { runAction, type DataFiles } from '../../src/lib/submissionAction'
-import { pagePath, parsePage } from '../../src/lib/submissionStore'
+import { pagePath } from '../../src/lib/storeLayout'
+import { parsePage } from '../../src/lib/storeSchema'
 import { readingsOf, straightHeadset, turnedHeadset, type HeadsetShape } from './xrFixtures'
 
 /** A measure taken by a wearer who sees 90 % of what each direction draws. */

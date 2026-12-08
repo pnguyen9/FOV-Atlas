@@ -14,7 +14,9 @@ import {
   summarize,
 } from '../../src/lib/fovStats'
 import type { Filters } from '../../src/lib/fovStats'
-import { aggregatePages, emptyPage, withEntry, type ListedEntry, type Page } from '../../src/lib/submissionStore'
+import { aggregatePages } from '../../src/lib/storeAggregation'
+import { emptyPage, type ListedEntry, type Page } from '../../src/lib/storeSchema'
+import { withEntry } from '../../src/lib/storeUpdates'
 import type { Submission } from '../../src/lib/submission'
 import { atlasBeyond, testHmdQuest, vrhpBeyond, vrhpBeyondDeepSet, vrhpBeyondThird } from './siteFixtures'
 

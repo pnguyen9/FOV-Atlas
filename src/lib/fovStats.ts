@@ -1,5 +1,5 @@
 /**
- * The figures the compare pages show: from a headset's aggregate (see `submissionStore.ts`) for
+ * The figures the compare pages show: from a headset's aggregate (see `storeAggregation.ts`) for
  * everyone who matches the filters, or from a single measure. Every function takes one tool's
  * data at a time; nothing here combines measures of different tools.
  */
@@ -18,18 +18,9 @@ import {
   type Submission,
   type Tool,
 } from './submission.ts'
-import {
-  cellKey,
-  cellKeyParts,
-  figuresOf,
-  firstLeader,
-  type Aggregate,
-  type CellStats,
-  type FigureName,
-  type Leaders,
-  type Stat,
-  type Tuning,
-} from './submissionStore.ts'
+import { cellKey, cellKeyParts, type Aggregate, type CellStats, type Leaders, type Stat, type Tuning } from './storeSchema.ts'
+import { figuresOf, type FigureName } from './figures.ts'
+import { firstLeader } from './storeAggregation.ts'
 import { bothEyesShape } from './viewArea.ts'
 
 /** The soft filters: an empty list accepts any value, several values accept any of them. */
@@ -218,7 +209,7 @@ function highestOf(values: readonly (number | undefined)[]): number | undefined 
 
 export interface Figures {
   readonly count: number
-  /** The figures the measures' tool has, as `figuresOf` in `submissionStore.ts` works them out. */
+  /** The figures the measures' tool has, as `figuresOf` in `figures.ts` works them out. */
   readonly summaries: Readonly<Partial<Record<FigureName, Summary>>>
   /** The highest outer diagonal of either eye. */
   readonly diagonal: number | undefined

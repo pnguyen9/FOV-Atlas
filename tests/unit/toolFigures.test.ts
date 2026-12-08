@@ -4,7 +4,7 @@ import { effectScope, ref, type EffectScope } from 'vue'
 import { loadToolFigures, useKeyedLoad } from '../../src/pages/toolFigures'
 import { loadedValue } from '../../src/lib/publishedFiles'
 import type { Tool } from '../../src/lib/submission'
-import type { DataIndex } from '../../src/lib/submissionStore'
+import type { DataIndex } from '../../src/lib/storeSchema'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles } from './siteFixtures'
 

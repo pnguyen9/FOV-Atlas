@@ -1,0 +1,116 @@
+/**
+ * The figures worked out from one measure's angles: what each aggregate cell sums (see
+ * `storeAggregation.ts`), what the rankings compare (`measureRanking.ts`), and what the site shows
+ * for a single measure.
+ */
+
+import { toCenti } from './degrees.ts'
+import { angleOriginOf, hasViewArea, type EyeMeasures, type Submission } from './submission.ts'
+import { viewAreasOf } from './viewArea.ts'
+
+/**
+ * Figures worked out from each measure, in degrees but for the areas. Which ones a measure has
+ * depends on its tool and on whether it carries the rendered field of view of its own headset:
+ *
+ * - `horizontal`, `vertical`, `overlap`: both eyes together, for tools whose angles all start
+ *   straight ahead of the head (every tool but VR Headset Picker).
+ * - `area`, `overlapArea`: what either eye and both eyes at once see, in percent of the half
+ *   sphere in front, for the tools that outline each eye from straight ahead (`viewArea.ts`).
+ * - `leftWidth` … `rightHeight`: each eye on its own, for VR Headset Picker, whose angles start
+ *   at the centre of each eye's picture. Adding the left eye's left angle to the right eye's
+ *   right angle would mix two starting points on headsets that turn each eye's picture outward.
+ * - `rendered…`: what the measure's own headset reports it draws, in the tool's convention.
+ * - `…PastRendered`: the measured figure minus the rendered one, worked out per measure, so the
+ *   gap always sets a measure against its own headset. Below zero for every measure that stays
+ *   inside what is drawn; the highest is the smallest gap.
+ */
+export const figureNames = [
+  'horizontal',
+  'vertical',
+  'overlap',
+  'area',
+  'overlapArea',
+  'leftWidth',
+  'leftHeight',
+  'rightWidth',
+  'rightHeight',
+  'renderedHorizontal',
+  'renderedOverlap',
+  'renderedLeftWidth',
+  'renderedLeftHeight',
+  'renderedRightWidth',
+  'renderedRightHeight',
+  'horizontalPastRendered',
+  'leftWidthPastRendered',
+  'leftHeightPastRendered',
+  'rightWidthPastRendered',
+  'rightHeightPastRendered',
+] as const
+export type FigureName = (typeof figureNames)[number]
+/** The figures that can be below zero. */
+export const signedFigures: readonly FigureName[] = figureNames.filter((figure) => figure.endsWith('PastRendered'))
+
+type Figures = Partial<Record<FigureName, number>>
+
+/** Sums and differences in hundredths of a degree, so that a figure carries no float residue. */
+const sumOf = (first: number | undefined, second: number | undefined): number | undefined =>
+  first === undefined || second === undefined ? undefined : (toCenti(first) + toCenti(second)) / 100
+const differenceOf = (first: number | undefined, second: number | undefined): number | undefined =>
+  first === undefined || second === undefined ? undefined : (toCenti(first) - toCenti(second)) / 100
+
+function definedOnly(figures: Readonly<Record<string, number | undefined>>): Figures {
+  return Object.fromEntries(Object.entries(figures).filter(([, value]) => value !== undefined))
+}
+
+function perEyeFigures({ measures, ceiling }: Pick<Submission, 'measures' | 'ceiling'>): Figures {
+  const { left, right } = measures
+  const measured = {
+    leftWidth: sumOf(left.left, left.right),
+    leftHeight: sumOf(left.up, left.down),
+    rightWidth: sumOf(right.left, right.right),
+    rightHeight: sumOf(right.up, right.down),
+  }
+  if (ceiling.source !== 'link') return definedOnly(measured)
+  const { totals } = ceiling
+  return definedOnly({
+    ...measured,
+    renderedHorizontal: totals.binocularHorizontal,
+    renderedOverlap: totals.binocularHorizontalOverlap,
+    renderedLeftWidth: totals.leftHorizontal,
+    renderedLeftHeight: totals.leftVertical,
+    renderedRightWidth: totals.rightHorizontal,
+    renderedRightHeight: totals.rightVertical,
+    leftWidthPastRendered: differenceOf(measured.leftWidth, totals.leftHorizontal),
+    leftHeightPastRendered: differenceOf(measured.leftHeight, totals.leftVertical),
+    rightWidthPastRendered: differenceOf(measured.rightWidth, totals.rightHorizontal),
+    rightHeightPastRendered: differenceOf(measured.rightHeight, totals.rightVertical),
+  })
+}
+
+/** Both eyes' horizontal, vertical and overlap, for angles that all start straight ahead of the head. */
+export function bothEyeFiguresOf({ left, right }: EyeMeasures): Figures {
+  const leftVertical = sumOf(left.up, left.down)
+  const rightVertical = sumOf(right.up, right.down)
+  return definedOnly({
+    horizontal: sumOf(left.left, right.right),
+    vertical: leftVertical === undefined || rightVertical === undefined ? undefined : Math.max(leftVertical, rightVertical),
+    overlap: sumOf(left.right, right.left),
+  })
+}
+
+function bothEyeFigures({ tool, measures, ceiling }: Pick<Submission, 'tool' | 'measures' | 'ceiling'>): Figures {
+  const measured = hasViewArea(tool) ? definedOnly({ ...bothEyeFiguresOf(measures), ...viewAreasOf(measures) }) : bothEyeFiguresOf(measures)
+  if (ceiling.source !== 'measured') return measured
+  const renderedHorizontal = sumOf(ceiling.left.left, ceiling.right.right)
+  return definedOnly({
+    ...measured,
+    renderedHorizontal,
+    renderedOverlap: sumOf(ceiling.left.right, ceiling.right.left),
+    horizontalPastRendered: differenceOf(measured.horizontal, renderedHorizontal),
+  })
+}
+
+/** The figures a measure adds to its cell, and the site shows for a single measure. */
+export function figuresOf(submission: Pick<Submission, 'tool' | 'measures' | 'ceiling'>): Figures {
+  return angleOriginOf(submission.tool) === 'picture' ? perEyeFigures(submission) : bothEyeFigures(submission)
+}

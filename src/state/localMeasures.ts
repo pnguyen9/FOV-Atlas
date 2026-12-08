@@ -11,7 +11,7 @@
 import { inject, provide, shallowRef, type InjectionKey } from 'vue'
 import { slotOf, type CompareState } from './compareState.ts'
 import type { Submission, Tool } from '../lib/submission.ts'
-import type { ListedEntry } from '../lib/submissionStore.ts'
+import type { ListedEntry } from '../lib/storeSchema.ts'
 
 export const isLocalIssue = (issue: number): boolean => issue < 0
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** What a page listing measures says while the published index loads, or when it couldn't be loaded. */
 import type { Loaded } from '../lib/publishedFiles.ts'
-import type { DataIndex } from '../lib/submissionStore.ts'
+import type { DataIndex } from '../lib/storeSchema.ts'
 
 defineProps<{ readonly index: Loaded<DataIndex> | null }>()
 </script>

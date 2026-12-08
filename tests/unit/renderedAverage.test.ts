@@ -18,7 +18,7 @@ import {
   type RenderedAverage,
 } from '../../src/lib/renderedAverage'
 import { degreesOf, pictureVertical, radians } from '../../src/lib/ceiling'
-import { serialize } from '../../src/lib/submissionStore'
+import { serialize } from '../../src/lib/storeSerialization'
 import type { Submission } from '../../src/lib/submission'
 import { atlasBeyond, atlasBeyondSecond, atlasBeyondTuned, atlasIndex, atlasIndexWider, testHmdQuest, vrhpBeyond } from './siteFixtures'
 

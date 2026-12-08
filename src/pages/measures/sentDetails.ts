@@ -1,6 +1,6 @@
 /** What the measure lists say of when and how a measure was sent, next to its sender and issue. */
 
-import { issueDateOf, type StoredEntry } from '../../lib/submissionStore.ts'
+import { issueDateOf, type StoredEntry } from '../../lib/storeSchema.ts'
 import { toolResultLinkOf } from '../../lib/toolLink.ts'
 
 export interface SentDetails {

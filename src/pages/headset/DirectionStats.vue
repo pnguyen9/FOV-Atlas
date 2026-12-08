@@ -4,7 +4,8 @@ import { computed } from 'vue'
 import { formatDegrees } from '../../lib/degrees.ts'
 import { summarize, type Summary } from '../../lib/fovStats.ts'
 import { directions } from '../../lib/submission.ts'
-import type { CellStats, FigureName } from '../../lib/submissionStore.ts'
+import type { CellStats } from '../../lib/storeSchema.ts'
+import type { FigureName } from '../../lib/figures.ts'
 
 const props = defineProps<{ readonly stats: CellStats }>()
 

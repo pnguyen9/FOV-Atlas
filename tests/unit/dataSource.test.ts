@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import type { DataSource } from '../../src/lib/siteData'
-import { emptyIndex } from '../../src/lib/submissionStore'
+import { emptyIndex } from '../../src/lib/storeSchema'
 import { useDataSource } from '../../src/state/dataSource'
 import { providedFiles, serveSite } from './serveSite'
 

@@ -24,7 +24,9 @@ import { pictureVertical, roundCenti, type RenderedFrame } from './ceiling.ts'
 import { summarize } from './fovStats.ts'
 import { isPlainObject, isPositiveCount, parseJson } from './json.ts'
 import { isHeadsetId, maximumCantingDegrees, maximumTotalDegrees, type EdgeAngles, type Submission } from './submission.ts'
-import { accumulate, dataRoot, formatVersion, statOf, type Accumulator } from './submissionStore.ts'
+import { accumulate, statOf, type Accumulator } from './storeAggregation.ts'
+import { dataRoot } from './storeLayout.ts'
+import { formatVersion } from './storeSchema.ts'
 
 export const renderedPath = (headset: string): string => `${dataRoot}/rendered/${headset}.json`
 

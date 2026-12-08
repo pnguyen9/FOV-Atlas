@@ -4,21 +4,18 @@
  * pages in a browser; it is never part of `public/data`.
  */
 
+import { aggregatePages } from '../../src/lib/storeAggregation.ts'
+import { contributorPath } from '../../src/lib/storeLayout.ts'
 import {
-  aggregatePages,
-  contributorPath,
   emptyContributor,
   emptyPage,
   listedEntriesOf,
-  serialize,
-  serializeContributor,
-  serializePage,
-  withContributorMeasure,
-  withEntry,
   type ContributorMeasures,
   type Page,
   type StoredEntry,
-} from '../../src/lib/submissionStore.ts'
+} from '../../src/lib/storeSchema.ts'
+import { serialize, serializeContributor, serializePage } from '../../src/lib/storeSerialization.ts'
+import { withContributorMeasure, withEntry } from '../../src/lib/storeUpdates.ts'
 import { renderedAverageOf } from '../../src/lib/renderedAverage.ts'
 import type { EyeMeasure, Submission, Tool } from '../../src/lib/submission.ts'
 

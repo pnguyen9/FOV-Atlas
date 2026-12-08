@@ -11,7 +11,7 @@
 
 import { toCenti } from './degrees.ts'
 import { angleOriginOf, hasViewArea, type EyeMeasures, type Tool } from './submission.ts'
-import type { FigureName } from './submissionStore.ts'
+import type { FigureName } from './figures.ts'
 
 /** The figures of each eye the Compare table shows side by side, left then right. */
 export const eyePairs = {
@@ -33,7 +33,7 @@ export function eyePairFigures(pair: EyePair): readonly [FigureName, FigureName]
   return names
 }
 
-/** One measure's figures, as `figuresOf` in `submissionStore.ts` works them out. */
+/** One measure's figures, as `figuresOf` in `figures.ts` works them out. */
 export type MeasureFigures = Readonly<Partial<Record<FigureName, number>>>
 
 /**

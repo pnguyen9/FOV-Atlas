@@ -12,20 +12,10 @@ import {
   type ActionEvent,
   type DataFiles,
 } from '../../src/lib/submissionAction'
-import {
-  aggregatePath,
-  contributorPath,
-  emptyPage,
-  entriesPerPage,
-  indexPath,
-  lookupPath,
-  pagePath,
-  parseContributor,
-  parsePage,
-  serialize,
-  serializePage,
-  withEntry,
-} from '../../src/lib/submissionStore'
+import { aggregatePath, contributorPath, entriesPerPage, indexPath, lookupPath, pagePath } from '../../src/lib/storeLayout'
+import { emptyPage, parseContributor, parsePage } from '../../src/lib/storeSchema'
+import { serialize, serializePage } from '../../src/lib/storeSerialization'
+import { withEntry } from '../../src/lib/storeUpdates'
 import { parseRenderedAverage, renderedPath, renderedValueNames } from '../../src/lib/renderedAverage'
 import { en } from '../../src/i18n/en'
 import { wordsFor } from '../../src/i18n/messages'

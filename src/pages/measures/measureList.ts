@@ -8,7 +8,7 @@ import { shallowReactive } from 'vue'
 import { submissionMatches, type FilterChoices } from '../../lib/fovStats.ts'
 import type { DataSource } from '../../lib/siteData.ts'
 import type { Tool } from '../../lib/submission.ts'
-import { listedEntriesOf, type ListedEntry } from '../../lib/submissionStore.ts'
+import { listedEntriesOf, type ListedEntry } from '../../lib/storeSchema.ts'
 import { isLocalIssue } from '../../state/localMeasures.ts'
 
 export interface MeasureList {

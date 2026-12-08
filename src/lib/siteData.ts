@@ -1,5 +1,5 @@
 /**
- * The site's data, read from the published files (see `submissionStore.ts`).
+ * The site's data, read from the published files (see `storeSchema.ts`).
  *
  * The files are written by the submission Action, but whatever the browser receives is checked
  * again before use: its size (in `publishedFiles.ts`), and the frame and every number the pages
@@ -8,33 +8,27 @@
  */
 
 import { isCount, isPlainObject, isPositiveCount, parseJson } from './json.ts'
+import { aggregatePath, contributorPath, dataRoot, indexPath, pagePath } from './storeLayout.ts'
 import {
-  aggregatePath,
   aggregateVersion,
   cellKeyParts,
-  contributorPath,
-  dataRoot,
   emptyAggregate,
   emptyIndex,
-  figureNames,
   headsetsOf,
-  indexPath,
-  pagePath,
   parseContributor,
   parseIndex,
   parsePage,
-  signedFigures,
   type Aggregate,
   type CellStats,
   type DataIndex,
-  type FigureName,
   type Leader,
   type ListedEntry,
   type Location,
   type Page,
   type Stat,
   type StoredEntry,
-} from './submissionStore.ts'
+} from './storeSchema.ts'
+import { figureNames, signedFigures, type FigureName } from './figures.ts'
 import { parseRenderedAverage, renderedPath, type RenderedAverage } from './renderedAverage.ts'
 import { rankingsFor } from './measureRanking.ts'
 import type { Loaded, PublishedFiles } from './publishedFiles.ts'

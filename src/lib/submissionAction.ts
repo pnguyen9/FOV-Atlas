@@ -27,43 +27,29 @@ import {
 } from './renderedAverage.ts'
 import { formatDegrees } from './degrees.ts'
 import { loginPattern, readsOwnEdges, toolNameOf, tools, type Submission, type TextField, type Tool } from './submission.ts'
+import { aggregatePages } from './storeAggregation.ts'
+import { aggregatePath, contributorPath, entriesPerPage, indexPath, lookupNumberOf, lookupPath, pagePath } from './storeLayout.ts'
 import {
-  aggregatePages,
-  aggregatePath,
-  contributorPath,
   emptyContributor,
   emptyIndex,
   emptyLookup,
   emptyPage,
-  entriesPerPage,
   headsetsOf,
-  indexPath,
   isIssueTimestamp,
   listedEntriesOf,
-  lookupNumberOf,
-  lookupPath,
-  pagePath,
   parseContributor,
   parseIndex,
   parseLookup,
   parsePage,
-  serialize,
-  serializeContributor,
-  serializeLookup,
-  serializePage,
-  withContributorMeasure,
-  withEntry,
-  withLocation,
-  withoutEntry,
-  withRendered,
-  withSummary,
   type ContributorMeasures,
   type DataIndex,
   type IssueLookup,
   type Location,
   type Page,
   type StoredEntry,
-} from './submissionStore.ts'
+} from './storeSchema.ts'
+import { serialize, serializeContributor, serializeLookup, serializePage } from './storeSerialization.ts'
+import { withContributorMeasure, withEntry, withLocation, withoutEntry, withRendered, withSummary } from './storeUpdates.ts'
 
 /** The repository's data files, relative to its root. */
 export interface DataFiles {

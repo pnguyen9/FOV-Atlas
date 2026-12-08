@@ -12,7 +12,7 @@ import { figuresOfMeasure, type Figures, type Summary } from '../../lib/fovStats
 import { eyePairFigures, leadingFigureOf, type EyePair } from '../../lib/measureRanking.ts'
 import { renderedMean, type RenderedAverage, type RenderedValueName } from '../../lib/renderedAverage.ts'
 import type { Submission, Tool } from '../../lib/submission.ts'
-import type { FigureName } from '../../lib/submissionStore.ts'
+import type { FigureName } from '../../lib/figures.ts'
 import type { MeasureNaming } from '../../state/localMeasures.ts'
 import { withArea, type CompareColumnId } from '../../lib/compareColumnIds.ts'
 

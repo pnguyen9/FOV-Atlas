@@ -5,7 +5,7 @@
  *
  * Only FOV Atlas reads each eye's edges, so only its measures get an outline of their own on the
  * radar. A VR Headset Picker link carries per-eye and both-eye totals, which the figures compare
- * (see `figuresOf` in `submissionStore.ts`). On the radar, groups of FOV Atlas, VR Headset
+ * (see `figuresOf` in `figures.ts`). On the radar, groups of FOV Atlas, VR Headset
  * Picker and TestHMD measures are outlined with their model's averaged pictures
  * (`renderedAverage.ts`). WIMFOV has its own standard and gets none.
  *

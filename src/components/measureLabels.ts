@@ -2,7 +2,7 @@
 
 import { catalogHeadset, otherHeadset } from '../lib/headsets.ts'
 import type { Gaze } from '../lib/submission.ts'
-import type { Tuning } from '../lib/submissionStore.ts'
+import type { Tuning } from '../lib/storeSchema.ts'
 
 const tuningLabels: ReadonlyMap<Tuning, string> = new Map([
   ['stock', 'Stock'],
