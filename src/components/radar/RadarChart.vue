@@ -7,7 +7,6 @@ import { computed, ref, useId, watch } from 'vue'
 import { largestAngle } from '../../lib/fovStats.ts'
 import {
   directionPoint,
-  dotLabel,
   plotRadius,
   radarHalfSize,
   radialScale,
@@ -24,6 +23,7 @@ import {
 } from '../../lib/radarGeometry.ts'
 import { photoLimitDegrees, sceneOf, sceneShapes, type SceneName } from '../../lib/scene.ts'
 import type { EyeMeasure } from '../../lib/submission.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 import type { ChartCurve, ChartOutline } from './radarSeries.ts'
 
 const props = defineProps<{
@@ -38,6 +38,7 @@ const props = defineProps<{
   readonly highlighted?: string | null
 }>()
 
+const { dotLabel } = useMessages().radar
 const clipId = useId()
 const skyId = useId()
 

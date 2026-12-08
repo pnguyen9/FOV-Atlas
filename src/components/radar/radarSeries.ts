@@ -2,7 +2,7 @@
 
 import { renderedFrameOf, type OutlinePoint, type RenderedFrame } from '../../lib/ceiling.ts'
 import { meanShapeOf, type Combined, type OneEyeValue } from '../../lib/fovStats.ts'
-import { averagedHeadFrame, averagedPictureFrame, unitDifference, unitDifferenceWords, type RenderedAverage } from '../../lib/renderedAverage.ts'
+import { averagedHeadFrame, averagedPictureFrame, unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
 import { angleOriginOf, hasViewArea, showsRenderedAverage, type EyeMeasure, type EyeMeasures, type Submission, type Tool } from '../../lib/submission.ts'
 
@@ -34,8 +34,8 @@ export interface RadarSeries {
   readonly rendered: RenderedFrame | undefined
   /** Where the outline comes from, for the note under the chart. */
   readonly renderedNote: string
-  /** Said next to the note when units of the series' model report drawing noticeably different pictures. */
-  readonly renderedWarning: string | null
+  /** How far apart units of the series' model are, when they report drawing noticeably different pictures (see `unitDifference`). */
+  readonly unitDifference: number | null
   /** Completes "Clear: inside …" under "What you see". */
   readonly seeText: string
   /** Draws the rendered outline even while no shape of the series is shown: a headset whose measures are their own series. */
@@ -57,11 +57,6 @@ interface AggregateSeriesOptions {
   readonly average: Loaded<RenderedAverage | null> | null
 }
 
-const warningOf = (average: RenderedAverage | null): string | null => {
-  const difference = average === null ? null : unitDifference(average)
-  return difference === null ? null : unitDifferenceWords(difference)
-}
-
 function missingAverageNote(name: string, average: Loaded<RenderedAverage | null> | null): string {
   if (average === null) return `${name}: loading the model's average rendered field of view…`
   if (!average.ok) return `${name}: the model's average rendered field of view couldn't be loaded. Try again in a moment`
@@ -77,8 +72,8 @@ function averagedOutline(
   name: string,
   tool: Tool,
   loaded: Loaded<RenderedAverage | null> | null,
-): Pick<RadarSeries, 'rendered' | 'renderedNote' | 'renderedWarning'> {
-  if (!showsRenderedAverage(tool)) return { rendered: undefined, renderedNote: '', renderedWarning: null }
+): Pick<RadarSeries, 'rendered' | 'renderedNote' | 'unitDifference'> {
+  if (!showsRenderedAverage(tool)) return { rendered: undefined, renderedNote: '', unitDifference: null }
   const average = loadedValue(loaded)
   const rendered = angleOriginOf(tool) === 'picture' ? averagedPictureFrame(average) : averagedHeadFrame(average)
   const measureCount = average?.count ?? 0
@@ -88,7 +83,7 @@ function averagedOutline(
       rendered === undefined
         ? missingAverageNote(name, loaded)
         : `${name}: model average over ${String(measureCount)} ${measureCount === 1 ? 'FOV Atlas measure' : 'FOV Atlas measures'}`,
-    renderedWarning: warningOf(average),
+    unitDifference: average === null ? null : unitDifference(average),
   }
 }
 
@@ -155,7 +150,7 @@ export function measureSeries({ key, label, name, colour, dashed, seeText, submi
     drawn: drawn ?? null,
     rendered: ownOutline ? renderedFrameOf(submission) : undefined,
     renderedNote: ownOutline ? measureRenderedNote(name, submission) : '',
-    renderedWarning: null,
+    unitDifference: null,
     seeText,
   }
 }

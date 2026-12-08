@@ -9,11 +9,12 @@ import {
   savedDraft,
   setupProblems,
   stepReady,
-  valuesMessage,
+  isShownValuesProblem,
   valuesOf,
   vrhpPrefill,
-  headsetMessage,
+  headsetNameProblem,
   type MeasureDraft,
+  type SetupProblem,
   type ValuesProblem,
 } from '../../src/lib/measureDraft'
 import { wimfovResultLink } from '../../src/lib/wimfov'
@@ -76,18 +77,14 @@ describe('valuesOf', () => {
   })
 })
 
-describe('valuesMessage', () => {
+describe('isShownValuesProblem', () => {
   it('stays quiet while a field is not filled in', () => {
-    expect(valuesMessage('empty')).toBeNull()
-    expect(valuesMessage('no-tool')).toBeNull()
+    expect(isShownValuesProblem('empty')).toBe(false)
+    expect(isShownValuesProblem('no-tool')).toBe(false)
   })
 
-  it('warns about an edit link and explains why', () => {
-    expect(valuesMessage('wimfov-edit-link')).toContain('change or delete')
-  })
-
-  it.each<ValuesProblem>(['vrhp-too-short', 'wimfov-points-invalid', 'testhmd-out-of-range'])('explains %s', (problem) => {
-    expect(valuesMessage(problem)).toEqual(expect.any(String))
+  it.each<ValuesProblem>(['wimfov-edit-link', 'vrhp-too-short', 'wimfov-points-invalid', 'testhmd-out-of-range'])('shows %s', (problem) => {
+    expect(isShownValuesProblem(problem)).toBe(true)
   })
 })
 
@@ -132,11 +129,11 @@ describe('headset step', () => {
   })
 
   it('explains a name that cannot be sent, and only then', () => {
-    expect(headsetMessage(draftWith({ headset: 'other', otherHeadsetName: '' }))).toBeNull()
-    expect(headsetMessage(draftWith({ headset: 'other', otherHeadsetName: 'Boba 3' }))).toBeNull()
-    expect(headsetMessage(draftWith({ headset: 'htc-vive', otherHeadsetName: '<b>' }))).toBeNull()
-    expect(headsetMessage(draftWith({ headset: 'other', otherHeadsetName: '<b>' }))).toContain('plain text')
-    expect(headsetMessage(draftWith({ headset: 'other', otherHeadsetName: 'x'.repeat(81) }))).toContain('80 characters')
+    expect(headsetNameProblem(draftWith({ headset: 'other', otherHeadsetName: '' }))).toBeNull()
+    expect(headsetNameProblem(draftWith({ headset: 'other', otherHeadsetName: 'Boba 3' }))).toBeNull()
+    expect(headsetNameProblem(draftWith({ headset: 'htc-vive', otherHeadsetName: '<b>' }))).toBeNull()
+    expect(headsetNameProblem(draftWith({ headset: 'other', otherHeadsetName: '<b>' }))).toEqual({ kind: 'not-plain-text' })
+    expect(headsetNameProblem(draftWith({ headset: 'other', otherHeadsetName: 'x'.repeat(81) }))).toEqual({ kind: 'too-long', maximumLength: 80 })
   })
 })
 
@@ -146,17 +143,18 @@ describe('setup step', () => {
     expect(stepReady(draftWith({ gaze: 'free' }), 4)).toBe(true)
   })
 
-  it.each<[Partial<MeasureDraft>, string, string]>([
-    [{ tuningDetails: 'x'.repeat(201) }, 'tuningDetails', '200 characters'],
-    [{ facialInterface: 'a <b>' }, 'facialInterface', 'plain text'],
-    [{ note: 'fine\n# heading' }, 'note', 'cannot start with #'],
-    [{ ipd: '30' }, 'ipd', 'Between 45 and 85'],
-    [{ ipd: '63.25' }, 'ipd', 'one decimal'],
-    [{ ipd: 'wide' }, 'ipd', 'Between 45 and 85'],
-  ])('refuses %j', (changes, field, message) => {
+  const ipdOutOfRange: SetupProblem = { kind: 'ipd-out-of-range', minimum: 45, maximum: 85 }
+
+  it.each<[Partial<MeasureDraft>, string, SetupProblem]>([
+    [{ tuningDetails: 'x'.repeat(201) }, 'tuningDetails', { kind: 'too-long', maximumLength: 200 }],
+    [{ facialInterface: 'a <b>' }, 'facialInterface', { kind: 'not-plain-text' }],
+    [{ note: 'fine\n# heading' }, 'note', { kind: 'heading-line' }],
+    [{ ipd: '30' }, 'ipd', ipdOutOfRange],
+    [{ ipd: '63.25' }, 'ipd', ipdOutOfRange],
+    [{ ipd: 'wide' }, 'ipd', ipdOutOfRange],
+  ])('refuses %j', (changes, field, problem) => {
     const problems = setupProblems(draftWith({ gaze: 'fixed', ...changes }))
-    expect(Object.keys(problems)).toEqual([field])
-    expect(Object.values(problems)[0]).toContain(message)
+    expect(problems).toEqual({ [field]: problem })
     expect(stepReady(draftWith({ gaze: 'fixed', ...changes }), 4)).toBe(false)
   })
 

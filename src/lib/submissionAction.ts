@@ -22,8 +22,8 @@ import {
   renderedAverageOf,
   renderedDifferences,
   renderedPath,
-  renderedValueLabelOf,
   type RenderedDifference,
+  type RenderedValueName,
 } from './renderedAverage.ts'
 import { formatDegrees } from './degrees.ts'
 import { loginPattern, readsOwnEdges, toolNameOf, tools, type Submission, type TextField, type Tool } from './submission.ts'
@@ -485,9 +485,28 @@ function store(files: DataFiles, issue: number, author: string, created: string 
   return differences
 }
 
+/** Each value's words in the maintainers' note, which the Action posts on the issue in English. */
+const commentValueLabels: ReadonlyMap<RenderedValueName, string> = new Map(Object.entries({
+  leftWidth: 'width, left eye',
+  leftHeight: 'height, left eye',
+  rightWidth: 'width, right eye',
+  rightHeight: 'height, right eye',
+  horizontal: 'horizontal, both eyes',
+  overlap: 'overlap, both eyes',
+  leftEyeLeft: 'left eye, left edge',
+  leftEyeRight: 'left eye, right edge',
+  leftEyeUp: 'left eye, top edge',
+  leftEyeDown: 'left eye, bottom edge',
+  rightEyeLeft: 'right eye, left edge',
+  rightEyeRight: 'right eye, right edge',
+  rightEyeUp: 'right eye, top edge',
+  rightEyeDown: 'right eye, bottom edge',
+  turn: 'outward turn of each eye’s picture',
+} satisfies Record<RenderedValueName, string>) as [RenderedValueName, string][])
+
 function differenceSentence({ name, value, mean, count }: RenderedDifference): string {
   const others = count === 1 ? 'the 1 other measure' : `the ${String(count)} other measures`
-  return `${renderedValueLabelOf(name).toLowerCase()}: ${formatDegrees(value)}, against ${formatDegrees(mean)} on average over ${others} (${formatDegrees(Math.abs(value - mean))} apart)`
+  return `${commentValueLabels.get(name) ?? name}: ${formatDegrees(value)}, against ${formatDegrees(mean)} on average over ${others} (${formatDegrees(Math.abs(value - mean))} apart)`
 }
 
 const differencesNote = (differences: readonly RenderedDifference[]): string =>

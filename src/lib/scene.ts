@@ -42,7 +42,7 @@ export interface SceneShape {
 }
 
 interface SceneBase {
-  readonly name: string
+  readonly id: SceneName
   /** Painted first, and all there is of a photo scene while its image loads. */
   readonly sky: readonly [top: string, bottom: string]
   readonly ground: string
@@ -279,13 +279,13 @@ export const sceneNames = ['void', 'room', 'cockpit'] as const
 export type SceneName = (typeof sceneNames)[number]
 
 const scenes: ReadonlyMap<SceneName, Scene> = new Map([
-  ['void', { kind: 'sketch', name: 'Grid void', sky: ['#03060d', '#0b1630'], ground: '#060a12', items: gridVoid }],
-  ['room', { kind: 'sketch', name: 'Living room', sky: ['#efebe4', '#efebe4'], ground: '#9a7650', items: livingRoom }],
+  ['void', { kind: 'sketch', id: 'void', sky: ['#03060d', '#0b1630'], ground: '#060a12', items: gridVoid }],
+  ['room', { kind: 'sketch', id: 'room', sky: ['#efebe4', '#efebe4'], ground: '#9a7650', items: livingRoom }],
   [
     'cockpit',
     {
       kind: 'photo',
-      name: 'Cockpit',
+      id: 'cockpit',
       sky: ['#d9dcdc', '#c4c7c6'],
       ground: '#3a3d40',
       // "Eesti Lennundusmuuseum. Hävitaja F-4C Phantom II kabiin" by Lauri Veerde, Wikimedia Commons, CC BY-SA 4.0.
@@ -320,7 +320,7 @@ function shapeOf(item: Item, scale: RadialScale): SceneShape | null {
 const projected = new Map<string, readonly SceneShape[]>()
 
 export function sceneShapes(scene: SketchScene, reach: number, scale: RadialScale): readonly SceneShape[] {
-  const key = `${scene.name}:${String(reach)}`
+  const key = `${scene.id}:${String(reach)}`
   const cached = projected.get(key)
   if (cached !== undefined) return cached
   const shapes = scene.items().flatMap((item) => {

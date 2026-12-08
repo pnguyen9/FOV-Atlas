@@ -2,13 +2,8 @@
 /** The model's averaged rendered field of view: mean, spread and count per value, and how much units differ. */
 import { computed } from 'vue'
 import { formatDegrees } from '../../lib/degrees.ts'
-import {
-  renderedSummaries,
-  renderedValueLabelOf,
-  unitDifference,
-  unitDifferenceWords,
-  type RenderedAverage,
-} from '../../lib/renderedAverage.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
+import { renderedSummaries, unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
 
 const props = defineProps<{
@@ -16,6 +11,7 @@ const props = defineProps<{
   readonly average: Loaded<RenderedAverage | null> | null
 }>()
 
+const words = useMessages().renderedAverage
 const loadedAverage = computed(() => loadedValue(props.average))
 
 const rows = computed(() =>
@@ -23,7 +19,6 @@ const rows = computed(() =>
     ? []
     : renderedSummaries(loadedAverage.value).map(({ name, summary }) => ({
         name,
-        label: renderedValueLabelOf(name),
         meanAndSpread: `${formatDegrees(summary.mean)} ± ${formatDegrees(summary.sigma)}`,
         count: summary.count,
         range: summary.min === summary.max ? formatDegrees(summary.min) : `${formatDegrees(summary.min)} to ${formatDegrees(summary.max)}`,
@@ -32,7 +27,7 @@ const rows = computed(() =>
 
 const warning = computed(() => {
   const difference = loadedAverage.value === null ? null : unitDifference(loadedAverage.value)
-  return difference === null ? null : unitDifferenceWords(difference)
+  return difference === null ? null : words.unitDifference(difference)
 })
 </script>
 
@@ -103,7 +98,7 @@ const warning = computed(() => {
               :key="row.name"
             >
               <td class="text-cell">
-                {{ row.label }}
+                {{ words.valueLabels[row.name] }}
               </td>
               <td>{{ row.meanAndSpread }}</td>
               <td>{{ row.count }}</td>

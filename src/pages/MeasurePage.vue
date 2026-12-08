@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, useTemplateRef, watch } from 'vue'
 import { formatDegrees } from '../lib/degrees.ts'
+import { useMessages } from '../i18n/useMessages.ts'
 import MeasurePreview from '../components/MeasurePreview.vue'
 import { browserStorage, rememberAnswerMode, rememberedAnswerMode } from '../lib/answerModeMemory.ts'
 import type { AnswerMode } from '../lib/answerTargets.ts'
@@ -37,6 +38,7 @@ watch(mode, (chosen) => {
   rememberAnswerMode(storage, chosen)
 })
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
+const headsetText = useMessages().headset
 let handle: MeasureHandle | null = null
 
 const draft = reactive(emptyDraft())
@@ -69,7 +71,7 @@ async function start(): Promise<void> {
   phase.value = { kind: 'measuring', update: null }
   handle = await runMeasure(
     environment,
-    { choice: choice.value, mode: mode.value },
+    { choice: choice.value, mode: mode.value, text: headsetText },
     {
       progress: (update) => {
         if (phase.value.kind !== 'measuring') return

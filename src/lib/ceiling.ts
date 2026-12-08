@@ -107,14 +107,11 @@ export function pictureOutline(edges: EdgeAngles, turn: number, eye: 'left' | 'r
   })
 }
 
-/** Where a measure's rendered field of view comes from, for the list of measures. */
-export function ceilingWords(submission: Submission): string {
-  if (submission.ceiling.source === 'measured') return 'Read while measuring'
-  if (submission.ceiling.source === 'link') return 'From the tool’s link'
-  return 'Not recorded'
-}
+/** What the list of measures says of a measure's corner mask. */
+export type CornerMaskReport = 'detected' | 'not-reported' | 'unknown'
 
-export function cornerMaskWords(submission: Submission): string {
-  if (submission.cornerMask === 'on') return 'corner mask detected'
-  return readsOwnEdges(submission.tool) ? 'corner mask not reported' : 'corner mask unknown'
+/** A tool that reads its headset's edges reports the corner mask it finds; the other tools can't know it. */
+export function cornerMaskReportOf(submission: Submission): CornerMaskReport {
+  if (submission.cornerMask === 'on') return 'detected'
+  return readsOwnEdges(submission.tool) ? 'not-reported' : 'unknown'
 }

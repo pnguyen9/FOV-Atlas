@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ceilingWords,
-  cornerMaskWords,
+  cornerMaskReportOf,
   isFlatPicture,
   pictureOutline,
   renderedFrameOf,
   type OutlinePoint,
 } from '../../src/lib/ceiling'
-import { atlasBeyond, testHmdQuest, vrhpBeyond, vrhpIndex, wimfovBeyond } from './siteFixtures'
+import { atlasBeyond, vrhpBeyond, wimfovBeyond } from './siteFixtures'
 
 const quarterTurn = Math.PI / 2
 /** The outline point nearest a turn, as the radar would draw it on that spoke. */
@@ -85,16 +84,10 @@ describe('isFlatPicture', () => {
   })
 })
 
-describe('words', () => {
-  it('names where the rendered field of view comes from', () => {
-    expect(ceilingWords(atlasBeyond)).toBe('Read while measuring')
-    expect(ceilingWords(vrhpBeyond)).toBe('From the tool’s link')
-    expect(ceilingWords(vrhpIndex)).toBe('Not recorded')
-    expect(ceilingWords(testHmdQuest)).toBe('Not recorded')
-  })
+describe('cornerMaskReportOf', () => {
   it('says what is known of the corner mask, never asking', () => {
-    expect(cornerMaskWords(atlasBeyond)).toBe('corner mask detected')
-    expect(cornerMaskWords({ ...atlasBeyond, cornerMask: 'unknown' })).toBe('corner mask not reported')
-    expect(cornerMaskWords(vrhpBeyond)).toBe('corner mask unknown')
+    expect(cornerMaskReportOf(atlasBeyond)).toBe('detected')
+    expect(cornerMaskReportOf({ ...atlasBeyond, cornerMask: 'unknown' })).toBe('not-reported')
+    expect(cornerMaskReportOf(vrhpBeyond)).toBe('unknown')
   })
 })

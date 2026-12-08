@@ -10,7 +10,8 @@
 import { computed } from 'vue'
 import { eyeDepthOptions, faceFitOptionOf, noseBridgeOptions, type FaceFitOption } from '../../components/faceFit.ts'
 import { gazeLabelOf, tuningLabelOf } from '../../components/measureLabels.ts'
-import { ceilingWords, cornerMaskWords } from '../../lib/ceiling.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
+import { cornerMaskReportOf } from '../../lib/ceiling.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import type { EyeDepth, NoseBridge, Tool } from '../../lib/submission.ts'
 import { tuningOf, type ListedEntry, type StoredEntry } from '../../lib/submissionStore.ts'
@@ -32,6 +33,7 @@ const props = defineProps<{
 const emit = defineEmits<{ toggle: [issue: number] }>()
 
 const compareState = useCompareState()
+const ceilingWords = useMessages().ceiling
 const { removeLocalMeasure } = useLocalMeasures()
 
 interface EntryCells extends SentDetails {
@@ -96,7 +98,7 @@ const headerColumns = computed<HeaderColumn[]>(() => [
       value: (row) => row.figures.at(columnIndex)?.value,
     }),
   ),
-  { id: 'rendered', label: 'Rendered', words: true, value: (row) => ceilingWords(row.entry.submission) },
+  { id: 'rendered', label: 'Rendered', words: true, value: (row) => ceilingWords.source[row.entry.submission.ceiling.source] },
   { id: 'facialInterface', label: 'Facial interface', words: true, value: (row) => row.entry.submission.facialInterface || undefined },
 ])
 
@@ -252,7 +254,7 @@ function toggleAll(): void {
             >{{ value }}</span>
           </td>
           <td class="text-cell">
-            {{ ceilingWords(entry.submission) }}<span class="tag">{{ cornerMaskWords(entry.submission) }}</span>
+            {{ ceilingWords.source[entry.submission.ceiling.source] }}<span class="tag">{{ ceilingWords.cornerMask[cornerMaskReportOf(entry.submission)] }}</span>
           </td>
           <td
             class="text-cell long-text"

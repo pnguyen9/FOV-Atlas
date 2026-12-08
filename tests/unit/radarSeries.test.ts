@@ -39,7 +39,7 @@ describe('aggregateSeries', () => {
     const series = groupOf('wimfov', wimfovBeyond, { ok: true, value: average })
     expect(series.rendered).toBeUndefined()
     expect(series.renderedNote).toBe('')
-    expect(series.renderedWarning).toBeNull()
+    expect(series.unitDifference).toBeNull()
   })
 
   it.each([

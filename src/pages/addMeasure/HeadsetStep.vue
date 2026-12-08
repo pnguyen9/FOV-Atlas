@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { brands, modelsOf, otherHeadset } from '../../lib/headsets.ts'
-import { headsetMessage } from '../../lib/measureDraft.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
+import { headsetNameProblem } from '../../lib/measureDraft.ts'
 import { textLimits } from '../../lib/submission.ts'
 import { useDraft } from './draftContext.ts'
+import { headsetNameProblemWords } from './draftProblemWords.ts'
 
 const draft = useDraft()
+const messages = useMessages()
 
 const models = computed(() => (draft.brand === '' || draft.brand === otherHeadset ? [] : modelsOf(draft.brand)))
-const message = computed(() => headsetMessage(draft))
+const message = computed(() => headsetNameProblemWords(messages.addMeasure, headsetNameProblem(draft)))
 const prefilled = computed(() => draft.tool === 'vrhp' && draft.prefilledFrom !== '' && draft.headset !== '')
 
 function selectBrand(brand: string): void {

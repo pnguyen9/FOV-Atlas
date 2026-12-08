@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import MeasurePreview from '../../components/MeasurePreview.vue'
-import { valuesMessage, valuesOf } from '../../lib/measureDraft.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
+import { valuesOf } from '../../lib/measureDraft.ts'
+import { valuesProblemWords } from './draftProblemWords.ts'
 import { useDraft } from './draftContext.ts'
 
 const draft = useDraft()
+const messages = useMessages()
 
 const result = computed(() => valuesOf(draft))
 const values = computed(() => (result.value.ok ? result.value.values : null))
-const message = computed(() => (result.value.ok ? null : valuesMessage(result.value.problem)))
+const message = computed(() => (result.value.ok ? null : valuesProblemWords(messages.addMeasure, result.value.problem)))
 
 const vrhpRows = computed(() => {
   if (values.value?.kind !== 'vrhp') return []

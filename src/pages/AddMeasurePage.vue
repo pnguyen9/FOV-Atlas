@@ -4,7 +4,7 @@
  * step, then sent to GitHub or kept in this tab to compare only.
  */
 import { computed, provide, reactive, ref } from 'vue'
-import { emptyDraft, finishSteps, savedDraft, steps, type MeasureDraft, type StepIndex } from '../lib/measureDraft.ts'
+import { allSteps, emptyDraft, finishSteps, savedDraft, type MeasureDraft } from '../lib/measureDraft.ts'
 import type { KeptSubmission } from '../lib/submission.ts'
 import SavedMeasureCard from './addMeasure/SavedMeasureCard.vue'
 import StepWizard from './addMeasure/StepWizard.vue'
@@ -14,7 +14,6 @@ withDefaults(defineProps<{ readonly measure?: string | null }>(), { measure: nul
 
 const draft = reactive(emptyDraft())
 provide(draftKey, draft)
-const allSteps = steps.map((_, stepIndex) => stepIndex as StepIndex)
 const stepIndices = computed(() => (draft.saved === null ? allSteps : finishSteps))
 
 /** Changed to start the steps afresh, on the furthest one the new draft reaches. */

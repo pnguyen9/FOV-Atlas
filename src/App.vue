@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue'
+import { en } from './i18n/en.ts'
+import { provideMessages } from './i18n/useMessages.ts'
 import { navigation, navigationPageOf, routeHref, useHashRoute } from './lib/hashRoute.ts'
 import HomePage from './pages/HomePage.vue'
 import HowItWorksPage from './pages/HowItWorksPage.vue'
@@ -14,6 +16,7 @@ const ContributorPage = defineAsyncComponent(() => import('./pages/ContributorPa
 const HeadsetPage = defineAsyncComponent(() => import('./pages/HeadsetPage.vue'))
 const MeasurePage = defineAsyncComponent(() => import('./pages/MeasurePage.vue'))
 
+provideMessages(en)
 const compareState = createCompareState()
 provideCompareState(compareState)
 provideLocalMeasures(createLocalMeasures(compareState))
@@ -64,7 +67,7 @@ watch(route, async () => {
           :href="routeHref(entry.route)"
           :class="{ current: entry.page === currentNavigation }"
           :aria-current="entry.page === currentNavigation ? 'page' : undefined"
-        >{{ entry.label }}</a>
+        >{{ en.navigation[entry.page] }}</a>
       </nav>
     </div>
   </header>

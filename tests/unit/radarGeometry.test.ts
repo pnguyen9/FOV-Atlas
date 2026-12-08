@@ -6,7 +6,6 @@ import {
   reachOf,
   curveSegments,
   directionPoint,
-  dotLabel,
   hasUnmeasured,
   ringsOf,
   shapeCurve,
@@ -150,11 +149,6 @@ describe('shapeCurve', () => {
 })
 
 describe('dot labels', () => {
-  it('names the direction and the angle, and the eye of a one-eye angle', () => {
-    expect(dotLabel('left', 52)).toBe('Left: 52.0°')
-    expect(dotLabel('down-left', 47.25, 'right')).toBe('Down-left: 47.3°, right eye only')
-  })
-
   it('sits centred above the dot, clear of it', () => {
     const box = tooltipBox({ screenX: 0, screenY: 0 }, 'Left: 52.0°')
     expect(box.left + box.width / 2).toBe(0)

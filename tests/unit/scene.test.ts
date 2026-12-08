@@ -62,7 +62,7 @@ describe('scenes', () => {
     const shapes = sceneShapes(voidScene, 90, scale)
     expect(shapes.length).toBeGreaterThan(10)
     expect(sceneShapes(voidScene, 90, scale)).toBe(shapes)
-    expect(voidScene).toMatchObject({ kind: 'sketch', name: 'Grid void' })
+    expect(voidScene).toMatchObject({ kind: 'sketch', id: 'void' })
   })
   it('draws lines without fill and areas with one', () => {
     const shapes = sceneShapes(voidScene, 90, scale)
@@ -72,8 +72,8 @@ describe('scenes', () => {
   it('sketches the living room and shows the cockpit as a photo', () => {
     const room = sceneOf('room')
     if (room.kind !== 'sketch') throw new Error('The living room is a sketch')
-    expect(room.name).toBe('Living room')
+    expect(room.id).toBe('room')
     expect(sceneShapes(room, 90, scale).some((shape) => shape.fill !== 'none' && shape.stroke === '#fafafa')).toBe(true)
-    expect(sceneOf('cockpit')).toMatchObject({ kind: 'photo', name: 'Cockpit', photo: 'scenes/cockpit.webp' })
+    expect(sceneOf('cockpit')).toMatchObject({ kind: 'photo', id: 'cockpit', photo: 'scenes/cockpit.webp' })
   })
 })

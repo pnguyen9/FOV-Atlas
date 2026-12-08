@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useMessages } from '../../i18n/useMessages.ts'
 import { setupProblems } from '../../lib/measureDraft.ts'
 import { gazes, textLimits, type Gaze } from '../../lib/submission.ts'
 import { useDraft } from './draftContext.ts'
+import { setupProblemsWords } from './draftProblemWords.ts'
 
 const draft = useDraft()
-const problems = computed(() => setupProblems(draft))
+const messages = useMessages()
+const problems = computed(() => setupProblemsWords(messages.addMeasure, setupProblems(draft)))
 
 const gazeLabels: Readonly<Record<Gaze, string>> = {
   fixed: 'Stared at the centre the whole time',

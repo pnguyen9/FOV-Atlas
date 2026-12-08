@@ -1,0 +1,61 @@
+/**
+ * The words the site shows a visitor, one object per language. The library returns codes and
+ * numbers; the pages and components turn them into words through the provided messages (see
+ * `useMessages.ts`). A sentence with a value in it is a function of that value, so each language
+ * words the whole sentence its own way.
+ */
+
+import type { CornerMaskReport } from '../lib/ceiling.ts'
+import type { PageName } from '../lib/hashRoute.ts'
+import type { ShownValuesProblem, StepIndex } from '../lib/measureDraft.ts'
+import type { RenderedValueName } from '../lib/renderedAverage.ts'
+import type { SceneName } from '../lib/scene.ts'
+import type { Ceiling, Direction, Eye } from '../lib/submission.ts'
+import type { HeadsetText } from '../lib/webxrMeasure.ts'
+
+export interface AddMeasureMessages {
+  readonly stepNames: Readonly<Record<StepIndex, string>>
+  /** Why a pasted link, points or typed totals can't be read. */
+  readonly values: Readonly<Record<ShownValuesProblem, string>>
+  /** The name typed for a model missing from the catalog. */
+  readonly headsetName: {
+    readonly tooLong: (maximumLength: number) => string
+    readonly notPlainText: string
+  }
+  /** The optional texts of the Setup step, and the IPD. */
+  readonly setup: {
+    readonly tooLong: (maximumLength: number) => string
+    readonly headingLine: string
+    readonly notPlainText: string
+    readonly ipdOutOfRange: (minimum: number, maximum: number) => string
+  }
+}
+
+export interface Messages {
+  /** The main navigation's entries. */
+  readonly navigation: Readonly<Record<PageName, string>>
+  readonly addMeasure: AddMeasureMessages
+  /** The list of measures' "Rendered" column. */
+  readonly ceiling: {
+    readonly source: Readonly<Record<Ceiling['source'], string>>
+    readonly cornerMask: Readonly<Record<CornerMaskReport, string>>
+  }
+  readonly renderedAverage: {
+    readonly valueLabels: Readonly<Record<RenderedValueName, string>>
+    /** Said of a model whose units report drawing noticeably different pictures. */
+    readonly unitDifference: (degrees: number) => string
+  }
+  readonly radar: {
+    readonly sceneNames: Readonly<Record<SceneName, string>>
+    /** What a pointed-at dot says: the direction and the angle there, and the eye for a one-eye angle. */
+    readonly dotLabel: (direction: Direction, degrees: number, eye?: Eye) => string
+  }
+  /** Drawn in the headset while measuring. */
+  readonly headset: HeadsetText
+}
+
+/** The words `record` holds for `key`, read as its own property so no key can reach the prototype. */
+export function wordsFor<Key extends string>(record: Readonly<Record<Key, string>>, key: Key): string {
+  const words: unknown = Object.getOwnPropertyDescriptor(record, key)?.value
+  return typeof words === 'string' ? words : key
+}

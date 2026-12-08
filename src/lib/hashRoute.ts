@@ -35,12 +35,12 @@ export type Route =
   | { readonly page: 'contributor'; readonly login: string }
   | { readonly page: 'not-found' }
 
-export const navigation: readonly { readonly page: PageName; readonly route: Route; readonly label: string }[] = [
-  { page: 'home', route: { page: 'home' }, label: 'Home' },
-  { page: 'measure', route: { page: 'measure' }, label: 'Measure' },
-  { page: 'compare', route: { page: 'compare', view: 'table' }, label: 'Compare' },
-  { page: 'submit', route: { page: 'submit', measure: null }, label: 'Add a measure' },
-  { page: 'method', route: { page: 'method', section: null }, label: 'How it works' },
+export const navigation: readonly { readonly page: PageName; readonly route: Route }[] = [
+  { page: 'home', route: { page: 'home' } },
+  { page: 'measure', route: { page: 'measure' } },
+  { page: 'compare', route: { page: 'compare', view: 'table' } },
+  { page: 'submit', route: { page: 'submit', measure: null } },
+  { page: 'method', route: { page: 'method', section: null } },
 ]
 
 /** Room for a kept measure and nothing far beyond; caps the work done on a hostile address. */

@@ -136,8 +136,9 @@ export function savedDraft(saved: KeptSubmission): MeasureDraft {
 /** The steps left once the values are known: a FOV Atlas measure just taken, or a saved measure. */
 export const finishSteps: readonly StepIndex[] = [2, 3, 4, 5]
 
-export const steps = ['Tool', 'Values', 'Headset', 'Face fit', 'Setup', 'Review'] as const
 export type StepIndex = 0 | 1 | 2 | 3 | 4 | 5
+/** Tool, Values, Headset, Face fit, Setup and Review. */
+export const allSteps: readonly StepIndex[] = [0, 1, 2, 3, 4, 5]
 export const lastStep: StepIndex = 5
 
 export type Values =
@@ -213,37 +214,10 @@ export function valuesOf(draft: MeasureDraft): ValuesResult {
   }
 }
 
-const vrhpDamaged = "The link looks cut off or changed. Copy it again from VR Headset Picker's results page."
+/** The problems worth telling the visitor about; the others mean the field is simply not filled in yet. */
+export type ShownValuesProblem = Exclude<ValuesProblem, 'no-tool' | 'empty'>
 
-const valuesMessages = new Map<ValuesProblem, string>(Object.entries({
-  'vrhp-too-long': 'That is longer than any VR Headset Picker link. Paste only the share link.',
-  'vrhp-no-results-parameter': "That doesn't look like a VR Headset Picker share link: it should contain “results=”.",
-  'vrhp-not-base64url': vrhpDamaged,
-  'vrhp-too-short': vrhpDamaged,
-  'vrhp-trailing-data': vrhpDamaged,
-  'vrhp-unsupported-version': 'This link comes from a version of VR Headset Picker this site cannot read yet.',
-  'vrhp-angle-out-of-range': 'The link holds an angle VR Headset Picker cannot record, so it was probably changed.',
-  'vrhp-total-out-of-range': 'The link holds a rendered total no headset reaches, so it was probably changed.',
-  'vrhp-headset-name-invalid': "The headset name in the link can't be read.",
-  'vrhp-headset-id-invalid': "The headset in the link can't be read.",
-  'wimfov-edit-link':
-    'This is not the read-only link. It may be your private edit link: anyone with it can change or delete your result, and the GitHub issue is public. On your WIMFOV result page, copy the read-only link, the one ending in “?id=…”.',
-  'wimfov-not-a-link': 'Paste the read-only link of your WIMFOV result: https://andreasaronsson.com/!apps/wimfov/?id=…',
-  'wimfov-link-not-read-only': 'Paste the read-only link of your WIMFOV result.',
-  'wimfov-points-invalid':
-    'Paste the “points” line from your WIMFOV result: two groups of 16 numbers separated by “|”.',
-  'wimfov-angle-out-of-range': 'One of the angles is above 180°, which no measure can reach.',
-  'wimfov-page-too-large': 'That is not a WIMFOV result.',
-  'wimfov-page-unrecognised': 'That is not a WIMFOV result.',
-  'wimfov-page-id-mismatch': 'That is not a WIMFOV result.',
-  'testhmd-not-a-number': 'Type each angle as a number of degrees, with at most one decimal, such as 102 or 102.5.',
-  'testhmd-out-of-range': 'Each angle has to be above 0° and at most 360°.',
-} satisfies Record<Exclude<ValuesProblem, 'no-tool' | 'empty'>, string>) as [ValuesProblem, string][])
-
-/** What to tell the visitor, or nothing while the field is simply not filled in yet. */
-export function valuesMessage(problem: ValuesProblem): string | null {
-  return valuesMessages.get(problem) ?? null
-}
+export const isShownValuesProblem = (problem: ValuesProblem): problem is ShownValuesProblem => problem !== 'no-tool' && problem !== 'empty'
 
 /**
  * The headset a newly pasted VR Headset Picker link names, preselected once per link so a choice
@@ -263,42 +237,46 @@ export function headsetReady(draft: MeasureDraft): boolean {
   return draft.headset !== '' && headsetProblem(draft.headset, draft.otherHeadsetName) === null
 }
 
-export function headsetMessage(draft: MeasureDraft): string | null {
+/** Why a typed text can't be sent as it is, with the limit a text too long goes past. */
+export type TextProblem =
+  | { readonly kind: 'too-long'; readonly maximumLength: number }
+  | { readonly kind: 'heading-line' }
+  | { readonly kind: 'not-plain-text' }
+
+/** Why the name typed for a model missing from the catalog can't be sent, once something is typed. */
+export function headsetNameProblem(draft: MeasureDraft): TextProblem | null {
   if (draft.headset !== otherHeadset || draft.otherHeadsetName.trim() === '') return null
   const problem = headsetProblem(draft.headset, draft.otherHeadsetName)
   if (problem === null) return null
-  return problem === 'headset-name-too-long'
-    ? `Keep the name to ${String(textLimits.otherHeadsetName)} characters at most.`
-    : 'Use plain text for the name: letters, digits and punctuation, without < or >.'
+  return problem === 'headset-name-too-long' ? { kind: 'too-long', maximumLength: textLimits.otherHeadsetName } : { kind: 'not-plain-text' }
 }
 
 export const faceReady = (draft: MeasureDraft): boolean => draft.eyeDepth !== null && draft.noseBridge !== null
 
 export type SetupField = 'tuningDetails' | 'ipd' | 'facialInterface' | 'note'
 
-function textMessage(text: string, maximumLength: number, multiline: boolean): string | undefined {
+export type SetupProblem = TextProblem | { readonly kind: 'ipd-out-of-range'; readonly minimum: number; readonly maximum: number }
+
+function textProblemOf(text: string, maximumLength: number, multiline: boolean): TextProblem | undefined {
   const problem = plainTextProblem(text, { maximumLength, multiline })
   if (problem === null) return undefined
-  if (problem === 'too-long') return `Keep it to ${String(maximumLength)} characters at most.`
-  if (problem === 'heading-line') return 'A line cannot start with #.'
-  return 'Use plain text: letters, digits and punctuation, without < or >.'
+  if (problem === 'too-long') return { kind: 'too-long', maximumLength }
+  return problem === 'heading-line' ? { kind: 'heading-line' } : { kind: 'not-plain-text' }
 }
 
-function ipdMessage(text: string): string | undefined {
-  return ipdProblem(text.trim()) === null
-    ? undefined
-    : `Between ${String(ipdRange.minimum)} and ${String(ipdRange.maximum)} mm, with at most one decimal, or leave it empty.`
+function ipdProblemOf(text: string): SetupProblem | undefined {
+  return ipdProblem(text.trim()) === null ? undefined : { kind: 'ipd-out-of-range', minimum: ipdRange.minimum, maximum: ipdRange.maximum }
 }
 
-/** The setup fields that can't be sent as they are, with what to tell the visitor. */
-export function setupProblems(draft: MeasureDraft): Partial<Record<SetupField, string>> {
-  const messages: [SetupField, string | undefined][] = [
-    ['tuningDetails', textMessage(draft.tuningDetails, textLimits.tuningDetails, false)],
-    ['ipd', ipdMessage(draft.ipd)],
-    ['facialInterface', textMessage(draft.facialInterface, textLimits.facialInterface, false)],
-    ['note', textMessage(draft.note, textLimits.note, true)],
+/** The setup fields that can't be sent as they are, with why. */
+export function setupProblems(draft: MeasureDraft): Partial<Record<SetupField, SetupProblem>> {
+  const problems: [SetupField, SetupProblem | undefined][] = [
+    ['tuningDetails', textProblemOf(draft.tuningDetails, textLimits.tuningDetails, false)],
+    ['ipd', ipdProblemOf(draft.ipd)],
+    ['facialInterface', textProblemOf(draft.facialInterface, textLimits.facialInterface, false)],
+    ['note', textProblemOf(draft.note, textLimits.note, true)],
   ]
-  return Object.fromEntries(messages.filter(([, message]) => message !== undefined))
+  return Object.fromEntries(problems.filter(([, problem]) => problem !== undefined))
 }
 
 export const setupReady = (draft: MeasureDraft): boolean =>

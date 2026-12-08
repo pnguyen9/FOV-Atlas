@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
-import { furthestStep, stepReady, steps, vrhpPrefill, type StepIndex } from '../../lib/measureDraft.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
+import { furthestStep, stepReady, vrhpPrefill, type StepIndex } from '../../lib/measureDraft.ts'
 import FaceFitStep from './FaceFitStep.vue'
 import HeadsetStep from './HeadsetStep.vue'
 import ReviewStep from './ReviewStep.vue'
@@ -13,6 +14,7 @@ import { useDraft } from './draftContext.ts'
 const { stepIndices } = defineProps<{ stepIndices: readonly StepIndex[] }>()
 
 const draft = useDraft()
+const stepNames = useMessages().addMeasure.stepNames
 const stepComponents = [ToolStep, ValuesStep, HeadsetStep, FaceFitStep, SetupStep, ReviewStep] as const
 const furthest = computed(() => furthestStep(draft))
 /** The furthest step the draft reaches: the first for an empty form, the review for a saved measure that answers everything. */
@@ -49,7 +51,7 @@ async function goTo(step: StepIndex | undefined): Promise<void> {
             :disabled="stepIndex > furthest"
             @click="goTo(stepIndex)"
           >
-            {{ order + 1 }}. {{ steps[stepIndex] }}
+            {{ order + 1 }}. {{ stepNames[stepIndex] }}
           </button>
         </li>
       </ol>
@@ -58,7 +60,7 @@ async function goTo(step: StepIndex | undefined): Promise<void> {
       ref="panel"
       class="card"
       tabindex="-1"
-      :aria-label="steps[current]"
+      :aria-label="stepNames[current]"
     >
       <component :is="stepComponents[current]" />
       <div class="step-buttons">

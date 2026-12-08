@@ -21,7 +21,6 @@
  */
 
 import { pictureVertical, roundCenti, type RenderedFrame } from './ceiling.ts'
-import { formatDegrees } from './degrees.ts'
 import { summarize } from './fovStats.ts'
 import { isPlainObject, isPositiveCount, parseJson } from './json.ts'
 import { isHeadsetId, maximumCantingDegrees, maximumTotalDegrees, type EdgeAngles, type Submission } from './submission.ts'
@@ -44,26 +43,6 @@ const edgeValueNames = [
 export const renderedValueNames = [...perEyeNames, ...bothEyeNames, ...edgeValueNames, 'turn'] as const
 export type RenderedValueName = (typeof renderedValueNames)[number]
 export type RenderedValues = Partial<Record<RenderedValueName, number>>
-
-/** Words for each value, for the headset page and the issue comment. */
-const renderedValueLabels: ReadonlyMap<RenderedValueName, string> = new Map([
-  ['leftWidth', 'Width, left eye'],
-  ['leftHeight', 'Height, left eye'],
-  ['rightWidth', 'Width, right eye'],
-  ['rightHeight', 'Height, right eye'],
-  ['horizontal', 'Horizontal, both eyes'],
-  ['overlap', 'Overlap, both eyes'],
-  ['leftEyeLeft', 'Left eye, left edge'],
-  ['leftEyeRight', 'Left eye, right edge'],
-  ['leftEyeUp', 'Left eye, top edge'],
-  ['leftEyeDown', 'Left eye, bottom edge'],
-  ['rightEyeLeft', 'Right eye, left edge'],
-  ['rightEyeRight', 'Right eye, right edge'],
-  ['rightEyeUp', 'Right eye, top edge'],
-  ['rightEyeDown', 'Right eye, bottom edge'],
-  ['turn', 'Outward turn of each eye’s picture'],
-])
-export const renderedValueLabelOf = (name: RenderedValueName): string => renderedValueLabels.get(name) ?? name
 
 /** `count`, `sum` and `sumsq` add up across files; `min` and `max` combine by taking the extreme. */
 export interface RenderedStat {
@@ -193,8 +172,6 @@ export function unitDifference(average: RenderedAverage): number | null {
   )
   return widest === null ? null : widest.max - widest.min
 }
-
-export const unitDifferenceWords = (difference: number): string => `Headsets of this model differ by up to ${formatDegrees(difference)}`
 
 /** Further from the model's average than this, a new measure's headset gets a maintainer's look. */
 export const differsFromAverageDegrees = 4

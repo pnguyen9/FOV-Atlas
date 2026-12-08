@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
+import { mount } from '@vue/test-utils'
+import { en } from '../../src/i18n/en'
+import { wordsFor, type Messages } from '../../src/i18n/messages'
+import { provideMessages, useMessages } from '../../src/i18n/useMessages'
+
+const readerOf = (read: () => void) => ({
+  setup: () => {
+    read()
+    return () => null
+  },
+})
+
+describe('useMessages', () => {
+  it('reads the messages the app root provides', () => {
+    let seen: Messages | undefined
+    const reader = readerOf(() => {
+      seen = useMessages()
+    })
+    mount({
+      setup: () => {
+        provideMessages(en)
+        return () => h(reader)
+      },
+    })
+    expect(seen).toBe(en)
+  })
+
+  it('throws when nothing provides them', () => {
+    expect(() => mount(readerOf(useMessages))).toThrow('No messages were provided')
+  })
+})
+
+describe('en', () => {
+  it('names a dot’s direction and angle, and the eye of a one-eye angle', () => {
+    expect(en.radar.dotLabel('left', 52)).toBe('Left: 52.0°')
+    expect(en.radar.dotLabel('down-left', 47.25, 'right')).toBe('Down-left: 47.3°, right eye only')
+  })
+
+  it('says how far apart units of a model are', () => {
+    expect(en.renderedAverage.unitDifference(10)).toBe('Headsets of this model differ by up to 10.0°')
+  })
+
+  it('puts the limits into the form’s sentences', () => {
+    expect(en.addMeasure.headsetName.tooLong(80)).toBe('Keep the name to 80 characters at most.')
+    expect(en.addMeasure.setup.tooLong(200)).toBe('Keep it to 200 characters at most.')
+    expect(en.addMeasure.setup.ipdOutOfRange(45, 85)).toBe('Between 45 and 85 mm, with at most one decimal, or leave it empty.')
+  })
+})
+
+describe('wordsFor', () => {
+  it('reads a record’s own words, never the prototype’s', () => {
+    expect(wordsFor(en.radar.sceneNames, 'room')).toBe('Living room')
+    expect(wordsFor<string>({ room: 'Living room' }, 'toString')).toBe('toString')
+  })
+})

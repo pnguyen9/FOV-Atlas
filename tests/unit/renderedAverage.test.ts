@@ -11,12 +11,10 @@ import {
   renderedMean,
   renderedPath,
   renderedSummaries,
-  renderedValueLabelOf,
   renderedValueNames,
   renderedValuesOf,
   summarizeRendered,
   unitDifference,
-  unitDifferenceWords,
   type RenderedAverage,
 } from '../../src/lib/renderedAverage'
 import { degreesOf, pictureVertical, radians } from '../../src/lib/ceiling'
@@ -114,12 +112,11 @@ describe('renderedAverageOf', () => {
     expect(renderedAverageOf('bigscreen-beyond-2', [atlasBeyondTuned, vrhpBeyond])).toBeNull()
   })
 
-  it('summarizes each value in order, with words for it', () => {
+  it('summarizes each value in order', () => {
     const summaries = average === null ? [] : renderedSummaries(average)
     expect(summaries.map(({ name }) => name)).toEqual(renderedValueNames)
     expect(summaries[0]?.summary).toMatchObject({ count: 2, min: 97, max: 97 })
     expect(summarizeRendered({ count: 3, sum: 0.3, sumsq: 0.0299999, min: 0.1, max: 0.1 }).sigma).toBe(0)
-    expect(renderedValueLabelOf('turn')).toBe('Outward turn of each eye’s picture')
   })
 })
 
@@ -133,7 +130,6 @@ describe('unitDifference', () => {
     const average = renderedAverageOf('valve-index', [atlasIndex, atlasIndexWider])
     // The horizontal spreads the most: 124° on one unit, 134° on the other.
     expect(average === null ? undefined : unitDifference(average)).toBe(10)
-    expect(unitDifferenceWords(10)).toBe('Headsets of this model differ by up to 10.0°')
   })
 })
 

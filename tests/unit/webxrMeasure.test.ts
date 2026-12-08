@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { identity } from '../../src/lib/headFrame'
 import { readRenderedViews } from '../../src/lib/renderedViews'
 import { measureAvailability, reportsCornerMask, runMeasure, selectingSource, type XrSystemLike } from '../../src/lib/webxrMeasure'
-import { headsetMessages, type MeasureOptions } from '../../src/lib/webxrMeasure'
+import { en } from '../../src/i18n/en'
+import type { MeasureOptions } from '../../src/lib/webxrMeasure'
 import {
   answerByHead,
   environmentWith,
@@ -24,8 +25,8 @@ import {
   turnedHeadset,
 } from './xrFixtures'
 
-const byHead: MeasureOptions = { choice: 'principal', mode: 'head' }
-const byController: MeasureOptions = { choice: 'principal', mode: 'controller' }
+const byHead: MeasureOptions = { choice: 'principal', mode: 'head', text: en.headset }
+const byController: MeasureOptions = { choice: 'principal', mode: 'controller', text: en.headset }
 
 /** Answers until the measure ends, at most `limit` times. */
 function answerAll(answer: () => void, listener: ReturnType<typeof recorder>, limit = 400): void {
@@ -203,7 +204,7 @@ describe('runMeasure', () => {
     const environment = environmentWith(session)
     await runMeasure(environment, byController, recorder())
     session.frame(identity)
-    expect(environment.textPicture).toHaveBeenCalledWith(headsetMessages.get('controller'))
+    expect(environment.textPicture).toHaveBeenCalledWith(en.headset.controller)
     // Before the questions both eyes see the dot and the message.
     expect(environment.viewport).toHaveBeenCalledWith(1000, 0, 1000, 1000)
     session.frame(headTurned(0, -5))
@@ -221,7 +222,7 @@ describe('runMeasure', () => {
     await runMeasure(environment, byController, listener)
     for (let frame = 0; frame < 210; frame += 1) session.frame(identity)
     expect(lastUpdate(listener)).toMatchObject({ stage: 'ready', mode: 'controller', noPressArrived: true })
-    expect(environment.textPicture).toHaveBeenCalledWith(headsetMessages.get('no-press'))
+    expect(environment.textPicture).toHaveBeenCalledWith(en.headset['no-press'])
     for (let frame = 0; frame < 10; frame += 1) session.frame(onHeadPointing)
     expect(lastUpdate(listener)).toMatchObject({ stage: 'asking', mode: 'head', noPressArrived: false })
     answerByHead(session, onYes)
@@ -375,7 +376,7 @@ describe('runMeasure', () => {
 
     const byHeadset = new FakeSession()
     const other = recorder()
-    await runMeasure(environmentWith(byHeadset), { choice: 'all', mode: 'head' }, other)
+    await runMeasure(environmentWith(byHeadset), { choice: 'all', mode: 'head', text: en.headset }, other)
     byHeadset.dispatch('end', {})
     expect(other.outcomes).toEqual([{ kind: 'stopped' }])
   })

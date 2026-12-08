@@ -9,9 +9,10 @@ import { columnsFor, formatCell, sortRows, type CompareRow, type MeasureRow } fr
 import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { nextSort, sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
-import { unitDifference, unitDifferenceWords } from '../../lib/renderedAverage.ts'
+import { unitDifference } from '../../lib/renderedAverage.ts'
 import { angleOriginOf, hasViewArea, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { seriesSlotCount, slotOf, useCompareState } from '../../state/compareState.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 
 const props = defineProps<{
   readonly tool: Tool
@@ -20,6 +21,7 @@ const props = defineProps<{
 }>()
 
 const compareState = useCompareState()
+const messages = useMessages()
 const { slotsFull, toggleHeadset, toggleMeasure } = compareState
 
 const columns = computed(() => columnsFor(props.tool))
@@ -59,7 +61,7 @@ const unitWarnings = computed(() => {
   const byHeadset = new Map<string, string>()
   for (const row of sortedRows.value) {
     const difference = row.averaged === null || row.averaged === undefined ? null : unitDifference(row.averaged)
-    if (difference !== null && !byHeadset.has(row.headset)) byHeadset.set(row.headset, `${row.name}: ${unitDifferenceWords(difference)}`)
+    if (difference !== null && !byHeadset.has(row.headset)) byHeadset.set(row.headset, `${row.name}: ${messages.renderedAverage.unitDifference(difference)}`)
   }
   return [...byHeadset].map(([headset, text]) => ({ headset, text }))
 })

@@ -9,11 +9,13 @@ import RadarChart from './RadarChart.vue'
 import SegmentedControl from '../SegmentedControl.vue'
 import { colourClass, type ChartCurve, type ChartOutline, type RadarSeries } from './radarSeries.ts'
 import { useCompareState } from '../../state/compareState.ts'
+import { wordsFor } from '../../i18n/messages.ts'
+import { useMessages } from '../../i18n/useMessages.ts'
 import { pictureOutline } from '../../lib/ceiling.ts'
 import { eyeModeFor, eyeView, type EyeMode } from '../../lib/fovStats.ts'
 import { issueUrl } from '../../lib/issueForm.ts'
 import { hasUnmeasured } from '../../lib/radarGeometry.ts'
-import { sceneNames, sceneOf, type SceneName } from '../../lib/scene.ts'
+import { sceneNames, type SceneName } from '../../lib/scene.ts'
 import { showsRenderedAverage, toolNameOf, type Eye, type EyeMeasure, type EyeMeasures, type Tool } from '../../lib/submission.ts'
 
 const props = defineProps<{
@@ -24,6 +26,7 @@ const props = defineProps<{
 }>()
 
 const compareState = useCompareState()
+const messages = useMessages()
 
 const eyeMode = computed(() => eyeModeFor(props.tool, compareState.radar.eye))
 
@@ -130,12 +133,12 @@ const viewOptions = [
   { value: 'shape', label: 'Shape' },
   { value: 'see', label: 'What you see' },
 ] as const
-const sceneOptions = sceneNames.map((name: SceneName) => ({ value: name, label: sceneOf(name).name }))
+const sceneOptions = sceneNames.map((name: SceneName) => ({ value: name, label: wordsFor(messages.radar.sceneNames, name) }))
 const throughOptions = computed(() => withShapes.value.map((item) => ({ value: item.key, label: item.name })))
 
 const renderedNotes = computed(() =>
   outlined.value.flatMap((item) =>
-    item.renderedNote === '' ? [] : [{ key: item.key, colour: colourClass(item.colour), text: item.renderedNote, warning: item.renderedWarning }],
+    item.renderedNote === '' ? [] : [{ key: item.key, colour: colourClass(item.colour), text: item.renderedNote, warning: item.unitDifference === null ? null : messages.renderedAverage.unitDifference(item.unitDifference) }],
   ),
 )
 

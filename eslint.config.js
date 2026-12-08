@@ -8,6 +8,10 @@ const domRestriction = (property) => ({ property, message: 'Render through Vue t
 const sharedImportMessage = 'Shared code never imports from a page; take what it needs as a parameter.'
 const pagesImport = { group: ['**/pages/**'], message: sharedImportMessage }
 
+// The library and the state hand out codes and numbers; the pages and components word them with `useMessages()`.
+const i18nImportMessage = 'Return a code here and word it in a page or component with `useMessages()`.'
+const i18nImport = { group: ['**/i18n/**', '**/i18n'], message: i18nImportMessage }
+
 // Components and pages read data through the injected `useDataSource()`, so tests can serve it from memory.
 const dataSourceImport = {
   group: ['**/lib/siteData', '**/lib/siteData.ts', '**/lib/publishedFiles', '**/lib/publishedFiles.ts'],
@@ -57,6 +61,17 @@ export default defineConfigWithVueTs(
       'no-restricted-imports': ['error', { patterns: [pagesImport] }],
       // no-restricted-imports sees only static imports; this catches `import('../pages/…')`.
       'no-restricted-syntax': ['error', { selector: 'ImportExpression[source.value=/pages[/]/]', message: sharedImportMessage }],
+    },
+  },
+  {
+    files: ['src/lib/**', 'src/state/**'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [pagesImport, i18nImport] }],
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'ImportExpression[source.value=/pages[/]/]', message: sharedImportMessage },
+        { selector: 'ImportExpression[source.value=/i18n([/]|$)/]', message: i18nImportMessage },
+      ],
     },
   },
   {

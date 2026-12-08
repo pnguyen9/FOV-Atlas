@@ -151,21 +151,18 @@ export interface MeasureHandle {
   stop(): void
 }
 
+/** What the headset shows above the dot before the questions start, line by line. */
+export type HeadsetMessageName = AnswerMode | 'no-press'
+export type HeadsetText = Readonly<Record<HeadsetMessageName, readonly string[]>>
+
 export interface MeasureOptions {
   readonly choice: DirectionChoice
   readonly mode: AnswerMode
+  readonly text: HeadsetText
 }
 
 /** A long pause between frames (the headset taken off) must not count as holding a target. */
 const longestFrameSeconds = 0.1
-
-/** What the headset shows above the dot before the questions start. */
-type MessageName = AnswerMode | 'no-press'
-export const headsetMessages: ReadonlyMap<MessageName, readonly string[]> = new Map<MessageName, readonly string[]>([
-  ['head', ['To start, look at the triangle below', 'and hold until its ring fills.']],
-  ['controller', ['To start, point at the triangle below', 'and pull the trigger.']],
-  ['no-press', ['No trigger pull has reached this page.', 'To answer with your head instead,', 'look at the downward arrow below the dot and hold.']],
-])
 
 /**
  * The clip matrix of what stays in front of one view's eye, kept while the view's projection and
@@ -217,7 +214,7 @@ interface Running {
 /** Opens the headset session and runs the measure; the listener hears how it goes and how it ends. */
 export async function runMeasure(
   environment: MeasureEnvironment,
-  { choice, mode }: MeasureOptions,
+  { choice, mode, text }: MeasureOptions,
   listener: MeasureListener,
 ): Promise<MeasureHandle | null> {
   const renderer = createSceneRenderer(environment.gl)
@@ -272,10 +269,15 @@ export async function runMeasure(
   if (isEnded()) return null
 
   const scene = new MeasureScene()
-  const pictures = new Map<MessageName, { readonly picture: TextPicture; readonly corners: Float32Array } | null>()
-  const pictureOf = (name: MessageName) => {
+  const textLines = new Map<HeadsetMessageName, readonly string[]>([
+    ['head', text.head],
+    ['controller', text.controller],
+    ['no-press', text['no-press']],
+  ])
+  const pictures = new Map<HeadsetMessageName, { readonly picture: TextPicture; readonly corners: Float32Array } | null>()
+  const pictureOf = (name: HeadsetMessageName) => {
     if (!pictures.has(name)) {
-      const picture = environment.textPicture(headsetMessages.get(name) ?? [])
+      const picture = environment.textPicture(textLines.get(name) ?? [])
       pictures.set(name, picture === null ? null : { picture, corners: messageCorners(picture.aspect) })
     }
     return pictures.get(name) ?? null

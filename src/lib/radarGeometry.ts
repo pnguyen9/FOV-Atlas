@@ -8,8 +8,7 @@
 import { scaleLinear, type ScaleLinear } from 'd3-scale'
 import { curveCatmullRomClosed, curveCatmullRomOpen, curveLinearClosed, lineRadial, type CurveFactory, type LineRadial } from 'd3-shape'
 import type { OutlinePoint } from './ceiling.ts'
-import { formatDegrees } from './degrees.ts'
-import { directions, maximumRadialDegrees, principalDirections, turnOf, type Direction, type Eye, type EyeMeasure } from './submission.ts'
+import { directions, maximumRadialDegrees, principalDirections, turnOf, type Direction, type EyeMeasure } from './submission.ts'
 
 export const radarHalfSize = 260
 export const plotRadius = 210
@@ -195,12 +194,6 @@ export function spokesOf(): Spoke[] {
     end: directionPoint(direction, plotRadius),
     label: directionPoint(direction, plotRadius + labelGap),
   }))
-}
-
-/** What a pointed-at dot says: the direction and the measure's own angle there, and the eye for a one-eye angle. */
-export function dotLabel(direction: Direction, degrees: number, eye?: Eye): string {
-  const named = `${direction.charAt(0).toUpperCase()}${direction.slice(1)}: ${formatDegrees(degrees)}`
-  return eye === undefined ? named : `${named}, ${eye} eye only`
 }
 
 export interface TooltipBox {
