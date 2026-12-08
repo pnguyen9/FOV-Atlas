@@ -13,6 +13,7 @@ import { formatDegrees } from '../../lib/degrees.ts'
 import { unitDifference } from '../../lib/renderedAverage.ts'
 import { angleOriginOf, hasViewArea, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
 import { seriesSlotCount, slotOf, useCompareState } from '../../state/compareState.ts'
+import { useNavigate } from '../../state/route.ts'
 import { aroundValue, type AroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 
@@ -23,6 +24,7 @@ const props = defineProps<{
 }>()
 
 const compareState = useCompareState()
+const navigate = useNavigate()
 const messages = useMessages()
 const words = messages.compare.table
 const highestByArea = aroundValue((link) => words.highestByArea({ link }))
@@ -89,7 +91,7 @@ const slotClass = (headset: string): string | undefined => {
 const picked = (headset: string): boolean => slotOf(compareState.picks, headset) !== undefined
 
 function openHeadset(headset: string): void {
-  window.location.hash = routeHref({ page: 'headset', headset })
+  navigate({ page: 'headset', headset })
 }
 
 </script>

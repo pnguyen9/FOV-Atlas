@@ -17,10 +17,12 @@ import { useMessages } from '../i18n/useMessages.ts'
 import { routeHref, type CompareView } from '../lib/hashRoute.ts'
 import { toolNameOf, tools, type Tool } from '../lib/submission.ts'
 import { useCompareState } from '../state/compareState.ts'
+import { useNavigate } from '../state/route.ts'
 
 const props = withDefaults(defineProps<{ readonly view?: CompareView }>(), { view: 'table' })
 
 const index = useDataIndex()
+const navigate = useNavigate()
 const words = useMessages().compare
 const compareState = useCompareState()
 const { chooseTool, keepHeadsets, toggleHeadset } = compareState
@@ -57,7 +59,7 @@ const selected = computed(() => aroundValue((count) => words.selected({ count, n
 
 /** The view lives in the address, so a reload or a shared link opens the same one. */
 function showView(view: CompareView): void {
-  window.location.hash = routeHref({ page: 'compare', view })
+  navigate({ page: 'compare', view })
 }
 </script>
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import AddMeasurePage from '../../src/pages/AddMeasurePage.vue'
@@ -12,7 +12,7 @@ import { emptyDraft, type MeasureDraft } from '../../src/lib/measureDraft'
 import { encodeMeasureParameter, encodeMeasureText, maximumMeasureTextLength, parseMeasureInput, parseMeasureText } from '../../src/lib/measureFile'
 import { wimfovResultLink } from '../../src/lib/wimfov'
 import { atlasSubmission, encodeVrhpPayload, testHmdSubmission, wimfovPoints, wimfovResultId } from './fixtures'
-import { freshVisitState, type VisitState } from './visitState'
+import { freshVisitState, providedPageBrowser, type VisitState } from './visitState'
 
 const vrhpLink = (parts = {}): string =>
   `https://vrheadsetpicker.com/measure-your-fov/results?results=${encodeVrhpPayload(parts)}`
@@ -24,7 +24,7 @@ function mountStep(
 ): { wrapper: VueWrapper; draft: MeasureDraft } {
   const draft = reactive({ ...emptyDraft(), ...changes })
   const steps = startOver === undefined ? { [draftKey as symbol]: draft } : { [draftKey as symbol]: draft, [startOverKey as symbol]: startOver }
-  const provide = { ...visit.provide, ...steps }
+  const provide = { ...visitProvide, ...steps }
   const wrapper = mount(component, { global: { provide } })
   return { wrapper, draft }
 }
@@ -44,23 +44,24 @@ async function fillFaceAndSetup(wrapper: VueWrapper): Promise<void> {
   await next(wrapper)
 }
 
-// jsdom has no object URLs; the review step creates one for "Save as a file".
-const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:measure')
-const revokeObjectURL = vi.fn<(url: string) => void>()
+// The browser behind "Save as a file" and the copy buttons, watched by the tests.
+const fileUrlOf = vi.fn<(text: string, mediaType: string) => string>()
+const releaseFileUrl = vi.fn<(url: string) => void>()
+const copyText = vi.fn<(text: string) => Promise<void>>()
 let visit: VisitState
+/** The visit in the browser above, for `mount`'s `global.provide`. */
+let visitProvide: Record<symbol, unknown>
 beforeEach(() => {
+  fileUrlOf.mockReset().mockReturnValue('blob:measure')
+  releaseFileUrl.mockReset()
+  copyText.mockReset().mockResolvedValue(undefined)
   visit = freshVisitState()
-  createObjectURL.mockClear()
-  revokeObjectURL.mockClear()
-  Object.assign(URL, { createObjectURL, revokeObjectURL })
-})
-afterEach(() => {
-  vi.unstubAllGlobals()
+  visitProvide = { ...visit.provide, ...providedPageBrowser({ fileUrlOf, releaseFileUrl, copyText }) }
 })
 
 describe('AddMeasurePage', () => {
   it('says up front that a GitHub account is needed and how to withdraw', () => {
-    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
     expect(wrapper.find('.note').text()).toBe(
       'Publishing a measure needs a free GitHub account: measures are published as GitHub issues, and a /withdraw comment on the issue removes yours later. ' +
         "Create an account before you start if you don't have one. " +
@@ -71,7 +72,7 @@ describe('AddMeasurePage', () => {
   })
 
   it('links each tool’s site, then measuring here', () => {
-    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
     const howTo = wrapper.findAll('.step-fieldset p').at(-1)
     expect(howTo?.text()).toBe(
       "Haven't measured yet? Each tool explains how on its own site: VR Headset Picker, WIMFOV, TestHMD. " +
@@ -86,12 +87,12 @@ describe('AddMeasurePage', () => {
   })
 
   it('offers only the tools whose results are imported', () => {
-    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
     expect(wrapper.findAll('input[name="tool"]').map((input) => input.attributes('value'))).toEqual(['vrhp', 'wimfov', 'testhmd'])
   })
 
   it('walks a VR Headset Picker link to a prefilled GitHub issue', async () => {
-    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide }, attachTo: document.body })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide }, attachTo: document.body })
     expect(nextButton(wrapper)?.attributes('disabled')).toBeDefined()
     expect(wrapper.findAll('.step-list button')[1]?.attributes('disabled')).toBeDefined()
     await wrapper.find('input[value="vrhp"]').setValue()
@@ -119,7 +120,7 @@ describe('AddMeasurePage', () => {
   })
 
   it('goes back, and jumps only to steps already reachable', async () => {
-    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
     await wrapper.find('input[value="testhmd"]').setValue()
     await next(wrapper)
     await wrapper.findAll('.step-buttons button')[0]?.trigger('click')
@@ -296,33 +297,31 @@ describe('ReviewStep', () => {
     const link = wrapper.find('a[download]')
     expect(link.attributes('href')).toBe('blob:measure')
     expect(link.attributes('download')).toBe('fov-atlas-other-testhmd.json')
-    const blob = createObjectURL.mock.calls[0]?.[0]
-    expect(blob?.type).toBe('application/json')
-    expect(parseMeasureText(await blob?.text() ?? '').ok).toBe(true)
+    const [text, mediaType] = fileUrlOf.mock.calls[0] ?? []
+    expect(mediaType).toBe('application/json')
+    expect(parseMeasureText(text ?? '').ok).toBe(true)
     draft.note = 'Changed'
     await flushPromises()
-    expect(revokeObjectURL).toHaveBeenCalledWith('blob:measure')
+    expect(releaseFileUrl).toHaveBeenCalledWith('blob:measure')
     wrapper.unmount()
-    expect(revokeObjectURL).toHaveBeenCalledTimes(2)
+    expect(releaseFileUrl).toHaveBeenCalledTimes(2)
   })
 
   it('copies the measure as a link or as text', async () => {
-    const writeText = vi.fn<(text: string) => Promise<void>>(() => Promise.resolve())
-    vi.stubGlobal('navigator', { clipboard: { writeText } })
     const { wrapper } = mountStep(ReviewStep, keptTestHmd)
-    const [copyLink, copyText] = wrapper.findAll('.keep-buttons button')
-    await copyLink?.trigger('click')
+    const [copyLinkButton, copyTextButton] = wrapper.findAll('.keep-buttons button')
+    await copyLinkButton?.trigger('click')
     await flushPromises()
-    expect(parseMeasureInput(writeText.mock.calls[0]?.[0] ?? '').ok).toBe(true)
+    expect(parseMeasureInput(copyText.mock.calls[0]?.[0] ?? '').ok).toBe(true)
     expect(wrapper.text()).toContain('The link is copied')
-    await copyText?.trigger('click')
+    await copyTextButton?.trigger('click')
     await flushPromises()
-    expect(parseMeasureText(writeText.mock.calls[1]?.[0] ?? '').ok).toBe(true)
+    expect(parseMeasureText(copyText.mock.calls[1]?.[0] ?? '').ok).toBe(true)
     expect(wrapper.text()).toContain('The text is copied')
   })
 
   it('shows the text to copy by hand when the clipboard is refused', async () => {
-    vi.stubGlobal('navigator', { clipboard: { writeText: () => Promise.reject(new Error('denied')) } })
+    copyText.mockRejectedValue(new Error('denied'))
     const { wrapper } = mountStep(ReviewStep, keptTestHmd)
     await wrapper.findAll('.keep-buttons button')[1]?.trigger('click')
     await flushPromises()
@@ -334,7 +333,7 @@ describe('ReviewStep', () => {
     const { wrapper } = mountStep(ReviewStep, { ...complete, tool: 'wimfov', wimfovLink: wimfovResultLink(wimfovResultId) })
     expect(wrapper.find('a[download]').exists()).toBe(false)
     expect(wrapper.text()).toContain('paste the points of the result')
-    expect(createObjectURL).not.toHaveBeenCalled()
+    expect(fileUrlOf).not.toHaveBeenCalled()
   })
 
   it('keeps nothing before the form is complete', () => {
@@ -401,7 +400,7 @@ describe('AddMeasurePage with a saved measure', () => {
 
   it('opens one from the address on its review, once, and starts over', async () => {
     const measure = encodeMeasureParameter(atlasSubmission)
-    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide }, props: { measure } })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide }, props: { measure } })
     await flushPromises()
     expect(card(wrapper).text()).toContain('FOV Atlas on the Bigscreen Beyond 2.')
     expect(heading(wrapper)).toBe('Review')
@@ -413,14 +412,14 @@ describe('AddMeasurePage with a saved measure', () => {
   })
 
   it('asks what a saved measure leaves out, from pasted text', async () => {
-    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
     await open(wrapper, encodeMeasureText({ ...testHmdSubmission, headset: '', face: null }))
     expect(card(wrapper).text()).toContain('TestHMD.')
     expect(heading(wrapper)).toBe('Which headset?')
   })
 
   it('says why a paste or a link can’t be opened', async () => {
-    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide }, props: { measure: 'abc+' } })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide }, props: { measure: 'abc+' } })
     expect(wrapper.find('[role="alert"]').text()).toContain('The link is damaged')
     await open(wrapper, 'https://example.org/#submit?other=1')
     expect(wrapper.find('[role="alert"]').text()).toContain('(no-measure-in-link)')
@@ -429,7 +428,7 @@ describe('AddMeasurePage with a saved measure', () => {
   })
 
   it('opens a saved file, refusing one far too large', async () => {
-    const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
+    const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
     const input = wrapper.find('input[type="file"]')
     const choose = async (file: File | null): Promise<void> => {
       Object.defineProperty(input.element, 'files', { value: file === null ? [] : [file], configurable: true })

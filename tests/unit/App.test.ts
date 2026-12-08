@@ -6,7 +6,7 @@ import { encodeMeasureParameter } from '../../src/lib/measureFile'
 import { testHmdSubmission } from './fixtures'
 import { providedFiles, serveSite, type ServedSite } from './serveSite'
 import { siteFiles } from './siteFixtures'
-import { providedMeasureBrowser, providedMessages } from './visitState'
+import { providedMeasureBrowser, providedMessages, providedPageBrowser } from './visitState'
 
 /** Waits for the page to load: some pages are loaded only when first opened. */
 async function settled(): Promise<void> {
@@ -37,7 +37,7 @@ describe('App', () => {
 
   /** Mounts the app as `main.ts` does, with the site's files served by `site`. */
   function mountApp(options: { attachTo?: HTMLElement } = {}): VueWrapper {
-    return mount(App, { ...options, global: { provide: { ...providedMessages, ...providedFiles(site.publishedFiles), ...providedMeasureBrowser() } } })
+    return mount(App, { ...options, global: { provide: { ...providedMessages, ...providedFiles(site.publishedFiles), ...providedMeasureBrowser(), ...providedPageBrowser() } } })
   }
 
   it('opens on the home page with the navigation', () => {

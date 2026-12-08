@@ -4,18 +4,21 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import HeadsetPage from '../../src/pages/HeadsetPage.vue'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles, testHmdQuest, vrhpBeyond } from './siteFixtures'
-import { freshVisitState, type VisitState } from './visitState'
+import { freshVisitState, providedPageBrowser, type VisitState } from './visitState'
 
 let site: ServedSite
 let visit: VisitState
+/** The visit and a page browser, for `mount`'s `global.provide`. */
+let pageProvide: Record<symbol, unknown>
 
 beforeEach(() => {
   site = serveSite(siteFiles())
   visit = freshVisitState(site.publishedFiles)
+  pageProvide = { ...visit.provide, ...providedPageBrowser() }
 })
 
 async function mountPage(headset: string): Promise<VueWrapper> {
-  const wrapper = mount(HeadsetPage, { global: { provide: visit.provide }, props: { headset } })
+  const wrapper = mount(HeadsetPage, { global: { provide: pageProvide }, props: { headset } })
   await flushPromises()
   return wrapper
 }
@@ -43,7 +46,7 @@ describe('HeadsetPage', () => {
   })
 
   it('says when nothing is published for the headset, still showing the model', async () => {
-    const wrapper = mount(HeadsetPage, { global: { provide: visit.provide }, props: { headset: 'htc-vive-pro' } })
+    const wrapper = mount(HeadsetPage, { global: { provide: pageProvide }, props: { headset: 'htc-vive-pro' } })
     expect(wrapper.text()).toContain('Loading the measures')
     await flushPromises()
     expect(wrapper.find('p.note').text()).toBe('No measures of this headset are published yet. Add the first one.')
@@ -168,7 +171,7 @@ describe('HeadsetPage', () => {
 
   it('opens on the tool of the measure a link names, with that measure ticked alone', async () => {
     visit.compareState.tool = 'wimfov'
-    const wrapper = mount(HeadsetPage, { global: { provide: visit.provide }, props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 5 } } })
+    const wrapper = mount(HeadsetPage, { global: { provide: pageProvide }, props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 5 } } })
     await flushPromises()
     expect(wrapper.find('.segmented button.on').text()).toBe('VR Headset Picker')
     expect(legend(wrapper)).toEqual(['quiet-owl · issue #5'])
@@ -179,7 +182,7 @@ describe('HeadsetPage', () => {
   })
 
   it('ticks the highest when the measure a link names is not published', async () => {
-    const wrapper = mount(HeadsetPage, { global: { provide: visit.provide }, props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 99 } } })
+    const wrapper = mount(HeadsetPage, { global: { provide: pageProvide }, props: { headset: 'bigscreen-beyond-2', measure: { tool: 'vrhp', issue: 99 } } })
     await flushPromises()
     expect(legend(wrapper)).toEqual(['lens-fox · issue #3'])
   })
@@ -323,7 +326,7 @@ describe('HeadsetPage', () => {
 
   it('ignores answers that arrive after another headset was opened', async () => {
     visit.compareState.tool = 'vrhp'
-    const wrapper = mount(HeadsetPage, { global: { provide: visit.provide }, props: { headset: 'bigscreen-beyond-2' } })
+    const wrapper = mount(HeadsetPage, { global: { provide: pageProvide }, props: { headset: 'bigscreen-beyond-2' } })
     await flushPromises()
     await wrapper.setProps({ headset: 'valve-index' })
     await flushPromises()

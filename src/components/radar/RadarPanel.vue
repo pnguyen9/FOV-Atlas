@@ -4,7 +4,7 @@
  * you see" view, where a generic scene is drawn in the chart's own projection and seen through one
  * series' shape. Pointing at a legend entry draws its line bolder on the chart.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import RadarChart from './RadarChart.vue'
 import SegmentedControl from '../SegmentedControl.vue'
 import {
@@ -21,6 +21,7 @@ import {
 } from './radarDrawing.ts'
 import type { RadarSeries } from './radarSeries.ts'
 import { useCompareState } from '../../state/compareState.ts'
+import { usePageBrowser } from '../../state/pageBrowser.ts'
 import { wordsFor } from '../../i18n/messages.ts'
 import { aroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
@@ -38,6 +39,7 @@ const props = defineProps<{
 }>()
 
 const compareState = useCompareState()
+const browser = usePageBrowser()
 const words = useMessages().radar
 
 const eyeMode = computed(() => eyeModeFor(props.tool, compareState.radar.eye))
@@ -90,11 +92,10 @@ const pointAway = (): void => {
 function closeOnEscape(event: KeyboardEvent): void {
   if (event.key === 'Escape') compareState.radar.enlarged = false
 }
-onMounted(() => {
-  window.addEventListener('keydown', closeOnEscape)
-})
+// Page-wide: a click on the dimmed margin around the enlarged panel moves focus out of it.
+const stopListening = browser.onKeyDown(closeOnEscape)
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', closeOnEscape)
+  stopListening()
   compareState.radar.enlarged = false
 })
 </script>

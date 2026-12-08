@@ -1,9 +1,12 @@
 import { messages } from '../../src/i18n/generated/en'
 import { messagesKey } from '../../src/i18n/useMessages'
+import type { Route } from '../../src/lib/hashRoute'
 import type { PublishedFiles } from '../../src/lib/publishedFiles'
 import { compareStateKey, createCompareState, type CompareState } from '../../src/state/compareState'
 import { createLocalMeasures, localMeasuresKey, type LocalMeasures } from '../../src/state/localMeasures'
 import { measureBrowserKey, type MeasureBrowser } from '../../src/state/measureBrowser'
+import { pageBrowserKey, type PageBrowser } from '../../src/state/pageBrowser'
+import { navigateKey, type Navigate } from '../../src/state/route'
 import { providedFiles } from './serveSite'
 
 /** The messages `main.ts` provides to the app, for `mount`'s `global.provide`. */
@@ -13,6 +16,8 @@ export const providedMessages: Record<symbol, unknown> = { [messagesKey as symbo
 export interface VisitState {
   readonly compareState: CompareState
   readonly localMeasures: LocalMeasures
+  /** Each route the pages navigated to, oldest first; the address bar itself stays put. */
+  readonly navigated: Route[]
   /** For `mount`'s `global.provide`. */
   readonly provide: Record<symbol, unknown>
 }
@@ -21,12 +26,18 @@ export interface VisitState {
 export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
   const compareState = createCompareState()
   const localMeasures = createLocalMeasures(compareState)
+  const navigated: Route[] = []
+  const navigate: Navigate = (route) => {
+    navigated.push(route)
+  }
   return {
     compareState,
     localMeasures,
+    navigated,
     provide: {
       [compareStateKey as symbol]: compareState,
       [localMeasuresKey as symbol]: localMeasures,
+      [navigateKey as symbol]: navigate,
       ...providedMessages,
       ...(publishedFiles === undefined ? {} : providedFiles(publishedFiles)),
     },
@@ -39,4 +50,20 @@ export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
  */
 export const providedMeasureBrowser = (browser: Partial<MeasureBrowser> = {}): Record<symbol, unknown> => ({
   [measureBrowserKey as symbol]: { xr: () => Promise.resolve(undefined), environmentOn: () => Promise.resolve(null), answerModeStorage: () => null, ...browser } satisfies MeasureBrowser,
+})
+
+/**
+ * What the pages reach in the browser, for `mount`'s `global.provide`: by default a page at
+ * `https://example.org/FOV-Atlas/#submit` whose clipboard takes any text, whose files are all at
+ * `blob:measure`, and where no key is ever pressed.
+ */
+export const providedPageBrowser = (browser: Partial<PageBrowser> = {}): Record<symbol, unknown> => ({
+  [pageBrowserKey as symbol]: {
+    pageUrl: () => 'https://example.org/FOV-Atlas/#submit',
+    copyText: () => Promise.resolve(),
+    fileUrlOf: () => 'blob:measure',
+    releaseFileUrl: () => undefined,
+    onKeyDown: () => () => undefined,
+    ...browser,
+  } satisfies PageBrowser,
 })

@@ -4,21 +4,31 @@ import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/t
 import ComparePage from '../../src/pages/ComparePage.vue'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles, testHmdQuest, vrhpBeyond, vrhpIndex } from './siteFixtures'
-import { freshVisitState, type VisitState } from './visitState'
+import { freshVisitState, providedPageBrowser, type VisitState } from './visitState'
 
 let site: ServedSite
 let visit: VisitState
+/** The page-wide key listeners the radar panel holds now. */
+let keyListeners: Set<(event: KeyboardEvent) => void>
 
 enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   site = serveSite(siteFiles())
   visit = freshVisitState(site.publishedFiles)
-  window.location.hash = '#compare'
+  keyListeners = new Set()
 })
 
+function pressKey(key: string): void {
+  for (const listener of keyListeners) listener(new KeyboardEvent('keydown', { key }))
+}
+
 async function mountPage(view: 'table' | 'radar' = 'table'): Promise<VueWrapper> {
-  const wrapper = mount(ComparePage, { global: { provide: visit.provide }, props: { view } })
+  const onKeyDown = (listener: (event: KeyboardEvent) => void) => {
+    keyListeners.add(listener)
+    return () => keyListeners.delete(listener)
+  }
+  const wrapper = mount(ComparePage, { global: { provide: { ...visit.provide, ...providedPageBrowser({ onKeyDown }) } }, props: { view } })
   await flushPromises()
   return wrapper
 }
@@ -48,7 +58,7 @@ const cellsOf = (wrapper: VueWrapper, rowIndex: number): string[] =>
 describe('ComparePage data', () => {
   it('says when nothing is published yet', async () => {
     site.files.clear()
-    const wrapper = mount(ComparePage, { global: { provide: visit.provide } })
+    const wrapper = mount(ComparePage, { global: { provide: { ...visit.provide, ...providedPageBrowser() } } })
     expect(wrapper.text()).toContain('Loading the measures')
     await flushPromises()
     expect(wrapper.text().split('No measures are published yet')).toHaveLength(2)
@@ -67,7 +77,7 @@ describe('ComparePage data', () => {
   })
 
   it('shows no layout until the index has loaded', () => {
-    const wrapper = mount(ComparePage, { global: { provide: visit.provide } })
+    const wrapper = mount(ComparePage, { global: { provide: { ...visit.provide, ...providedPageBrowser() } } })
     expect(wrapper.find('.side-layout').exists()).toBe(false)
   })
 
@@ -216,7 +226,7 @@ describe('ComparePage table', () => {
     const wrapper = await mountPage()
     await pickTool(wrapper, 'VR Headset Picker')
     await wrapper.findAll('tbody tr')[0]?.trigger('click')
-    expect(window.location.hash).toBe('#headset/valve-index')
+    expect(visit.navigated).toEqual([{ page: 'headset', headset: 'valve-index' }])
   })
 
   it('ticks headsets for the radar, up to the colours it has', async () => {
@@ -240,7 +250,7 @@ describe('ComparePage radar', () => {
     await pickTool(wrapper, 'VR Headset Picker')
     await wrapper.findAll('tbody input[type="checkbox"]')[0]?.trigger('change')
     await clickButton(wrapper, 'Show on radar')
-    expect(window.location.hash).toBe('#compare/radar')
+    expect(visit.navigated.at(-1)).toEqual({ page: 'compare', view: 'radar' })
     await wrapper.setProps({ view: 'radar' })
     expect(wrapper.find('.radar-chart').exists()).toBe(true)
     expect(wrapper.findAll('.curve')).toHaveLength(1)
@@ -297,7 +307,7 @@ describe('ComparePage radar', () => {
     const wrapper = await mountPage()
     await pickTool(wrapper, 'VR Headset Picker')
     await clickButton(wrapper, 'Radar')
-    expect(window.location.hash).toBe('#compare/radar')
+    expect(visit.navigated.at(-1)).toEqual({ page: 'compare', view: 'radar' })
     expect(visit.compareState.picks).toEqual([])
     await wrapper.setProps({ view: 'radar' })
     expect(visit.compareState.picks.map((pick) => pick.key)).toEqual(['valve-index', 'bigscreen-beyond-2'])
@@ -400,10 +410,10 @@ describe('ComparePage radar', () => {
     await pickTool(wrapper, 'VR Headset Picker')
     await clickButton(wrapper, '⤢ Enlarge')
     expect(wrapper.find('.radar-panel').classes()).toContain('enlarged')
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
+    pressKey('a')
     await flushPromises()
     expect(visit.compareState.radar.enlarged).toBe(true)
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressKey('Escape')
     await flushPromises()
     expect(visit.compareState.radar.enlarged).toBe(false)
     await clickButton(wrapper, '⤢ Enlarge')
@@ -412,6 +422,7 @@ describe('ComparePage radar', () => {
     await clickButton(wrapper, '⤢ Enlarge')
     wrapper.unmount()
     expect(visit.compareState.radar.enlarged).toBe(false)
+    expect(keyListeners.size).toBe(0)
   })
 
   it('draws a tool that measures both eyes at once as one shape', async () => {

@@ -5,11 +5,10 @@ import MeasurePage from '../../src/pages/MeasurePage.vue'
 import { identity } from '../../src/lib/headFrame'
 import type { MeasureEnvironment, XrSystemLike } from '../../src/lib/webxrMeasure'
 import { answerModeKey } from '../../src/lib/answerModeMemory'
-import { freshVisitState, providedMeasureBrowser } from './visitState'
+import { freshVisitState, providedMeasureBrowser, providedPageBrowser } from './visitState'
 import { answerByHead, contradictingAnswers, environmentWith, FakeSession, frameViews, onHeadPointing, onNo, onYes, readyByController, readyByHead, straightHeadset } from './xrFixtures'
 
 beforeEach(() => {
-  Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:measure'), revokeObjectURL: vi.fn() })
   window.localStorage.clear()
 })
 
@@ -20,7 +19,7 @@ function mountedIn(xr: XrSystemLike | undefined, environment: MeasureEnvironment
     environmentOn: () => Promise.resolve(environment),
     answerModeStorage: () => window.localStorage,
   })
-  return mount(MeasurePage, { global: { provide: { ...freshVisitState().provide, ...browser } } })
+  return mount(MeasurePage, { global: { provide: { ...freshVisitState().provide, ...browser, ...providedPageBrowser() } } })
 }
 
 async function mounted(session: FakeSession | null, supported = true): Promise<VueWrapper> {

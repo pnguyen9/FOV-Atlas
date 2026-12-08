@@ -4,25 +4,27 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { encodeMeasureText, measureLink } from '../../lib/measureFile.ts'
 import type { KeptSubmission } from '../../lib/submission.ts'
+import { usePageBrowser } from '../../state/pageBrowser.ts'
 
 const { submission } = defineProps<{ submission: KeptSubmission }>()
 
 const words = useMessages().addMeasure.keep
+const browser = usePageBrowser()
 const keptText = computed(() => encodeMeasureText(submission))
-const keptLink = computed(() => measureLink(submission, window.location.href))
+const keptLink = computed(() => measureLink(submission, browser.pageUrl()))
 const fileName = computed(() => `fov-atlas-${submission.headset === '' ? 'measure' : submission.headset}-${submission.tool}.json`)
 
 /** The file behind "Save as a file", replaced whenever the measure changes. */
 const fileUrl = ref('')
 function releaseFile(): void {
-  if (fileUrl.value !== '') URL.revokeObjectURL(fileUrl.value)
+  if (fileUrl.value !== '') browser.releaseFileUrl(fileUrl.value)
   fileUrl.value = ''
 }
 watch(
   keptText,
   (text) => {
     releaseFile()
-    fileUrl.value = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+    fileUrl.value = browser.fileUrlOf(text, 'application/json')
   },
   { immediate: true },
 )
@@ -35,7 +37,7 @@ const copyState = ref<CopyState>({ kind: 'idle' })
 /** The clipboard can be refused (an insecure page, a denied permission): the text is then shown to copy by hand. */
 async function copy(text: string, what: CopyWhat): Promise<void> {
   try {
-    await navigator.clipboard.writeText(text)
+    await browser.copyText(text)
     copyState.value = { kind: 'copied', what }
   } catch {
     copyState.value = { kind: 'manual', text }

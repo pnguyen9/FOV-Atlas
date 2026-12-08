@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
-import { useHashRoute, type HashSource } from '../../src/state/route'
+import { hashNavigate, useHashRoute, type HashSource } from '../../src/state/route'
 
 describe('useHashRoute', () => {
   function fakeSource(hash: string): HashSource & { listeners: Set<() => void>; location: { hash: string } } {
@@ -31,5 +31,11 @@ describe('useHashRoute', () => {
     expect(wrapper.text()).toBe('compare')
     wrapper.unmount()
     expect(source.listeners.size).toBe(0)
+  })
+
+  it('navigates by writing the route into the hash', () => {
+    const source = fakeSource('#home')
+    hashNavigate(source)({ page: 'headset', headset: 'valve-index' })
+    expect(source.location.hash).toBe('#headset/valve-index')
   })
 })
