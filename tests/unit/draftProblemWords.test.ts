@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { en } from '../../src/i18n/en'
+import { messages } from '../../src/i18n/generated/en'
 import type { SetupProblem } from '../../src/lib/measureDraft'
 import { headsetNameProblemWords, setupProblemsWords, valuesProblemWords } from '../../src/pages/addMeasure/draftProblemWords'
 
-const words = en.addMeasure
+const words = messages.addMeasure
 
 describe('valuesProblemWords', () => {
   it('stays quiet while a field is not filled in', () => {

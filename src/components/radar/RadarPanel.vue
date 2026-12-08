@@ -23,6 +23,7 @@ import type { RadarSeries } from './radarSeries.ts'
 import { useCompareState } from '../../state/compareState.ts'
 import { wordsFor } from '../../i18n/messages.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
+import { formatDegrees } from '../../lib/degrees.ts'
 import { eyeModeFor, type EyeMode } from '../../lib/fovStats.ts'
 import { issueUrl } from '../../lib/issueForm.ts'
 import { sceneNames, type SceneName } from '../../lib/scene.ts'
@@ -78,7 +79,7 @@ const throughOptions = computed(() => withShapes.value.map((item) => ({ value: i
 const renderedNotes = computed(() =>
   renderedNotesOf(outlined.value).map((note) => ({
     ...note,
-    warning: note.unitDifference === null ? null : messages.renderedAverage.unitDifference(note.unitDifference),
+    warning: note.unitDifference === null ? null : messages.renderedAverage.unitDifference({ degrees: formatDegrees(note.unitDifference) }),
   })),
 )
 

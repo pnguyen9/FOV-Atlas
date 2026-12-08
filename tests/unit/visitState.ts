@@ -1,4 +1,4 @@
-import { en } from '../../src/i18n/en'
+import { messages } from '../../src/i18n/generated/en'
 import { messagesKey } from '../../src/i18n/useMessages'
 import type { PublishedFiles } from '../../src/lib/publishedFiles'
 import { compareStateKey, createCompareState, type CompareState } from '../../src/state/compareState'
@@ -24,7 +24,7 @@ export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
     provide: {
       [compareStateKey as symbol]: compareState,
       [localMeasuresKey as symbol]: localMeasures,
-      [messagesKey as symbol]: en,
+      [messagesKey as symbol]: messages,
       ...(publishedFiles === undefined ? {} : providedFiles(publishedFiles)),
     },
   }

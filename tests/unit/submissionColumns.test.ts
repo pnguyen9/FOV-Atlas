@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { tuningLabelOf } from '../../src/components/measureLabels'
-import { en } from '../../src/i18n/en'
+import { messages } from '../../src/i18n/generated/en'
 import { unsorted } from '../../src/lib/listSort'
 import type { ListedEntry } from '../../src/lib/storeSchema'
 import type { Submission } from '../../src/lib/submission'
@@ -26,7 +26,7 @@ const entries: readonly ListedEntry[] = [
   listed(-1, 'ignored', vrhpBeyondThird),
 ]
 const rows = createSubmissionRows()(entries)
-const columns = submissionColumnsFor('vrhp', en)
+const columns = submissionColumnsFor('vrhp', messages)
 const columnOf = (id: string): SubmissionColumn => {
   const column = columns.find((candidate) => candidate.id === id)
   if (column === undefined) throw new Error(`no column ${id}`)
@@ -84,8 +84,8 @@ describe('submissionColumnsFor', () => {
   })
 
   it('follows the tool’s figures', () => {
-    expect(submissionColumnsFor('wimfov', en).map((column) => column.id)).toContain('area')
-    expect(submissionColumnsFor('wimfov', en).map((column) => column.id)).not.toContain('highestWidth')
+    expect(submissionColumnsFor('wimfov', messages).map((column) => column.id)).toContain('area')
+    expect(submissionColumnsFor('wimfov', messages).map((column) => column.id)).not.toContain('highestWidth')
   })
 
   it('sorts each column by what its cells say', () => {

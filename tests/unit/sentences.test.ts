@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest'
+import { messages } from '../../src/i18n/generated/en'
+import { dotLabel, headsetLines, leftOutSentence } from '../../src/i18n/sentences'
+import { directions } from '../../src/lib/submission'
+
+describe('dotLabel', () => {
+  it('names a dot’s direction and angle, and the eye of a one-eye angle', () => {
+    expect(dotLabel(messages.radar, 'left', 52)).toBe('Left: 52.0°')
+    expect(dotLabel(messages.radar, 'down-left', 47.25, 'right')).toBe('Down-left: 47.3°, right eye only')
+    expect(dotLabel(messages.radar, 'up', 40, 'left')).toBe('Up: 40.0°, left eye only')
+  })
+
+  it.each(directions)('names %s with its code, capitalised', (direction) => {
+    expect(dotLabel(messages.radar, direction, 0)).toBe(`${direction.charAt(0).toUpperCase()}${direction.slice(1)}: 0.0°`)
+  })
+})
+
+describe('leftOutSentence', () => {
+  it('lists the directions a measure left out', () => {
+    const unsettled = [
+      { eye: 'left', direction: 'up-left' },
+      { eye: 'right', direction: 'down-down-right' },
+    ] as const
+    expect(leftOutSentence(messages.measure, unsettled)).toBe(
+      'Left out of the measure, because the answers there kept changing: left eye, up-left; right eye, down-down-right. Those directions are optional.',
+    )
+  })
+
+  it.each(directions)('names %s in lower case', (direction) => {
+    expect(leftOutSentence(messages.measure, [{ eye: 'left', direction }])).toContain(`: left eye, ${direction}.`)
+  })
+})
+
+describe('headsetLines', () => {
+  it('splits each headset message at its line breaks', () => {
+    expect(headsetLines(messages.headset)).toEqual({
+      head: ['To start, look at the triangle below', 'and hold until its ring fills.'],
+      controller: ['To start, point at the triangle below', 'and pull the trigger.'],
+      'no-press': ['No trigger pull has reached this page.', 'To answer with your head instead,', 'look at the downward arrow below the dot and hold.'],
+    })
+  })
+})

@@ -13,6 +13,7 @@
     "test:coverage": "vitest run --coverage",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "vue-tsc",
+    "messages": "node scripts/compile-messages.ts",
     "check": "npm run lint && npm run typecheck && npm run test:coverage && npm run build"
   },
   "engines": {

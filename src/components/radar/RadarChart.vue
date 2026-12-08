@@ -23,6 +23,7 @@ import {
 } from '../../lib/radarGeometry.ts'
 import { photoLimitDegrees, sceneOf, sceneShapes, type SceneName } from '../../lib/scene.ts'
 import type { EyeMeasure } from '../../lib/submission.ts'
+import { dotLabel } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import type { ChartCurve, ChartOutline } from './radarDrawing.ts'
 
@@ -38,7 +39,7 @@ const props = defineProps<{
   readonly highlighted?: string | null
 }>()
 
-const { dotLabel } = useMessages().radar
+const radarWords = useMessages().radar
 const clipId = useId()
 const skyId = useId()
 
@@ -66,14 +67,14 @@ const drawnCurves = computed(() =>
     ...curve,
     ...shapeCurve(curve.shape, scale.value),
     points: shapePoints(curve.shape, scale.value).map((point) => {
-      const text = dotLabel(point.direction, point.degrees)
+      const text = dotLabel(radarWords, point.direction, point.degrees)
       const tip: DotTip = { colourClass: curve.colourClass, text, box: tooltipBox(point, text) }
       return { ...point, tip }
     }),
     oneEyeDots: curve.oneEye.map(({ eye, direction, degrees }) => {
       const distance = scale.value(degrees)
       const dot = directionPoint(direction, distance)
-      const text = dotLabel(direction, degrees, eye)
+      const text = dotLabel(radarWords, direction, degrees, eye)
       return {
         key: `${eye}-${direction}`,
         dot,

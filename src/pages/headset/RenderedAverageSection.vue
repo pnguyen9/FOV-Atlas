@@ -27,7 +27,7 @@ const rows = computed(() =>
 
 const warning = computed(() => {
   const difference = loadedAverage.value === null ? null : unitDifference(loadedAverage.value)
-  return difference === null ? null : words.unitDifference(difference)
+  return difference === null ? null : words.unitDifference({ degrees: formatDegrees(difference) })
 })
 </script>
 

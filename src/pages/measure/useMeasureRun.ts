@@ -5,6 +5,7 @@
  */
 
 import { computed, onScopeDispose, provide, reactive, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { headsetLines } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { rememberAnswerMode, rememberedAnswerMode } from '../../lib/answerModeMemory.ts'
 import type { AnswerMode } from '../../lib/answerTargets.ts'
@@ -85,7 +86,7 @@ const directionChoices: readonly DirectionChoice[] = ['principal', 'all']
 /** Call from the page's setup: the run stops its headset session when the page goes away. */
 export function useMeasureRun({ canvas }: MeasureRunOptions): MeasureRun {
   const browser = useMeasureBrowser()
-  const headsetText = useMessages().headset
+  const headsetText = headsetLines(useMessages().headset)
   const availability = ref<Availability | 'checking'>('checking')
   const phase = ref<MeasurePhase>({ kind: 'ready' })
   const choice = ref<DirectionChoice>('principal')

@@ -2,6 +2,7 @@
 import { computed, useTemplateRef } from 'vue'
 import { formatDegrees } from '../lib/degrees.ts'
 import { wordsFor } from '../i18n/messages.ts'
+import { leftOutSentence } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import MeasurePreview from '../components/MeasurePreview.vue'
 import { answerModes } from '../lib/answerTargets.ts'
@@ -80,7 +81,7 @@ const progressWords = computed(() => {
         v-if="leftOut.length > 0"
         class="note"
       >
-        {{ messages.measure.leftOut({ directions: leftOut }) }}
+        {{ leftOutSentence(messages.measure, leftOut) }}
       </p>
       <div class="results">
         <section class="card">

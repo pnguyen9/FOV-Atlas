@@ -17,7 +17,7 @@ import { emptyPage, parseContributor, parsePage } from '../../src/lib/storeSchem
 import { serialize, serializePage } from '../../src/lib/storeSerialization'
 import { withEntry } from '../../src/lib/storeUpdates'
 import { parseRenderedAverage, renderedPath, renderedValueNames } from '../../src/lib/renderedAverage'
-import { en } from '../../src/i18n/en'
+import { messages } from '../../src/i18n/generated/en'
 import { wordsFor } from '../../src/i18n/messages'
 import { vrhpResultsLink } from '../../src/lib/vrhpLink'
 import { wimfovResultLink } from '../../src/lib/wimfov'
@@ -579,7 +579,7 @@ describe('messageFor', () => {
 
 describe('commentValueLabel', () => {
   it.each(renderedValueNames)('words %s as the site does, in lower case', (name) => {
-    expect(commentValueLabel(name)).toBe(wordsFor(en.renderedAverage.valueLabels, name).toLowerCase())
+    expect(commentValueLabel(name)).toBe(wordsFor(messages.renderedAverage.valueLabels, name).toLowerCase())
   })
 })
 

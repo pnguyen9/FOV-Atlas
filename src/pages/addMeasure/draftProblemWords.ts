@@ -13,7 +13,7 @@ export function headsetNameProblemWords(words: AddMeasureMessages, problem: Head
     case undefined:
       return null
     case 'too-long':
-      return words.headsetName.tooLong(problem.maximumLength)
+      return words.headsetName.tooLong({ maximumLength: problem.maximumLength })
     case 'not-plain-text':
       return words.headsetName.notPlainText
   }
@@ -22,13 +22,13 @@ export function headsetNameProblemWords(words: AddMeasureMessages, problem: Head
 function setupProblemWords(words: AddMeasureMessages, problem: SetupProblem): string {
   switch (problem.kind) {
     case 'too-long':
-      return words.setup.tooLong(problem.maximumLength)
+      return words.setup.tooLong({ maximumLength: problem.maximumLength })
     case 'heading-line':
       return words.setup.headingLine
     case 'not-plain-text':
       return words.setup.notPlainText
     case 'ipd-out-of-range':
-      return words.setup.ipdOutOfRange(problem.minimum, problem.maximum)
+      return words.setup.ipdOutOfRange({ minimum: problem.minimum, maximum: problem.maximum })
   }
 }
 

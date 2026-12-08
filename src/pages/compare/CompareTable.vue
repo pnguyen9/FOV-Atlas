@@ -7,6 +7,7 @@
 import { computed } from 'vue'
 import { columnsFor, formatCell, sortRows, type CompareRow, type MeasureRow } from './columns.ts'
 import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
+import { formatDegrees } from '../../lib/degrees.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { nextSort, sortDirectionOf, sortMarkOf } from '../../lib/listSort.ts'
 import { unitDifference } from '../../lib/renderedAverage.ts'
@@ -61,7 +62,7 @@ const unitWarnings = computed(() => {
   const byHeadset = new Map<string, string>()
   for (const row of sortedRows.value) {
     const difference = row.averaged === null || row.averaged === undefined ? null : unitDifference(row.averaged)
-    if (difference !== null && !byHeadset.has(row.headset)) byHeadset.set(row.headset, `${row.name}: ${messages.renderedAverage.unitDifference(difference)}`)
+    if (difference !== null && !byHeadset.has(row.headset)) byHeadset.set(row.headset, `${row.name}: ${messages.renderedAverage.unitDifference({ degrees: formatDegrees(difference) })}`)
   }
   return [...byHeadset].map(([headset, text]) => ({ headset, text }))
 })
