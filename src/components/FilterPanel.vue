@@ -85,49 +85,51 @@ function clearAll(): void {
     <p class="small muted">
       {{ words.hint }}
     </p>
-    <div
-      v-for="group in groups"
-      :key="group.key"
-      class="control-group"
-    >
+    <div class="filter-groups">
       <div
-        :id="`filter-${group.key}`"
-        class="field-label"
+        v-for="group in groups"
+        :key="group.key"
+        class="control-group"
       >
-        {{ group.label }}
-      </div>
-      <div
-        class="chips"
-        role="group"
-        :aria-labelledby="`filter-${group.key}`"
-      >
-        <button
-          type="button"
-          class="chip"
-          :class="{ on: chosenIn(group).length === 0 }"
-          :aria-pressed="chosenIn(group).length === 0"
-          @click="choose(group, [])"
+        <div
+          :id="`filter-${group.key}`"
+          class="field-label"
         >
-          {{ words.any }}
-        </button>
-        <button
-          v-for="option in group.options"
-          :key="option.value"
-          type="button"
-          class="chip"
-          :class="{ on: chosenIn(group).includes(option.value) }"
-          :aria-pressed="chosenIn(group).includes(option.value)"
-          :title="option.hint"
-          @click="toggle(group, option.value)"
+          {{ group.label }}
+        </div>
+        <div
+          class="chips"
+          role="group"
+          :aria-labelledby="`filter-${group.key}`"
         >
-          {{ option.label }}
-        </button>
+          <button
+            type="button"
+            class="chip"
+            :class="{ on: chosenIn(group).length === 0 }"
+            :aria-pressed="chosenIn(group).length === 0"
+            @click="choose(group, [])"
+          >
+            {{ words.any }}
+          </button>
+          <button
+            v-for="option in group.options"
+            :key="option.value"
+            type="button"
+            class="chip"
+            :class="{ on: chosenIn(group).includes(option.value) }"
+            :aria-pressed="chosenIn(group).includes(option.value)"
+            :title="option.hint"
+            @click="toggle(group, option.value)"
+          >
+            {{ option.label }}
+          </button>
+        </div>
       </div>
     </div>
     <slot />
     <button
       type="button"
-      class="button ghost wide"
+      class="button ghost wide reset"
       :disabled="!filtersActive(filters)"
       @click="clearAll"
     >
@@ -135,3 +137,20 @@ function clearAll(): void {
     </button>
   </section>
 </template>
+
+<style scoped>
+/* A panel as wide as the page, above a table, lays its groups side by side and keeps its reset button short. */
+.filter-panel {
+  container-type: inline-size;
+}
+.filter-groups {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 32px;
+}
+@container (min-width: 40em) {
+  .reset {
+    width: auto;
+  }
+}
+</style>
