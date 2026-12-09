@@ -39,7 +39,10 @@ const { loaded, name, none, tables, filters, filtering, allHidden, sort, sortBy,
       <p class="muted">
         {{ words.intro({ name }) }}
       </p>
-      <FilterPanel v-model:filters="filters" />
+      <FilterPanel
+        v-model:filters="filters"
+        class="above-tables"
+      />
       <p
         v-if="allHidden"
         class="card empty"
@@ -106,7 +109,7 @@ const { loaded, name, none, tables, filters, filtering, allHidden, sort, sortBy,
 section + section {
   margin-top: 24px;
 }
-.filter-panel {
+.above-tables {
   margin-bottom: 24px;
 }
 </style>

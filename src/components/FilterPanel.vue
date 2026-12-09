@@ -85,7 +85,7 @@ function clearAll(): void {
     <p class="small muted">
       {{ words.hint }}
     </p>
-    <div class="filter-groups">
+    <div class="toolbar top">
       <div
         v-for="group in groups"
         :key="group.key"
@@ -129,7 +129,7 @@ function clearAll(): void {
     <slot />
     <button
       type="button"
-      class="button ghost wide reset"
+      class="button ghost reset"
       :disabled="!filtersActive(filters)"
       @click="clearAll"
     >
@@ -139,18 +139,16 @@ function clearAll(): void {
 </template>
 
 <style scoped>
-/* A panel as wide as the page, above a table, lays its groups side by side and keeps its reset button short. */
+/* In a container 40em or wider, the groups sit side by side and the reset button keeps its own width. */
 .filter-panel {
   container-type: inline-size;
 }
-.filter-groups {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 32px;
-}
-@container (min-width: 40em) {
+@container (max-width: 40em) {
+  .toolbar {
+    display: block;
+  }
   .reset {
-    width: auto;
+    width: 100%;
   }
 }
 </style>

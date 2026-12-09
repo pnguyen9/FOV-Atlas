@@ -393,6 +393,9 @@ input.short {
   gap: 0 24px;
   align-items: flex-end;
 }
+.toolbar.top {
+  align-items: flex-start;
+}
 .side-layout {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
