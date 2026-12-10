@@ -7,24 +7,24 @@ defineProps<{ readonly tip: DotTip }>()
 </script>
 
 <template>
-  <g
-    class="tooltip"
-    :class="tip.colourClass"
-    aria-hidden="true"
-  >
-    <rect
-      :x="tip.box.left"
-      :y="tip.box.top"
-      :width="tip.box.width"
-      :height="tip.box.height"
-      rx="4"
-    />
-    <text
-      :x="tip.box.textX"
-      :y="tip.box.textY"
-      :font-size="tooltipFontSize"
-    >{{ tip.text }}</text>
-  </g>
+    <g
+        class="tooltip"
+        :class="tip.colourClass"
+        aria-hidden="true"
+    >
+        <rect
+            :x="tip.box.left"
+            :y="tip.box.top"
+            :width="tip.box.width"
+            :height="tip.box.height"
+            rx="4"
+        />
+        <text
+            :x="tip.box.textX"
+            :y="tip.box.textY"
+            :font-size="tooltipFontSize"
+        >{{ tip.text }}</text>
+    </g>
 </template>
 
 <style scoped>

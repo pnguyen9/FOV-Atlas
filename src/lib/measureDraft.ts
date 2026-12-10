@@ -11,28 +11,28 @@
 
 import { catalogHeadset, otherHeadset } from './headsets.ts'
 import {
-  headsetChoiceOfVrhpLink,
-  issueUrlOfFields,
-  measureFieldsOf,
-  submissionFromFields,
-  type IssueError,
-  type IssueFields,
-  type IssueMeasure,
+    headsetChoiceOfVrhpLink,
+    issueUrlOfFields,
+    measureFieldsOf,
+    submissionFromFields,
+    type IssueError,
+    type IssueFields,
+    type IssueMeasure,
 } from './issueForm.ts'
 import type { AtlasMeasure } from './measureSession.ts'
 import { plainTextProblem } from './plainText.ts'
 import {
-  headsetProblem,
-  ipdProblem,
-  ipdRange,
-  keptSubmissionProblem,
-  textLimits,
-  type EyeDepth,
-  type EyeMeasures,
-  type Gaze,
-  type KeptSubmission,
-  type NoseBridge,
-  type Submission,
+    headsetProblem,
+    ipdProblem,
+    ipdRange,
+    keptSubmissionProblem,
+    textLimits,
+    type EyeDepth,
+    type EyeMeasures,
+    type Gaze,
+    type KeptSubmission,
+    type NoseBridge,
+    type Submission,
 } from './submission.ts'
 import { testHmdMeasures, testHmdTotals } from './testHmd.ts'
 import { decodeVrhpLink, extractResultsParameter, type VrhpDecodeError, type VrhpMeasure } from './vrhpLink.ts'
@@ -50,87 +50,88 @@ export type DraftTool = ImportTool | 'atlas'
 export type WimfovInput = 'link' | 'points'
 
 export interface MeasureDraft {
-  tool: DraftTool | null
-  /** The measure just taken, when finishing a FOV Atlas measure. */
-  atlasMeasure: AtlasMeasure | null
-  /** A measure saved from FOV Atlas (see `measureFile.ts`), whose values stand in for the Values step. */
-  saved: KeptSubmission | null
-  vrhpLink: string
-  wimfovInput: WimfovInput
-  wimfovLink: string
-  wimfovPoints: string
-  testHmdHorizontal: string
-  testHmdVertical: string
-  /** A catalog brand, `other` for a model the catalog lacks, or empty before a choice. */
-  brand: string
-  /** A catalog id, `other`, or empty before a choice. */
-  headset: string
-  otherHeadsetName: string
-  /** The VR Headset Picker `results` value whose headset was last preselected. */
-  prefilledFrom: string
-  eyeDepth: EyeDepth | null
-  noseBridge: NoseBridge | null
-  physicallyModded: boolean
-  driverTuned: boolean
-  tuningDetails: string
-  gaze: Gaze | null
-  ipd: string
-  facialInterface: string
-  note: string
+    tool: DraftTool | null
+    /** The measure just taken, when finishing a FOV Atlas measure. */
+    atlasMeasure: AtlasMeasure | null
+    /** A measure saved from FOV Atlas (see `measureFile.ts`), whose values stand in for the Values step. */
+    saved: KeptSubmission | null
+    vrhpLink: string
+    wimfovInput: WimfovInput
+    wimfovLink: string
+    wimfovPoints: string
+    testHmdHorizontal: string
+    testHmdVertical: string
+    /** A catalog brand, `other` for a model the catalog lacks, or empty before a choice. */
+    brand: string
+    /** A catalog id, `other`, or empty before a choice. */
+    headset: string
+    otherHeadsetName: string
+    /** The VR Headset Picker `results` value whose headset was last preselected. */
+    prefilledFrom: string
+    eyeDepth: EyeDepth | null
+    noseBridge: NoseBridge | null
+    physicallyModded: boolean
+    driverTuned: boolean
+    tuningDetails: string
+    gaze: Gaze | null
+    ipd: string
+    facialInterface: string
+    note: string
 }
 
 export function emptyDraft(): MeasureDraft {
-  return {
-    tool: null,
-    atlasMeasure: null,
-    saved: null,
-    vrhpLink: '',
-    wimfovInput: 'link',
-    wimfovLink: '',
-    wimfovPoints: '',
-    testHmdHorizontal: '',
-    testHmdVertical: '',
-    brand: '',
-    headset: '',
-    otherHeadsetName: '',
-    prefilledFrom: '',
-    eyeDepth: null,
-    noseBridge: null,
-    physicallyModded: false,
-    driverTuned: false,
-    tuningDetails: '',
-    gaze: null,
-    ipd: '',
-    facialInterface: '',
-    note: '',
-  }
+    return {
+        tool: null,
+        atlasMeasure: null,
+        saved: null,
+        vrhpLink: '',
+        wimfovInput: 'link',
+        wimfovLink: '',
+        wimfovPoints: '',
+        testHmdHorizontal: '',
+        testHmdVertical: '',
+        brand: '',
+        headset: '',
+        otherHeadsetName: '',
+        prefilledFrom: '',
+        eyeDepth: null,
+        noseBridge: null,
+        physicallyModded: false,
+        driverTuned: false,
+        tuningDetails: '',
+        gaze: null,
+        ipd: '',
+        facialInterface: '',
+        note: '',
+    }
 }
 
 /** The draft of "Finish your measure": tool and values known, everything else still to answer. */
 export function finishDraft(measure: AtlasMeasure): MeasureDraft {
-  return { ...emptyDraft(), tool: 'atlas', atlasMeasure: measure }
+    return { ...emptyDraft(), tool: 'atlas', atlasMeasure: measure }
 }
 
 /** The draft of a saved measure: its values, and every answer it gives, ready to check again. */
 export function savedDraft(saved: KeptSubmission): MeasureDraft {
-  const headsetGiven = saved.headset !== ''
-  return {
-    ...emptyDraft(),
-    tool: saved.tool,
-    saved,
-    brand: headsetGiven ? (catalogHeadset(saved.headset)?.brand ?? otherHeadset) : '',
-    headset: saved.headset,
-    otherHeadsetName: saved.otherHeadsetName,
-    eyeDepth: saved.face?.eyeDepth ?? null,
-    noseBridge: saved.face?.noseBridge ?? null,
-    physicallyModded: saved.tuning?.physicallyModded ?? false,
-    driverTuned: saved.tuning?.driverTuned ?? false,
-    tuningDetails: saved.tuning?.details ?? '',
-    gaze: saved.gaze,
-    ipd: saved.ipd === null ? '' : String(saved.ipd),
-    facialInterface: saved.facialInterface,
-    note: saved.note,
-  }
+    const headsetGiven = saved.headset !== ''
+
+    return {
+        ...emptyDraft(),
+        tool: saved.tool,
+        saved,
+        brand: headsetGiven ? (catalogHeadset(saved.headset)?.brand ?? otherHeadset) : '',
+        headset: saved.headset,
+        otherHeadsetName: saved.otherHeadsetName,
+        eyeDepth: saved.face?.eyeDepth ?? null,
+        noseBridge: saved.face?.noseBridge ?? null,
+        physicallyModded: saved.tuning?.physicallyModded ?? false,
+        driverTuned: saved.tuning?.driverTuned ?? false,
+        tuningDetails: saved.tuning?.details ?? '',
+        gaze: saved.gaze,
+        ipd: saved.ipd === null ? '' : String(saved.ipd),
+        facialInterface: saved.facialInterface,
+        note: saved.note,
+    }
 }
 
 /** The steps left once the values are known: a FOV Atlas measure just taken, or a saved measure. */
@@ -164,54 +165,62 @@ export type ValuesResult = { readonly ok: true; readonly values: Values } | { re
 const rejectValues = (problem: ValuesProblem): ValuesResult => ({ ok: false, problem })
 
 function vrhpValues(link: string): ValuesResult {
-  if (link.trim() === '') return rejectValues('empty')
-  const decoded = decodeVrhpLink(link)
-  if (!decoded.ok) return rejectValues(`vrhp-${decoded.error}`)
-  // A link that decodes always carries its `results` value.
-  const results = extractResultsParameter(link) ?? ''
-  return { ok: true, values: { kind: 'vrhp', measure: decoded.measure, results } }
+    if (link.trim() === '') return rejectValues('empty')
+    const decoded = decodeVrhpLink(link)
+
+    if (!decoded.ok) return rejectValues(`vrhp-${decoded.error}`)
+    // A link that decodes always carries its `results` value.
+    const results = extractResultsParameter(link) ?? ''
+
+    return { ok: true, values: { kind: 'vrhp', measure: decoded.measure, results } }
 }
 
 function wimfovLinkValues(link: string): ValuesResult {
-  if (link.trim() === '') return rejectValues('empty')
-  const parsed = parseWimfovLink(link)
-  if (parsed.ok) return { ok: true, values: { kind: 'wimfov-link', resultId: parsed.resultId } }
-  // Any other address on WIMFOV's site may be the private edit link, which must never be posted.
-  return rejectValues(URL.parse(link.trim())?.origin === wimfovOrigin ? 'wimfov-edit-link' : 'wimfov-not-a-link')
+    if (link.trim() === '') return rejectValues('empty')
+    const parsed = parseWimfovLink(link)
+
+    if (parsed.ok) return { ok: true, values: { kind: 'wimfov-link', resultId: parsed.resultId } }
+    // Any other address on WIMFOV's site may be the private edit link, which must never be posted.
+    return rejectValues(URL.parse(link.trim())?.origin === wimfovOrigin ? 'wimfov-edit-link' : 'wimfov-not-a-link')
 }
 
 function wimfovPointsValues(points: string): ValuesResult {
-  if (points.trim() === '') return rejectValues('empty')
-  const parsed = parseWimfovPoints(points)
-  return parsed.ok ? { ok: true, values: { kind: 'wimfov-points', measures: parsed.measures } } : rejectValues(parsed.error)
+    if (points.trim() === '') return rejectValues('empty')
+    const parsed = parseWimfovPoints(points)
+
+    return parsed.ok ? { ok: true, values: { kind: 'wimfov-points', measures: parsed.measures } } : rejectValues(parsed.error)
 }
 
 const totalPattern = /^\d{1,3}(?:\.\d)?$/
 
 function testHmdValues(horizontalText: string, verticalText: string): ValuesResult {
-  const [horizontalTrimmed, verticalTrimmed] = [horizontalText.trim(), verticalText.trim()]
-  if (horizontalTrimmed === '' || verticalTrimmed === '') return rejectValues('empty')
-  if (!totalPattern.test(horizontalTrimmed) || !totalPattern.test(verticalTrimmed)) return rejectValues('testhmd-not-a-number')
-  const [horizontal, vertical] = [Number(horizontalTrimmed), Number(verticalTrimmed)]
-  const result = testHmdMeasures(horizontal, vertical)
-  if (!result.ok) return rejectValues(result.error)
-  return { ok: true, values: { kind: 'testhmd', measures: result.measures, horizontal, vertical } }
+    const [horizontalTrimmed, verticalTrimmed] = [horizontalText.trim(), verticalText.trim()]
+
+    if (horizontalTrimmed === '' || verticalTrimmed === '') return rejectValues('empty')
+
+    if (!totalPattern.test(horizontalTrimmed) || !totalPattern.test(verticalTrimmed)) return rejectValues('testhmd-not-a-number')
+    const [horizontal, vertical] = [Number(horizontalTrimmed), Number(verticalTrimmed)]
+    const result = testHmdMeasures(horizontal, vertical)
+
+    if (!result.ok) return rejectValues(result.error)
+    return { ok: true, values: { kind: 'testhmd', measures: result.measures, horizontal, vertical } }
 }
 
 export function valuesOf(draft: MeasureDraft): ValuesResult {
-  if (draft.saved !== null) return { ok: true, values: { kind: 'saved', submission: draft.saved } }
-  switch (draft.tool) {
-    case null:
-      return rejectValues('no-tool')
-    case 'atlas':
-      return draft.atlasMeasure === null ? rejectValues('empty') : { ok: true, values: { kind: 'atlas', measure: draft.atlasMeasure } }
-    case 'vrhp':
-      return vrhpValues(draft.vrhpLink)
-    case 'wimfov':
-      return draft.wimfovInput === 'link' ? wimfovLinkValues(draft.wimfovLink) : wimfovPointsValues(draft.wimfovPoints)
-    case 'testhmd':
-      return testHmdValues(draft.testHmdHorizontal, draft.testHmdVertical)
-  }
+    if (draft.saved !== null) return { ok: true, values: { kind: 'saved', submission: draft.saved } }
+
+    switch (draft.tool) {
+        case null:
+            return rejectValues('no-tool')
+        case 'atlas':
+            return draft.atlasMeasure === null ? rejectValues('empty') : { ok: true, values: { kind: 'atlas', measure: draft.atlasMeasure } }
+        case 'vrhp':
+            return vrhpValues(draft.vrhpLink)
+        case 'wimfov':
+            return draft.wimfovInput === 'link' ? wimfovLinkValues(draft.wimfovLink) : wimfovPointsValues(draft.wimfovPoints)
+        case 'testhmd':
+            return testHmdValues(draft.testHmdHorizontal, draft.testHmdVertical)
+    }
 }
 
 /** The problems that mean the field is simply not filled in yet. */
@@ -221,24 +230,27 @@ const quietValuesProblems = ['no-tool', 'empty'] as const
 export type ShownValuesProblem = Exclude<ValuesProblem, (typeof quietValuesProblems)[number]>
 
 export const isShownValuesProblem = (problem: ValuesProblem): problem is ShownValuesProblem =>
-  !quietValuesProblems.some((quiet) => quiet === problem)
+    !quietValuesProblems.some((quiet) => quiet === problem)
 
 /**
  * The headset a newly pasted VR Headset Picker link names, preselected once per link so a choice
  * made afterwards is kept.
  */
 export function vrhpPrefill(draft: MeasureDraft): Partial<MeasureDraft> | null {
-  const result = valuesOf(draft)
-  if (!result.ok || result.values.kind !== 'vrhp' || result.values.results === draft.prefilledFrom) return null
-  const choice = headsetChoiceOfVrhpLink(result.values.measure)
-  const prefilledFrom = result.values.results
-  if (choice === null) return { prefilledFrom }
-  const brand = catalogHeadset(choice.headset)?.brand ?? otherHeadset
-  return { prefilledFrom, brand, headset: choice.headset, otherHeadsetName: choice.otherHeadsetName }
+    const result = valuesOf(draft)
+
+    if (!result.ok || result.values.kind !== 'vrhp' || result.values.results === draft.prefilledFrom) return null
+    const choice = headsetChoiceOfVrhpLink(result.values.measure)
+    const prefilledFrom = result.values.results
+
+    if (choice === null) return { prefilledFrom }
+    const brand = catalogHeadset(choice.headset)?.brand ?? otherHeadset
+
+    return { prefilledFrom, brand, headset: choice.headset, otherHeadsetName: choice.otherHeadsetName }
 }
 
 export function headsetReady(draft: MeasureDraft): boolean {
-  return draft.headset !== '' && headsetProblem(draft.headset, draft.otherHeadsetName) === null
+    return draft.headset !== '' && headsetProblem(draft.headset, draft.otherHeadsetName) === null
 }
 
 /** Why a typed text can't be sent as it is, with the limit a text too long goes past. */
@@ -252,9 +264,10 @@ export type HeadsetNameProblem = Exclude<TextProblem, { readonly kind: 'heading-
 
 /** Why the name typed for a model missing from the catalog can't be sent, once something is typed. */
 export function headsetNameProblem(draft: MeasureDraft): HeadsetNameProblem | null {
-  if (draft.headset !== otherHeadset || draft.otherHeadsetName.trim() === '') return null
-  const problem = textProblemOf(draft.otherHeadsetName, textLimits.otherHeadsetName, false)
-  return problem === undefined || problem.kind === 'heading-line' ? null : problem
+    if (draft.headset !== otherHeadset || draft.otherHeadsetName.trim() === '') return null
+    const problem = textProblemOf(draft.otherHeadsetName, textLimits.otherHeadsetName, false)
+
+    return problem === undefined || problem.kind === 'heading-line' ? null : problem
 }
 
 export const faceReady = (draft: MeasureDraft): boolean => draft.eyeDepth !== null && draft.noseBridge !== null
@@ -264,52 +277,56 @@ export type SetupField = 'tuningDetails' | 'ipd' | 'facialInterface' | 'note'
 export type SetupProblem = TextProblem | { readonly kind: 'ipd-out-of-range'; readonly minimum: number; readonly maximum: number }
 
 function textProblemOf(text: string, maximumLength: number, multiline: boolean): TextProblem | undefined {
-  const problem = plainTextProblem(text, { maximumLength, multiline })
-  if (problem === null) return undefined
-  if (problem === 'too-long') return { kind: 'too-long', maximumLength }
-  return problem === 'heading-line' ? { kind: 'heading-line' } : { kind: 'not-plain-text' }
+    const problem = plainTextProblem(text, { maximumLength, multiline })
+
+    if (problem === null) return undefined
+
+    if (problem === 'too-long') return { kind: 'too-long', maximumLength }
+    return problem === 'heading-line' ? { kind: 'heading-line' } : { kind: 'not-plain-text' }
 }
 
 function ipdProblemOf(text: string): SetupProblem | undefined {
-  return ipdProblem(text.trim()) === null ? undefined : { kind: 'ipd-out-of-range', minimum: ipdRange.minimum, maximum: ipdRange.maximum }
+    return ipdProblem(text.trim()) === null ? undefined : { kind: 'ipd-out-of-range', minimum: ipdRange.minimum, maximum: ipdRange.maximum }
 }
 
 /** The setup fields that can't be sent as they are, with why. */
 export function setupProblems(draft: MeasureDraft): Partial<Record<SetupField, SetupProblem>> {
-  const problems: [SetupField, SetupProblem | undefined][] = [
-    ['tuningDetails', textProblemOf(draft.tuningDetails, textLimits.tuningDetails, false)],
-    ['ipd', ipdProblemOf(draft.ipd)],
-    ['facialInterface', textProblemOf(draft.facialInterface, textLimits.facialInterface, false)],
-    ['note', textProblemOf(draft.note, textLimits.note, true)],
-  ]
-  return Object.fromEntries(problems.filter(([, problem]) => problem !== undefined))
+    const problems: [SetupField, SetupProblem | undefined][] = [
+        ['tuningDetails', textProblemOf(draft.tuningDetails, textLimits.tuningDetails, false)],
+        ['ipd', ipdProblemOf(draft.ipd)],
+        ['facialInterface', textProblemOf(draft.facialInterface, textLimits.facialInterface, false)],
+        ['note', textProblemOf(draft.note, textLimits.note, true)],
+    ]
+
+    return Object.fromEntries(problems.filter(([, problem]) => problem !== undefined))
 }
 
 export const setupReady = (draft: MeasureDraft): boolean =>
-  draft.gaze !== null && Object.keys(setupProblems(draft)).length === 0
+    draft.gaze !== null && Object.keys(setupProblems(draft)).length === 0
 
 /** Whether each step is complete; Review has nothing to fill in. */
 export function stepReady(draft: MeasureDraft, step: StepIndex): boolean {
-  switch (step) {
-    case 0:
-      return draft.tool !== null
-    case 1:
-      return valuesOf(draft).ok
-    case 2:
-      return headsetReady(draft)
-    case 3:
-      return faceReady(draft)
-    case 4:
-      return setupReady(draft)
-    case 5:
-      return true
-  }
+    switch (step) {
+        case 0:
+            return draft.tool !== null
+        case 1:
+            return valuesOf(draft).ok
+        case 2:
+            return headsetReady(draft)
+        case 3:
+            return faceReady(draft)
+        case 4:
+            return setupReady(draft)
+        case 5:
+            return true
+    }
 }
 
 /** The furthest step reachable: every step before it is complete. */
 export function furthestStep(draft: MeasureDraft): StepIndex {
-  const incomplete = ([0, 1, 2, 3, 4] as const).find((step) => !stepReady(draft, step))
-  return incomplete ?? lastStep
+    const incomplete = ([0, 1, 2, 3, 4] as const).find((step) => !stepReady(draft, step))
+
+    return incomplete ?? lastStep
 }
 
 /**
@@ -317,14 +334,18 @@ export function furthestStep(draft: MeasureDraft): StepIndex {
  * the tool gave them: a VR Headset Picker or WIMFOV link as the link, WIMFOV points as points.
  */
 export function savedIssueMeasure(saved: KeptSubmission): IssueMeasure {
-  const { tool, measures, ceiling, cornerMask, provenance } = saved
-  if (tool === 'atlas') return { kind: 'atlas', measure: { measures, ceiling, cornerMask } }
-  if (provenance.input === 'link' && provenance.linkData !== null) {
-    return tool === 'vrhp' ? { kind: 'vrhp', results: provenance.linkData } : { kind: 'wimfov-link', resultId: provenance.linkData }
-  }
-  if (tool === 'wimfov' && provenance.input === 'paste') return { kind: 'wimfov-points', measures }
-  if (tool === 'testhmd') return { kind: 'testhmd', ...testHmdTotals(measures) }
-  return { kind: 'typed', measures }
+    const { tool, measures, ceiling, cornerMask, provenance } = saved
+
+    if (tool === 'atlas') return { kind: 'atlas', measure: { measures, ceiling, cornerMask } }
+
+    if (provenance.input === 'link' && provenance.linkData !== null) {
+        return tool === 'vrhp' ? { kind: 'vrhp', results: provenance.linkData } : { kind: 'wimfov-link', resultId: provenance.linkData }
+    }
+
+    if (tool === 'wimfov' && provenance.input === 'paste') return { kind: 'wimfov-points', measures }
+
+    if (tool === 'testhmd') return { kind: 'testhmd', ...testHmdTotals(measures) }
+    return { kind: 'typed', measures }
 }
 
 const issueMeasureOf = (values: Values): IssueMeasure => (values.kind === 'saved' ? savedIssueMeasure(values.submission) : values)
@@ -334,24 +355,26 @@ type FieldsResult =
   | { readonly ok: false; readonly error: 'incomplete' }
 
 function fieldsOf(draft: MeasureDraft): FieldsResult {
-  const result = valuesOf(draft)
-  if (furthestStep(draft) !== lastStep || !result.ok || draft.tool === null) return { ok: false, error: 'incomplete' }
-  const fields: IssueFields = {
-    tool: draft.tool,
-    headset: draft.headset,
-    'headset-name': draft.headset === otherHeadset ? draft.otherHeadsetName.trim() : '',
-    ...measureFieldsOf(issueMeasureOf(result.values)),
-    'eye-depth': draft.eyeDepth ?? '',
-    'nose-bridge': draft.noseBridge ?? '',
-    modded: draft.physicallyModded ? 'yes' : 'no',
-    tuned: draft.driverTuned ? 'yes' : 'no',
-    'tuning-details': draft.tuningDetails.trim(),
-    gaze: draft.gaze ?? '',
-    ipd: draft.ipd.trim(),
-    'facial-interface': draft.facialInterface.trim(),
-    note: draft.note.trim(),
-  }
-  return { ok: true, fields, values: result.values }
+    const result = valuesOf(draft)
+
+    if (furthestStep(draft) !== lastStep || !result.ok || draft.tool === null) return { ok: false, error: 'incomplete' }
+    const fields: IssueFields = {
+        tool: draft.tool,
+        headset: draft.headset,
+        'headset-name': draft.headset === otherHeadset ? draft.otherHeadsetName.trim() : '',
+        ...measureFieldsOf(issueMeasureOf(result.values)),
+        'eye-depth': draft.eyeDepth ?? '',
+        'nose-bridge': draft.noseBridge ?? '',
+        modded: draft.physicallyModded ? 'yes' : 'no',
+        tuned: draft.driverTuned ? 'yes' : 'no',
+        'tuning-details': draft.tuningDetails.trim(),
+        gaze: draft.gaze ?? '',
+        ipd: draft.ipd.trim(),
+        'facial-interface': draft.facialInterface.trim(),
+        note: draft.note.trim(),
+    }
+
+    return { ok: true, fields, values: result.values }
 }
 
 export type IssueResult =
@@ -363,14 +386,18 @@ export type IssueProblem = Extract<IssueResult, { readonly ok: false }>['error']
 
 /** The prefilled GitHub issue, once every step is complete and the whole form passes the checks. */
 export function issueOf(draft: MeasureDraft): IssueResult {
-  const result = fieldsOf(draft)
-  if (!result.ok) return result
-  if (result.fields['wimfov-link'] === '') {
-    const parsed = submissionFromFields(result.fields)
-    if (!parsed.ok) return parsed
-  }
-  const url = issueUrlOfFields(result.fields)
-  return url.ok ? { ok: true, url: url.url, fields: result.fields } : url
+    const result = fieldsOf(draft)
+
+    if (!result.ok) return result
+
+    if (result.fields['wimfov-link'] === '') {
+        const parsed = submissionFromFields(result.fields)
+
+        if (!parsed.ok) return parsed
+    }
+    const url = issueUrlOfFields(result.fields)
+
+    return url.ok ? { ok: true, url: url.url, fields: result.fields } : url
 }
 
 export type KeptMeasureResult =
@@ -382,10 +409,12 @@ export type KeptMeasureResult =
  * read-only link holds no values the browser can read, so it can't be kept; its points can.
  */
 export function keptMeasureOf(draft: MeasureDraft): KeptMeasureResult {
-  const result = fieldsOf(draft)
-  if (!result.ok) return result
-  if (result.fields['wimfov-link'] !== '') return { ok: false, error: 'wimfov-link' }
-  return submissionFromFields(result.fields)
+    const result = fieldsOf(draft)
+
+    if (!result.ok) return result
+
+    if (result.fields['wimfov-link'] !== '') return { ok: false, error: 'wimfov-link' }
+    return submissionFromFields(result.fields)
 }
 
 /**
@@ -395,26 +424,29 @@ export function keptMeasureOf(draft: MeasureDraft): KeptMeasureResult {
  * With every step answered it is the measure as it would be published.
  */
 export function keptFinishedMeasure(draft: MeasureDraft): KeptSubmission | null {
-  const measure = draft.atlasMeasure
-  if (draft.tool !== 'atlas' || measure === null) return null
-  const complete = keptMeasureOf(draft)
-  if (complete.ok) return complete.submission
-  const headsetGiven = headsetReady(draft)
-  const kept: KeptSubmission = {
-    tool: 'atlas',
-    headset: headsetGiven ? draft.headset : '',
-    otherHeadsetName: headsetGiven && draft.headset === otherHeadset ? draft.otherHeadsetName.trim() : '',
-    measures: measure.measures,
-    ceiling: measure.ceiling,
-    cornerMask: measure.cornerMask,
-    provenance: { input: 'measured', linkData: null },
-    reportedHeadset: '',
-    face: draft.eyeDepth === null || draft.noseBridge === null ? null : { eyeDepth: draft.eyeDepth, noseBridge: draft.noseBridge },
-    tuning: null,
-    gaze: null,
-    ipd: null,
-    facialInterface: '',
-    note: '',
-  }
-  return keptSubmissionProblem(kept) === null ? kept : null
+    const measure = draft.atlasMeasure
+
+    if (draft.tool !== 'atlas' || measure === null) return null
+    const complete = keptMeasureOf(draft)
+
+    if (complete.ok) return complete.submission
+    const headsetGiven = headsetReady(draft)
+    const kept: KeptSubmission = {
+        tool: 'atlas',
+        headset: headsetGiven ? draft.headset : '',
+        otherHeadsetName: headsetGiven && draft.headset === otherHeadset ? draft.otherHeadsetName.trim() : '',
+        measures: measure.measures,
+        ceiling: measure.ceiling,
+        cornerMask: measure.cornerMask,
+        provenance: { input: 'measured', linkData: null },
+        reportedHeadset: '',
+        face: draft.eyeDepth === null || draft.noseBridge === null ? null : { eyeDepth: draft.eyeDepth, noseBridge: draft.noseBridge },
+        tuning: null,
+        gaze: null,
+        ipd: null,
+        facialInterface: '',
+        note: '',
+    }
+
+    return keptSubmissionProblem(kept) === null ? kept : null
 }

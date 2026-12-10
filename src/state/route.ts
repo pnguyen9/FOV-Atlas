@@ -9,22 +9,23 @@ import { injectProvided } from './provided.ts'
 import { parseRoute, routeHref, type Route } from '../lib/hashRoute.ts'
 
 export interface HashSource {
-  readonly location: { hash: string }
-  addEventListener(type: 'hashchange', listener: () => void): void
-  removeEventListener(type: 'hashchange', listener: () => void): void
+    readonly location: { hash: string }
+    addEventListener(type: 'hashchange', listener: () => void): void
+    removeEventListener(type: 'hashchange', listener: () => void): void
 }
 
 /** The current route, following the address bar until the calling component unmounts. */
 export function useHashRoute(source: HashSource): Readonly<Ref<Route>> {
-  const route = ref<Route>(parseRoute(source.location.hash))
-  const update = (): void => {
-    route.value = parseRoute(source.location.hash)
-  }
-  source.addEventListener('hashchange', update)
-  onBeforeUnmount(() => {
-    source.removeEventListener('hashchange', update)
-  })
-  return readonly(route)
+    const route = ref<Route>(parseRoute(source.location.hash))
+    const update = (): void => {
+        route.value = parseRoute(source.location.hash)
+    }
+
+    source.addEventListener('hashchange', update)
+    onBeforeUnmount(() => {
+        source.removeEventListener('hashchange', update)
+    })
+    return readonly(route)
 }
 
 /** Opens another page from code, as following a link to it would. */
@@ -32,17 +33,17 @@ export type Navigate = (route: Route) => void
 
 /** Writes the route into the source's hash, so `useHashRoute` over the same source follows it. */
 export function hashNavigate(source: HashSource): Navigate {
-  return (route) => {
-    source.location.hash = routeHref(route)
-  }
+    return (route) => {
+        source.location.hash = routeHref(route)
+    }
 }
 
 export const navigateKey: InjectionKey<Navigate> = Symbol('navigate')
 
 export function provideNavigate(navigate: Navigate): void {
-  provide(navigateKey, navigate)
+    provide(navigateKey, navigate)
 }
 
 export function useNavigate(): Navigate {
-  return injectProvided(navigateKey, 'navigate')
+    return injectProvided(navigateKey, 'navigate')
 }

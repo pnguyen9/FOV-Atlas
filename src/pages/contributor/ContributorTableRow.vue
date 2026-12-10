@@ -14,18 +14,18 @@ import { useMessages } from '../../i18n/useMessages.ts'
 import type { Tool } from '../../lib/submission.ts'
 
 defineProps<{
-  readonly row: ContributorRow
-  readonly tool: Tool
-  /** How many columns the details row spans. */
-  readonly columnCount: number
-  /** Whether the details row shows. */
-  readonly open: boolean
+    readonly row: ContributorRow
+    readonly tool: Tool
+    /** How many columns the details row spans. */
+    readonly columnCount: number
+    /** Whether the details row shows. */
+    readonly open: boolean
 }>()
 const emit = defineEmits<{
-  toggle: []
-  pointAt: [pointerType: string]
-  leave: [pointerType: string]
-  close: []
+    toggle: []
+    pointAt: [pointerType: string]
+    leave: [pointerType: string]
+    close: []
 }>()
 
 const words = useMessages().contributor
@@ -34,72 +34,72 @@ const detailsIdOf = (issue: number): string => `measure-details-${String(issue)}
 </script>
 
 <template>
-  <tr>
-    <td class="text-cell">
-      <a :href="row.href">{{ row.headset }}</a>
-      <button
+    <tr>
+        <td class="text-cell">
+            <a :href="row.href">{{ row.headset }}</a>
+            <button
+                v-if="row.details.length > 0"
+                type="button"
+                class="info-button"
+                :aria-label="words.details.show({ headset: row.headset, issue: row.issue })"
+                :aria-expanded="open"
+                :aria-controls="detailsIdOf(row.issue)"
+                @click="emit('toggle')"
+                @pointerenter="emit('pointAt', $event.pointerType)"
+                @pointerleave="emit('leave', $event.pointerType)"
+                @keydown.esc="emit('close')"
+            >
+                <svg
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                >
+                    <circle
+                        cx="8"
+                        cy="8"
+                        r="7"
+                    />
+                    <path d="M8 7v4.5M8 4.5v0.2" />
+                </svg>
+            </button>
+        </td>
+        <AttributeCells
+            :submission="row.submission"
+            :tuning-details="false"
+        />
+        <FigureCells :figures="row.figures" />
+        <RenderedCell :submission="row.submission" />
+        <td>{{ row.created ?? '—' }}</td>
+        <td>
+            <IssueLink :issue="row.issue" />
+            <ToolResultLink
+                v-if="row.toolLink !== null"
+                class="small"
+                :href="row.toolLink"
+                :tool="tool"
+            />
+        </td>
+    </tr>
+    <tr
         v-if="row.details.length > 0"
-        type="button"
-        class="info-button"
-        :aria-label="words.details.show({ headset: row.headset, issue: row.issue })"
-        :aria-expanded="open"
-        :aria-controls="detailsIdOf(row.issue)"
-        @click="emit('toggle')"
-        @pointerenter="emit('pointAt', $event.pointerType)"
-        @pointerleave="emit('leave', $event.pointerType)"
-        @keydown.esc="emit('close')"
-      >
-        <svg
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-        >
-          <circle
-            cx="8"
-            cy="8"
-            r="7"
-          />
-          <path d="M8 7v4.5M8 4.5v0.2" />
-        </svg>
-      </button>
-    </td>
-    <AttributeCells
-      :submission="row.submission"
-      :tuning-details="false"
-    />
-    <FigureCells :figures="row.figures" />
-    <RenderedCell :submission="row.submission" />
-    <td>{{ row.created ?? '—' }}</td>
-    <td>
-      <IssueLink :issue="row.issue" />
-      <ToolResultLink
-        v-if="row.toolLink !== null"
-        class="small"
-        :href="row.toolLink"
-        :tool="tool"
-      />
-    </td>
-  </tr>
-  <tr
-    v-if="row.details.length > 0"
-    :id="detailsIdOf(row.issue)"
-    class="details-row"
-    :hidden="!open"
-  >
-    <td
-      class="text-cell"
-      :colspan="columnCount"
+        :id="detailsIdOf(row.issue)"
+        class="details-row"
+        :hidden="!open"
     >
-      <dl>
-        <div
-          v-for="detail in row.details"
-          :key="detail.field"
+        <td
+            class="text-cell"
+            :colspan="columnCount"
         >
-          <dt>{{ detail.label }}</dt>
-          <dd>{{ detail.text }}</dd>
-        </div>
-      </dl>
-    </td>
-  </tr>
+            <dl>
+                <div
+                    v-for="detail in row.details"
+                    :key="detail.field"
+                >
+                    <dt>{{ detail.label }}</dt>
+                    <dd>{{ detail.text }}</dd>
+                </div>
+            </dl>
+        </td>
+    </tr>
 </template>
 
 <style scoped>

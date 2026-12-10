@@ -16,17 +16,18 @@ const fileName = computed(() => `fov-atlas-${submission.headset === '' ? 'measur
 
 /** The file behind "Save as a file", replaced whenever the measure changes. */
 const fileUrl = ref('')
+
 function releaseFile(): void {
-  if (fileUrl.value !== '') browser.releaseFileUrl(fileUrl.value)
-  fileUrl.value = ''
+    if (fileUrl.value !== '') browser.releaseFileUrl(fileUrl.value)
+    fileUrl.value = ''
 }
 watch(
-  keptText,
-  (text) => {
-    releaseFile()
-    fileUrl.value = browser.fileUrlOf(text, 'application/json')
-  },
-  { immediate: true },
+    keptText,
+    (text) => {
+        releaseFile()
+        fileUrl.value = browser.fileUrlOf(text, 'application/json')
+    },
+    { immediate: true },
 )
 onBeforeUnmount(releaseFile)
 
@@ -36,60 +37,60 @@ const copyState = ref<CopyState>({ kind: 'idle' })
 
 /** The clipboard can be refused (an insecure page, a denied permission): the text is then shown to copy by hand. */
 async function copy(text: string, what: CopyWhat): Promise<void> {
-  try {
-    await browser.copyText(text)
-    copyState.value = { kind: 'copied', what }
-  } catch {
-    copyState.value = { kind: 'manual', text }
-  }
+    try {
+        await browser.copyText(text)
+        copyState.value = { kind: 'copied', what }
+    } catch {
+        copyState.value = { kind: 'manual', text }
+    }
 }
 </script>
 
 <template>
-  <div>
-    <div class="keep-buttons">
-      <button
-        type="button"
-        class="button ghost"
-        @click="copy(keptLink, 'link')"
-      >
-        {{ words.copyLink }}
-      </button>
-      <button
-        type="button"
-        class="button ghost"
-        @click="copy(keptText, 'text')"
-      >
-        {{ words.copyText }}
-      </button>
-      <a
-        class="button ghost"
-        :href="fileUrl"
-        :download="fileName"
-      >{{ words.saveFile }}</a>
+    <div>
+        <div class="keep-buttons">
+            <button
+                type="button"
+                class="button ghost"
+                @click="copy(keptLink, 'link')"
+            >
+                {{ words.copyLink }}
+            </button>
+            <button
+                type="button"
+                class="button ghost"
+                @click="copy(keptText, 'text')"
+            >
+                {{ words.copyText }}
+            </button>
+            <a
+                class="button ghost"
+                :href="fileUrl"
+                :download="fileName"
+            >{{ words.saveFile }}</a>
+        </div>
+        <p
+            v-if="copyState.kind === 'copied'"
+            class="small success"
+            role="status"
+        >
+            {{ words.copied({ what: copyState.what }) }}
+        </p>
+        <template v-else-if="copyState.kind === 'manual'">
+            <p
+                class="small"
+                role="status"
+            >
+                {{ words.copyRefused }}
+            </p>
+            <textarea
+                class="manual-copy"
+                readonly
+                rows="4"
+                :value="copyState.text"
+            />
+        </template>
     </div>
-    <p
-      v-if="copyState.kind === 'copied'"
-      class="small success"
-      role="status"
-    >
-      {{ words.copied({ what: copyState.what }) }}
-    </p>
-    <template v-else-if="copyState.kind === 'manual'">
-      <p
-        class="small"
-        role="status"
-      >
-        {{ words.copyRefused }}
-      </p>
-      <textarea
-        class="manual-copy"
-        readonly
-        rows="4"
-        :value="copyState.text"
-      />
-    </template>
-  </div>
 </template>
 
 <style scoped>

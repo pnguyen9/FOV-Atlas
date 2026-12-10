@@ -8,18 +8,18 @@ import { computed, onBeforeUnmount, onScopeDispose, ref } from 'vue'
 import RadarChart from './RadarChart.vue'
 import SegmentedControl from '../SegmentedControl.vue'
 import {
-  chartCurvesOf,
-  chartOutlinesOf,
-  drawnShapesOf,
-  outlinedSeriesOf,
-  renderedNotesOf,
-  sceneViewOf,
-  seeingIn,
-  shapedSeriesOf,
-  showsMeansIn,
-  showsOneEyeIn,
-  showsUnmeasuredIn,
-  throughSeriesOf,
+    chartCurvesOf,
+    chartOutlinesOf,
+    drawnShapesOf,
+    outlinedSeriesOf,
+    renderedNotesOf,
+    sceneViewOf,
+    seeingIn,
+    shapedSeriesOf,
+    showsMeansIn,
+    showsOneEyeIn,
+    showsUnmeasuredIn,
+    throughSeriesOf,
 } from './radarDrawing.ts'
 import type { RadarSeries } from './radarSeries.ts'
 import { useCompareState } from '../../state/compareState.ts'
@@ -34,10 +34,10 @@ import { sceneNames, type SceneName } from '../../lib/scene.ts'
 import { showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
 
 const props = defineProps<{
-  readonly series: readonly RadarSeries[]
-  readonly tool: Tool
-  /** Shown when there is nothing to draw. */
-  readonly emptyText: string
+    readonly series: readonly RadarSeries[]
+    readonly tool: Tool
+    /** Shown when there is nothing to draw. */
+    readonly emptyText: string
 }>()
 
 const compareState = useCompareState()
@@ -59,204 +59,203 @@ const outlined = computed(() => outlinedSeriesOf(props.series, drawnSeries.value
 const outlines = computed(() => chartOutlinesOf(outlined.value, eyeMode.value))
 
 const sceneProps = computed(() =>
-  sceneViewOf({ seeing: seeing.value, through: through.value, curves: curves.value, scene: compareState.radar.scene, eyeMode: eyeMode.value }),
-)
+    sceneViewOf({ seeing: seeing.value, through: through.value, curves: curves.value, scene: compareState.radar.scene, eyeMode: eyeMode.value }),)
 
 const toolName = computed(() => toolNameOf(props.tool))
 const showsUnmeasured = computed(() => showsUnmeasuredIn(curves.value, sceneProps.value.bothEyes))
 const showsOneEye = computed(() => showsOneEyeIn(curves.value))
 
 const viewOptions = [
-  { value: 'shape', label: words.views.shape },
-  { value: 'see', label: words.views.see },
+    { value: 'shape', label: words.views.shape },
+    { value: 'see', label: words.views.see },
 ] as const
 const sceneOptions = sceneNames.map((name: SceneName) => ({ value: name, label: wordsFor(words.sceneNames, name) }))
 const throughOptions = computed(() => withShapes.value.map((item) => ({ value: item.key, label: item.name })))
 
 /** Each outline's note, with its model's unit warning, when it has one, set apart for the warning colour. */
 const renderedNotes = computed(() =>
-  renderedNotesOf(outlined.value).map((note) => {
-    if (note.unitDifference === null) return { ...note, before: note.text, warning: null, after: '' }
-    const warning = words.unitWarning({ degrees: formatDegrees(note.unitDifference) })
-    return { ...note, ...aroundValue((value) => words.noteWithWarning({ note: note.text, warning: value })), warning }
-  }),
-)
+    renderedNotesOf(outlined.value).map((note) => {
+        if (note.unitDifference === null) return { ...note, before: note.text, warning: null, after: '' }
+        const warning = words.unitWarning({ degrees: formatDegrees(note.unitDifference) })
+
+        return { ...note, ...aroundValue((value) => words.noteWithWarning({ note: note.text, warning: value })), warning }
+    }),)
 
 /** The key of the series pointed at in the legend or the outline notes, which the chart draws bolder. */
 const highlighted = ref<string | null>(null)
 const pointAt = (key: string): void => {
-  highlighted.value = key
+    highlighted.value = key
 }
 const pointAway = (): void => {
-  highlighted.value = null
+    highlighted.value = null
 }
 
 function closeOnEscape(event: KeyboardEvent): void {
-  if (event.key === 'Escape') compareState.radar.enlarged = false
+    if (event.key === 'Escape') compareState.radar.enlarged = false
 }
 // Page-wide: a click on the dimmed margin around the enlarged panel moves focus out of it.
 // Removed with the setup's scope, which also ends when a setup never mounts.
 onScopeDispose(browser.onKeyDown(closeOnEscape))
 onBeforeUnmount(() => {
-  compareState.radar.enlarged = false
+    compareState.radar.enlarged = false
 })
 </script>
 
 <template>
-  <section
-    class="card radar-panel"
-    :class="{ enlarged: compareState.radar.enlarged }"
-    :aria-label="words.panel"
-  >
-    <div class="view-bar">
-      <SegmentedControl
-        v-model="compareState.radar.view"
-        :label="words.showAs"
-        :options="viewOptions"
-      />
-      <SegmentedControl
-        v-if="compareState.radar.view === 'see'"
-        v-model="compareState.radar.scene"
-        :label="words.scene"
-        :options="sceneOptions"
-      />
-      <button
-        type="button"
-        class="button ghost"
-        :title="compareState.radar.enlarged ? words.closeTitle : words.enlargeTitle"
-        @click="compareState.radar.enlarged = !compareState.radar.enlarged"
-      >
-        {{ compareState.radar.enlarged ? words.close : words.enlarge }}
-      </button>
-    </div>
-    <div
-      v-if="seeing && throughOptions.length > 1"
-      class="control-group"
+    <section
+        class="card radar-panel"
+        :class="{ enlarged: compareState.radar.enlarged }"
+        :aria-label="words.panel"
     >
-      <div class="field-label">
-        {{ words.lookingThrough }}
-      </div>
-      <SegmentedControl
-        :model-value="through?.key ?? ''"
-        :label="words.lookingThrough"
-        :options="throughOptions"
-        @update:model-value="(key) => (compareState.radar.through = key)"
-      />
-    </div>
-    <template v-if="curves.length > 0 || outlines.length > 0">
-      <RadarChart
-        :curves="curves"
-        :outlines="outlines"
-        v-bind="sceneProps"
-        :highlighted="highlighted"
-      />
-      <ul class="legend">
-        <li
-          v-for="curve in curves"
-          :key="curve.key"
-          :class="curve.colourClass"
-          @pointerenter="pointAt(curve.key)"
-          @pointerleave="pointAway"
-          @focusin="pointAt(curve.key)"
-          @focusout="pointAway"
+        <div class="view-bar">
+            <SegmentedControl
+                v-model="compareState.radar.view"
+                :label="words.showAs"
+                :options="viewOptions"
+            />
+            <SegmentedControl
+                v-if="compareState.radar.view === 'see'"
+                v-model="compareState.radar.scene"
+                :label="words.scene"
+                :options="sceneOptions"
+            />
+            <button
+                type="button"
+                class="button ghost"
+                :title="compareState.radar.enlarged ? words.closeTitle : words.enlargeTitle"
+                @click="compareState.radar.enlarged = !compareState.radar.enlarged"
+            >
+                {{ compareState.radar.enlarged ? words.close : words.enlarge }}
+            </button>
+        </div>
+        <div
+            v-if="seeing && throughOptions.length > 1"
+            class="control-group"
         >
-          <svg
-            v-if="curve.mean"
-            class="legend-mean"
-            viewBox="0 0 24 4"
-            aria-hidden="true"
-          ><line
-            x1="0"
-            y1="2"
-            x2="24"
-            y2="2"
-          /></svg><span
+            <div class="field-label">
+                {{ words.lookingThrough }}
+            </div>
+            <SegmentedControl
+                :model-value="through?.key ?? ''"
+                :label="words.lookingThrough"
+                :options="throughOptions"
+                @update:model-value="(key) => (compareState.radar.through = key)"
+            />
+        </div>
+        <template v-if="curves.length > 0 || outlines.length > 0">
+            <RadarChart
+                :curves="curves"
+                :outlines="outlines"
+                v-bind="sceneProps"
+                :highlighted="highlighted"
+            />
+            <ul class="legend">
+                <li
+                    v-for="curve in curves"
+                    :key="curve.key"
+                    :class="curve.colourClass"
+                    @pointerenter="pointAt(curve.key)"
+                    @pointerleave="pointAway"
+                    @focusin="pointAt(curve.key)"
+                    @focusout="pointAway"
+                >
+                    <svg
+                        v-if="curve.mean"
+                        class="legend-mean"
+                        viewBox="0 0 24 4"
+                        aria-hidden="true"
+                    ><line
+                        x1="0"
+                        y1="2"
+                        x2="24"
+                        y2="2"
+                    /></svg><span
+                        v-else
+                        class="legend-line"
+                        :class="{ dashed: curve.dashed }"
+                        aria-hidden="true"
+                    />{{ curve.label }}<span v-if="curve.drawn !== null">: <a
+                        :href="issueUrl(curve.drawn.issue)"
+                        rel="noopener noreferrer"
+                        :title="words.issueTitle({ issue: curve.drawn.issue })"
+                    >{{ words.drawnBy({ issue: curve.drawn.issue, author: curve.drawn.author }) }}</a></span>
+                </li>
+                <li v-if="sceneProps.bothEyes !== null">
+                    <span
+                        class="legend-line both-eyes"
+                        aria-hidden="true"
+                    />{{ words.bothEyesKey }}
+                </li>
+            </ul>
+            <p
+                v-if="showsMeans"
+                class="small muted line-key"
+            >
+                {{ renderedNotes.length > 0 ? words.lineKeyWithRendered : words.lineKey }}
+            </p>
+            <p
+                v-if="showsUnmeasured || showsOneEye"
+                class="small muted line-key unmeasured-key"
+            >
+                <span
+                    v-if="showsUnmeasured"
+                    class="key-item"
+                >
+                    <span
+                        class="legend-line unmeasured"
+                        aria-hidden="true"
+                    />{{ words.unmeasuredKey({ tool: toolName }) }}
+                </span>
+                <span
+                    v-if="showsOneEye"
+                    class="key-item"
+                >
+                    <span
+                        class="one-eye-key"
+                        aria-hidden="true"
+                    >{{ words.eyeLetters.left }}</span><span
+                        class="one-eye-key"
+                        aria-hidden="true"
+                    >{{ words.eyeLetters.right }}</span> {{ words.oneEyeKey }}
+                </span>
+            </p>
+            <div
+                v-if="renderedNotes.length > 0"
+                class="small muted rendered-notes"
+            >
+                <p>{{ words.renderedNotesIntro }}</p>
+                <ul>
+                    <li
+                        v-for="note in renderedNotes"
+                        :key="note.key"
+                        :class="note.colourClass"
+                        @pointerenter="pointAt(note.key)"
+                        @pointerleave="pointAway"
+                    >
+                        <span
+                            class="legend-line dotted"
+                            aria-hidden="true"
+                        />{{ note.before }}<span
+                            v-if="note.warning !== null"
+                            class="unit-warning"
+                        >{{ note.warning }}</span>{{ note.after }}
+                    </li>
+                </ul>
+            </div>
+            <p
+                v-if="seeing && through !== undefined"
+                class="small muted"
+            >
+                {{ words.sceneNote({ through: through.seeText, eyes: words.eyeWords[eyeMode] }) }}
+            </p>
+        </template>
+        <div
             v-else
-            class="legend-line"
-            :class="{ dashed: curve.dashed }"
-            aria-hidden="true"
-          />{{ curve.label }}<span v-if="curve.drawn !== null">: <a
-            :href="issueUrl(curve.drawn.issue)"
-            rel="noopener noreferrer"
-            :title="words.issueTitle({ issue: curve.drawn.issue })"
-          >{{ words.drawnBy({ issue: curve.drawn.issue, author: curve.drawn.author }) }}</a></span>
-        </li>
-        <li v-if="sceneProps.bothEyes !== null">
-          <span
-            class="legend-line both-eyes"
-            aria-hidden="true"
-          />{{ words.bothEyesKey }}
-        </li>
-      </ul>
-      <p
-        v-if="showsMeans"
-        class="small muted line-key"
-      >
-        {{ renderedNotes.length > 0 ? words.lineKeyWithRendered : words.lineKey }}
-      </p>
-      <p
-        v-if="showsUnmeasured || showsOneEye"
-        class="small muted line-key unmeasured-key"
-      >
-        <span
-          v-if="showsUnmeasured"
-          class="key-item"
+            class="empty"
         >
-          <span
-            class="legend-line unmeasured"
-            aria-hidden="true"
-          />{{ words.unmeasuredKey({ tool: toolName }) }}
-        </span>
-        <span
-          v-if="showsOneEye"
-          class="key-item"
-        >
-          <span
-            class="one-eye-key"
-            aria-hidden="true"
-          >{{ words.eyeLetters.left }}</span><span
-            class="one-eye-key"
-            aria-hidden="true"
-          >{{ words.eyeLetters.right }}</span> {{ words.oneEyeKey }}
-        </span>
-      </p>
-      <div
-        v-if="renderedNotes.length > 0"
-        class="small muted rendered-notes"
-      >
-        <p>{{ words.renderedNotesIntro }}</p>
-        <ul>
-          <li
-            v-for="note in renderedNotes"
-            :key="note.key"
-            :class="note.colourClass"
-            @pointerenter="pointAt(note.key)"
-            @pointerleave="pointAway"
-          >
-            <span
-              class="legend-line dotted"
-              aria-hidden="true"
-            />{{ note.before }}<span
-              v-if="note.warning !== null"
-              class="unit-warning"
-            >{{ note.warning }}</span>{{ note.after }}
-          </li>
-        </ul>
-      </div>
-      <p
-        v-if="seeing && through !== undefined"
-        class="small muted"
-      >
-        {{ words.sceneNote({ through: through.seeText, eyes: words.eyeWords[eyeMode] }) }}
-      </p>
-    </template>
-    <div
-      v-else
-      class="empty"
-    >
-      {{ emptyText }}
-    </div>
-  </section>
+            {{ emptyText }}
+        </div>
+    </section>
 </template>
 
 <style scoped>

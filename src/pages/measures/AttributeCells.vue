@@ -18,51 +18,52 @@ const labels = messages.measureLabels
 const words = messages.measureList
 
 interface AttributeCell {
-  readonly id: AttributeColumnId
-  readonly text: string
-  readonly className?: string | undefined
-  readonly hint?: string | undefined
-  /** Free text shown below the cell's words. */
-  readonly details?: string | undefined
+    readonly id: AttributeColumnId
+    readonly text: string
+    readonly className?: string | undefined
+    readonly hint?: string | undefined
+    /** Free text shown below the cell's words. */
+    readonly details?: string | undefined
 }
 
 function cellOf(id: AttributeColumnId, submission: Submission, tuningDetails: boolean): AttributeCell {
-  const { face, gaze, ipd, tuning } = submission
-  switch (id) {
-    case 'eyeDepth':
-      return { id, text: wordsFor(labels.eyeDepths, face.eyeDepth), className: 'text-cell', hint: wordsFor(labels.eyeDepthHints, face.eyeDepth) }
-    case 'noseBridge':
-      return { id, text: wordsFor(labels.noseBridges, face.noseBridge), className: 'text-cell', hint: wordsFor(labels.noseBridgeHints, face.noseBridge) }
-    case 'tuning':
-      return {
-        id,
-        text: wordsFor(labels.tunings, tuningOf(submission)),
-        className: tuningDetails ? 'text-cell long-text' : 'text-cell',
-        details: tuningDetails && tuning.details !== '' ? tuning.details : undefined,
-      }
-    case 'gaze':
-      return { id, text: wordsFor(labels.gazes, gaze), className: 'text-cell' }
-    case 'ipd':
-      return { id, text: ipd === null ? '—' : words.ipd({ ipd }) }
-  }
+    const { face, gaze, ipd, tuning } = submission
+
+    switch (id) {
+        case 'eyeDepth':
+            return { id, text: wordsFor(labels.eyeDepths, face.eyeDepth), className: 'text-cell', hint: wordsFor(labels.eyeDepthHints, face.eyeDepth) }
+        case 'noseBridge':
+            return { id, text: wordsFor(labels.noseBridges, face.noseBridge), className: 'text-cell', hint: wordsFor(labels.noseBridgeHints, face.noseBridge) }
+        case 'tuning':
+            return {
+                id,
+                text: wordsFor(labels.tunings, tuningOf(submission)),
+                className: tuningDetails ? 'text-cell long-text' : 'text-cell',
+                details: tuningDetails && tuning.details !== '' ? tuning.details : undefined,
+            }
+        case 'gaze':
+            return { id, text: wordsFor(labels.gazes, gaze), className: 'text-cell' }
+        case 'ipd':
+            return { id, text: ipd === null ? '—' : words.ipd({ ipd }) }
+    }
 }
 
 const cells = computed(() => attributeColumnIds.map((id) => cellOf(id, props.submission, props.tuningDetails)))
 </script>
 
 <template>
-  <td
-    v-for="cell in cells"
-    :key="cell.id"
-    :class="cell.className"
-    :title="cell.hint"
-  >
-    {{ cell.text }}
-    <span
-      v-if="cell.details !== undefined"
-      class="details small muted"
-    >{{ cell.details }}</span>
-  </td>
+    <td
+        v-for="cell in cells"
+        :key="cell.id"
+        :class="cell.className"
+        :title="cell.hint"
+    >
+        {{ cell.text }}
+        <span
+            v-if="cell.details !== undefined"
+            class="details small muted"
+        >{{ cell.details }}</span>
+    </td>
 </template>
 
 <style scoped>

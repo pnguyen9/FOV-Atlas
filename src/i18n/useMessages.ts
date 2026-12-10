@@ -6,7 +6,8 @@ import type { Messages } from './messages.ts'
 export const messagesKey: InjectionKey<Messages> = Symbol('messages')
 
 export function useMessages(): Messages {
-  const messages = inject(messagesKey)
-  if (messages === undefined) throw new Error('No messages provided: the app root provides it')
-  return messages
+    const messages = inject(messagesKey)
+
+    if (messages === undefined) throw new Error('No messages provided: the app root provides it')
+    return messages
 }

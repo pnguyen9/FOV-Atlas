@@ -11,28 +11,30 @@ import { wordsFor, type Messages } from './messages.ts'
 
 /** What a pointed-at dot says: the direction and the angle there, and the eye for a one-eye angle. */
 export function dotLabel(words: Messages['radar'], direction: Direction, degrees: number, eye?: Eye): string {
-  const named = { direction: wordsFor(words.directionNames, direction), degrees: formatDegrees(degrees) }
-  return eye === undefined ? words.dotLabel(named) : words.dotLabelOneEye({ ...named, eye })
+    const named = { direction: wordsFor(words.directionNames, direction), degrees: formatDegrees(degrees) }
+
+    return eye === undefined ? words.dotLabel(named) : words.dotLabelOneEye({ ...named, eye })
 }
 
 /** The sentence listing the directions a finished measure left out. */
 export function leftOutSentence(words: Messages['measure'], unsettled: readonly EyeDirection[]): string {
-  const listed = unsettled.map(({ eye, direction }) =>
-    words.leftOutDirection({ eye, direction: wordsFor(words.leftOutDirectionNames, direction) }),
-  )
-  return words.leftOut({ directions: listed.join(words.leftOutSeparator) })
+    const listed = unsettled.map(({ eye, direction }) =>
+        words.leftOutDirection({ eye, direction: wordsFor(words.leftOutDirectionNames, direction) }),)
+
+    return words.leftOut({ directions: listed.join(words.leftOutSeparator) })
 }
 
 /** The headset's messages, line by line. */
 export function headsetLines(words: Messages['headset']): HeadsetText {
-  const lines = (message: string): string[] => message.split('\n')
-  return { head: lines(words.head), controller: lines(words.controller), 'no-press': lines(words['no-press']) }
+    const lines = (message: string): string[] => message.split('\n')
+
+    return { head: lines(words.head), controller: lines(words.controller), 'no-press': lines(words['no-press']) }
 }
 
 /** A message's words on either side of one of its values. */
 export interface AroundValue {
-  readonly before: string
-  readonly after: string
+    readonly before: string
+    readonly after: string
 }
 
 /** Stands for the value while `aroundValue` words the message; no message or value holds this character. */
@@ -45,20 +47,21 @@ const valueMarker = '\u0000'
  * which `sentences.test.ts` checks for every message cut here.
  */
 export function aroundValue(message: (value: string) => string): AroundValue {
-  const [before = '', ...rest] = message(valueMarker).split(valueMarker)
-  return { before, after: rest.join('') }
+    const [before = '', ...rest] = message(valueMarker).split(valueMarker)
+
+    return { before, after: rest.join('') }
 }
 
 /** One value of a message cut by `aroundValues`, with the message's words just before it. */
 export interface ValueRun {
-  readonly before: string
-  readonly value: string
+    readonly before: string
+    readonly value: string
 }
 
 /** A message's words around several of its values, in the order the message places them. */
 export interface AroundValues {
-  readonly runs: readonly ValueRun[]
-  readonly after: string
+    readonly runs: readonly ValueRun[]
+    readonly after: string
 }
 
 /**
@@ -68,17 +71,19 @@ export interface AroundValues {
  * `sentences.test.ts` checks for every message cut here.
  */
 export function aroundValues<Name extends string>(
-  message: (values: Readonly<Record<Name, string>>) => string,
-  values: Readonly<Record<Name, string>>,
+    message: (values: Readonly<Record<Name, string>>) => string,
+    values: Readonly<Record<Name, string>>,
 ): AroundValues {
-  const names = Object.keys(values) as Name[]
-  const markers = Object.fromEntries(names.map((name, nameIndex) => [name, `${valueMarker}${String(nameIndex)}${valueMarker}`]))
-  // The cuts alternate between the message's words and the index of the value that follows them.
-  const cuts = message(markers as Record<Name, string>).split(valueMarker)
-  const runs: ValueRun[] = []
-  for (let cutIndex = 1; cutIndex < cuts.length; cutIndex += 2) {
-    const name = names.at(Number(cuts.at(cutIndex)))
-    runs.push({ before: cuts.at(cutIndex - 1) ?? '', value: name === undefined ? '' : wordsFor(values, name) })
-  }
-  return { runs, after: cuts.at(-1) ?? '' }
+    const names = Object.keys(values) as Name[]
+    const markers = Object.fromEntries(names.map((name, nameIndex) => [name, `${valueMarker}${String(nameIndex)}${valueMarker}`]))
+    // The cuts alternate between the message's words and the index of the value that follows them.
+    const cuts = message(markers as Record<Name, string>).split(valueMarker)
+    const runs: ValueRun[] = []
+
+    for (let cutIndex = 1; cutIndex < cuts.length; cutIndex += 2) {
+        const name = names.at(Number(cuts.at(cutIndex)))
+
+        runs.push({ before: cuts.at(cutIndex - 1) ?? '', value: name === undefined ? '' : wordsFor(values, name) })
+    }
+    return { runs, after: cuts.at(-1) ?? '' }
 }

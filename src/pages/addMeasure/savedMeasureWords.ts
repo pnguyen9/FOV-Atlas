@@ -17,6 +17,7 @@ const hasOwnReason = (reasons: SavedWords['reasons'], error: SavedMeasureError):
 
 /** The whole sentence, ending with the problem's code so a visitor can quote it. */
 export function savedMeasureProblem(words: SavedWords, error: SavedMeasureError): string {
-  const reason = hasOwnReason(words.reasons, error) ? wordsFor(words.reasons, error) : words.otherReason
-  return words.cantOpen({ reason, error })
+    const reason = hasOwnReason(words.reasons, error) ? wordsFor(words.reasons, error) : words.otherReason
+
+    return words.cantOpen({ reason, error })
 }

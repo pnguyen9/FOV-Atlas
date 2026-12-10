@@ -9,4 +9,5 @@ import { rebuildAggregates } from '../src/lib/storeMaintenance.ts'
 import { dataFiles } from './files.ts'
 
 const written = rebuildAggregates(dataFiles(process.cwd()))
+
 console.log(`Rebuilt ${String(written)} aggregates`)

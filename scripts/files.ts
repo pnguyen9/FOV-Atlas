@@ -13,25 +13,25 @@ const isMissingFile = (error: unknown): boolean => error instanceof Error && 'co
  */
 /* eslint-disable security/detect-non-literal-fs-filename */
 export function readText(path: string): string | null {
-  try {
-    return readFileSync(path, 'utf8')
-  } catch (error) {
-    if (isMissingFile(error)) return null
-    throw error
-  }
+    try {
+        return readFileSync(path, 'utf8')
+    } catch (error) {
+        if (isMissingFile(error)) return null
+        throw error
+    }
 }
 
 function writeText(path: string, content: string): void {
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, content)
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, content)
 }
 
 export function appendText(path: string, content: string): void {
-  appendFileSync(path, content)
+    appendFileSync(path, content)
 }
 
 function removeFile(path: string): void {
-  rmSync(path, { force: true })
+    rmSync(path, { force: true })
 }
 /* eslint-enable security/detect-non-literal-fs-filename */
 
@@ -41,23 +41,24 @@ function removeFile(path: string): void {
  * even if a corrupt id ever got past its checks.
  */
 export function dataFilePath(root: string, path: string): string {
-  const dataDirectory = dataRootOf(path)
-  const resolved = resolve(root, path)
-  if (dataDirectory === null || !resolved.startsWith(`${resolve(root, dataDirectory)}${sep}`)) {
-    throw new Error(`Refusing to touch ${path} outside the data directories`)
-  }
-  return resolved
+    const dataDirectory = dataRootOf(path)
+    const resolved = resolve(root, path)
+
+    if (dataDirectory === null || !resolved.startsWith(`${resolve(root, dataDirectory)}${sep}`)) {
+        throw new Error(`Refusing to touch ${path} outside the data directories`)
+    }
+    return resolved
 }
 
 /** The data files of the repository checked out at `root`. */
 export function dataFiles(root: string): DataFiles {
-  return {
-    read: (path) => readText(dataFilePath(root, path)),
-    write: (path, content) => {
-      writeText(dataFilePath(root, path), content)
-    },
-    remove: (path) => {
-      removeFile(dataFilePath(root, path))
-    },
-  }
+    return {
+        read: (path) => readText(dataFilePath(root, path)),
+        write: (path, content) => {
+            writeText(dataFilePath(root, path), content)
+        },
+        remove: (path) => {
+            removeFile(dataFilePath(root, path))
+        },
+    }
 }

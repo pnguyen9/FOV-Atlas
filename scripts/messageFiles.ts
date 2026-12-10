@@ -14,36 +14,40 @@ const generatedDirectory = 'src/i18n/generated'
 
 /** Orders modules by file name, code unit by code unit, the order `readGeneratedModules` returns. */
 export const byFileName = (first: GeneratedModule, second: GeneratedModule): number =>
-  first.fileName < second.fileName ? -1 : first.fileName > second.fileName ? 1 : 0
+    first.fileName < second.fileName ? -1 : first.fileName > second.fileName ? 1 : 0
 
 /*
  * The paths are the two fixed directories below the repository root and the names listed in them.
  */
 /* eslint-disable security/detect-non-literal-fs-filename */
 export function readMessageSources(root: string): MessageSource[] {
-  return readdirSync(join(root, messagesDirectory))
-    .filter((name) => name.endsWith('.json'))
-    .sort()
-    .map((name) => {
-      const path = `${messagesDirectory}/${name}`
-      return { path, text: readFileSync(join(root, path), 'utf8') }
-    })
+    return readdirSync(join(root, messagesDirectory))
+        .filter((name) => name.endsWith('.json'))
+        .sort()
+        .map((name) => {
+            const path = `${messagesDirectory}/${name}`
+
+            return { path, text: readFileSync(join(root, path), 'utf8') }
+        })
 }
 
 export function readGeneratedModules(root: string): GeneratedModule[] {
-  const directory = join(root, generatedDirectory)
-  return readdirSync(directory)
-    .map((fileName) => ({ fileName, content: readFileSync(join(directory, fileName), 'utf8') }))
-    .sort(byFileName)
+    const directory = join(root, generatedDirectory)
+
+    return readdirSync(directory)
+        .map((fileName) => ({ fileName, content: readFileSync(join(directory, fileName), 'utf8') }))
+        .sort(byFileName)
 }
 
 /** Writes `modules` as the whole generated directory, removing any module no message file makes any more. */
 export function writeGeneratedModules(root: string, modules: readonly GeneratedModule[]): void {
-  const directory = join(root, generatedDirectory)
-  const written = new Set(modules.map((module) => module.fileName))
-  for (const fileName of readdirSync(directory)) {
-    if (!written.has(fileName)) rmSync(join(directory, fileName))
-  }
-  for (const { fileName, content } of modules) writeFileSync(join(directory, fileName), content)
+    const directory = join(root, generatedDirectory)
+    const written = new Set(modules.map((module) => module.fileName))
+
+    for (const fileName of readdirSync(directory)) {
+        if (!written.has(fileName)) rmSync(join(directory, fileName))
+    }
+
+    for (const { fileName, content } of modules) writeFileSync(join(directory, fileName), content)
 }
 /* eslint-enable security/detect-non-literal-fs-filename */

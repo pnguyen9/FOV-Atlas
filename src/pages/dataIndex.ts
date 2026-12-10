@@ -7,10 +7,11 @@ import { useDataSource } from '../state/dataSource.ts'
 
 /** Null while loading. */
 export function useDataIndex(): Readonly<Ref<Loaded<DataIndex> | null>> {
-  const { loadIndex } = useDataSource()
-  const index = ref<Loaded<DataIndex> | null>(null)
-  onMounted(async () => {
-    index.value = await loadIndex()
-  })
-  return index
+    const { loadIndex } = useDataSource()
+    const index = ref<Loaded<DataIndex> | null>(null)
+
+    onMounted(async () => {
+        index.value = await loadIndex()
+    })
+    return index
 }

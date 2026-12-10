@@ -11,9 +11,9 @@ import type { Submission } from '../../lib/submission.ts'
 export type MeasureDetailField = 'tuningDetails' | 'reportedHeadset' | 'facialInterface' | 'note'
 
 export interface MeasureDetail {
-  readonly field: MeasureDetailField
-  readonly label: string
-  readonly text: string
+    readonly field: MeasureDetailField
+    readonly label: string
+    readonly text: string
 }
 
 export type MeasureDetailWords = Pick<Messages, 'addMeasure' | 'contributor'>
@@ -23,13 +23,18 @@ export type MeasureDetailWords = Pick<Messages, 'addMeasure' | 'contributor'>
  * A field left empty is left out, so a measure may have none.
  */
 export function measureDetailsOf(submission: Submission, headset: string, { addMeasure, contributor }: MeasureDetailWords): MeasureDetail[] {
-  const labels = addMeasure.review.labels
-  const reportedHeadset = submission.reportedHeadset.trim()
-  const details: readonly MeasureDetail[] = [
-    { field: 'tuningDetails', label: labels.tuningDetails, text: submission.tuning.details.trim() },
-    { field: 'reportedHeadset', label: contributor.details.reportedHeadset, text: reportedHeadset.toLowerCase() === headset.toLowerCase() ? '' : reportedHeadset },
-    { field: 'facialInterface', label: labels.facialInterface, text: submission.facialInterface.trim() },
-    { field: 'note', label: labels.note, text: submission.note.trim() },
-  ]
-  return details.filter((detail) => detail.text !== '')
+    const labels = addMeasure.review.labels
+    const reportedHeadset = submission.reportedHeadset.trim()
+    const details: readonly MeasureDetail[] = [
+        { field: 'tuningDetails', label: labels.tuningDetails, text: submission.tuning.details.trim() },
+        {
+            field: 'reportedHeadset',
+            label: contributor.details.reportedHeadset,
+            text: reportedHeadset.toLowerCase() === headset.toLowerCase() ? '' : reportedHeadset,
+        },
+        { field: 'facialInterface', label: labels.facialInterface, text: submission.facialInterface.trim() },
+        { field: 'note', label: labels.note, text: submission.note.trim() },
+    ]
+
+    return details.filter((detail) => detail.text !== '')
 }

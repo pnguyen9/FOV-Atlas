@@ -16,59 +16,62 @@ export const providedMessages: Record<symbol, unknown> = { [messagesKey as symbo
 
 /** The state the app root provides, fresh for one test. */
 export interface VisitState {
-  readonly compareState: CompareState
-  readonly contributorState: ContributorChoices
-  readonly localMeasures: LocalMeasures
-  /** Each route the pages navigated to, oldest first; the address bar itself stays put. */
-  readonly navigated: Route[]
-  /** For `mount`'s `global.provide`. */
-  readonly provide: Record<symbol, unknown>
+    readonly compareState: CompareState
+    readonly contributorState: ContributorChoices
+    readonly localMeasures: LocalMeasures
+    /** Each route the pages navigated to, oldest first; the address bar itself stays put. */
+    readonly navigated: Route[]
+    /** For `mount`'s `global.provide`. */
+    readonly provide: Record<symbol, unknown>
 }
 
 /** With `publishedFiles`, from `serveSite`, the pages read the site's data from them. */
 export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
-  const compareState = createCompareState()
-  const contributorState = createContributorState()
-  const localMeasures = createLocalMeasures(compareState)
-  const navigated: Route[] = []
-  const navigate: Navigate = (route) => {
-    navigated.push(route)
-  }
-  return {
-    compareState,
-    contributorState,
-    localMeasures,
-    navigated,
-    provide: {
-      [compareStateKey as symbol]: compareState,
-      [contributorStateKey as symbol]: contributorState,
-      [localMeasuresKey as symbol]: localMeasures,
-      [navigateKey as symbol]: navigate,
-      ...providedMessages,
-      ...(publishedFiles === undefined ? {} : providedFiles(publishedFiles)),
-    },
-  }
+    const compareState = createCompareState()
+    const contributorState = createContributorState()
+    const localMeasures = createLocalMeasures(compareState)
+    const navigated: Route[] = []
+    const navigate: Navigate = (route) => {
+        navigated.push(route)
+    }
+
+    return {
+        compareState,
+        contributorState,
+        localMeasures,
+        navigated,
+        provide: {
+            [compareStateKey as symbol]: compareState,
+            [contributorStateKey as symbol]: contributorState,
+            [localMeasuresKey as symbol]: localMeasures,
+            [navigateKey as symbol]: navigate,
+            ...providedMessages,
+            ...(publishedFiles === undefined ? {} : providedFiles(publishedFiles)),
+        },
+    }
 }
 
 /** A composable's result, and the scope to stop once the test is done. */
 export interface RunInVisit<Result> {
-  readonly result: Result
-  readonly scope: EffectScope
+    readonly result: Result
+    readonly scope: EffectScope
 }
 
 /** Provides to `app` what `provide` holds, a record made for `mount`'s `global.provide`. */
 export function provideAll(app: App, provide: Record<symbol, unknown>): void {
-  for (const key of Object.getOwnPropertySymbols(provide)) app.provide(key, Reflect.get(provide, key))
+    for (const key of Object.getOwnPropertySymbols(provide)) app.provide(key, Reflect.get(provide, key))
 }
 
 /** Runs a composable with the visit's state provided, as the app root provides it, without mounting a page. */
 export function runInVisit<Result>(visit: VisitState, composable: () => Result): RunInVisit<Result> {
-  const app = createApp({})
-  provideAll(app, visit.provide)
-  const scope = effectScope()
-  const result = app.runWithContext(() => scope.run(composable))
-  if (result === undefined) throw new Error('the scope did not run')
-  return { result, scope }
+    const app = createApp({})
+
+    provideAll(app, visit.provide)
+    const scope = effectScope()
+    const result = app.runWithContext(() => scope.run(composable))
+
+    if (result === undefined) throw new Error('the scope did not run')
+    return { result, scope }
 }
 
 /**
@@ -76,7 +79,12 @@ export function runInVisit<Result>(visit: VisitState, composable: () => Result):
  * browser without WebXR that can't draw in a headset and refuses its storage.
  */
 export const providedMeasureBrowser = (browser: Partial<MeasureBrowser> = {}): Record<symbol, unknown> => ({
-  [measureBrowserKey as symbol]: { xr: () => Promise.resolve(undefined), environmentOn: () => Promise.resolve(null), answerModeStorage: () => null, ...browser } satisfies MeasureBrowser,
+    [measureBrowserKey as symbol]: {
+        xr: () => Promise.resolve(undefined),
+        environmentOn: () => Promise.resolve(null),
+        answerModeStorage: () => null,
+        ...browser,
+    } satisfies MeasureBrowser,
 })
 
 /**
@@ -85,12 +93,12 @@ export const providedMeasureBrowser = (browser: Partial<MeasureBrowser> = {}): R
  * `blob:measure`, and where no key is ever pressed.
  */
 export const providedPageBrowser = (browser: Partial<PageBrowser> = {}): Record<symbol, unknown> => ({
-  [pageBrowserKey as symbol]: {
-    pageUrl: () => 'https://example.org/FOV-Atlas/#submit',
-    copyText: () => Promise.resolve(),
-    fileUrlOf: () => 'blob:measure',
-    releaseFileUrl: () => undefined,
-    onKeyDown: () => () => undefined,
-    ...browser,
-  } satisfies PageBrowser,
+    [pageBrowserKey as symbol]: {
+        pageUrl: () => 'https://example.org/FOV-Atlas/#submit',
+        copyText: () => Promise.resolve(),
+        fileUrlOf: () => 'blob:measure',
+        releaseFileUrl: () => undefined,
+        onKeyDown: () => () => undefined,
+        ...browser,
+    } satisfies PageBrowser,
 })

@@ -5,11 +5,11 @@
 
 /** The parsed value, or undefined for text that is not JSON (JSON itself never yields undefined). */
 export function parseJson(json: string): unknown {
-  try {
-    return JSON.parse(json)
-  } catch {
-    return undefined
-  }
+    try {
+        return JSON.parse(json)
+    } catch {
+        return undefined
+    }
 }
 
 /**
@@ -18,12 +18,12 @@ export function parseJson(json: string): unknown {
  * never run.
  */
 export function ownField(value: unknown, name: string): unknown {
-  if (typeof value !== 'object' || value === null) return undefined
-  return Object.getOwnPropertyDescriptor(value, name)?.value
+    if (typeof value !== 'object' || value === null) return undefined
+    return Object.getOwnPropertyDescriptor(value, name)?.value
 }
 
 export const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
+    typeof value === 'object' && value !== null && !Array.isArray(value)
 
 export const isString = (value: unknown): value is string => typeof value === 'string'
 export const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean'
@@ -34,18 +34,19 @@ export const isCount = (value: unknown): value is number => Number.isSafeInteger
 export const isPositiveCount = (value: unknown): value is number => isCount(value) && value > 0
 
 export const oneOf =
-  (choices: readonly unknown[]) =>
-  (value: unknown): boolean =>
-    choices.includes(value)
+    (choices: readonly unknown[]) =>
+        (value: unknown): boolean =>
+            choices.includes(value)
 
 export type Shape = Readonly<Record<string, (value: unknown) => boolean>>
 
 /** Exactly these keys, each passing its check. */
 export const matches =
-  (shape: Shape) =>
-  (value: unknown): boolean => {
-    if (!isPlainObject(value)) return false
-    const checks = new Map(Object.entries(shape))
-    const entries = Object.entries(value)
-    return entries.length === checks.size && entries.every(([key, item]) => checks.get(key)?.(item) === true)
-  }
+    (shape: Shape) =>
+        (value: unknown): boolean => {
+            if (!isPlainObject(value)) return false
+            const checks = new Map(Object.entries(shape))
+            const entries = Object.entries(value)
+
+            return entries.length === checks.size && entries.every(([key, item]) => checks.get(key)?.(item) === true)
+        }

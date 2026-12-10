@@ -8,19 +8,19 @@ import type { InjectionKey } from 'vue'
 import { injectProvided } from './provided.ts'
 
 export interface PageBrowser {
-  /** The full address of the page open now, the base of a link back to the site. */
-  readonly pageUrl: () => string
-  /** Rejects when the browser refuses: an insecure page, a denied permission, no clipboard at all. */
-  readonly copyText: (text: string) => Promise<void>
-  /** An address the browser serves `text` at as a file of `mediaType`, kept until released. */
-  readonly fileUrlOf: (text: string, mediaType: string) => string
-  readonly releaseFileUrl: (url: string) => void
-  /** Calls `listener` for each key pressed while the page has focus, wherever it is, until the returned function is called. */
-  readonly onKeyDown: (listener: (event: KeyboardEvent) => void) => () => void
+    /** The full address of the page open now, the base of a link back to the site. */
+    readonly pageUrl: () => string
+    /** Rejects when the browser refuses: an insecure page, a denied permission, no clipboard at all. */
+    readonly copyText: (text: string) => Promise<void>
+    /** An address the browser serves `text` at as a file of `mediaType`, kept until released. */
+    readonly fileUrlOf: (text: string, mediaType: string) => string
+    readonly releaseFileUrl: (url: string) => void
+    /** Calls `listener` for each key pressed while the page has focus, wherever it is, until the returned function is called. */
+    readonly onKeyDown: (listener: (event: KeyboardEvent) => void) => () => void
 }
 
 export const pageBrowserKey: InjectionKey<PageBrowser> = Symbol('page browser')
 
 export function usePageBrowser(): PageBrowser {
-  return injectProvided(pageBrowserKey, 'page browser')
+    return injectProvided(pageBrowserKey, 'page browser')
 }

@@ -22,6 +22,7 @@ export type MeasureMessages = Messages['measure']
  * leftOutDirection) is passed the code straight.
  */
 export function wordsFor<Key extends string>(record: Readonly<Record<Key, string>>, key: Key): string {
-  const words = ownField(record, key)
-  return typeof words === 'string' ? words : key
+    const words = ownField(record, key)
+
+    return typeof words === 'string' ? words : key
 }

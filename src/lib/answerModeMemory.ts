@@ -13,18 +13,19 @@ const defaultAnswerMode: AnswerMode = 'head'
 export type AnswerModeStorage = Pick<Storage, 'getItem' | 'setItem'>
 
 export function rememberedAnswerMode(storage: AnswerModeStorage | null): AnswerMode {
-  try {
-    const stored = storage?.getItem(answerModeKey)
-    return answerModes.find((mode) => mode === stored) ?? defaultAnswerMode
-  } catch {
-    return defaultAnswerMode
-  }
+    try {
+        const stored = storage?.getItem(answerModeKey)
+
+        return answerModes.find((mode) => mode === stored) ?? defaultAnswerMode
+    } catch {
+        return defaultAnswerMode
+    }
 }
 
 export function rememberAnswerMode(storage: AnswerModeStorage | null, mode: AnswerMode): void {
-  try {
-    storage?.setItem(answerModeKey, mode)
-  } catch {
+    try {
+        storage?.setItem(answerModeKey, mode)
+    } catch {
     // Nothing remembered: the next visit starts with the default again.
-  }
+    }
 }

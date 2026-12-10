@@ -21,8 +21,8 @@ export type CompareView = 'table' | 'radar'
 
 /** A published measure a headset link opens ticked, with its tool chosen. */
 export interface LinkedMeasure {
-  readonly tool: Tool
-  readonly issue: number
+    readonly tool: Tool
+    readonly issue: number
 }
 
 export type Route =
@@ -35,11 +35,11 @@ export type Route =
   | { readonly page: 'not-found' }
 
 export const navigation: readonly { readonly page: PageName; readonly route: Route }[] = [
-  { page: 'home', route: { page: 'home' } },
-  { page: 'measure', route: { page: 'measure' } },
-  { page: 'compare', route: { page: 'compare', view: 'table' } },
-  { page: 'submit', route: { page: 'submit', measure: null } },
-  { page: 'method', route: { page: 'method', section: null } },
+    { page: 'home', route: { page: 'home' } },
+    { page: 'measure', route: { page: 'measure' } },
+    { page: 'compare', route: { page: 'compare', view: 'table' } },
+    { page: 'submit', route: { page: 'submit', measure: null } },
+    { page: 'method', route: { page: 'method', section: null } },
 ]
 
 /** Room for a kept measure and nothing far beyond; caps the work done on a hostile address. */
@@ -47,64 +47,78 @@ const maximumHashLength = maximumEncodedLength + 64
 const notFound: Route = { page: 'not-found' }
 
 export function parseRoute(hash: string): Route {
-  if (hash.length > maximumHashLength) return notFound
-  const path = hash.startsWith('#') ? hash.slice(1) : hash
-  if (path === '' || path === 'home') return { page: 'home' }
-  if (path === 'submit') return { page: 'submit', measure: null }
-  if (path === 'measure') return { page: 'measure' }
-  if (path === 'compare') return { page: 'compare', view: 'table' }
-  if (path === 'compare/radar') return { page: 'compare', view: 'radar' }
-  if (isMeasureRoutePath(path)) {
-    const measure = measureParameterOfLink(`#${path}`)
-    return measure === null ? notFound : { page: 'submit', measure }
-  }
-  const [name, argument, ...rest] = path.split('/')
-  if (name === 'headset' && argument !== undefined && isHeadsetId(argument)) {
-    if (rest.length === 0) return { page: 'headset', headset: argument }
-    const measure = linkedMeasureOf(rest)
-    return measure === null ? notFound : { page: 'headset', headset: argument, measure }
-  }
-  if (rest.length > 0) return notFound
-  if (name === 'contributor') return argument !== undefined && loginPattern.test(argument) ? { page: 'contributor', login: argument } : notFound
-  if (name === 'method') {
-    if (argument === undefined) return { page: 'method', section: null }
-    const section = methodSections.find((candidate) => candidate === argument)
-    return section === undefined ? notFound : { page: 'method', section }
-  }
-  return notFound
+    if (hash.length > maximumHashLength) return notFound
+    const path = hash.startsWith('#') ? hash.slice(1) : hash
+
+    if (path === '' || path === 'home') return { page: 'home' }
+
+    if (path === 'submit') return { page: 'submit', measure: null }
+
+    if (path === 'measure') return { page: 'measure' }
+
+    if (path === 'compare') return { page: 'compare', view: 'table' }
+
+    if (path === 'compare/radar') return { page: 'compare', view: 'radar' }
+
+    if (isMeasureRoutePath(path)) {
+        const measure = measureParameterOfLink(`#${path}`)
+
+        return measure === null ? notFound : { page: 'submit', measure }
+    }
+    const [name, argument, ...rest] = path.split('/')
+
+    if (name === 'headset' && argument !== undefined && isHeadsetId(argument)) {
+        if (rest.length === 0) return { page: 'headset', headset: argument }
+        const measure = linkedMeasureOf(rest)
+
+        return measure === null ? notFound : { page: 'headset', headset: argument, measure }
+    }
+
+    if (rest.length > 0) return notFound
+
+    if (name === 'contributor') return argument !== undefined && loginPattern.test(argument) ? { page: 'contributor', login: argument } : notFound
+
+    if (name === 'method') {
+        if (argument === undefined) return { page: 'method', section: null }
+        const section = methodSections.find((candidate) => candidate === argument)
+
+        return section === undefined ? notFound : { page: 'method', section }
+    }
+    return notFound
 }
 
 /** `<tool>/<issue>` after a headset id. */
 function linkedMeasureOf(segments: readonly string[]): LinkedMeasure | null {
-  const [toolName, issue, ...rest] = segments
-  const tool = tools.find((candidate) => candidate === toolName)
-  if (tool === undefined || issue === undefined || rest.length > 0 || !issueNumberPattern.test(issue)) return null
-  return { tool, issue: Number(issue) }
+    const [toolName, issue, ...rest] = segments
+    const tool = tools.find((candidate) => candidate === toolName)
+
+    if (tool === undefined || issue === undefined || rest.length > 0 || !issueNumberPattern.test(issue)) return null
+    return { tool, issue: Number(issue) }
 }
 
 export function routeHref(route: Route): string {
-  switch (route.page) {
-    case 'headset':
-      return route.measure === undefined
-        ? `#headset/${route.headset}`
-        : `#headset/${route.headset}/${route.measure.tool}/${String(route.measure.issue)}`
-    case 'contributor':
-      return `#contributor/${route.login}`
-    case 'compare':
-      return route.view === 'radar' ? '#compare/radar' : '#compare'
-    case 'submit':
-      return route.measure === null ? '#submit' : `#${measureRoute}?${measureParameter}=${encodeURIComponent(route.measure)}`
-    case 'method':
-      return route.section === null ? '#method' : `#method/${route.section}`
-    case 'not-found':
-      return '#home'
-    default:
-      return `#${route.page}`
-  }
+    switch (route.page) {
+        case 'headset':
+            return route.measure === undefined
+                ? `#headset/${route.headset}`
+                : `#headset/${route.headset}/${route.measure.tool}/${String(route.measure.issue)}`
+        case 'contributor':
+            return `#contributor/${route.login}`
+        case 'compare':
+            return route.view === 'radar' ? '#compare/radar' : '#compare'
+        case 'submit':
+            return route.measure === null ? '#submit' : `#${measureRoute}?${measureParameter}=${encodeURIComponent(route.measure)}`
+        case 'method':
+            return route.section === null ? '#method' : `#method/${route.section}`
+        case 'not-found':
+            return '#home'
+        default:
+            return `#${route.page}`
+    }
 }
 
 /** The navigation entry shown as current: headset and contributor pages belong to Compare. */
 export function navigationPageOf(route: Route): PageName | null {
-  if (route.page === 'headset' || route.page === 'contributor') return 'compare'
-  return route.page === 'not-found' ? null : route.page
+    if (route.page === 'headset' || route.page === 'contributor') return 'compare'
+    return route.page === 'not-found' ? null : route.page
 }

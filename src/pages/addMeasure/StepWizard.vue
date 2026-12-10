@@ -25,66 +25,67 @@ const currentReady = computed(() => stepReady(draft, current.value))
 const panel = useTemplateRef<HTMLElement>('panel')
 
 async function goTo(step: StepIndex | undefined): Promise<void> {
-  if (step === undefined || step > furthest.value) return
-  if (current.value === 1 && step > 1) Object.assign(draft, vrhpPrefill(draft))
-  current.value = step
-  // Keyboard and screen reader users land on the new step, not on the button they pressed.
-  await nextTick()
-  panel.value?.focus()
+    if (step === undefined || step > furthest.value) return
+
+    if (current.value === 1 && step > 1) Object.assign(draft, vrhpPrefill(draft))
+    current.value = step
+    // Keyboard and screen reader users land on the new step, not on the button they pressed.
+    await nextTick()
+    panel.value?.focus()
 }
 </script>
 
 <template>
-  <div class="wizard">
-    <nav
-      class="card step-list"
-      :aria-label="words.wizard.steps"
-    >
-      <ol>
-        <li
-          v-for="(stepIndex, order) in stepIndices"
-          :key="stepIndex"
+    <div class="wizard">
+        <nav
+            class="card step-list"
+            :aria-label="words.wizard.steps"
         >
-          <button
-            type="button"
-            :class="{ current: stepIndex === current, done: order < position }"
-            :aria-current="stepIndex === current ? 'step' : undefined"
-            :disabled="stepIndex > furthest"
-            @click="goTo(stepIndex)"
-          >
-            {{ words.wizard.stepButton({ number: order + 1, step: stepNames[stepIndex] }) }}
-          </button>
-        </li>
-      </ol>
-    </nav>
-    <section
-      ref="panel"
-      class="card"
-      tabindex="-1"
-      :aria-label="stepNames[current]"
-    >
-      <component :is="stepComponents[current]" />
-      <div class="step-buttons">
-        <button
-          type="button"
-          class="button ghost"
-          :disabled="position === 0"
-          @click="goTo(stepIndices[position - 1])"
+            <ol>
+                <li
+                    v-for="(stepIndex, order) in stepIndices"
+                    :key="stepIndex"
+                >
+                    <button
+                        type="button"
+                        :class="{ current: stepIndex === current, done: order < position }"
+                        :aria-current="stepIndex === current ? 'step' : undefined"
+                        :disabled="stepIndex > furthest"
+                        @click="goTo(stepIndex)"
+                    >
+                        {{ words.wizard.stepButton({ number: order + 1, step: stepNames[stepIndex] }) }}
+                    </button>
+                </li>
+            </ol>
+        </nav>
+        <section
+            ref="panel"
+            class="card"
+            tabindex="-1"
+            :aria-label="stepNames[current]"
         >
-          {{ words.wizard.back }}
-        </button>
-        <button
-          v-if="position < stepIndices.length - 1"
-          type="button"
-          class="button"
-          :disabled="!currentReady"
-          @click="goTo(stepIndices[position + 1])"
-        >
-          {{ words.wizard.next }}
-        </button>
-      </div>
-    </section>
-  </div>
+            <component :is="stepComponents[current]" />
+            <div class="step-buttons">
+                <button
+                    type="button"
+                    class="button ghost"
+                    :disabled="position === 0"
+                    @click="goTo(stepIndices[position - 1])"
+                >
+                    {{ words.wizard.back }}
+                </button>
+                <button
+                    v-if="position < stepIndices.length - 1"
+                    type="button"
+                    class="button"
+                    :disabled="!currentReady"
+                    @click="goTo(stepIndices[position + 1])"
+                >
+                    {{ words.wizard.next }}
+                </button>
+            </div>
+        </section>
+    </div>
 </template>
 
 <style scoped>

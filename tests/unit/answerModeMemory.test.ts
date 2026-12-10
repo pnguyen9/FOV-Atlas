@@ -4,41 +4,42 @@ import { answerModeKey, rememberAnswerMode, rememberedAnswerMode } from '../../s
 import { browserStorage } from '../../src/platform/browserStorage'
 
 afterEach(() => {
-  vi.restoreAllMocks()
-  window.localStorage.clear()
+    vi.restoreAllMocks()
+    window.localStorage.clear()
 })
 
 const refusing = {
-  getItem: () => {
-    throw new Error('SecurityError')
-  },
-  setItem: () => {
-    throw new Error('QuotaExceededError')
-  },
+    getItem: () => {
+        throw new Error('SecurityError')
+    },
+    setItem: () => {
+        throw new Error('QuotaExceededError')
+    },
 }
 
 describe('answer mode memory', () => {
-  it('remembers the mode chosen in this browser', () => {
-    const storage = browserStorage()
-    expect(rememberedAnswerMode(storage)).toBe('head')
-    rememberAnswerMode(storage, 'controller')
-    expect(window.localStorage.getItem(answerModeKey)).toBe('controller')
-    expect(rememberedAnswerMode(storage)).toBe('controller')
-  })
+    it('remembers the mode chosen in this browser', () => {
+        const storage = browserStorage()
 
-  it.each(['telepathy', 'keyboard'])('starts with the head when the stored value %s is no mode offered', (stored) => {
-    window.localStorage.setItem(answerModeKey, stored)
-    expect(rememberedAnswerMode(browserStorage())).toBe('head')
-  })
+        expect(rememberedAnswerMode(storage)).toBe('head')
+        rememberAnswerMode(storage, 'controller')
+        expect(window.localStorage.getItem(answerModeKey)).toBe('controller')
+        expect(rememberedAnswerMode(storage)).toBe('controller')
+    })
 
-  it('works without storage, or with storage that refuses', () => {
-    expect(rememberedAnswerMode(null)).toBe('head')
-    expect(() => {
-      rememberAnswerMode(null, 'controller')
-    }).not.toThrow()
-    expect(rememberedAnswerMode(refusing)).toBe('head')
-    expect(() => {
-      rememberAnswerMode(refusing, 'controller')
-    }).not.toThrow()
-  })
+    it.each(['telepathy', 'keyboard'])('starts with the head when the stored value %s is no mode offered', (stored) => {
+        window.localStorage.setItem(answerModeKey, stored)
+        expect(rememberedAnswerMode(browserStorage())).toBe('head')
+    })
+
+    it('works without storage, or with storage that refuses', () => {
+        expect(rememberedAnswerMode(null)).toBe('head')
+        expect(() => {
+            rememberAnswerMode(null, 'controller')
+        }).not.toThrow()
+        expect(rememberedAnswerMode(refusing)).toBe('head')
+        expect(() => {
+            rememberAnswerMode(refusing, 'controller')
+        }).not.toThrow()
+    })
 })

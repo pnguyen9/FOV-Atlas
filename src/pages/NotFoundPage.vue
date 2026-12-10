@@ -9,14 +9,14 @@ const text = aroundValue((link) => words.text({ link }))
 </script>
 
 <template>
-  <div>
-    <h1>{{ words.heading }}</h1>
-    <p>
-      <LinkInMessage
-        :message="text"
-        :href="routeHref({ page: 'home' })"
-        :label="words.homeLink"
-      />
-    </p>
-  </div>
+    <div>
+        <h1>{{ words.heading }}</h1>
+        <p>
+            <LinkInMessage
+                :message="text"
+                :href="routeHref({ page: 'home' })"
+                :label="words.homeLink"
+            />
+        </p>
+    </div>
 </template>

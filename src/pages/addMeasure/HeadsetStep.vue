@@ -16,92 +16,94 @@ const message = computed(() => headsetNameProblemWords(messages.addMeasure, head
 const prefilled = computed(() => draft.tool === 'vrhp' && draft.prefilledFrom !== '' && draft.headset !== '')
 
 function selectBrand(brand: string): void {
-  draft.brand = brand
-  draft.otherHeadsetName = ''
-  if (brand === otherHeadset) {
-    draft.headset = otherHeadset
-    return
-  }
-  // A brand with a single model needs no second choice.
-  const brandModels = modelsOf(brand)
-  draft.headset = brandModels.length === 1 ? (brandModels[0]?.id ?? '') : ''
+    draft.brand = brand
+    draft.otherHeadsetName = ''
+
+    if (brand === otherHeadset) {
+        draft.headset = otherHeadset
+        return
+    }
+    // A brand with a single model needs no second choice.
+    const brandModels = modelsOf(brand)
+
+    draft.headset = brandModels.length === 1 ? (brandModels[0]?.id ?? '') : ''
 }
 
 function onBrandChange(event: Event): void {
-  selectBrand((event.target as HTMLSelectElement).value)
+    selectBrand((event.target as HTMLSelectElement).value)
 }
 </script>
 
 <template>
-  <div>
-    <h2>{{ words.heading }}</h2>
-    <p class="muted">
-      {{ words.intro }}
-    </p>
-    <p
-      v-if="prefilled"
-      class="small success"
-    >
-      {{ words.prefilled }}
-    </p>
-    <div class="inline-fields">
-      <label class="field">
-        <span class="field-label">{{ words.brand }}</span>
-        <select
-          :value="draft.brand"
-          @change="onBrandChange"
+    <div>
+        <h2>{{ words.heading }}</h2>
+        <p class="muted">
+            {{ words.intro }}
+        </p>
+        <p
+            v-if="prefilled"
+            class="small success"
         >
-          <option
-            value=""
-            disabled
-          >{{ words.chooseBrand }}</option>
-          <option
-            v-for="brand in brands"
-            :key="brand"
-            :value="brand"
-          >{{ brand }}</option>
-          <option :value="otherHeadset">{{ words.otherBrand }}</option>
-        </select>
-      </label>
-      <label
-        v-if="models.length > 0"
-        class="field"
-      >
-        <span class="field-label">{{ words.model }}</span>
-        <select v-model="draft.headset">
-          <option
-            value=""
-            disabled
-          >{{ words.chooseModel }}</option>
-          <option
-            v-for="model in models"
-            :key="model.id"
-            :value="model.id"
-          >{{ model.name }}</option>
-        </select>
-      </label>
+            {{ words.prefilled }}
+        </p>
+        <div class="inline-fields">
+            <label class="field">
+                <span class="field-label">{{ words.brand }}</span>
+                <select
+                    :value="draft.brand"
+                    @change="onBrandChange"
+                >
+                    <option
+                        value=""
+                        disabled
+                    >{{ words.chooseBrand }}</option>
+                    <option
+                        v-for="brand in brands"
+                        :key="brand"
+                        :value="brand"
+                    >{{ brand }}</option>
+                    <option :value="otherHeadset">{{ words.otherBrand }}</option>
+                </select>
+            </label>
+            <label
+                v-if="models.length > 0"
+                class="field"
+            >
+                <span class="field-label">{{ words.model }}</span>
+                <select v-model="draft.headset">
+                    <option
+                        value=""
+                        disabled
+                    >{{ words.chooseModel }}</option>
+                    <option
+                        v-for="model in models"
+                        :key="model.id"
+                        :value="model.id"
+                    >{{ model.name }}</option>
+                </select>
+            </label>
+        </div>
+        <template v-if="draft.brand === otherHeadset">
+            <label class="field">
+                <span class="field-label">{{ words.otherName }}</span>
+                <input
+                    v-model="draft.otherHeadsetName"
+                    type="text"
+                    :maxlength="textLimits.otherHeadsetName"
+                    autocomplete="off"
+                    :placeholder="words.otherNameExample"
+                >
+            </label>
+            <p class="small muted">
+                {{ words.otherNameHint }}
+            </p>
+        </template>
+        <p
+            v-if="message !== null"
+            class="problem"
+            role="status"
+        >
+            {{ message }}
+        </p>
     </div>
-    <template v-if="draft.brand === otherHeadset">
-      <label class="field">
-        <span class="field-label">{{ words.otherName }}</span>
-        <input
-          v-model="draft.otherHeadsetName"
-          type="text"
-          :maxlength="textLimits.otherHeadsetName"
-          autocomplete="off"
-          :placeholder="words.otherNameExample"
-        >
-      </label>
-      <p class="small muted">
-        {{ words.otherNameHint }}
-      </p>
-    </template>
-    <p
-      v-if="message !== null"
-      class="problem"
-      role="status"
-    >
-      {{ message }}
-    </p>
-  </div>
 </template>

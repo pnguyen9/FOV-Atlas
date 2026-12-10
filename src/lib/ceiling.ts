@@ -18,13 +18,13 @@ import { readsOwnEdges, type Submission } from './submission.ts'
 
 /** Both eyes' edges and how far each eye's picture is turned outward. */
 export interface RenderedFrame {
-  readonly left: EdgeAngles
-  readonly right: EdgeAngles
-  readonly turn: number
+    readonly left: EdgeAngles
+    readonly right: EdgeAngles
+    readonly turn: number
 }
 
 export function renderedFrameOf({ ceiling }: Pick<Submission, 'ceiling'>): RenderedFrame | undefined {
-  return ceiling.source === 'measured' ? { left: ceiling.left, right: ceiling.right, turn: ceiling.canting } : undefined
+    return ceiling.source === 'measured' ? { left: ceiling.left, right: ceiling.right, turn: ceiling.canting } : undefined
 }
 
 /** What the list of measures says of a measure's corner mask. */
@@ -32,6 +32,6 @@ export type CornerMaskReport = 'detected' | 'not-reported' | 'unknown'
 
 /** A tool that reads its headset's edges reports the corner mask it finds; the other tools can't know it. */
 export function cornerMaskReportOf(submission: Submission): CornerMaskReport {
-  if (submission.cornerMask === 'on') return 'detected'
-  return readsOwnEdges(submission.tool) ? 'not-reported' : 'unknown'
+    if (submission.cornerMask === 'on') return 'detected'
+    return readsOwnEdges(submission.tool) ? 'not-reported' : 'unknown'
 }

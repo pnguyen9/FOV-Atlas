@@ -7,21 +7,21 @@ import { freshVisitState } from './visitState'
 
 /** The hint under the rendered outline's tick box, the last of the options. */
 const renderedHintOf = (tool: Tool): string | undefined =>
-  mount(RadarOptions, { props: { tool }, global: { provide: freshVisitState().provide } })
-    .findAll('.hint')
-    .at(-1)
-    ?.text()
+    mount(RadarOptions, { props: { tool }, global: { provide: freshVisitState().provide } })
+        .findAll('.hint')
+        .at(-1)
+        ?.text()
 
 describe('RadarOptions', () => {
-  it('says a single measure of a tool reading its own edges is outlined by its own headset', () => {
-    expect(renderedHintOf('atlas')).toBe(
-      "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures. For a single measure, it's what that measure's own headset drew.",
-    )
-  })
+    it('says a single measure of a tool reading its own edges is outlined by its own headset', () => {
+        expect(renderedHintOf('atlas')).toBe(
+            "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures. For a single measure, it's what that measure's own headset drew.",
+        )
+    })
 
-  it('takes the average from the centre of each picture for a tool measuring from there', () => {
-    expect(renderedHintOf('vrhp')).toBe(
-      "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures, taken from the centre of each picture as VR Headset Picker does.",
-    )
-  })
+    it('takes the average from the centre of each picture for a tool measuring from there', () => {
+        expect(renderedHintOf('vrhp')).toBe(
+            "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures, taken from the centre of each picture as VR Headset Picker does.",
+        )
+    })
 })

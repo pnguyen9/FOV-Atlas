@@ -19,76 +19,82 @@ const MeasurePage = defineAsyncComponent(() => import('./pages/MeasurePage.vue')
 
 const messages = useMessages()
 const compareState = createCompareState()
+
 provideCompareState(compareState)
 provideLocalMeasures(createLocalMeasures(compareState))
 provideContributorState(createContributorState())
 
 const route = useHashRoute(window)
+
 provideNavigate(hashNavigate(window))
 const currentNavigation = computed(() => navigationPageOf(route.value))
 const main = useTemplateRef<HTMLElement>('main')
 
 const pages = {
-  home: HomePage,
-  measure: MeasurePage,
-  compare: ComparePage,
-  submit: AddMeasurePage,
-  method: HowItWorksPage,
-  headset: HeadsetPage,
-  contributor: ContributorPage,
-  'not-found': NotFoundPage,
+    home: HomePage,
+    measure: MeasurePage,
+    compare: ComparePage,
+    submit: AddMeasurePage,
+    method: HowItWorksPage,
+    headset: HeadsetPage,
+    contributor: ContributorPage,
+    'not-found': NotFoundPage,
 } as const
 const page = computed(() => pages[route.value.page])
 const pageProps = computed(() => {
-  const current = route.value
-  if (current.page === 'headset') return { headset: current.headset, measure: current.measure ?? null }
-  if (current.page === 'contributor') return { login: current.login }
-  if (current.page === 'compare') return { view: current.view }
-  if (current.page === 'submit') return { measure: current.measure }
-  return current.page === 'method' ? { section: current.section } : {}
+    const current = route.value
+
+    if (current.page === 'headset') return { headset: current.headset, measure: current.measure ?? null }
+
+    if (current.page === 'contributor') return { login: current.login }
+
+    if (current.page === 'compare') return { view: current.view }
+
+    if (current.page === 'submit') return { measure: current.measure }
+    return current.page === 'method' ? { section: current.section } : {}
 })
 
 // A new page starts at its top, with focus on it, as after following a link to another page.
 watch(route, async () => {
-  window.scrollTo(0, 0)
-  await nextTick()
-  main.value?.focus({ preventScroll: true })
+    window.scrollTo(0, 0)
+    await nextTick()
+    main.value?.focus({ preventScroll: true })
 })
 </script>
 
 <template>
-  <header class="site-header">
-    <div class="bar">
-      <a
-        class="brand"
-        :href="routeHref({ page: 'home' })"
-      >FOV <span>Atlas</span></a>
-      <nav :aria-label="messages.app.mainNavigation">
-        <a
-          v-for="entry in navigation"
-          :key="entry.page"
-          :href="routeHref(entry.route)"
-          :class="{ current: entry.page === currentNavigation }"
-          :aria-current="entry.page === currentNavigation ? 'page' : undefined"
-        >{{ messages.navigation[entry.page] }}</a>
-      </nav>
-    </div>
-  </header>
-  <main
-    ref="main"
-    tabindex="-1"
-  >
-    <!-- Kept alive so a half-filled form, or a measure being finished, survives a look at another page. -->
-    <KeepAlive :include="['AddMeasurePage', 'MeasurePage']">
-      <component
-        :is="page"
-        v-bind="pageProps"
-      />
-    </KeepAlive>
-  </main>
-  <footer class="site-footer">
-    <a :href="routeHref({ page: 'method', section: 'credits' })">{{ messages.app.credits }}</a>
-  </footer>
+    <header class="site-header">
+        <div class="bar">
+            <a
+                class="brand"
+                :href="routeHref({ page: 'home' })"
+            >FOV <span>Atlas</span></a>
+            <nav :aria-label="messages.app.mainNavigation">
+                <a
+                    v-for="entry in navigation"
+                    :key="entry.page"
+                    :href="routeHref(entry.route)"
+                    :class="{ current: entry.page === currentNavigation }"
+                    :aria-current="entry.page === currentNavigation ? 'page' : undefined"
+                >{{ messages.navigation[entry.page] }}</a>
+            </nav>
+        </div>
+    </header>
+    <main
+        ref="main"
+        tabindex="-1"
+    >
+        <!-- Kept alive so a half-filled form, or a measure being finished, survives a look at another page. -->
+        <KeepAlive :include="['AddMeasurePage', 'MeasurePage']">
+            <component
+                :is="page"
+                v-bind="pageProps"
+            />
+        </KeepAlive>
+    </main>
+    <footer class="site-footer">
+        <a :href="routeHref({ page: 'method', section: 'credits' })">{{ messages.app.credits }}</a>
+    </footer>
 </template>
 
 <style src="./styles.css"></style>

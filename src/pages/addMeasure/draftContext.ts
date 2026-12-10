@@ -8,7 +8,8 @@ export const draftKey: InjectionKey<MeasureDraft> = Symbol('measure draft')
 export const startOverKey: InjectionKey<() => void> = Symbol('start over')
 
 export function useDraft(): MeasureDraft {
-  const draft = inject(draftKey)
-  if (draft === undefined) throw new Error('A form step needs the draft of the "Add a measure" page')
-  return draft
+    const draft = inject(draftKey)
+
+    if (draft === undefined) throw new Error('A form step needs the draft of the "Add a measure" page')
+    return draft
 }

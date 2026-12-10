@@ -9,24 +9,24 @@ const words = useMessages().headsetPage.catalog
 </script>
 
 <template>
-  <section
-    class="card"
-    aria-labelledby="catalog-heading"
-  >
-    <h2 id="catalog-heading">
-      {{ words.heading }}
-    </h2>
-    <dl class="catalog">
-      <div>
-        <dt>{{ words.brand }}</dt>
-        <dd>{{ headset.brand }}</dd>
-      </div>
-      <div>
-        <dt>{{ words.model }}</dt>
-        <dd>{{ headset.name }}</dd>
-      </div>
-    </dl>
-  </section>
+    <section
+        class="card"
+        aria-labelledby="catalog-heading"
+    >
+        <h2 id="catalog-heading">
+            {{ words.heading }}
+        </h2>
+        <dl class="catalog">
+            <div>
+                <dt>{{ words.brand }}</dt>
+                <dd>{{ headset.brand }}</dd>
+            </div>
+            <div>
+                <dt>{{ words.model }}</dt>
+                <dd>{{ headset.name }}</dd>
+            </div>
+        </dl>
+    </section>
 </template>
 
 <style scoped>

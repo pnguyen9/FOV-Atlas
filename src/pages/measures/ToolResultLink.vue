@@ -9,11 +9,11 @@ const words = useMessages().measureList
 </script>
 
 <template>
-  <a
-    class="tool-link"
-    :href="href"
-    rel="noopener noreferrer"
-  >{{ words.openInTool({ tool: toolNameOf(tool) }) }}</a>
+    <a
+        class="tool-link"
+        :href="href"
+        rel="noopener noreferrer"
+    >{{ words.openInTool({ tool: toolNameOf(tool) }) }}</a>
 </template>
 
 <style scoped>

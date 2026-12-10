@@ -10,29 +10,29 @@ import type { EyeMeasure } from '../../lib/submission.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import type { ChartCurve, ChartOutline } from './radarDrawing.ts'
 import {
-  chartReachOf,
-  drawnCurvesOf,
-  drawnOutlinesOf,
-  litClassOf,
-  litKeyOf,
-  sceneLayerOf,
-  sketchShapesOf,
-  type DotTip,
+    chartReachOf,
+    drawnCurvesOf,
+    drawnOutlinesOf,
+    litClassOf,
+    litKeyOf,
+    sceneLayerOf,
+    sketchShapesOf,
+    type DotTip,
 } from './radarPlot.ts'
 import RadarGrid from './RadarGrid.vue'
 import RadarScene from './RadarScene.vue'
 import RadarTooltip from './RadarTooltip.vue'
 
 const props = defineProps<{
-  readonly curves: readonly ChartCurve[]
-  readonly outlines: readonly ChartOutline[]
-  readonly scene: SceneName | null
-  /** The shape the scene is seen through; the scene is drawn only with one. */
-  readonly window: EyeMeasure | null
-  /** What both eyes see at once, marked over the scene. */
-  readonly bothEyes: EyeMeasure | null
-  /** The key of the curve or outline pointed at in the legend, drawn bolder while the others fade. */
-  readonly highlighted?: string | null
+    readonly curves: readonly ChartCurve[]
+    readonly outlines: readonly ChartOutline[]
+    readonly scene: SceneName | null
+    /** The shape the scene is seen through; the scene is drawn only with one. */
+    readonly window: EyeMeasure | null
+    /** What both eyes see at once, marked over the scene. */
+    readonly bothEyes: EyeMeasure | null
+    /** The key of the curve or outline pointed at in the legend, drawn bolder while the others fade. */
+    readonly highlighted?: string | null
 }>()
 
 const radarWords = useMessages().radar
@@ -47,139 +47,139 @@ const lit = computed(() => litKeyOf(props.highlighted ?? null, props.curves, pro
 const litClass = (key: string): { lit: boolean; faded: boolean } => litClassOf(lit.value, key)
 
 const pointedTip = ref<DotTip | null>(null)
+
 watch(drawnCurves, () => {
-  pointedTip.value = null
+    pointedTip.value = null
 })
 /**
  * A touch pointer leaves as soon as the finger lifts, so a tapped dot keeps its label until the
  * next tap on the chart; a mouse or pen keeps it only while over the dot.
  */
 function leaveDot(event: PointerEvent): void {
-  if (event.pointerType !== 'touch') pointedTip.value = null
+    if (event.pointerType !== 'touch') pointedTip.value = null
 }
 
 /** Apart from the scene layer, so a new window, or new curves that keep the scale, don't project the scene again. */
 const sketchShapes = computed(() => sketchShapesOf(props.scene, scale.value))
 const sceneLayer = computed(() =>
-  sceneLayerOf({
-    view: { scene: props.scene, window: props.window, bothEyes: props.bothEyes },
-    scale: scale.value,
-    sketchShapes: sketchShapes.value,
-    baseUrl: import.meta.env.BASE_URL,
-  }),
-)
+    sceneLayerOf({
+        view: { scene: props.scene, window: props.window, bothEyes: props.bothEyes },
+        scale: scale.value,
+        sketchShapes: sketchShapes.value,
+        baseUrl: import.meta.env.BASE_URL,
+    }),)
 
 const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 * radarHalfSize)} ${String(2 * radarHalfSize)}`
 </script>
 
 <template>
-  <svg
-    class="radar-chart"
-    :class="{ 'on-scene': sceneLayer !== null }"
-    :viewBox="viewBox"
-    role="img"
-    :aria-label="radarWords.chartLabel"
-    @pointerdown.capture="pointedTip = null"
-  >
-    <RadarScene
-      v-if="sceneLayer !== null"
-      :layer="sceneLayer"
-    />
-    <RadarGrid :rings="rings" />
-    <g
-      v-for="outline in drawnOutlines"
-      :key="`rendered-${outline.key}`"
-      class="rendered"
-      :class="[outline.colourClass, litClass(outline.key)]"
+    <svg
+        class="radar-chart"
+        :class="{ 'on-scene': sceneLayer !== null }"
+        :viewBox="viewBox"
+        role="img"
+        :aria-label="radarWords.chartLabel"
+        @pointerdown.capture="pointedTip = null"
     >
-      <path
-        v-for="(path, pathIndex) in outline.paths"
-        :key="pathIndex"
-        :d="path"
-      />
-    </g>
-    <g
-      v-for="curve in drawnCurves"
-      :key="curve.key"
-      class="curve"
-      :class="[
-        curve.colourClass,
-        litClass(curve.key),
-        { filled: curve.filled, dashed: curve.dashed, emphasised: curve.emphasised, mean: curve.mean },
-      ]"
-    >
-      <path
-        class="area"
-        :d="curve.path"
-      />
-      <path
-        v-for="(span, spanIndex) in curve.spans"
-        :key="spanIndex"
-        class="edge"
-        :class="{ unmeasured: !span.measured }"
-        :d="span.path"
-      />
-      <g
-        v-for="point in curve.points"
-        :key="point.direction"
-        class="point"
-        @pointerenter="pointedTip = point.tip"
-        @pointerdown="pointedTip = point.tip"
-        @pointerleave="leaveDot"
-      >
-        <title>{{ point.title }}</title>
-        <circle
-          class="hit"
-          :cx="point.screenX"
-          :cy="point.screenY"
+        <RadarScene
+            v-if="sceneLayer !== null"
+            :layer="sceneLayer"
+        />
+        <RadarGrid :rings="rings" />
+        <g
+            v-for="outline in drawnOutlines"
+            :key="`rendered-${outline.key}`"
+            class="rendered"
+            :class="[outline.colourClass, litClass(outline.key)]"
+        >
+            <path
+                v-for="(path, pathIndex) in outline.paths"
+                :key="pathIndex"
+                :d="path"
+            />
+        </g>
+        <g
+            v-for="curve in drawnCurves"
+            :key="curve.key"
+            class="curve"
+            :class="[
+                curve.colourClass,
+                litClass(curve.key),
+                { filled: curve.filled, dashed: curve.dashed, emphasised: curve.emphasised, mean: curve.mean },
+            ]"
+        >
+            <path
+                class="area"
+                :d="curve.path"
+            />
+            <path
+                v-for="(span, spanIndex) in curve.spans"
+                :key="spanIndex"
+                class="edge"
+                :class="{ unmeasured: !span.measured }"
+                :d="span.path"
+            />
+            <g
+                v-for="point in curve.points"
+                :key="point.direction"
+                class="point"
+                @pointerenter="pointedTip = point.tip"
+                @pointerdown="pointedTip = point.tip"
+                @pointerleave="leaveDot"
+            >
+                <title>{{ point.title }}</title>
+                <circle
+                    class="hit"
+                    :cx="point.screenX"
+                    :cy="point.screenY"
+                />
+                <circle
+                    :cx="point.screenX"
+                    :cy="point.screenY"
+                    r="4"
+                />
+            </g>
+            <g
+                v-for="oneEyeDot in curve.oneEyeDots"
+                :key="oneEyeDot.key"
+                class="one-eye"
+                @pointerenter="pointedTip = oneEyeDot.tip"
+                @pointerdown="pointedTip = oneEyeDot.tip"
+                @pointerleave="leaveDot"
+            >
+                <title>{{ oneEyeDot.title }}</title>
+                <circle
+                    class="hit"
+                    :cx="oneEyeDot.dot.screenX"
+                    :cy="oneEyeDot.dot.screenY"
+                />
+                <circle
+                    :cx="oneEyeDot.dot.screenX"
+                    :cy="oneEyeDot.dot.screenY"
+                    r="4.5"
+                />
+                <text
+                    :x="oneEyeDot.label.screenX"
+                    :y="oneEyeDot.label.screenY"
+                >{{ oneEyeDot.letter }}</text>
+            </g>
+        </g>
+        <path
+            v-for="(span, spanIndex) in sceneLayer?.bothEyes ?? []"
+            :key="`both-eyes-${spanIndex}`"
+            class="both-eyes"
+            :class="{ unmeasured: !span.measured }"
+            :d="span.path"
         />
         <circle
-          :cx="point.screenX"
-          :cy="point.screenY"
-          r="4"
+            class="centre"
+            r="2.5"
         />
-      </g>
-      <g
-        v-for="oneEyeDot in curve.oneEyeDots"
-        :key="oneEyeDot.key"
-        class="one-eye"
-        @pointerenter="pointedTip = oneEyeDot.tip"
-        @pointerdown="pointedTip = oneEyeDot.tip"
-        @pointerleave="leaveDot"
-      >
-        <title>{{ oneEyeDot.title }}</title>
-        <circle
-          class="hit"
-          :cx="oneEyeDot.dot.screenX"
-          :cy="oneEyeDot.dot.screenY"
+        <RadarTooltip
+            v-if="pointedTip !== null"
+            :tip="pointedTip"
         />
-        <circle
-          :cx="oneEyeDot.dot.screenX"
-          :cy="oneEyeDot.dot.screenY"
-          r="4.5"
-        />
-        <text
-          :x="oneEyeDot.label.screenX"
-          :y="oneEyeDot.label.screenY"
-        >{{ oneEyeDot.letter }}</text>
-      </g>
-    </g>
-    <path
-      v-for="(span, spanIndex) in sceneLayer?.bothEyes ?? []"
-      :key="`both-eyes-${spanIndex}`"
-      class="both-eyes"
-      :class="{ unmeasured: !span.measured }"
-      :d="span.path"
-    />
-    <circle
-      class="centre"
-      r="2.5"
-    />
-    <RadarTooltip
-      v-if="pointedTip !== null"
-      :tip="pointedTip"
-    />
-  </svg>
+    </svg>
 </template>
 
 <style scoped>

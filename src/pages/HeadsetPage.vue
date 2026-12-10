@@ -39,173 +39,173 @@ const toolWords = messages.toolPage
 const nothingPublished = aroundValue((link) => words.nothingPublished({ link }))
 
 const {
-  tool,
-  toolOptions,
-  chooseTool,
-  showsAverage,
-  average,
-  aggregate,
-  combined,
-  totalCount,
-  headlines,
-  filterCounts,
-  list,
-  shownEntries,
-  slots,
-  full,
-  togglePicked,
-  tickHighest,
-  canTickHighest,
-  radarSeries,
-  emptyRadarText,
+    tool,
+    toolOptions,
+    chooseTool,
+    showsAverage,
+    average,
+    aggregate,
+    combined,
+    totalCount,
+    headlines,
+    filterCounts,
+    list,
+    shownEntries,
+    slots,
+    full,
+    togglePicked,
+    tickHighest,
+    canTickHighest,
+    radarSeries,
+    emptyRadarText,
 } = useHeadsetPresenter({ index, headset: () => props.headset, measure: () => props.measure })
 </script>
 
 <template>
-  <div>
-    <p>
-      <a :href="routeHref({ page: 'compare', view: 'table' })">{{ messages.backLink.compare }}</a>
-    </p>
-    <h1>{{ catalog?.name ?? words.unknown }}</h1>
-    <p v-if="catalog === undefined">
-      {{ words.notListed }}
-    </p>
-    <template v-else>
-      <DataIndexState :loaded="index" />
-      <p
-        v-if="index?.ok === true && tool === null"
-        class="note"
-      >
-        <LinkInMessage
-          :message="nothingPublished"
-          :href="routeHref({ page: 'submit', measure: null })"
-          :label="toolWords.addFirst"
-        />
-      </p>
-      <template v-else-if="tool !== null">
-        <div class="control-group">
-          <div class="field-label">
-            {{ toolWords.tool }}
-          </div>
-          <SegmentedControl
-            :model-value="tool"
-            :label="toolWords.tool"
-            :options="toolOptions"
-            @update:model-value="chooseTool"
-          />
-        </div>
-        <p
-          v-if="aggregate === null"
-          class="muted"
-        >
-          {{ toolWords.loading({ tool: toolNameOf(tool) }) }}
+    <div>
+        <p>
+            <a :href="routeHref({ page: 'compare', view: 'table' })">{{ messages.backLink.compare }}</a>
         </p>
-        <p
-          v-else-if="!aggregate.ok"
-          class="problem"
-        >
-          {{ words.failed({ tool: toolNameOf(tool) }) }}
+        <h1>{{ catalog?.name ?? words.unknown }}</h1>
+        <p v-if="catalog === undefined">
+            {{ words.notListed }}
         </p>
-        <div
-          v-if="combined !== null"
-          class="kpis"
-        >
-          <div
-            v-for="headline in headlines"
-            :key="headline.id"
-            class="kpi"
-            :title="headline.title"
-          >
-            <div class="kpi-value">
-              {{ headline.value }}
-            </div>
-            <div class="kpi-label">
-              {{ headline.label }}
-            </div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-value">
-              {{ combined.count }}<span class="small muted"> / {{ totalCount }}</span>
-            </div>
-            <div class="kpi-label">
-              {{ words.counts }}
-            </div>
-          </div>
-        </div>
-        <div
-          v-if="aggregate !== null"
-          class="side-layout"
-        >
-          <div>
-            <section
-              class="card"
-              :aria-label="toolWords.radarOptions"
+        <template v-else>
+            <DataIndexState :loaded="index" />
+            <p
+                v-if="index?.ok === true && tool === null"
+                class="note"
             >
-              <HighestButton
-                v-if="list !== null"
-                :tool="tool"
-                :disabled="!canTickHighest(list)"
-                @tick="tickHighest(list)"
-              />
-              <RadarOptions :tool="tool" />
-            </section>
-            <FilterPanel
-              v-model:filters="compareState.filters"
-            >
-              <MatchCount :counts="filterCounts" />
-            </FilterPanel>
-          </div>
-          <div>
-            <RadarPanel
-              :series="radarSeries"
-              :tool="tool"
-              :empty-text="emptyRadarText"
+                <LinkInMessage
+                    :message="nothingPublished"
+                    :href="routeHref({ page: 'submit', measure: null })"
+                    :label="toolWords.addFirst"
+                />
+            </p>
+            <template v-else-if="tool !== null">
+                <div class="control-group">
+                    <div class="field-label">
+                        {{ toolWords.tool }}
+                    </div>
+                    <SegmentedControl
+                        :model-value="tool"
+                        :label="toolWords.tool"
+                        :options="toolOptions"
+                        @update:model-value="chooseTool"
+                    />
+                </div>
+                <p
+                    v-if="aggregate === null"
+                    class="muted"
+                >
+                    {{ toolWords.loading({ tool: toolNameOf(tool) }) }}
+                </p>
+                <p
+                    v-else-if="!aggregate.ok"
+                    class="problem"
+                >
+                    {{ words.failed({ tool: toolNameOf(tool) }) }}
+                </p>
+                <div
+                    v-if="combined !== null"
+                    class="kpis"
+                >
+                    <div
+                        v-for="headline in headlines"
+                        :key="headline.id"
+                        class="kpi"
+                        :title="headline.title"
+                    >
+                        <div class="kpi-value">
+                            {{ headline.value }}
+                        </div>
+                        <div class="kpi-label">
+                            {{ headline.label }}
+                        </div>
+                    </div>
+                    <div class="kpi">
+                        <div class="kpi-value">
+                            {{ combined.count }}<span class="small muted"> / {{ totalCount }}</span>
+                        </div>
+                        <div class="kpi-label">
+                            {{ words.counts }}
+                        </div>
+                    </div>
+                </div>
+                <div
+                    v-if="aggregate !== null"
+                    class="side-layout"
+                >
+                    <div>
+                        <section
+                            class="card"
+                            :aria-label="toolWords.radarOptions"
+                        >
+                            <HighestButton
+                                v-if="list !== null"
+                                :tool="tool"
+                                :disabled="!canTickHighest(list)"
+                                @tick="tickHighest(list)"
+                            />
+                            <RadarOptions :tool="tool" />
+                        </section>
+                        <FilterPanel
+                            v-model:filters="compareState.filters"
+                        >
+                            <MatchCount :counts="filterCounts" />
+                        </FilterPanel>
+                    </div>
+                    <div>
+                        <RadarPanel
+                            :series="radarSeries"
+                            :tool="tool"
+                            :empty-text="emptyRadarText"
+                        />
+                        <section aria-labelledby="figures-heading">
+                            <h2 id="figures-heading">
+                                {{ words.figures({ tool: toolNameOf(tool) }) }}
+                            </h2>
+                            <DirectionStats
+                                v-if="combined !== null && combined.count > 0"
+                                :stats="combined.stats"
+                            />
+                            <p
+                                v-else-if="combined !== null"
+                                class="muted"
+                            >
+                                {{ words.noMatch }}
+                            </p>
+                        </section>
+                    </div>
+                </div>
+                <section
+                    v-if="aggregate !== null"
+                    aria-labelledby="submissions-heading"
+                >
+                    <h2 id="submissions-heading">
+                        {{ words.measures }}
+                    </h2>
+                    <p class="small muted">
+                        {{ words.measuresHint }}
+                    </p>
+                    <MeasureListSection
+                        v-if="list !== null"
+                        :tool="tool"
+                        :list="list"
+                        :entries="shownEntries"
+                        :slots="slots"
+                        :full="full"
+                        @toggle="togglePicked"
+                    />
+                </section>
+            </template>
+            <RenderedAverageSection
+                v-if="index?.ok === true && showsAverage"
+                :average="average"
             />
-            <section aria-labelledby="figures-heading">
-              <h2 id="figures-heading">
-                {{ words.figures({ tool: toolNameOf(tool) }) }}
-              </h2>
-              <DirectionStats
-                v-if="combined !== null && combined.count > 0"
-                :stats="combined.stats"
-              />
-              <p
-                v-else-if="combined !== null"
-                class="muted"
-              >
-                {{ words.noMatch }}
-              </p>
-            </section>
-          </div>
-        </div>
-        <section
-          v-if="aggregate !== null"
-          aria-labelledby="submissions-heading"
-        >
-          <h2 id="submissions-heading">
-            {{ words.measures }}
-          </h2>
-          <p class="small muted">
-            {{ words.measuresHint }}
-          </p>
-          <MeasureListSection
-            v-if="list !== null"
-            :tool="tool"
-            :list="list"
-            :entries="shownEntries"
-            :slots="slots"
-            :full="full"
-            @toggle="togglePicked"
-          />
-        </section>
-      </template>
-      <RenderedAverageSection
-        v-if="index?.ok === true && showsAverage"
-        :average="average"
-      />
-      <CatalogInfo :headset="catalog" />
-    </template>
-  </div>
+            <CatalogInfo :headset="catalog" />
+        </template>
+    </div>
 </template>
 
 <style scoped>

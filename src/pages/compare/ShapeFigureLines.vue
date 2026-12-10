@@ -9,31 +9,31 @@ const words = useMessages().compare.shapeFigures
 </script>
 
 <template>
-  <ul
-    class="shape-figures"
-    :aria-label="words.label"
-  >
-    <li
-      v-for="line in lines"
-      :key="line.key"
-      :class="line.colourClass"
+    <ul
+        class="shape-figures"
+        :aria-label="words.label"
     >
-      <span
-        class="swatch"
-        aria-hidden="true"
-      /><span class="shape-name">{{ line.name }}</span>
-      <dl>
-        <div
-          v-for="figure in line.figures"
-          :key="figure.id"
-          class="figure"
+        <li
+            v-for="line in lines"
+            :key="line.key"
+            :class="line.colourClass"
         >
-          <dt>{{ figure.label }}</dt>
-          <dd>{{ figure.value }}</dd>
-        </div>
-      </dl>
-    </li>
-  </ul>
+            <span
+                class="swatch"
+                aria-hidden="true"
+            /><span class="shape-name">{{ line.name }}</span>
+            <dl>
+                <div
+                    v-for="figure in line.figures"
+                    :key="figure.id"
+                    class="figure"
+                >
+                    <dt>{{ figure.label }}</dt>
+                    <dd>{{ figure.value }}</dd>
+                </div>
+            </dl>
+        </li>
+    </ul>
 </template>
 
 <style scoped>

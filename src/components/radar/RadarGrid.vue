@@ -10,42 +10,42 @@ const spokes = spokesOf()
 </script>
 
 <template>
-  <g class="grid">
-    <circle
-      v-for="ring in rings"
-      :key="ring.degrees"
-      class="ring"
-      :class="{ major: ring.major }"
-      :r="ring.radius"
-    />
-    <line
-      v-for="spoke in spokes"
-      :key="spoke.direction"
-      class="spoke"
-      x1="0"
-      y1="0"
-      :x2="spoke.end.screenX"
-      :y2="spoke.end.screenY"
-    />
-    <template
-      v-for="ring in rings"
-      :key="`label-${ring.degrees}`"
-    >
-      <text
-        v-if="ring.major"
-        class="ring-label"
-        x="3"
-        :y="-ring.radius - 3"
-      >{{ ring.degrees }}°</text>
-    </template>
-    <text
-      v-for="spoke in spokes"
-      :key="`label-${spoke.direction}`"
-      class="spoke-label"
-      :x="spoke.label.screenX"
-      :y="spoke.label.screenY"
-    >{{ directionNames[spoke.direction] }}</text>
-  </g>
+    <g class="grid">
+        <circle
+            v-for="ring in rings"
+            :key="ring.degrees"
+            class="ring"
+            :class="{ major: ring.major }"
+            :r="ring.radius"
+        />
+        <line
+            v-for="spoke in spokes"
+            :key="spoke.direction"
+            class="spoke"
+            x1="0"
+            y1="0"
+            :x2="spoke.end.screenX"
+            :y2="spoke.end.screenY"
+        />
+        <template
+            v-for="ring in rings"
+            :key="`label-${ring.degrees}`"
+        >
+            <text
+                v-if="ring.major"
+                class="ring-label"
+                x="3"
+                :y="-ring.radius - 3"
+            >{{ ring.degrees }}°</text>
+        </template>
+        <text
+            v-for="spoke in spokes"
+            :key="`label-${spoke.direction}`"
+            class="spoke-label"
+            :x="spoke.label.screenX"
+            :y="spoke.label.screenY"
+        >{{ directionNames[spoke.direction] }}</text>
+    </g>
 </template>
 
 <style scoped>

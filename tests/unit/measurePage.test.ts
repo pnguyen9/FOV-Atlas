@@ -9,210 +9,237 @@ import { freshVisitState, providedMeasureBrowser, providedPageBrowser } from './
 import { answerByHead, environmentWith, FakeSession, frameViews, onNo, onYes, readyByHead, straightHeadset } from './xrFixtures'
 
 beforeEach(() => {
-  window.localStorage.clear()
+    window.localStorage.clear()
 })
 
 /** The Measure page in a browser with `xr`, drawing in the headset through `environment` when there is one. */
 function mountedIn(xr: XrSystemLike | undefined, environment: MeasureEnvironment | null = null): VueWrapper {
-  const browser = providedMeasureBrowser({
-    xr: () => Promise.resolve(xr),
-    environmentOn: () => Promise.resolve(environment),
-    answerModeStorage: () => window.localStorage,
-  })
-  return mount(MeasurePage, { global: { provide: { ...freshVisitState().provide, ...browser, ...providedPageBrowser() } } })
+    const browser = providedMeasureBrowser({
+        xr: () => Promise.resolve(xr),
+        environmentOn: () => Promise.resolve(environment),
+        answerModeStorage: () => window.localStorage,
+    })
+
+    return mount(MeasurePage, { global: { provide: { ...freshVisitState().provide, ...browser, ...providedPageBrowser() } } })
 }
 
 async function mounted(session: FakeSession | null, supported = true): Promise<VueWrapper> {
-  const isSessionSupported = () => Promise.resolve(supported)
-  const environment = session === null ? null : environmentWith(session, { isSessionSupported })
-  const wrapper = mountedIn(environment?.xr ?? { isSessionSupported, requestSession: vi.fn() }, environment)
-  await flushPromises()
-  return wrapper
+    const isSessionSupported = () => Promise.resolve(supported)
+    const environment = session === null ? null : environmentWith(session, { isSessionSupported })
+    const wrapper = mountedIn(environment?.xr ?? { isSessionSupported, requestSession: vi.fn() }, environment)
+
+    await flushPromises()
+    return wrapper
 }
 
 const startButton = (wrapper: VueWrapper) => findButton(wrapper, 'Start in the headset')
 
 async function measureEverything(wrapper: VueWrapper, session: FakeSession, head = onYes, maskEvent: unknown = null): Promise<void> {
-  await startButton(wrapper)?.trigger('click')
-  await flushPromises()
-  if (maskEvent !== null) session.dispatch('visibilitymaskchange', maskEvent)
-  readyByHead(session)
-  for (let answer = 0; answer < 400 && session.endCalls === 0; answer += 1) answerByHead(session, head)
-  await flushPromises()
+    await startButton(wrapper)?.trigger('click')
+    await flushPromises()
+
+    if (maskEvent !== null) session.dispatch('visibilitymaskchange', maskEvent)
+    readyByHead(session)
+
+    for (let answer = 0; answer < 400 && session.endCalls === 0; answer += 1) answerByHead(session, head)
+    await flushPromises()
 }
 
 describe('MeasurePage', () => {
-  it('explains, without a start button, that this browser cannot reach a headset', async () => {
-    const wrapper = mountedIn(undefined)
-    expect(wrapper.text()).toContain('Checking whether this browser can reach a headset')
-    await flushPromises()
-    expect(wrapper.text()).toContain("This browser can't reach a VR headset")
-    expect(startButton(wrapper)).toBeUndefined()
-  })
+    it('explains, without a start button, that this browser cannot reach a headset', async () => {
+        const wrapper = mountedIn(undefined)
 
-  it('explains that no headset answered', async () => {
-    const wrapper = await mounted(null, false)
-    expect(wrapper.text()).toContain('no headset answered')
-    expect(startButton(wrapper)).toBeUndefined()
-  })
+        expect(wrapper.text()).toContain('Checking whether this browser can reach a headset')
+        await flushPromises()
+        expect(wrapper.text()).toContain("This browser can't reach a VR headset")
+        expect(startButton(wrapper)).toBeUndefined()
+    })
 
-  it('reports a browser that cannot draw in the headset', async () => {
-    const wrapper = await mounted(null)
-    await startButton(wrapper)?.trigger('click')
-    expect(wrapper.find('.problem').text()).toBe("This browser couldn't start drawing in the headset.")
-  })
+    it('explains that no headset answered', async () => {
+        const wrapper = await mounted(null, false)
 
-  it('shows the progress while measuring, and lets the measure be stopped', async () => {
-    const session = new FakeSession()
-    const wrapper = await mounted(session)
-    await startButton(wrapper)?.trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[role="status"]').text()).toBe('Put your headset on.')
-    session.frame(identity)
-    await flushPromises()
-    expect(wrapper.find('[role="status"]').text()).toContain('look at the triangle below the dot and hold')
-    readyByHead(session)
-    await flushPromises()
-    expect(wrapper.find('[role="status"]').text()).toBe('0 of 16 directions done. Now the left eye.')
-    await findButton(wrapper, 'Stop')?.trigger('click')
-    expect(wrapper.find('.problem').text()).toContain('stopped before the end')
-    expect(startButton(wrapper)).toBeDefined()
-  })
+        expect(wrapper.text()).toContain('no headset answered')
+        expect(startButton(wrapper)).toBeUndefined()
+    })
 
-  it('measures sixteen directions when chosen', async () => {
-    const session = new FakeSession()
-    const wrapper = await mounted(session)
-    await wrapper.find('input[value="all"]').setValue()
-    await startButton(wrapper)?.trigger('click')
-    await flushPromises()
-    readyByHead(session)
-    await flushPromises()
-    expect(wrapper.find('[role="status"]').text()).toContain('of 32 directions')
-  })
+    it('reports a browser that cannot draw in the headset', async () => {
+        const wrapper = await mounted(null)
 
-  it('reports a headset whose views cannot be read', async () => {
-    const session = new FakeSession()
-    const wrapper = await mounted(session)
-    await startButton(wrapper)?.trigger('click')
-    await flushPromises()
-    session.frame(identity, { views: frameViews(straightHeadset, identity).slice(0, 1) })
-    await flushPromises()
-    expect(wrapper.find('.problem').text()).toContain("didn't give a separate picture for each eye")
-  })
+        await startButton(wrapper)?.trigger('click')
+        expect(wrapper.find('.problem').text()).toBe("This browser couldn't start drawing in the headset.")
+    })
 
-  it('opens Finish your measure with what was seen and what the headset draws', async () => {
-    const session = new FakeSession()
-    const wrapper = await mounted(session)
-    await measureEverything(wrapper, session, onYes, { indices: new Uint32Array(3) })
-    expect(wrapper.find('h1').text()).toBe('Finish your measure')
-    const rows = wrapper.findAll('tbody tr').map((row) => row.findAll('td').map((cell) => cell.text()))
-    expect(rows).toEqual([
-      ['Left', '54.8°', '42.0°', '44.0°', '52.9°'],
-      ['Right', '54.8°', '42.0°', '44.0°', '52.9°'],
-    ])
-    expect(wrapper.text()).toContain('Corner mask: detected')
-    expect(wrapper.findAll('.step-list button').map((button) => button.text())).toEqual([
-      '1. Headset',
-      '2. Face fit',
-      '3. Setup',
-      '4. Review',
-    ])
-    expect(wrapper.find('section[aria-label="Headset"]').exists()).toBe(true)
-  })
+    it('shows the progress while measuring, and lets the measure be stopped', async () => {
+        const session = new FakeSession()
+        const wrapper = await mounted(session)
 
-  it('publishes the measure after the last questions', async () => {
-    const session = new FakeSession()
-    const wrapper = await mounted(session)
-    await measureEverything(wrapper, session, onNo)
-    const note = wrapper.find('div.note')
-    expect(note.text()).toBe("Publishing needs a free GitHub account: that is also how you remove your measure later. Create one if you don't have one.")
-    expect(note.find('a').attributes('href')).toBe('https://github.com/signup')
-    expect(wrapper.text()).toContain('Corner mask: not reported')
-    expect(wrapper.findAll('p.small b').map((bold) => bold.text())).toContain('not reported')
-    expect(wrapper.text()).toContain("“Not reported” means the browser didn't say either way.")
-    const next = async (): Promise<void> => {
-      await wrapper.findAll('.step-buttons button').at(-1)?.trigger('click')
-    }
-    await wrapper.find('select').setValue('Bigscreen')
-    await wrapper.findAll('select')[1]?.setValue('bigscreen-beyond-2')
-    await next()
-    await wrapper.find('input[name="eye-depth"][value="almost-flush"]').setValue()
-    await wrapper.find('input[name="nose-bridge"][value="low"]').setValue()
-    await next()
-    await wrapper.find('input[name="gaze"][value="fixed"]').setValue()
-    await next()
-    expect(wrapper.find('.wizard section h2').text()).toBe('Review')
-    expect(wrapper.text()).toContain('FOV Atlas')
-    const link = wrapper.findAll('a').find((anchor) => anchor.text() === 'Open on GitHub ↗')
-    expect(link?.attributes('href')).toContain('tool=atlas')
-    expect(findButton(wrapper, 'Copy as a link')).toBeDefined()
-    await wrapper.findAll('.step-buttons button').at(0)?.trigger('click')
-    expect(wrapper.find('.wizard section h2').text()).toBe('Setup')
-  })
+        await startButton(wrapper)?.trigger('click')
+        await flushPromises()
+        expect(wrapper.find('[role="status"]').text()).toBe('Put your headset on.')
+        session.frame(identity)
+        await flushPromises()
+        expect(wrapper.find('[role="status"]').text()).toContain('look at the triangle below the dot and hold')
+        readyByHead(session)
+        await flushPromises()
+        expect(wrapper.find('[role="status"]').text()).toBe('0 of 16 directions done. Now the left eye.')
+        await findButton(wrapper, 'Stop')?.trigger('click')
+        expect(wrapper.find('.problem').text()).toContain('stopped before the end')
+        expect(startButton(wrapper)).toBeDefined()
+    })
 
-  it('discards the measure and goes to Add a measure', async () => {
-    const session = new FakeSession()
-    const wrapper = await mounted(session)
-    await measureEverything(wrapper, session)
-    const discard = wrapper.findAll('a').find((anchor) => anchor.text() === 'Discard it')
-    expect(discard?.attributes('href')).toBe('#submit')
-    await discard?.trigger('click')
-    expect(wrapper.find('h1').text()).toBe('Measure my field of view')
-    expect(wrapper.find('.problem').exists()).toBe(false)
-  })
+    it('measures sixteen directions when chosen', async () => {
+        const session = new FakeSession()
+        const wrapper = await mounted(session)
 
-  it('offers to keep the measure right away, before the headset and face fit', async () => {
-    const session = new FakeSession()
-    const wrapper = await mounted(session)
-    await measureEverything(wrapper, session)
-    const keep = wrapper.find('.keep-now')
-    expect(keep.text()).toContain('Save it without publishing')
-    expect(keep.findAll('button').map((button) => button.text())).toEqual(['Copy as a link', 'Copy as text'])
-    expect(keep.find('a').attributes('download')).toBe('fov-atlas-measure-atlas.json')
-    await wrapper.find('select').setValue('Bigscreen')
-    await wrapper.findAll('select')[1]?.setValue('bigscreen-beyond-2')
-    expect(wrapper.find('.keep-now a').attributes('download')).toBe('fov-atlas-bigscreen-beyond-2-atlas.json')
-  })
+        await wrapper.find('input[value="all"]').setValue()
+        await startButton(wrapper)?.trigger('click')
+        await flushPromises()
+        readyByHead(session)
+        await flushPromises()
+        expect(wrapper.find('[role="status"]').text()).toContain('of 32 directions')
+    })
 
-  it('words the steps and the choices around their names in bold', async () => {
-    const wrapper = await mounted(new FakeSession())
-    const steps = wrapper.findAll('ol li')
-    expect(steps[1]?.text()).toBe('Choose how you answer, then press Start in the headset.')
-    expect(steps[1]?.find('b').text()).toBe('Start in the headset')
-    expect(steps[2]?.findAll('b').map((bold) => bold.text())).toEqual(['Start', 'Head', 'Controller'])
-    expect(steps[2]?.text()).toContain('Below the dot in the middle is a Start button, a triangle. With Head, look at it')
-    expect(steps[4]?.findAll('b').map((bold) => bold.text())).toEqual(['Yes', 'No', 'Head', 'Controller'])
-    expect(steps[4]?.text()).toContain('Answer Yes (the tick) or No (the cross);')
-    const choices = wrapper.findAll('label.choice-line').slice(0, 2)
-    expect(choices.map((choice) => choice.find('b').text())).toEqual(['Head', 'Controller'])
-    expect(choices[1]?.text()).toBe('Controller: point at Yes or No and pull the trigger. The small arrow below them goes back one answer.')
-    const other = wrapper.findAll('p').at(-1)
-    expect(other?.text()).toBe('Measured with another tool? Add a measure brings its result here.')
-    expect(other?.find('a').attributes('href')).toBe('#submit')
-  })
+    it('reports a headset whose views cannot be read', async () => {
+        const session = new FakeSession()
+        const wrapper = await mounted(session)
 
-  it('estimates the time from the directions and the way of answering', async () => {
-    const wrapper = await mounted(new FakeSession())
-    expect(wrapper.text()).toContain('8 directions per eye (about 6 minutes)')
-    expect(wrapper.text()).toContain('16 directions per eye (about 11 minutes)')
-    await wrapper.find('input[value="controller"]').setValue()
-    expect(wrapper.text()).toContain('8 directions per eye (about 5 minutes)')
-  })
+        await startButton(wrapper)?.trigger('click')
+        await flushPromises()
+        session.frame(identity, { views: frameViews(straightHeadset, identity).slice(0, 1) })
+        await flushPromises()
+        expect(wrapper.find('.problem').text()).toContain("didn't give a separate picture for each eye")
+    })
 
-  it('offers only head and controller answers', async () => {
-    const wrapper = await mounted(new FakeSession())
-    expect(wrapper.findAll('input[name="answer-mode"]').map((input) => (input.element as HTMLInputElement).value)).toEqual(['head', 'controller'])
-  })
+    it('opens Finish your measure with what was seen and what the headset draws', async () => {
+        const session = new FakeSession()
+        const wrapper = await mounted(session)
 
-  it('asks for a trigger pull, and says when none arrives', async () => {
-    const session = new FakeSession()
-    const wrapper = await mounted(session)
-    await wrapper.find('input[value="controller"]').setValue()
-    await startButton(wrapper)?.trigger('click')
-    await flushPromises()
-    for (let frame = 0; frame < 210; frame += 1) session.frame(identity)
-    await flushPromises()
-    expect(wrapper.find('[role="status"]').text()).toContain('pull the trigger')
-    expect(wrapper.find('[role="alert"]').text()).toContain('No trigger pull has reached this page yet')
-  })
+        await measureEverything(wrapper, session, onYes, { indices: new Uint32Array(3) })
+        expect(wrapper.find('h1').text()).toBe('Finish your measure')
+        const rows = wrapper.findAll('tbody tr').map((row) => row.findAll('td').map((cell) => cell.text()))
+
+        expect(rows).toEqual([
+            ['Left', '54.8°', '42.0°', '44.0°', '52.9°'],
+            ['Right', '54.8°', '42.0°', '44.0°', '52.9°'],
+        ])
+        expect(wrapper.text()).toContain('Corner mask: detected')
+        expect(wrapper.findAll('.step-list button').map((button) => button.text())).toEqual([
+            '1. Headset',
+            '2. Face fit',
+            '3. Setup',
+            '4. Review',
+        ])
+        expect(wrapper.find('section[aria-label="Headset"]').exists()).toBe(true)
+    })
+
+    it('publishes the measure after the last questions', async () => {
+        const session = new FakeSession()
+        const wrapper = await mounted(session)
+
+        await measureEverything(wrapper, session, onNo)
+        const note = wrapper.find('div.note')
+
+        expect(note.text()).toBe("Publishing needs a free GitHub account: that is also how you remove your measure later. Create one if you don't have one.")
+        expect(note.find('a').attributes('href')).toBe('https://github.com/signup')
+        expect(wrapper.text()).toContain('Corner mask: not reported')
+        expect(wrapper.findAll('p.small b').map((bold) => bold.text())).toContain('not reported')
+        expect(wrapper.text()).toContain("“Not reported” means the browser didn't say either way.")
+        const next = async (): Promise<void> => {
+            await wrapper.findAll('.step-buttons button').at(-1)?.trigger('click')
+        }
+
+        await wrapper.find('select').setValue('Bigscreen')
+        await wrapper.findAll('select')[1]?.setValue('bigscreen-beyond-2')
+        await next()
+        await wrapper.find('input[name="eye-depth"][value="almost-flush"]').setValue()
+        await wrapper.find('input[name="nose-bridge"][value="low"]').setValue()
+        await next()
+        await wrapper.find('input[name="gaze"][value="fixed"]').setValue()
+        await next()
+        expect(wrapper.find('.wizard section h2').text()).toBe('Review')
+        expect(wrapper.text()).toContain('FOV Atlas')
+        const link = wrapper.findAll('a').find((anchor) => anchor.text() === 'Open on GitHub ↗')
+
+        expect(link?.attributes('href')).toContain('tool=atlas')
+        expect(findButton(wrapper, 'Copy as a link')).toBeDefined()
+        await wrapper.findAll('.step-buttons button').at(0)?.trigger('click')
+        expect(wrapper.find('.wizard section h2').text()).toBe('Setup')
+    })
+
+    it('discards the measure and goes to Add a measure', async () => {
+        const session = new FakeSession()
+        const wrapper = await mounted(session)
+
+        await measureEverything(wrapper, session)
+        const discard = wrapper.findAll('a').find((anchor) => anchor.text() === 'Discard it')
+
+        expect(discard?.attributes('href')).toBe('#submit')
+        await discard?.trigger('click')
+        expect(wrapper.find('h1').text()).toBe('Measure my field of view')
+        expect(wrapper.find('.problem').exists()).toBe(false)
+    })
+
+    it('offers to keep the measure right away, before the headset and face fit', async () => {
+        const session = new FakeSession()
+        const wrapper = await mounted(session)
+
+        await measureEverything(wrapper, session)
+        const keep = wrapper.find('.keep-now')
+
+        expect(keep.text()).toContain('Save it without publishing')
+        expect(keep.findAll('button').map((button) => button.text())).toEqual(['Copy as a link', 'Copy as text'])
+        expect(keep.find('a').attributes('download')).toBe('fov-atlas-measure-atlas.json')
+        await wrapper.find('select').setValue('Bigscreen')
+        await wrapper.findAll('select')[1]?.setValue('bigscreen-beyond-2')
+        expect(wrapper.find('.keep-now a').attributes('download')).toBe('fov-atlas-bigscreen-beyond-2-atlas.json')
+    })
+
+    it('words the steps and the choices around their names in bold', async () => {
+        const wrapper = await mounted(new FakeSession())
+        const steps = wrapper.findAll('ol li')
+
+        expect(steps[1]?.text()).toBe('Choose how you answer, then press Start in the headset.')
+        expect(steps[1]?.find('b').text()).toBe('Start in the headset')
+        expect(steps[2]?.findAll('b').map((bold) => bold.text())).toEqual(['Start', 'Head', 'Controller'])
+        expect(steps[2]?.text()).toContain('Below the dot in the middle is a Start button, a triangle. With Head, look at it')
+        expect(steps[4]?.findAll('b').map((bold) => bold.text())).toEqual(['Yes', 'No', 'Head', 'Controller'])
+        expect(steps[4]?.text()).toContain('Answer Yes (the tick) or No (the cross);')
+        const choices = wrapper.findAll('label.choice-line').slice(0, 2)
+
+        expect(choices.map((choice) => choice.find('b').text())).toEqual(['Head', 'Controller'])
+        expect(choices[1]?.text()).toBe('Controller: point at Yes or No and pull the trigger. The small arrow below them goes back one answer.')
+        const other = wrapper.findAll('p').at(-1)
+
+        expect(other?.text()).toBe('Measured with another tool? Add a measure brings its result here.')
+        expect(other?.find('a').attributes('href')).toBe('#submit')
+    })
+
+    it('estimates the time from the directions and the way of answering', async () => {
+        const wrapper = await mounted(new FakeSession())
+
+        expect(wrapper.text()).toContain('8 directions per eye (about 6 minutes)')
+        expect(wrapper.text()).toContain('16 directions per eye (about 11 minutes)')
+        await wrapper.find('input[value="controller"]').setValue()
+        expect(wrapper.text()).toContain('8 directions per eye (about 5 minutes)')
+    })
+
+    it('offers only head and controller answers', async () => {
+        const wrapper = await mounted(new FakeSession())
+
+        expect(wrapper.findAll('input[name="answer-mode"]').map((input) => (input.element as HTMLInputElement).value)).toEqual(['head', 'controller'])
+    })
+
+    it('asks for a trigger pull, and says when none arrives', async () => {
+        const session = new FakeSession()
+        const wrapper = await mounted(session)
+
+        await wrapper.find('input[value="controller"]').setValue()
+        await startButton(wrapper)?.trigger('click')
+        await flushPromises()
+
+        for (let frame = 0; frame < 210; frame += 1) session.frame(identity)
+        await flushPromises()
+        expect(wrapper.find('[role="status"]').text()).toContain('pull the trigger')
+        expect(wrapper.find('[role="alert"]').text()).toContain('No trigger pull has reached this page yet')
+    })
 })

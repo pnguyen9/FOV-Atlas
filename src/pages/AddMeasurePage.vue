@@ -20,44 +20,47 @@ const account = aroundValue((command) => words.account({ command }))
 const createAccount = aroundValue((link) => words.createAccount({ link }))
 
 const draft = reactive(emptyDraft())
+
 provide(draftKey, draft)
 const stepIndices = computed(() => (draft.saved === null ? allSteps : finishSteps))
 
 /** Changed to start the steps afresh, on the furthest one the new draft reaches. */
 const wizardKey = ref(0)
+
 function startWith(next: MeasureDraft): void {
-  Object.assign(draft, next)
-  wizardKey.value += 1
+    Object.assign(draft, next)
+    wizardKey.value += 1
 }
 const startOver = (): void => { startWith(emptyDraft()); }
+
 provide(startOverKey, startOver)
 const openSaved = (saved: KeptSubmission): void => { startWith(savedDraft(saved)); }
 </script>
 
 <template>
-  <div>
-    <h1>{{ words.heading }}</h1>
-    <p class="muted">
-      {{ words.intro }}
-    </p>
-    <div class="note">
-      {{ account.before }}<code>{{ withdrawCommand }}</code>{{ account.after }}
-      {{ createAccount.before }}<a
-        href="https://github.com/signup"
-        target="_blank"
-        rel="noopener noreferrer"
-      >{{ words.createAccountLink }}</a>{{ createAccount.after }}
-      {{ words.noAccount }}
+    <div>
+        <h1>{{ words.heading }}</h1>
+        <p class="muted">
+            {{ words.intro }}
+        </p>
+        <div class="note">
+            {{ account.before }}<code>{{ withdrawCommand }}</code>{{ account.after }}
+            {{ createAccount.before }}<a
+                href="https://github.com/signup"
+                target="_blank"
+                rel="noopener noreferrer"
+            >{{ words.createAccountLink }}</a>{{ createAccount.after }}
+            {{ words.noAccount }}
+        </div>
+        <SavedMeasureCard
+            :from-link="measure"
+            :opened="draft.saved"
+            @open="openSaved"
+            @start-over="startOver"
+        />
+        <StepWizard
+            :key="wizardKey"
+            :step-indices="stepIndices"
+        />
     </div>
-    <SavedMeasureCard
-      :from-link="measure"
-      :opened="draft.saved"
-      @open="openSaved"
-      @start-over="startOver"
-    />
-    <StepWizard
-      :key="wizardKey"
-      :step-indices="stepIndices"
-    />
-  </div>
 </template>

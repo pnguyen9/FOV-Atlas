@@ -26,71 +26,75 @@ export type MeasureNaming =
   | { readonly local: false; readonly sender: string; readonly issue: number }
 
 export const measureNamingOf = ({ issue, entry: { author } }: ListedEntry): MeasureNaming =>
-  isLocalIssue(issue) ? { local: true } : { local: false, sender: author, issue }
+    isLocalIssue(issue) ? { local: true } : { local: false, sender: author, issue }
 
 export interface LocalMeasures {
-  /** Adds a measure and returns the number it is listed under. */
-  readonly addLocalMeasure: (submission: Submission) => number
-  /** Removes a measure, with its ticks on Compare. */
-  readonly removeLocalMeasure: (issue: number) => void
-  readonly hasLocalMeasures: () => boolean
-  readonly localEntriesOf: (tool: Tool, headset: string) => ListedEntry[]
-  readonly localHeadsetsOf: (tool: Tool) => Set<string>
-  /** The headsets with published measures of the tool (`published`, from `headsetsOf`), or measures the visitor added. */
-  readonly measuredHeadsetsOf: (published: Iterable<string>, tool: Tool) => Set<string>
-  /** Sets Compare to show a local measure: its tool, its headset ticked, and the measure ticked beside the highest. */
-  readonly compareLocalMeasure: (issue: number) => void
+    /** Adds a measure and returns the number it is listed under. */
+    readonly addLocalMeasure: (submission: Submission) => number
+    /** Removes a measure, with its ticks on Compare. */
+    readonly removeLocalMeasure: (issue: number) => void
+    readonly hasLocalMeasures: () => boolean
+    readonly localEntriesOf: (tool: Tool, headset: string) => ListedEntry[]
+    readonly localHeadsetsOf: (tool: Tool) => Set<string>
+    /** The headsets with published measures of the tool (`published`, from `headsetsOf`), or measures the visitor added. */
+    readonly measuredHeadsetsOf: (published: Iterable<string>, tool: Tool) => Set<string>
+    /** Sets Compare to show a local measure: its tool, its headset ticked, and the measure ticked beside the highest. */
+    readonly compareLocalMeasure: (issue: number) => void
 }
 
 /** The visitor's measures for one visit, ticked and unticked in `compareState`. */
 export function createLocalMeasures(compareState: CompareState): LocalMeasures {
-  /** Newest first, as the published measures are listed. */
-  const added = shallowRef<readonly ListedEntry[]>([])
-  let lastNumber = 0
+    /** Newest first, as the published measures are listed. */
+    const added = shallowRef<readonly ListedEntry[]>([])
+    let lastNumber = 0
 
-  function addLocalMeasure(submission: Submission): number {
-    lastNumber -= 1
-    // A local measure has no GitHub login: pages name it with `measureNamingOf`.
-    added.value = [{ issue: lastNumber, entry: { author: '', submission } }, ...added.value]
-    return lastNumber
-  }
+    function addLocalMeasure(submission: Submission): number {
+        lastNumber -= 1
+        // A local measure has no GitHub login: pages name it with `measureNamingOf`.
+        added.value = [{ issue: lastNumber, entry: { author: '', submission } }, ...added.value]
+        return lastNumber
+    }
 
-  function removeLocalMeasure(issue: number): void {
-    const removed = added.value.find((listed) => listed.issue === issue)
-    if (removed === undefined) return
-    added.value = added.value.filter((listed) => listed !== removed)
-    compareState.untickMeasure(removed.entry.submission.headset, issue)
-  }
+    function removeLocalMeasure(issue: number): void {
+        const removed = added.value.find((listed) => listed.issue === issue)
 
-  const hasLocalMeasures = (): boolean => added.value.length > 0
+        if (removed === undefined) return
+        added.value = added.value.filter((listed) => listed !== removed)
+        compareState.untickMeasure(removed.entry.submission.headset, issue)
+    }
 
-  const localEntriesOf = (tool: Tool, headset: string): ListedEntry[] =>
-    added.value.filter(({ entry: { submission } }) => submission.tool === tool && submission.headset === headset)
+    const hasLocalMeasures = (): boolean => added.value.length > 0
 
-  const localHeadsetsOf = (tool: Tool): Set<string> =>
-    new Set(added.value.flatMap(({ entry: { submission } }) => (submission.tool === tool ? [submission.headset] : [])))
+    const localEntriesOf = (tool: Tool, headset: string): ListedEntry[] =>
+        added.value.filter(({ entry: { submission } }) => submission.tool === tool && submission.headset === headset)
 
-  const measuredHeadsetsOf = (published: Iterable<string>, tool: Tool): Set<string> => new Set([...published, ...localHeadsetsOf(tool)])
+    const localHeadsetsOf = (tool: Tool): Set<string> =>
+        new Set(added.value.flatMap(({ entry: { submission } }) => (submission.tool === tool ? [submission.headset] : [])))
 
-  function compareLocalMeasure(issue: number): void {
-    const listed = added.value.find((candidate) => candidate.issue === issue)
-    if (listed === undefined) return
-    const { tool, headset } = listed.entry.submission
-    compareState.chooseTool(tool)
-    compareState.pickHeadset(headset)
-    if (slotOf(compareState.picks, headset) !== undefined) compareState.tickMeasureBeside(headset, issue)
-  }
+    const measuredHeadsetsOf = (published: Iterable<string>, tool: Tool): Set<string> => new Set([...published, ...localHeadsetsOf(tool)])
 
-  return { addLocalMeasure, removeLocalMeasure, hasLocalMeasures, localEntriesOf, localHeadsetsOf, measuredHeadsetsOf, compareLocalMeasure }
+    function compareLocalMeasure(issue: number): void {
+        const listed = added.value.find((candidate) => candidate.issue === issue)
+
+        if (listed === undefined) return
+        const { tool, headset } = listed.entry.submission
+
+        compareState.chooseTool(tool)
+        compareState.pickHeadset(headset)
+
+        if (slotOf(compareState.picks, headset) !== undefined) compareState.tickMeasureBeside(headset, issue)
+    }
+
+    return { addLocalMeasure, removeLocalMeasure, hasLocalMeasures, localEntriesOf, localHeadsetsOf, measuredHeadsetsOf, compareLocalMeasure }
 }
 
 export const localMeasuresKey: InjectionKey<LocalMeasures> = Symbol('local measures')
 
 /** Shares `measures` with every component below the caller's. */
 export function provideLocalMeasures(measures: LocalMeasures): void {
-  provide(localMeasuresKey, measures)
+    provide(localMeasuresKey, measures)
 }
 
 export function useLocalMeasures(): LocalMeasures {
-  return injectProvided(localMeasuresKey, 'local measures')
+    return injectProvided(localMeasuresKey, 'local measures')
 }

@@ -18,27 +18,29 @@ import { useMeasureRun } from './measure/useMeasureRun.ts'
 const words = useMessages().measure
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const {
-  availability,
-  phase,
-  choice,
-  mode,
-  keptNow,
-  progress,
-  noPressArrived,
-  choiceOptions,
-  renderedRows,
-  cornerMask,
-  leftOut,
-  start,
-  stop,
-  discard,
+    availability,
+    phase,
+    choice,
+    mode,
+    keptNow,
+    progress,
+    noPressArrived,
+    choiceOptions,
+    renderedRows,
+    cornerMask,
+    leftOut,
+    start,
+    stop,
+    discard,
 } = useMeasureRun({ canvas: () => canvas.value })
 
 const progressWords = computed(() => {
-  const current = progress.value
-  if (current.kind === 'waiting') return words.putOn
-  if (current.kind === 'ready') return wordsFor(words.ready, current.mode)
-  return current.eye === null ? words.directionsDone(current) : words.directionsDoneForEye({ ...current, eye: current.eye })
+    const current = progress.value
+
+    if (current.kind === 'waiting') return words.putOn
+
+    if (current.kind === 'ready') return wordsFor(words.ready, current.mode)
+    return current.eye === null ? words.directionsDone(current) : words.directionsDoneForEye({ ...current, eye: current.eye })
 })
 
 const howItGoes = howItGoesWords(words)
@@ -49,225 +51,227 @@ const answerModeChoices = answerModeChoicesWords(words)
 </script>
 
 <template>
-  <div>
-    <canvas
-      ref="canvas"
-      hidden
-    />
-    <template v-if="phase.kind === 'finishing'">
-      <h1>{{ words.finish.heading }}</h1>
-      <p class="muted">
-        {{ words.finish.intro }}
-        <a
-          class="button ghost"
-          :href="routeHref({ page: 'submit', measure: null })"
-          @click="discard"
-        >{{ words.finish.discard }}</a>
-      </p>
-      <div class="note">
-        {{ words.finish.account }}
-        {{ createAccount.before }}<a
-          href="https://github.com/signup"
-          target="_blank"
-          rel="noopener noreferrer"
-        >{{ words.finish.createAccountLink }}</a>{{ createAccount.after }}
-      </div>
-      <section
-        v-if="keptNow !== null"
-        class="card keep-now"
-      >
-        <h2>{{ words.finish.keepHeading }}</h2>
-        <p class="small muted">
-          {{ words.finish.keepIntro }}
-        </p>
-        <KeepMeasureButtons :submission="keptNow" />
-      </section>
-      <p
-        v-if="leftOut.length > 0"
-        class="note"
-      >
-        {{ leftOutSentence(words, leftOut) }}
-      </p>
-      <div class="results">
-        <section class="card">
-          <h2>{{ words.results.sawHeading }}</h2>
-          <MeasurePreview :measures="phase.measure.measures" />
-        </section>
-        <section class="card">
-          <h2>{{ words.results.drawsHeading }}</h2>
-          <p class="small muted">
-            {{ words.results.drawsIntro }}
-          </p>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>{{ words.results.columns.eye }}</th>
-                  <th>{{ words.results.columns.ear }}</th>
-                  <th>{{ words.results.columns.nose }}</th>
-                  <th>{{ words.results.columns.up }}</th>
-                  <th>{{ words.results.columns.down }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="row in renderedRows"
-                  :key="row.eye"
-                >
-                  <td>{{ words.renderedEyeNames[row.eye] }}</td>
-                  <td>{{ formatDegrees(row.ear) }}</td>
-                  <td>{{ formatDegrees(row.nose) }}</td>
-                  <td>{{ formatDegrees(row.up) }}</td>
-                  <td>{{ formatDegrees(row.down) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="small">
-            {{ cornerMaskLine.before }}<b>{{ words.results.cornerMaskStates[cornerMask] }}</b>{{ cornerMaskLine.after }}
-          </p>
-          <p class="small muted">
-            {{ words.results.cornerMaskIntro }}
-            <template v-if="cornerMask === 'unknown'">
-              {{ words.results.cornerMaskUnknown }}
-            </template>
-          </p>
-        </section>
-      </div>
-      <StepWizard :step-indices="finishSteps" />
-    </template>
-
-    <template v-else>
-      <h1>{{ words.heading }}</h1>
-      <div class="columns">
-        <section class="card">
-          <h2>{{ words.howItGoes.heading }}</h2>
-          <ol>
-            <li>{{ words.howItGoes.where }}</li>
-            <li>{{ howItGoes.choose.before }}<b>{{ words.start.button }}</b>{{ howItGoes.choose.after }}</li>
-            <li>
-              <ValuesInBold :message="howItGoes.putOn" />
-            </li>
-            <li>{{ words.howItGoes.line }}</li>
-            <li>
-              <ValuesInBold :message="howItGoes.answer" />
-            </li>
-            <li>{{ words.howItGoes.jumps }}</li>
-            <li>{{ words.howItGoes.eyes }}</li>
-          </ol>
-          <p class="small muted">
-            {{ words.howItGoes.rendered }}
-          </p>
-        </section>
-        <section class="card">
-          <h2>{{ words.start.heading }}</h2>
-          <p
-            v-if="availability === 'checking'"
-            class="muted"
-          >
-            {{ words.start.checking }}
-          </p>
-          <template v-else-if="availability === 'no-webxr'">
-            <p>{{ words.start.noWebxr }}</p>
-            <p class="muted">
-              {{ words.start.noWebxrHelp }}
-            </p>
-          </template>
-          <template v-else-if="availability === 'no-headset'">
-            <p>{{ words.start.noHeadset }}</p>
-            <p class="muted">
-              {{ words.start.noHeadsetHelp }}
-            </p>
-          </template>
-          <template v-else-if="phase.kind === 'measuring'">
-            <p role="status">
-              {{ progressWords }}
-            </p>
-            <p
-              v-if="noPressArrived"
-              class="problem"
-              role="alert"
-            >
-              {{ words.noPress }}
-            </p>
-            <button
-              type="button"
-              class="button ghost"
-              @click="stop"
-            >
-              {{ words.start.stop }}
-            </button>
-          </template>
-          <template v-else>
-            <fieldset class="step-fieldset">
-              <legend class="field-label">
-                {{ words.start.answerModeLegend }}
-              </legend>
-              <label
-                v-for="answerMode in answerModes"
-                :key="answerMode"
-                class="choice-line"
-              >
-                <input
-                  v-model="mode"
-                  type="radio"
-                  name="answer-mode"
-                  :value="answerMode"
-                >
-                {{ answerModeChoices[answerMode].before }}<b>{{ answerModeChoices[answerMode].label }}</b>{{ answerModeChoices[answerMode].after }}
-              </label>
-            </fieldset>
-            <fieldset class="step-fieldset">
-              <legend class="field-label">
-                {{ words.start.directionLegend }}
-              </legend>
-              <label
-                v-for="option in choiceOptions"
-                :key="option.value"
-                class="choice-line"
-              >
-                <input
-                  v-model="choice"
-                  type="radio"
-                  name="direction-choice"
-                  :value="option.value"
-                >
-                {{ words.directionChoice(option) }}
-              </label>
-            </fieldset>
-            <p
-              v-if="phase.kind === 'stopped'"
-              class="problem"
-              role="status"
-            >
-              {{ words.start.stopped }}
-            </p>
-            <p
-              v-else-if="phase.kind === 'failed'"
-              class="problem"
-              role="status"
-            >
-              {{ words.failures[phase.reason] }}
-            </p>
-            <button
-              type="button"
-              class="button"
-              @click="start"
-            >
-              {{ words.start.button }}
-            </button>
-          </template>
-        </section>
-      </div>
-      <p class="small muted">
-        <LinkInMessage
-          :message="otherTool"
-          :href="routeHref({ page: 'submit', measure: null })"
-          :label="words.otherToolLink"
+    <div>
+        <canvas
+            ref="canvas"
+            hidden
         />
-      </p>
-    </template>
-  </div>
+        <template v-if="phase.kind === 'finishing'">
+            <h1>{{ words.finish.heading }}</h1>
+            <p class="muted">
+                {{ words.finish.intro }}
+                <a
+                    class="button ghost"
+                    :href="routeHref({ page: 'submit', measure: null })"
+                    @click="discard"
+                >{{ words.finish.discard }}</a>
+            </p>
+            <div class="note">
+                {{ words.finish.account }}
+                {{ createAccount.before }}<a
+                    href="https://github.com/signup"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >{{ words.finish.createAccountLink }}</a>{{ createAccount.after }}
+            </div>
+            <section
+                v-if="keptNow !== null"
+                class="card keep-now"
+            >
+                <h2>{{ words.finish.keepHeading }}</h2>
+                <p class="small muted">
+                    {{ words.finish.keepIntro }}
+                </p>
+                <KeepMeasureButtons :submission="keptNow" />
+            </section>
+            <p
+                v-if="leftOut.length > 0"
+                class="note"
+            >
+                {{ leftOutSentence(words, leftOut) }}
+            </p>
+            <div class="results">
+                <section class="card">
+                    <h2>{{ words.results.sawHeading }}</h2>
+                    <MeasurePreview :measures="phase.measure.measures" />
+                </section>
+                <section class="card">
+                    <h2>{{ words.results.drawsHeading }}</h2>
+                    <p class="small muted">
+                        {{ words.results.drawsIntro }}
+                    </p>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>{{ words.results.columns.eye }}</th>
+                                    <th>{{ words.results.columns.ear }}</th>
+                                    <th>{{ words.results.columns.nose }}</th>
+                                    <th>{{ words.results.columns.up }}</th>
+                                    <th>{{ words.results.columns.down }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr
+                                    v-for="row in renderedRows"
+                                    :key="row.eye"
+                                >
+                                    <td>{{ words.renderedEyeNames[row.eye] }}</td>
+                                    <td>{{ formatDegrees(row.ear) }}</td>
+                                    <td>{{ formatDegrees(row.nose) }}</td>
+                                    <td>{{ formatDegrees(row.up) }}</td>
+                                    <td>{{ formatDegrees(row.down) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="small">
+                        {{ cornerMaskLine.before }}<b>{{ words.results.cornerMaskStates[cornerMask] }}</b>{{ cornerMaskLine.after }}
+                    </p>
+                    <p class="small muted">
+                        {{ words.results.cornerMaskIntro }}
+                        <template v-if="cornerMask === 'unknown'">
+                            {{ words.results.cornerMaskUnknown }}
+                        </template>
+                    </p>
+                </section>
+            </div>
+            <StepWizard :step-indices="finishSteps" />
+        </template>
+
+        <template v-else>
+            <h1>{{ words.heading }}</h1>
+            <div class="columns">
+                <section class="card">
+                    <h2>{{ words.howItGoes.heading }}</h2>
+                    <ol>
+                        <li>{{ words.howItGoes.where }}</li>
+                        <li>{{ howItGoes.choose.before }}<b>{{ words.start.button }}</b>{{ howItGoes.choose.after }}</li>
+                        <li>
+                            <ValuesInBold :message="howItGoes.putOn" />
+                        </li>
+                        <li>{{ words.howItGoes.line }}</li>
+                        <li>
+                            <ValuesInBold :message="howItGoes.answer" />
+                        </li>
+                        <li>{{ words.howItGoes.jumps }}</li>
+                        <li>{{ words.howItGoes.eyes }}</li>
+                    </ol>
+                    <p class="small muted">
+                        {{ words.howItGoes.rendered }}
+                    </p>
+                </section>
+                <section class="card">
+                    <h2>{{ words.start.heading }}</h2>
+                    <p
+                        v-if="availability === 'checking'"
+                        class="muted"
+                    >
+                        {{ words.start.checking }}
+                    </p>
+                    <template v-else-if="availability === 'no-webxr'">
+                        <p>{{ words.start.noWebxr }}</p>
+                        <p class="muted">
+                            {{ words.start.noWebxrHelp }}
+                        </p>
+                    </template>
+                    <template v-else-if="availability === 'no-headset'">
+                        <p>{{ words.start.noHeadset }}</p>
+                        <p class="muted">
+                            {{ words.start.noHeadsetHelp }}
+                        </p>
+                    </template>
+                    <template v-else-if="phase.kind === 'measuring'">
+                        <p role="status">
+                            {{ progressWords }}
+                        </p>
+                        <p
+                            v-if="noPressArrived"
+                            class="problem"
+                            role="alert"
+                        >
+                            {{ words.noPress }}
+                        </p>
+                        <button
+                            type="button"
+                            class="button ghost"
+                            @click="stop"
+                        >
+                            {{ words.start.stop }}
+                        </button>
+                    </template>
+                    <template v-else>
+                        <fieldset class="step-fieldset">
+                            <legend class="field-label">
+                                {{ words.start.answerModeLegend }}
+                            </legend>
+                            <label
+                                v-for="answerMode in answerModes"
+                                :key="answerMode"
+                                class="choice-line"
+                            >
+                                <input
+                                    v-model="mode"
+                                    type="radio"
+                                    name="answer-mode"
+                                    :value="answerMode"
+                                >
+                                {{ answerModeChoices[answerMode].before }}<b>{{ answerModeChoices[answerMode].label }}</b>{{
+                                    answerModeChoices[answerMode].after
+                                }}
+                            </label>
+                        </fieldset>
+                        <fieldset class="step-fieldset">
+                            <legend class="field-label">
+                                {{ words.start.directionLegend }}
+                            </legend>
+                            <label
+                                v-for="option in choiceOptions"
+                                :key="option.value"
+                                class="choice-line"
+                            >
+                                <input
+                                    v-model="choice"
+                                    type="radio"
+                                    name="direction-choice"
+                                    :value="option.value"
+                                >
+                                {{ words.directionChoice(option) }}
+                            </label>
+                        </fieldset>
+                        <p
+                            v-if="phase.kind === 'stopped'"
+                            class="problem"
+                            role="status"
+                        >
+                            {{ words.start.stopped }}
+                        </p>
+                        <p
+                            v-else-if="phase.kind === 'failed'"
+                            class="problem"
+                            role="status"
+                        >
+                            {{ words.failures[phase.reason] }}
+                        </p>
+                        <button
+                            type="button"
+                            class="button"
+                            @click="start"
+                        >
+                            {{ words.start.button }}
+                        </button>
+                    </template>
+                </section>
+            </div>
+            <p class="small muted">
+                <LinkInMessage
+                    :message="otherTool"
+                    :href="routeHref({ page: 'submit', measure: null })"
+                    :label="words.otherToolLink"
+                />
+            </p>
+        </template>
+    </div>
 </template>
 
 <style scoped>

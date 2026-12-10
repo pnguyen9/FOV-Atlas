@@ -6,8 +6,8 @@ const messages = useMessages()
 </script>
 
 <template>
-  <main>
-    <h1>FOV Atlas</h1>
-    <p>{{ messages.framedNotice.text }}</p>
-  </main>
+    <main>
+        <h1>FOV Atlas</h1>
+        <p>{{ messages.framedNotice.text }}</p>
+    </main>
 </template>

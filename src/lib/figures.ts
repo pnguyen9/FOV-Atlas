@@ -25,26 +25,26 @@ import { viewAreasOf } from './viewArea.ts'
  *   inside what is drawn; the highest is the smallest gap.
  */
 export const figureNames = [
-  'horizontal',
-  'vertical',
-  'overlap',
-  'area',
-  'overlapArea',
-  'leftWidth',
-  'leftHeight',
-  'rightWidth',
-  'rightHeight',
-  'renderedHorizontal',
-  'renderedOverlap',
-  'renderedLeftWidth',
-  'renderedLeftHeight',
-  'renderedRightWidth',
-  'renderedRightHeight',
-  'horizontalPastRendered',
-  'leftWidthPastRendered',
-  'leftHeightPastRendered',
-  'rightWidthPastRendered',
-  'rightHeightPastRendered',
+    'horizontal',
+    'vertical',
+    'overlap',
+    'area',
+    'overlapArea',
+    'leftWidth',
+    'leftHeight',
+    'rightWidth',
+    'rightHeight',
+    'renderedHorizontal',
+    'renderedOverlap',
+    'renderedLeftWidth',
+    'renderedLeftHeight',
+    'renderedRightWidth',
+    'renderedRightHeight',
+    'horizontalPastRendered',
+    'leftWidthPastRendered',
+    'leftHeightPastRendered',
+    'rightWidthPastRendered',
+    'rightHeightPastRendered',
 ] as const
 export type FigureName = (typeof figureNames)[number]
 /** The figures that can be below zero. */
@@ -54,63 +54,68 @@ type Figures = Partial<Record<FigureName, number>>
 
 /** Sums and differences in hundredths of a degree, so that a figure carries no float residue. */
 const sumOf = (first: number | undefined, second: number | undefined): number | undefined =>
-  first === undefined || second === undefined ? undefined : (toCenti(first) + toCenti(second)) / 100
+    first === undefined || second === undefined ? undefined : (toCenti(first) + toCenti(second)) / 100
 const differenceOf = (first: number | undefined, second: number | undefined): number | undefined =>
-  first === undefined || second === undefined ? undefined : (toCenti(first) - toCenti(second)) / 100
+    first === undefined || second === undefined ? undefined : (toCenti(first) - toCenti(second)) / 100
 
 function definedOnly(figures: Readonly<Record<string, number | undefined>>): Figures {
-  return Object.fromEntries(Object.entries(figures).filter(([, value]) => value !== undefined))
+    return Object.fromEntries(Object.entries(figures).filter(([, value]) => value !== undefined))
 }
 
 function perEyeFigures({ measures, ceiling }: Pick<Submission, 'measures' | 'ceiling'>): Figures {
-  const { left, right } = measures
-  const measured = {
-    leftWidth: sumOf(left.left, left.right),
-    leftHeight: sumOf(left.up, left.down),
-    rightWidth: sumOf(right.left, right.right),
-    rightHeight: sumOf(right.up, right.down),
-  }
-  if (ceiling.source !== 'link') return definedOnly(measured)
-  const { totals } = ceiling
-  return definedOnly({
-    ...measured,
-    renderedHorizontal: totals.binocularHorizontal,
-    renderedOverlap: totals.binocularHorizontalOverlap,
-    renderedLeftWidth: totals.leftHorizontal,
-    renderedLeftHeight: totals.leftVertical,
-    renderedRightWidth: totals.rightHorizontal,
-    renderedRightHeight: totals.rightVertical,
-    leftWidthPastRendered: differenceOf(measured.leftWidth, totals.leftHorizontal),
-    leftHeightPastRendered: differenceOf(measured.leftHeight, totals.leftVertical),
-    rightWidthPastRendered: differenceOf(measured.rightWidth, totals.rightHorizontal),
-    rightHeightPastRendered: differenceOf(measured.rightHeight, totals.rightVertical),
-  })
+    const { left, right } = measures
+    const measured = {
+        leftWidth: sumOf(left.left, left.right),
+        leftHeight: sumOf(left.up, left.down),
+        rightWidth: sumOf(right.left, right.right),
+        rightHeight: sumOf(right.up, right.down),
+    }
+
+    if (ceiling.source !== 'link') return definedOnly(measured)
+    const { totals } = ceiling
+
+    return definedOnly({
+        ...measured,
+        renderedHorizontal: totals.binocularHorizontal,
+        renderedOverlap: totals.binocularHorizontalOverlap,
+        renderedLeftWidth: totals.leftHorizontal,
+        renderedLeftHeight: totals.leftVertical,
+        renderedRightWidth: totals.rightHorizontal,
+        renderedRightHeight: totals.rightVertical,
+        leftWidthPastRendered: differenceOf(measured.leftWidth, totals.leftHorizontal),
+        leftHeightPastRendered: differenceOf(measured.leftHeight, totals.leftVertical),
+        rightWidthPastRendered: differenceOf(measured.rightWidth, totals.rightHorizontal),
+        rightHeightPastRendered: differenceOf(measured.rightHeight, totals.rightVertical),
+    })
 }
 
 /** Both eyes' horizontal, vertical and overlap, for angles that all start straight ahead of the head. */
 export function bothEyeFiguresOf({ left, right }: EyeMeasures): Figures {
-  const leftVertical = sumOf(left.up, left.down)
-  const rightVertical = sumOf(right.up, right.down)
-  return definedOnly({
-    horizontal: sumOf(left.left, right.right),
-    vertical: leftVertical === undefined || rightVertical === undefined ? undefined : Math.max(leftVertical, rightVertical),
-    overlap: sumOf(left.right, right.left),
-  })
+    const leftVertical = sumOf(left.up, left.down)
+    const rightVertical = sumOf(right.up, right.down)
+
+    return definedOnly({
+        horizontal: sumOf(left.left, right.right),
+        vertical: leftVertical === undefined || rightVertical === undefined ? undefined : Math.max(leftVertical, rightVertical),
+        overlap: sumOf(left.right, right.left),
+    })
 }
 
 function bothEyeFigures({ tool, measures, ceiling }: Pick<Submission, 'tool' | 'measures' | 'ceiling'>): Figures {
-  const measured = hasViewArea(tool) ? definedOnly({ ...bothEyeFiguresOf(measures), ...viewAreasOf(measures) }) : bothEyeFiguresOf(measures)
-  if (ceiling.source !== 'measured') return measured
-  const renderedHorizontal = sumOf(ceiling.left.left, ceiling.right.right)
-  return definedOnly({
-    ...measured,
-    renderedHorizontal,
-    renderedOverlap: sumOf(ceiling.left.right, ceiling.right.left),
-    horizontalPastRendered: differenceOf(measured.horizontal, renderedHorizontal),
-  })
+    const measured = hasViewArea(tool) ? definedOnly({ ...bothEyeFiguresOf(measures), ...viewAreasOf(measures) }) : bothEyeFiguresOf(measures)
+
+    if (ceiling.source !== 'measured') return measured
+    const renderedHorizontal = sumOf(ceiling.left.left, ceiling.right.right)
+
+    return definedOnly({
+        ...measured,
+        renderedHorizontal,
+        renderedOverlap: sumOf(ceiling.left.right, ceiling.right.left),
+        horizontalPastRendered: differenceOf(measured.horizontal, renderedHorizontal),
+    })
 }
 
 /** The figures a measure adds to its cell, and the site shows for a single measure. */
 export function figuresOf(submission: Pick<Submission, 'tool' | 'measures' | 'ceiling'>): Figures {
-  return angleOriginOf(submission.tool) === 'picture' ? perEyeFigures(submission) : bothEyeFigures(submission)
+    return angleOriginOf(submission.tool) === 'picture' ? perEyeFigures(submission) : bothEyeFigures(submission)
 }

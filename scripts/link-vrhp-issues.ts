@@ -23,35 +23,39 @@ const files = dataFiles(process.cwd())
 
 /** The stored VR Headset Picker issues whose measure was sent as a link. */
 const issues = storedPages(files, 'vrhp')
-  .flatMap(({ pages }) => pages.flatMap(listedEntriesOf))
-  .filter(({ entry }) => entry.submission.provenance.input === 'link')
-  .map(({ issue }) => issue)
+    .flatMap(({ pages }) => pages.flatMap(listedEntriesOf))
+    .filter(({ entry }) => entry.submission.provenance.input === 'link')
+    .map(({ issue }) => issue)
 
 const gh = (parameters: readonly string[], input?: string): string =>
-  execFileSync('gh', [...parameters, '--repo', repository], { encoding: 'utf8', input })
+    execFileSync('gh', [...parameters, '--repo', repository], { encoding: 'utf8', input })
 
 function bodyOf(issue: number): string {
-  const answer: unknown = JSON.parse(gh(['issue', 'view', String(issue), '--json', 'body']))
-  const body: unknown = typeof answer === 'object' && answer !== null ? new Map(Object.entries(answer)).get('body') : undefined
-  if (typeof body !== 'string') throw new Error(`Issue ${String(issue)}: no body in gh's answer`)
-  return body
+    const answer: unknown = JSON.parse(gh(['issue', 'view', String(issue), '--json', 'body']))
+    const body: unknown = typeof answer === 'object' && answer !== null ? new Map(Object.entries(answer)).get('body') : undefined
+
+    if (typeof body !== 'string') throw new Error(`Issue ${String(issue)}: no body in gh's answer`)
+    return body
 }
 
 let changed = 0
+
 for (const issue of issues.sort((first, second) => first - second)) {
-  const body = bodyOf(issue)
-  const form = readIssueForm(body)
-  const measure = form.ok ? form.fields.measure : '(not the submission form)'
-  const rewritten = vrhpBodyWithFullLink(body)
-  if (rewritten === null) {
-    console.log(`#${String(issue)}: left alone, Measure is ${measure}`)
-    continue
-  }
-  changed += 1
-  console.log(`#${String(issue)}: bare value ${measure}`)
-  if (apply) {
-    gh(['issue', 'edit', String(issue), '--body-file', '-'], rewritten)
-    console.log(`#${String(issue)}: now the share link`)
-  }
+    const body = bodyOf(issue)
+    const form = readIssueForm(body)
+    const measure = form.ok ? form.fields.measure : '(not the submission form)'
+    const rewritten = vrhpBodyWithFullLink(body)
+
+    if (rewritten === null) {
+        console.log(`#${String(issue)}: left alone, Measure is ${measure}`)
+        continue
+    }
+    changed += 1
+    console.log(`#${String(issue)}: bare value ${measure}`)
+
+    if (apply) {
+        gh(['issue', 'edit', String(issue), '--body-file', '-'], rewritten)
+        console.log(`#${String(issue)}: now the share link`)
+    }
 }
 console.log(apply ? `Edited ${String(changed)} issues.` : `${String(changed)} issues to edit; run again with --apply to edit them.`)

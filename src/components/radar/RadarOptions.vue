@@ -16,60 +16,59 @@ const words = useMessages().radar
 const eyeChoices: readonly EyeChoice[] = ['left', 'right', 'union', 'overlap']
 const eyeOptions = eyeChoices.map((value) => ({ value, label: wordsFor(words.eyeChoices, value) }))
 const renderedHint = computed(() =>
-  words.renderedHint({ origin: angleOriginOf(props.tool), tool: toolNameOf(props.tool), ownEdges: readsOwnEdges(props.tool) ? 'yes' : 'no' }),
-)
+    words.renderedHint({ origin: angleOriginOf(props.tool), tool: toolNameOf(props.tool), ownEdges: readsOwnEdges(props.tool) ? 'yes' : 'no' }),)
 </script>
 
 <template>
-  <div class="control-group">
-    <div class="field-label">
-      {{ words.eye }}
+    <div class="control-group">
+        <div class="field-label">
+            {{ words.eye }}
+        </div>
+        <p
+            v-if="measuresBothEyesAtOnce(tool)"
+            class="small muted"
+        >
+            {{ words.bothEyesTogether({ tool: toolNameOf(tool) }) }}
+        </p>
+        <SegmentedControl
+            v-else
+            v-model="compareState.radar.eye"
+            :label="words.eye"
+            :options="eyeOptions"
+        />
+        <p class="small muted hint">
+            {{ words.eyeHint }}
+        </p>
     </div>
-    <p
-      v-if="measuresBothEyesAtOnce(tool)"
-      class="small muted"
+    <div class="control-group">
+        <label class="check">
+            <input
+                v-model="compareState.radar.showMean"
+                class="show-mean"
+                type="checkbox"
+            >
+            {{ words.mean }}
+        </label>
+        <p class="small muted hint">
+            {{ words.meanHint }}
+        </p>
+    </div>
+    <div
+        v-if="showsRenderedAverage(tool)"
+        class="control-group"
     >
-      {{ words.bothEyesTogether({ tool: toolNameOf(tool) }) }}
-    </p>
-    <SegmentedControl
-      v-else
-      v-model="compareState.radar.eye"
-      :label="words.eye"
-      :options="eyeOptions"
-    />
-    <p class="small muted hint">
-      {{ words.eyeHint }}
-    </p>
-  </div>
-  <div class="control-group">
-    <label class="check">
-      <input
-        v-model="compareState.radar.showMean"
-        class="show-mean"
-        type="checkbox"
-      >
-      {{ words.mean }}
-    </label>
-    <p class="small muted hint">
-      {{ words.meanHint }}
-    </p>
-  </div>
-  <div
-    v-if="showsRenderedAverage(tool)"
-    class="control-group"
-  >
-    <label class="check">
-      <input
-        v-model="compareState.radar.showRendered"
-        class="show-rendered"
-        type="checkbox"
-      >
-      {{ words.rendered }}
-    </label>
-    <p class="small muted hint">
-      {{ renderedHint }}
-    </p>
-  </div>
+        <label class="check">
+            <input
+                v-model="compareState.radar.showRendered"
+                class="show-rendered"
+                type="checkbox"
+            >
+            {{ words.rendered }}
+        </label>
+        <p class="small muted hint">
+            {{ renderedHint }}
+        </p>
+    </div>
 </template>
 
 <style scoped>

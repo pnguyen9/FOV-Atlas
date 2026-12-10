@@ -26,11 +26,11 @@ import type { MeasureNaming } from '../../state/localMeasures.ts'
 import ToolResultLink from './ToolResultLink.vue'
 
 const props = defineProps<{
-  readonly tool: Tool
-  readonly entries: readonly ListedEntry[]
-  /** The colour slot of each ticked measure, by issue. */
-  readonly slots: ReadonlyMap<number, number>
-  readonly full: boolean
+    readonly tool: Tool
+    readonly entries: readonly ListedEntry[]
+    /** The colour slot of each ticked measure, by issue. */
+    readonly slots: ReadonlyMap<number, number>
+    readonly full: boolean
 }>()
 const emit = defineEmits<{ toggle: [issue: number] }>()
 
@@ -46,7 +46,7 @@ const headerColumns = computed(() => submissionColumnsFor(props.tool, messages))
 const sortedRows = computed(() => sortRowsBy(rows.value, headerColumns.value, compareState.measureSort))
 
 function sortBy(column: SubmissionColumn): void {
-  compareState.measureSort = sortAfterClick(compareState.measureSort, column)
+    compareState.measureSort = sortAfterClick(compareState.measureSort, column)
 }
 
 const tickedRows = computed(() => sortedRows.value.filter((row) => props.slots.has(row.issue)))
@@ -55,111 +55,111 @@ const showLabelOf = (naming: MeasureNaming): string => (naming.local ? words.sho
 
 /** Unticks every ticked row, or with none ticked, ticks them from the top until no colour is left. */
 function toggleAll(): void {
-  for (const row of tickedRows.value.length > 0 ? tickedRows.value : sortedRows.value) emit('toggle', row.issue)
+    for (const row of tickedRows.value.length > 0 ? tickedRows.value : sortedRows.value) emit('toggle', row.issue)
 }
 </script>
 
 <template>
-  <div class="table-wrap">
-    <table class="data-table measures-table">
-      <thead>
-        <tr>
-          <th
-            class="pick"
-            scope="col"
-          >
-            <span class="visually-hidden">{{ words.onRadar }}</span>
-            <input
-              type="checkbox"
-              :checked="tickedRows.length > 0 && tickedRows.length === rows.length"
-              :indeterminate="tickedRows.length > 0 && tickedRows.length < rows.length"
-              :disabled="tickedRows.length === 0 && full"
-              :aria-label="tickAllLabel"
-              :title="tickAllLabel"
-              @change="toggleAll"
-            >
-          </th>
-          <SortableHeader
-            v-for="column in headerColumns"
-            :key="column.id"
-            :column="column"
-            :sort="compareState.measureSort"
-            @sort="sortBy(column)"
-          />
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="{ issue, entry, naming, figures, created, toolLink } in sortedRows"
-          :key="issue"
-          class="clickable"
-          :class="{ picked: slots.has(issue) }"
-          @click="emit('toggle', issue)"
-        >
-          <td
-            class="pick"
-            @click.stop
-          >
-            <input
-              type="checkbox"
-              :checked="slots.has(issue)"
-              :disabled="full && !slots.has(issue)"
-              :aria-label="showLabelOf(naming)"
-              @change="emit('toggle', issue)"
-            >
-          </td>
-          <td class="text-cell">
-            <span
-              class="swatch"
-              :class="swatchClassOf(slots.get(issue))"
-            /><template v-if="naming.local">
-              {{ words.you }}<span class="tag">{{ words.compareOnly }}</span>
-              <button
-                type="button"
-                class="remove-button small"
-                @click.stop="removeLocalMeasure(issue)"
-              >
-                {{ words.remove }}
-              </button>
-            </template>
-            <template v-else>
-              <a
-                :href="routeHref({ page: 'contributor', login: naming.sender })"
-                :title="words.senderTitle(naming)"
-                @click.stop
-              >{{ naming.sender }}</a>
-              <IssueLink
-                class="issue-link small"
-                :issue="naming.issue"
-                @click.stop
-              />
-            </template>
-            <span
-              v-if="created !== null || toolLink !== null"
-              class="sent-details small muted"
-            >
-              <span v-if="created !== null">{{ created }}</span>
-              <ToolResultLink
-                v-if="toolLink !== null"
-                :href="toolLink"
-                :tool="tool"
-                @click.stop
-              />
-            </span>
-          </td>
-          <AttributeCells :submission="entry.submission" />
-          <FigureCells :figures="figures" />
-          <RenderedCell :submission="entry.submission" />
-          <td
-            class="text-cell long-text"
-            :title="entry.submission.note || undefined"
-          >
-            {{ entry.submission.facialInterface || '—' }}
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+    <div class="table-wrap">
+        <table class="data-table measures-table">
+            <thead>
+                <tr>
+                    <th
+                        class="pick"
+                        scope="col"
+                    >
+                        <span class="visually-hidden">{{ words.onRadar }}</span>
+                        <input
+                            type="checkbox"
+                            :checked="tickedRows.length > 0 && tickedRows.length === rows.length"
+                            :indeterminate="tickedRows.length > 0 && tickedRows.length < rows.length"
+                            :disabled="tickedRows.length === 0 && full"
+                            :aria-label="tickAllLabel"
+                            :title="tickAllLabel"
+                            @change="toggleAll"
+                        >
+                    </th>
+                    <SortableHeader
+                        v-for="column in headerColumns"
+                        :key="column.id"
+                        :column="column"
+                        :sort="compareState.measureSort"
+                        @sort="sortBy(column)"
+                    />
+                </tr>
+            </thead>
+            <tbody>
+                <tr
+                    v-for="{ issue, entry, naming, figures, created, toolLink } in sortedRows"
+                    :key="issue"
+                    class="clickable"
+                    :class="{ picked: slots.has(issue) }"
+                    @click="emit('toggle', issue)"
+                >
+                    <td
+                        class="pick"
+                        @click.stop
+                    >
+                        <input
+                            type="checkbox"
+                            :checked="slots.has(issue)"
+                            :disabled="full && !slots.has(issue)"
+                            :aria-label="showLabelOf(naming)"
+                            @change="emit('toggle', issue)"
+                        >
+                    </td>
+                    <td class="text-cell">
+                        <span
+                            class="swatch"
+                            :class="swatchClassOf(slots.get(issue))"
+                        /><template v-if="naming.local">
+                            {{ words.you }}<span class="tag">{{ words.compareOnly }}</span>
+                            <button
+                                type="button"
+                                class="remove-button small"
+                                @click.stop="removeLocalMeasure(issue)"
+                            >
+                                {{ words.remove }}
+                            </button>
+                        </template>
+                        <template v-else>
+                            <a
+                                :href="routeHref({ page: 'contributor', login: naming.sender })"
+                                :title="words.senderTitle(naming)"
+                                @click.stop
+                            >{{ naming.sender }}</a>
+                            <IssueLink
+                                class="issue-link small"
+                                :issue="naming.issue"
+                                @click.stop
+                            />
+                        </template>
+                        <span
+                            v-if="created !== null || toolLink !== null"
+                            class="sent-details small muted"
+                        >
+                            <span v-if="created !== null">{{ created }}</span>
+                            <ToolResultLink
+                                v-if="toolLink !== null"
+                                :href="toolLink"
+                                :tool="tool"
+                                @click.stop
+                            />
+                        </span>
+                    </td>
+                    <AttributeCells :submission="entry.submission" />
+                    <FigureCells :figures="figures" />
+                    <RenderedCell :submission="entry.submission" />
+                    <td
+                        class="text-cell long-text"
+                        :title="entry.submission.note || undefined"
+                    >
+                        {{ entry.submission.facialInterface || '—' }}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
 </template>
 
 <style scoped>

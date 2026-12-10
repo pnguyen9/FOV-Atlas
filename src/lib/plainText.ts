@@ -6,8 +6,8 @@
  */
 
 export interface PlainTextRules {
-  readonly maximumLength: number
-  readonly multiline: boolean
+    readonly maximumLength: number
+    readonly multiline: boolean
 }
 
 export type PlainTextProblem = 'too-long' | 'control-character' | 'markup' | 'heading-line'
@@ -19,10 +19,13 @@ const markupCharacters = /[<>]/
 const headingLine = /^[ \t]*#/m
 
 export function plainTextProblem(text: string, rules: PlainTextRules): PlainTextProblem | null {
-  if (text.length > rules.maximumLength) return 'too-long'
-  const checked = rules.multiline ? text.replaceAll('\n', '') : text
-  if (controlCharacters.test(checked)) return 'control-character'
-  if (markupCharacters.test(text)) return 'markup'
-  if (rules.multiline && headingLine.test(text)) return 'heading-line'
-  return null
+    if (text.length > rules.maximumLength) return 'too-long'
+    const checked = rules.multiline ? text.replaceAll('\n', '') : text
+
+    if (controlCharacters.test(checked)) return 'control-character'
+
+    if (markupCharacters.test(text)) return 'markup'
+
+    if (rules.multiline && headingLine.test(text)) return 'heading-line'
+    return null
 }

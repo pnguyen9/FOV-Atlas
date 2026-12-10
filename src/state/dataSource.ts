@@ -6,5 +6,5 @@ import { publishedFilesKey } from './publishedFiles.ts'
 
 /** Cheap to call from every page: the provided files hold the requests the pages share. */
 export function useDataSource(): DataSource {
-  return createDataSource(injectProvided(publishedFilesKey, 'published files'))
+    return createDataSource(injectProvided(publishedFilesKey, 'published files'))
 }

@@ -35,34 +35,35 @@ export const renderedPath = (headset: string): string => `${dataRoot}/rendered/$
 const perEyeNames = ['leftWidth', 'leftHeight', 'rightWidth', 'rightHeight'] as const
 const bothEyeNames = ['horizontal', 'overlap'] as const
 const edgeValueNames = [
-  'leftEyeLeft',
-  'leftEyeRight',
-  'leftEyeUp',
-  'leftEyeDown',
-  'rightEyeLeft',
-  'rightEyeRight',
-  'rightEyeUp',
-  'rightEyeDown',
+    'leftEyeLeft',
+    'leftEyeRight',
+    'leftEyeUp',
+    'leftEyeDown',
+    'rightEyeLeft',
+    'rightEyeRight',
+    'rightEyeUp',
+    'rightEyeDown',
 ] as const
+
 export const renderedValueNames = [...perEyeNames, ...bothEyeNames, ...edgeValueNames, 'turn'] as const
 export type RenderedValueName = (typeof renderedValueNames)[number]
 export type RenderedValues = Partial<Record<RenderedValueName, number>>
 
 /** `count`, `sum` and `sumsq` add up across files; `min` and `max` combine by taking the extreme. */
 export interface RenderedStat {
-  readonly count: number
-  readonly sum: number
-  readonly sumsq: number
-  readonly min: number
-  readonly max: number
+    readonly count: number
+    readonly sum: number
+    readonly sumsq: number
+    readonly min: number
+    readonly max: number
 }
 
 export interface RenderedAverage {
-  readonly version: typeof formatVersion
-  readonly headset: string
-  /** The measures averaged. */
-  readonly count: number
-  readonly values: Readonly<Partial<Record<RenderedValueName, RenderedStat>>>
+    readonly version: typeof formatVersion
+    readonly headset: string
+    /** The measures averaged. */
+    readonly count: number
+    readonly values: Readonly<Partial<Record<RenderedValueName, RenderedStat>>>
 }
 
 /**
@@ -70,12 +71,12 @@ export interface RenderedAverage {
  * angles: the turn taken off the outer edge and added to the inner one, heights turned back.
  */
 export function pictureEdges(edges: EdgeAngles, turn: number, eye: 'left' | 'right'): EdgeAngles {
-  return {
-    left: eye === 'left' ? edges.left - turn : edges.left + turn,
-    right: eye === 'right' ? edges.right - turn : edges.right + turn,
-    up: pictureVertical(edges.up, turn),
-    down: pictureVertical(edges.down, turn),
-  }
+    return {
+        left: eye === 'left' ? edges.left - turn : edges.left + turn,
+        right: eye === 'right' ? edges.right - turn : edges.right + turn,
+        up: pictureVertical(edges.up, turn),
+        down: pictureVertical(edges.down, turn),
+    }
 }
 
 /** Whether the measure may enter its model's average: driver tuning may change what is drawn. */
@@ -86,27 +87,29 @@ export const entersAverage = (submission: Submission): boolean => !submission.tu
  * tuned ones are left out.
  */
 export function renderedValuesOf(submission: Submission): RenderedValues {
-  const { ceiling } = submission
-  if (!entersAverage(submission) || ceiling.source !== 'measured') return {}
-  const { left, right, canting: turn } = ceiling
-  const heightOf = (edges: EdgeAngles): number => roundCenti(pictureVertical(edges.up, turn) + pictureVertical(edges.down, turn))
-  return {
-    leftWidth: roundCenti(left.left + left.right),
-    leftHeight: heightOf(left),
-    rightWidth: roundCenti(right.left + right.right),
-    rightHeight: heightOf(right),
-    horizontal: roundCenti(left.left + right.right),
-    overlap: roundCenti(left.right + right.left),
-    leftEyeLeft: left.left,
-    leftEyeRight: left.right,
-    leftEyeUp: left.up,
-    leftEyeDown: left.down,
-    rightEyeLeft: right.left,
-    rightEyeRight: right.right,
-    rightEyeUp: right.up,
-    rightEyeDown: right.down,
-    turn,
-  }
+    const { ceiling } = submission
+
+    if (!entersAverage(submission) || ceiling.source !== 'measured') return {}
+    const { left, right, canting: turn } = ceiling
+    const heightOf = (edges: EdgeAngles): number => roundCenti(pictureVertical(edges.up, turn) + pictureVertical(edges.down, turn))
+
+    return {
+        leftWidth: roundCenti(left.left + left.right),
+        leftHeight: heightOf(left),
+        rightWidth: roundCenti(right.left + right.right),
+        rightHeight: heightOf(right),
+        horizontal: roundCenti(left.left + right.right),
+        overlap: roundCenti(left.right + right.left),
+        leftEyeLeft: left.left,
+        leftEyeRight: left.right,
+        leftEyeUp: left.up,
+        leftEyeDown: left.down,
+        rightEyeLeft: right.left,
+        rightEyeRight: right.right,
+        rightEyeUp: right.up,
+        rightEyeDown: right.down,
+        turn,
+    }
 }
 
 /**
@@ -114,50 +117,60 @@ export function renderedValuesOf(submission: Submission): RenderedValues {
  * Sums are taken in hundredths of a degree, so they stay exact.
  */
 export function renderedAverageOf(headset: string, submissions: readonly Submission[]): RenderedAverage | null {
-  const accumulators = new Map<RenderedValueName, Accumulator>()
-  let count = 0
-  for (const submission of submissions) {
-    const values = Object.entries(renderedValuesOf(submission)) as [RenderedValueName, number][]
-    if (values.length === 0) continue
-    count += 1
-    for (const [name, degrees] of values) accumulate(accumulators, name, degrees)
-  }
-  if (count === 0) return null
-  const values = Object.fromEntries(
-    [...accumulators].map(([name, accumulator]) => {
-      const { sum, sumsq, max } = statOf(accumulator)
-      return [name, { count: accumulator.count, sum, sumsq, min: accumulator.min / 100, max }]
-    }),
-  )
-  return { version: formatVersion, headset, count, values }
+    const accumulators = new Map<RenderedValueName, Accumulator>()
+    let count = 0
+
+    for (const submission of submissions) {
+        const values = Object.entries(renderedValuesOf(submission)) as [RenderedValueName, number][]
+
+        if (values.length === 0) continue
+        count += 1
+
+        for (const [name, degrees] of values) accumulate(accumulators, name, degrees)
+    }
+
+    if (count === 0) return null
+    const values = Object.fromEntries(
+        [...accumulators].map(([name, accumulator]) => {
+            const { sum, sumsq, max } = statOf(accumulator)
+
+            return [name, { count: accumulator.count, sum, sumsq, min: accumulator.min / 100, max }]
+        }),
+    )
+
+    return { version: formatVersion, headset, count, values }
 }
 
 export interface RenderedSummary {
-  readonly count: number
-  readonly mean: number
-  /** Population standard deviation: how much the units differ. */
-  readonly sigma: number
-  readonly min: number
-  readonly max: number
+    readonly count: number
+    readonly mean: number
+    /** Population standard deviation: how much the units differ. */
+    readonly sigma: number
+    readonly min: number
+    readonly max: number
 }
 
 export function summarizeRendered(stat: RenderedStat): RenderedSummary {
-  const { count, mean, sigma } = summarize(stat)
-  return { count, mean, sigma, min: stat.min, max: stat.max }
+    const { count, mean, sigma } = summarize(stat)
+
+    return { count, mean, sigma, min: stat.min, max: stat.max }
 }
 
 /** Each value present, summarized, in the order of `renderedValueNames`. */
 export function renderedSummaries(average: RenderedAverage): { readonly name: RenderedValueName; readonly summary: RenderedSummary }[] {
-  const stats = new Map(Object.entries(average.values))
-  return renderedValueNames.flatMap((name) => {
-    const stat = stats.get(name)
-    return stat === undefined ? [] : [{ name, summary: summarizeRendered(stat) }]
-  })
+    const stats = new Map(Object.entries(average.values))
+
+    return renderedValueNames.flatMap((name) => {
+        const stat = stats.get(name)
+
+        return stat === undefined ? [] : [{ name, summary: summarizeRendered(stat) }]
+    })
 }
 
 export const renderedMean = (average: RenderedAverage | null | undefined, name: RenderedValueName): number | undefined => {
-  const stat = average === null || average === undefined ? undefined : new Map(Object.entries(average.values)).get(name)
-  return stat === undefined ? undefined : summarizeRendered(stat).mean
+    const stat = average === null || average === undefined ? undefined : new Map(Object.entries(average.values)).get(name)
+
+    return stat === undefined ? undefined : summarizeRendered(stat).mean
 }
 
 /** Above this spread, units of one model are said to differ. */
@@ -169,35 +182,39 @@ export const unitSpreadDegrees = 2
  * every value stays within it.
  */
 export function unitDifference(average: RenderedAverage): number | null {
-  const spread = renderedSummaries(average).filter(({ summary }) => summary.sigma > unitSpreadDegrees)
-  const widest = spread.reduce<RenderedSummary | null>(
-    (worst, { summary }) => (worst === null || summary.sigma > worst.sigma ? summary : worst),
-    null,
-  )
-  return widest === null ? null : widest.max - widest.min
+    const spread = renderedSummaries(average).filter(({ summary }) => summary.sigma > unitSpreadDegrees)
+    const widest = spread.reduce<RenderedSummary | null>(
+        (worst, { summary }) => (worst === null || summary.sigma > worst.sigma ? summary : worst),
+        null,
+    )
+
+    return widest === null ? null : widest.max - widest.min
 }
 
 /** Further from the model's average than this, a new measure's headset gets a maintainer's look. */
 export const differsFromAverageDegrees = 4
 
 export interface RenderedDifference {
-  readonly name: RenderedValueName
-  readonly value: number
-  readonly mean: number
-  /** How many measures the mean is taken from. */
-  readonly count: number
+    readonly name: RenderedValueName
+    readonly value: number
+    readonly mean: number
+    /** How many measures the mean is taken from. */
+    readonly count: number
 }
 
 /** The values of a measure further than `differsFromAverageDegrees` from an average it is not part of. */
 export function renderedDifferences(submission: Submission, average: RenderedAverage | null): RenderedDifference[] {
-  if (average === null) return []
-  const stats = new Map(Object.entries(average.values))
-  return (Object.entries(renderedValuesOf(submission)) as [RenderedValueName, number][]).flatMap(([name, value]) => {
-    const stat = stats.get(name)
-    if (stat === undefined) return []
-    const { mean, count } = summarizeRendered(stat)
-    return Math.abs(value - mean) > differsFromAverageDegrees ? [{ name, value, mean, count }] : []
-  })
+    if (average === null) return []
+    const stats = new Map(Object.entries(average.values))
+
+    return (Object.entries(renderedValuesOf(submission)) as [RenderedValueName, number][]).flatMap(([name, value]) => {
+        const stat = stats.get(name)
+
+        if (stat === undefined) return []
+        const { mean, count } = summarizeRendered(stat)
+
+        return Math.abs(value - mean) > differsFromAverageDegrees ? [{ name, value, mean, count }] : []
+    })
 }
 
 /**
@@ -205,15 +222,17 @@ export function renderedDifferences(submission: Submission, average: RenderedAve
  * of the head, and the mean turn. Undefined unless every edge of both eyes was read.
  */
 export function averagedHeadFrame(average: RenderedAverage | null | undefined): RenderedFrame | undefined {
-  const mean = (name: RenderedValueName): number | undefined => renderedMean(average, name)
-  const edges = (eye: 'leftEye' | 'rightEye'): EdgeAngles | undefined => {
-    const [left, right, up, down] = (['Left', 'Right', 'Up', 'Down'] as const).map((edge) => mean(`${eye}${edge}`))
-    return left === undefined || right === undefined || up === undefined || down === undefined ? undefined : { left, right, up, down }
-  }
-  const left = edges('leftEye')
-  const right = edges('rightEye')
-  const turn = mean('turn')
-  return left === undefined || right === undefined || turn === undefined ? undefined : { left, right, turn }
+    const mean = (name: RenderedValueName): number | undefined => renderedMean(average, name)
+    const edges = (eye: 'leftEye' | 'rightEye'): EdgeAngles | undefined => {
+        const [left, right, up, down] = (['Left', 'Right', 'Up', 'Down'] as const).map((edge) => mean(`${eye}${edge}`))
+
+        return left === undefined || right === undefined || up === undefined || down === undefined ? undefined : { left, right, up, down }
+    }
+    const left = edges('leftEye')
+    const right = edges('rightEye')
+    const turn = mean('turn')
+
+    return left === undefined || right === undefined || turn === undefined ? undefined : { left, right, turn }
 }
 
 /**
@@ -221,37 +240,40 @@ export function averagedHeadFrame(average: RenderedAverage | null | undefined): 
  * the turn removed, so each picture faces straight ahead.
  */
 export function averagedPictureFrame(average: RenderedAverage | null | undefined): RenderedFrame | undefined {
-  const frame = averagedHeadFrame(average)
-  if (frame === undefined) return undefined
-  return {
-    left: pictureEdges(frame.left, frame.turn, 'left'),
-    right: pictureEdges(frame.right, frame.turn, 'right'),
-    turn: 0,
-  }
+    const frame = averagedHeadFrame(average)
+
+    if (frame === undefined) return undefined
+    return {
+        left: pictureEdges(frame.left, frame.turn, 'left'),
+        right: pictureEdges(frame.right, frame.turn, 'right'),
+        turn: 0,
+    }
 }
 
 /** Every stored value is at most a half turn, and a both-eye value adds two of them. */
 const maximumDegrees = maximumTotalDegrees
 
 function isRenderedStat(value: unknown, name: RenderedValueName): value is RenderedStat {
-  if (!isPlainObject(value) || Object.keys(value).length !== 5) return false
-  const { count, sum, sumsq, min, max } = value
-  const lowest = name === 'turn' ? -maximumCantingDegrees : 0
-  const highest = name === 'turn' ? maximumCantingDegrees : maximumDegrees
-  const inRange = (degrees: unknown): degrees is number =>
-    typeof degrees === 'number' && Number.isFinite(degrees) && degrees >= lowest && degrees <= highest
-  if (!isPositiveCount(count) || !inRange(min) || !inRange(max) || min > max) return false
-  // Hundredths of a degree per measure is the most rounding a stored sum can carry.
-  const slack = count / 100
-  return (
-    typeof sum === 'number' &&
+    if (!isPlainObject(value) || Object.keys(value).length !== 5) return false
+    const { count, sum, sumsq, min, max } = value
+    const lowest = name === 'turn' ? -maximumCantingDegrees : 0
+    const highest = name === 'turn' ? maximumCantingDegrees : maximumDegrees
+    const inRange = (degrees: unknown): degrees is number =>
+        typeof degrees === 'number' && Number.isFinite(degrees) && degrees >= lowest && degrees <= highest
+
+    if (!isPositiveCount(count) || !inRange(min) || !inRange(max) || min > max) return false
+    // Hundredths of a degree per measure is the most rounding a stored sum can carry.
+    const slack = count / 100
+
+    return (
+        typeof sum === 'number' &&
     sum >= count * min - slack &&
     sum <= count * max + slack &&
     typeof sumsq === 'number' &&
     Number.isFinite(sumsq) &&
     sumsq >= 0 &&
     sumsq <= count * Math.max(min * min, max * max) + slack * maximumDegrees
-  )
+    )
 }
 
 /**
@@ -259,18 +281,21 @@ function isRenderedStat(value: unknown, name: RenderedValueName): value is Rende
  * straight from it, so every number is checked.
  */
 export function parseRenderedAverage(json: string, headset: string): RenderedAverage | null {
-  const average = parseJson(json)
-  if (!isPlainObject(average) || average.version !== formatVersion || average.headset !== headset || !isHeadsetId(headset)) {
-    return null
-  }
-  const { count, values } = average
-  if (!isPositiveCount(count) || !isPlainObject(values)) return null
-  // Every measure averaged reads every value.
-  const valuesValid =
-    Object.keys(values).length === renderedValueNames.length &&
+    const average = parseJson(json)
+
+    if (!isPlainObject(average) || average.version !== formatVersion || average.headset !== headset || !isHeadsetId(headset)) {
+        return null
+    }
+    const { count, values } = average
+
+    if (!isPositiveCount(count) || !isPlainObject(values)) return null
+    // Every measure averaged reads every value.
+    const valuesValid =
+        Object.keys(values).length === renderedValueNames.length &&
     Object.entries(values).every(
-      ([name, stat]) =>
-        (renderedValueNames as readonly string[]).includes(name) && isRenderedStat(stat, name as RenderedValueName) && stat.count === count,
+        ([name, stat]) =>
+            (renderedValueNames as readonly string[]).includes(name) && isRenderedStat(stat, name as RenderedValueName) && stat.count === count,
     )
-  return valuesValid && Object.keys(average).length === 4 ? (average as unknown as RenderedAverage) : null
+
+    return valuesValid && Object.keys(average).length === 4 ? (average as unknown as RenderedAverage) : null
 }

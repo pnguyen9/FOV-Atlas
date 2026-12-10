@@ -10,16 +10,16 @@ const words = useMessages().dataIndex
 </script>
 
 <template>
-  <p
-    v-if="loaded === null"
-    class="muted"
-  >
-    {{ words.loading }}
-  </p>
-  <p
-    v-else-if="!loaded.ok"
-    class="problem"
-  >
-    {{ words.failed }}
-  </p>
+    <p
+        v-if="loaded === null"
+        class="muted"
+    >
+        {{ words.loading }}
+    </p>
+    <p
+        v-else-if="!loaded.ok"
+        class="problem"
+    >
+        {{ words.failed }}
+    </p>
 </template>

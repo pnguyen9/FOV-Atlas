@@ -22,17 +22,19 @@ export type ActionEvent =
       readonly body: string
       /** When the issue was opened (see `isIssueTimestamp`), or null when the event gives no valid timestamp. */
       readonly created: string | null
-    }
+  }
   | { readonly kind: 'withdraw'; readonly issue: number; readonly author: string }
 
 function loginOf(user: unknown): string | null {
-  const login = ownField(user, 'login')
-  return typeof login === 'string' && loginPattern.test(login) ? login : null
+    const login = ownField(user, 'login')
+
+    return typeof login === 'string' && loginPattern.test(login) ? login : null
 }
 
 function labelsOf(issue: unknown): readonly string[] {
-  const labels = ownField(issue, 'labels')
-  return Array.isArray(labels) ? labels.map((label) => ownField(label, 'name')).filter((name) => typeof name === 'string') : []
+    const labels = ownField(issue, 'labels')
+
+    return Array.isArray(labels) ? labels.map((label) => ownField(label, 'name')).filter((name) => typeof name === 'string') : []
 }
 
 /**
@@ -41,38 +43,45 @@ function labelsOf(issue: unknown): readonly string[] {
  * anyone but the issue author, and `/recheck` from anyone without write access.
  */
 export function readEvent(eventName: string, payload: unknown): ActionEvent | null {
-  const issue = ownField(payload, 'issue')
-  const action = ownField(payload, 'action')
-  const number = ownField(issue, 'number')
-  const author = loginOf(ownField(issue, 'user'))
-  const labels = labelsOf(issue)
-  if (!isPositiveCount(number) || author === null) return null
-  if (!labels.includes(submissionLabel) || labels.includes(withdrawnLabel)) return null
-  if (ownField(issue, 'pull_request') !== undefined) return null
-  const createdAt = ownField(issue, 'created_at')
-  const body = ownField(issue, 'body')
-  const submission: ActionEvent = {
-    kind: 'submission',
-    issue: number,
-    author,
-    body: typeof body === 'string' ? body : '',
-    created: isIssueTimestamp(createdAt) ? createdAt : null,
-  }
+    const issue = ownField(payload, 'issue')
+    const action = ownField(payload, 'action')
+    const number = ownField(issue, 'number')
+    const author = loginOf(ownField(issue, 'user'))
+    const labels = labelsOf(issue)
 
-  if (eventName === 'issues') {
-    const bodyChanged = ownField(ownField(payload, 'changes'), 'body') !== undefined
-    return action === 'opened' || (action === 'edited' && bodyChanged) ? submission : null
-  }
-  if (eventName === 'issue_comment' && action === 'created') {
-    const comment = ownField(payload, 'comment')
-    const text = ownField(comment, 'body')
-    const commenter = loginOf(ownField(comment, 'user'))
-    const command = typeof text === 'string' ? text.trim() : ''
-    // Logins are case-insensitive on GitHub.
-    if (command === withdrawCommand && commenter?.toLowerCase() === author.toLowerCase()) {
-      return { kind: 'withdraw', issue: number, author }
+    if (!isPositiveCount(number) || author === null) return null
+
+    if (!labels.includes(submissionLabel) || labels.includes(withdrawnLabel)) return null
+
+    if (ownField(issue, 'pull_request') !== undefined) return null
+    const createdAt = ownField(issue, 'created_at')
+    const body = ownField(issue, 'body')
+    const submission: ActionEvent = {
+        kind: 'submission',
+        issue: number,
+        author,
+        body: typeof body === 'string' ? body : '',
+        created: isIssueTimestamp(createdAt) ? createdAt : null,
     }
-    if (command === recheckCommand && maintainerAssociations.includes(ownField(comment, 'author_association'))) return submission
-  }
-  return null
+
+    if (eventName === 'issues') {
+        const bodyChanged = ownField(ownField(payload, 'changes'), 'body') !== undefined
+
+        return action === 'opened' || (action === 'edited' && bodyChanged) ? submission : null
+    }
+
+    if (eventName === 'issue_comment' && action === 'created') {
+        const comment = ownField(payload, 'comment')
+        const text = ownField(comment, 'body')
+        const commenter = loginOf(ownField(comment, 'user'))
+        const command = typeof text === 'string' ? text.trim() : ''
+
+        // Logins are case-insensitive on GitHub.
+        if (command === withdrawCommand && commenter?.toLowerCase() === author.toLowerCase()) {
+            return { kind: 'withdraw', issue: number, author }
+        }
+
+        if (command === recheckCommand && maintainerAssociations.includes(ownField(comment, 'author_association'))) return submission
+    }
+    return null
 }

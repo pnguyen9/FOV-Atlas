@@ -28,39 +28,39 @@ import type { Probe } from './measureSession.ts'
 import { directions, turnOf } from './submission.ts'
 
 export const sceneLook = {
-  /** The line covers this many degrees of turn on each side of its direction, its direction's own share. */
-  lineHalfTurn: 180 / directions.length,
-  /** Close to straight ahead that share is short, so the line never gets shorter than twice this, in degrees. */
-  minimumLineHalfLength: 10,
-  /** Across the line, in degrees: wide enough to catch the eye at the edge of what it sees. */
-  lineThickness: 0.6,
-  dotRadius: 0.25,
-  /** Where a controller's ray points: a dot inside a ring, in degrees. */
-  pointerDotRadius: 0.35,
-  pointerRingRadius: 1,
-  pointerRingThickness: 0.25,
-  /** Around each target, its ring sits at the target's own radius. */
-  ringThickness: 0.6,
-  /** The symbol's size inside a ring, as a share of the ring's radius. */
-  symbolShare: 0.42,
-  symbolThickness: 0.5,
-  /** Where a message sits: its centre this many degrees above the dot, this many degrees wide. */
-  messageAbove: 14,
-  messageWidth: 44,
+    /** The line covers this many degrees of turn on each side of its direction, its direction's own share. */
+    lineHalfTurn: 180 / directions.length,
+    /** Close to straight ahead that share is short, so the line never gets shorter than twice this, in degrees. */
+    minimumLineHalfLength: 10,
+    /** Across the line, in degrees: wide enough to catch the eye at the edge of what it sees. */
+    lineThickness: 0.6,
+    dotRadius: 0.25,
+    /** Where a controller's ray points: a dot inside a ring, in degrees. */
+    pointerDotRadius: 0.35,
+    pointerRingRadius: 1,
+    pointerRingThickness: 0.25,
+    /** Around each target, its ring sits at the target's own radius. */
+    ringThickness: 0.6,
+    /** The symbol's size inside a ring, as a share of the ring's radius. */
+    symbolShare: 0.42,
+    symbolThickness: 0.5,
+    /** Where a message sits: its centre this many degrees above the dot, this many degrees wide. */
+    messageAbove: 14,
+    messageWidth: 44,
 } as const
 
 type Colour = readonly [number, number, number]
 const colours = {
-  line: [1, 1, 1],
-  dot: [0.85, 0.85, 0.85],
-  ring: [0.3, 0.3, 0.3],
-  fill: [0.43, 0.61, 1],
-  yes: [0.35, 0.85, 0.45],
-  no: [0.95, 0.4, 0.4],
-  back: [0.85, 0.85, 0.85],
-  start: [0.43, 0.61, 1],
-  'head-pointing': [0.43, 0.61, 1],
-  pointer: [1, 0.85, 0.3],
+    line: [1, 1, 1],
+    dot: [0.85, 0.85, 0.85],
+    ring: [0.3, 0.3, 0.3],
+    fill: [0.43, 0.61, 1],
+    yes: [0.35, 0.85, 0.45],
+    no: [0.95, 0.4, 0.4],
+    back: [0.85, 0.85, 0.85],
+    start: [0.43, 0.61, 1],
+    'head-pointing': [0.43, 0.61, 1],
+    pointer: [1, 0.85, 0.3],
 } as const satisfies Record<string, Colour>
 
 /**
@@ -68,41 +68,43 @@ const colours = {
  * arrays that are reused and only grow. `version` changes whenever the corners do.
  */
 export class Mesh {
-  positions = new Float32Array(3 * 256)
-  colours = new Float32Array(3 * 256)
-  count = 0
-  version = 0
+    positions = new Float32Array(3 * 256)
+    colours = new Float32Array(3 * 256)
+    count = 0
+    version = 0
 
-  begin(): void {
-    this.count = 0
-  }
+    begin(): void {
+        this.count = 0
+    }
 
-  corner(position: Vector3, colour: Colour): void {
-    if ((this.count + 1) * 3 > this.positions.length) this.grow()
-    const offset = this.count * 3
-    this.positions.set([position.right, position.up, position.back], offset)
-    this.colours.set(colour, offset)
-    this.count += 1
-  }
+    corner(position: Vector3, colour: Colour): void {
+        if ((this.count + 1) * 3 > this.positions.length) this.grow()
+        const offset = this.count * 3
 
-  end(): void {
-    this.version += 1
-  }
+        this.positions.set([position.right, position.up, position.back], offset)
+        this.colours.set(colour, offset)
+        this.count += 1
+    }
 
-  private grow(): void {
-    const [positions, colours] = [new Float32Array(this.positions.length * 2), new Float32Array(this.colours.length * 2)]
-    positions.set(this.positions)
-    colours.set(this.colours)
-    this.positions = positions
-    this.colours = colours
-  }
+    end(): void {
+        this.version += 1
+    }
+
+    private grow(): void {
+        const [positions, colours] = [new Float32Array(this.positions.length * 2), new Float32Array(this.colours.length * 2)]
+
+        positions.set(this.positions)
+        colours.set(this.colours)
+        this.positions = positions
+        this.colours = colours
+    }
 }
 
 /** Two perpendicular unit directions across `centre`: its own up, and its own left. */
 interface Basis {
-  readonly centre: Vector3
-  readonly up: Vector3
-  readonly left: Vector3
+    readonly centre: Vector3
+    readonly up: Vector3
+    readonly left: Vector3
 }
 
 const headBasis: Basis = { centre: straightAhead, up: upward, left: { right: -1, up: 0, back: 0 } }
@@ -112,152 +114,159 @@ const headBasis: Basis = { centre: straightAhead, up: upward, left: { right: -1,
  * ahead takes its place, and with `centre` along both, any direction across it does.
  */
 export function basisAround(centre: Vector3, leaningUp: Vector3): Basis {
-  const across = (toward: Vector3): Vector3 => added(toward, scaled(centre, -dot(toward, centre)))
-  const leaning = [across(leaningUp), across(straightAhead)].find((candidate) => lengthOf(candidate) > 1e-6)
-  const up = normalized(leaning ?? { right: 1, up: 0, back: 0 })
-  return { centre, up, left: cross(up, centre) }
+    const across = (toward: Vector3): Vector3 => added(toward, scaled(centre, -dot(toward, centre)))
+    const leaning = [across(leaningUp), across(straightAhead)].find((candidate) => lengthOf(candidate) > 1e-6)
+    const up = normalized(leaning ?? { right: 1, up: 0, back: 0 })
+
+    return { centre, up, left: cross(up, centre) }
 }
 
 /** The direction `away` degrees from the basis centre, turned `turn` degrees from its up toward its left. */
 function aroundPoint(basis: Basis, away: number, turn: number): Vector3 {
-  const [awayRadians, turnRadians] = [radians(away), radians(turn)]
-  return added(
-    scaled(basis.centre, Math.cos(awayRadians)),
-    scaled(basis.up, Math.cos(turnRadians) * Math.sin(awayRadians)),
-    scaled(basis.left, Math.sin(turnRadians) * Math.sin(awayRadians)),
-  )
+    const [awayRadians, turnRadians] = [radians(away), radians(turn)]
+
+    return added(
+        scaled(basis.centre, Math.cos(awayRadians)),
+        scaled(basis.up, Math.cos(turnRadians) * Math.sin(awayRadians)),
+        scaled(basis.left, Math.sin(turnRadians) * Math.sin(awayRadians)),
+    )
 }
 
 /** The point on the plane touching the basis centre, given in degrees right and up of it. */
 function onPlane(basis: Basis, right: number, up: number): Vector3 {
-  return normalized(added(basis.centre, scaled(basis.left, -Math.tan(radians(right))), scaled(basis.up, Math.tan(radians(up)))))
+    return normalized(added(basis.centre, scaled(basis.left, -Math.tan(radians(right))), scaled(basis.up, Math.tan(radians(up)))))
 }
 
 function quad(mesh: Mesh, first: Vector3, second: Vector3, third: Vector3, fourth: Vector3, colour: Colour): void {
-  mesh.corner(first, colour)
-  mesh.corner(second, colour)
-  mesh.corner(third, colour)
-  mesh.corner(first, colour)
-  mesh.corner(third, colour)
-  mesh.corner(fourth, colour)
+    mesh.corner(first, colour)
+    mesh.corner(second, colour)
+    mesh.corner(third, colour)
+    mesh.corner(first, colour)
+    mesh.corner(third, colour)
+    mesh.corner(fourth, colour)
 }
 
 /** The part of the ring between two distances from the basis centre, from one turn to another. */
 function band(mesh: Mesh, basis: Basis, inner: number, outer: number, fromTurn: number, toTurn: number, colour: Colour): void {
-  const pieces = Math.max(1, Math.ceil(Math.abs(toTurn - fromTurn) / 5))
-  for (let piece = 0; piece < pieces; piece += 1) {
-    const start = fromTurn + ((toTurn - fromTurn) * piece) / pieces
-    const end = fromTurn + ((toTurn - fromTurn) * (piece + 1)) / pieces
-    quad(mesh, aroundPoint(basis, inner, start), aroundPoint(basis, outer, start), aroundPoint(basis, outer, end), aroundPoint(basis, inner, end), colour)
-  }
+    const pieces = Math.max(1, Math.ceil(Math.abs(toTurn - fromTurn) / 5))
+
+    for (let piece = 0; piece < pieces; piece += 1) {
+        const start = fromTurn + ((toTurn - fromTurn) * piece) / pieces
+        const end = fromTurn + ((toTurn - fromTurn) * (piece + 1)) / pieces
+
+        quad(mesh, aroundPoint(basis, inner, start), aroundPoint(basis, outer, start), aroundPoint(basis, outer, end), aroundPoint(basis, inner, end), colour)
+    }
 }
 
 type PlanePoint = readonly [number, number]
 
 /** A straight stroke on the plane touching the basis centre, between two points given in degrees right and up of it. */
 function stroke(mesh: Mesh, basis: Basis, from: PlanePoint, to: PlanePoint, colour: Colour): void {
-  const [deltaRight, deltaUp] = [to[0] - from[0], to[1] - from[1]]
-  const length = Math.hypot(deltaRight, deltaUp)
-  const half = sceneLook.symbolThickness / 2
-  const [acrossRight, acrossUp] = [(-deltaUp / length) * half, (deltaRight / length) * half]
-  quad(
-    mesh,
-    onPlane(basis, from[0] + acrossRight, from[1] + acrossUp),
-    onPlane(basis, from[0] - acrossRight, from[1] - acrossUp),
-    onPlane(basis, to[0] - acrossRight, to[1] - acrossUp),
-    onPlane(basis, to[0] + acrossRight, to[1] + acrossUp),
-    colour,
-  )
+    const [deltaRight, deltaUp] = [to[0] - from[0], to[1] - from[1]]
+    const length = Math.hypot(deltaRight, deltaUp)
+    const half = sceneLook.symbolThickness / 2
+    const [acrossRight, acrossUp] = [(-deltaUp / length) * half, (deltaRight / length) * half]
+
+    quad(
+        mesh,
+        onPlane(basis, from[0] + acrossRight, from[1] + acrossUp),
+        onPlane(basis, from[0] - acrossRight, from[1] - acrossUp),
+        onPlane(basis, to[0] - acrossRight, to[1] - acrossUp),
+        onPlane(basis, to[0] + acrossRight, to[1] + acrossUp),
+        colour,
+    )
 }
 
 /** Half the line's length, in degrees along it, at `angle` degrees from straight ahead. */
 export function lineHalfLength(angle: number): number {
-  // On the sphere, a stretch of great circle reaching `lineHalfTurn` of turn either side of a point
-  // `angle` degrees out has tan(half length) = tan(half turn) · sin(angle).
-  const shareHalf = degreesOf(Math.atan(Math.tan(radians(sceneLook.lineHalfTurn)) * Math.sin(radians(angle))))
-  return Math.max(shareHalf, sceneLook.minimumLineHalfLength)
+    // On the sphere, a stretch of great circle reaching `lineHalfTurn` of turn either side of a point
+    // `angle` degrees out has tan(half length) = tan(half turn) · sin(angle).
+    const shareHalf = degreesOf(Math.atan(Math.tan(radians(sceneLook.lineHalfTurn)) * Math.sin(radians(angle))))
+
+    return Math.max(shareHalf, sceneLook.minimumLineHalfLength)
 }
 
 /** The line across the probed direction, as one quad: a great circle looks straight in every view. */
 function line(mesh: Mesh, probe: Probe): void {
-  const turn = degreesOf(turnOf(probe.direction))
-  const centre = headDirection(turn, probe.angle)
-  // Along the line: the way the turn grows. Radial: across the line, toward or away from straight ahead.
-  const along = headDirection(turn + 90, 90)
-  const radial = cross(along, centre)
-  const halfLength = radians(lineHalfLength(probe.angle))
-  const halfThickness = Math.tan(radians(sceneLook.lineThickness / 2))
-  const end = (side: number, across: number): Vector3 =>
-    normalized(added(scaled(centre, Math.cos(halfLength)), scaled(along, side * Math.sin(halfLength)), scaled(radial, across * halfThickness)))
-  quad(mesh, end(-1, -1), end(-1, 1), end(1, 1), end(1, -1), colours.line)
+    const turn = degreesOf(turnOf(probe.direction))
+    const centre = headDirection(turn, probe.angle)
+    // Along the line: the way the turn grows. Radial: across the line, toward or away from straight ahead.
+    const along = headDirection(turn + 90, 90)
+    const radial = cross(along, centre)
+    const halfLength = radians(lineHalfLength(probe.angle))
+    const halfThickness = Math.tan(radians(sceneLook.lineThickness / 2))
+    const end = (side: number, across: number): Vector3 =>
+        normalized(added(scaled(centre, Math.cos(halfLength)), scaled(along, side * Math.sin(halfLength)), scaled(radial, across * halfThickness)))
+
+    quad(mesh, end(-1, -1), end(-1, 1), end(1, 1), end(1, -1), colours.line)
 }
 
 const symbolStrokes: Readonly<Record<TargetAction, readonly (readonly [PlanePoint, PlanePoint])[]>> = {
-  yes: [
-    [
-      [-1, 0],
-      [-0.3, -0.8],
+    yes: [
+        [
+            [-1, 0],
+            [-0.3, -0.8],
+        ],
+        [
+            [-0.3, -0.8],
+            [1, 0.9],
+        ],
     ],
-    [
-      [-0.3, -0.8],
-      [1, 0.9],
+    no: [
+        [
+            [-0.8, -0.8],
+            [0.8, 0.8],
+        ],
+        [
+            [-0.8, 0.8],
+            [0.8, -0.8],
+        ],
     ],
-  ],
-  no: [
-    [
-      [-0.8, -0.8],
-      [0.8, 0.8],
+    // An arrow pointing left: back one answer.
+    back: [
+        [
+            [1, 0],
+            [-0.9, 0],
+        ],
+        [
+            [-0.2, 0.7],
+            [-0.9, 0],
+        ],
+        [
+            [-0.2, -0.7],
+            [-0.9, 0],
+        ],
     ],
-    [
-      [-0.8, 0.8],
-      [0.8, -0.8],
+    // A triangle pointing right, as on a play button: start.
+    start: [
+        [
+            [-0.6, 0.9],
+            [-0.6, -0.9],
+        ],
+        [
+            [-0.6, 0.9],
+            [0.9, 0],
+        ],
+        [
+            [-0.6, -0.9],
+            [0.9, 0],
+        ],
     ],
-  ],
-  // An arrow pointing left: back one answer.
-  back: [
-    [
-      [1, 0],
-      [-0.9, 0],
+    // A downward arrow toward the chin: point with the head.
+    'head-pointing': [
+        [
+            [0, 1],
+            [0, -0.9],
+        ],
+        [
+            [-0.7, -0.2],
+            [0, -0.9],
+        ],
+        [
+            [0.7, -0.2],
+            [0, -0.9],
+        ],
     ],
-    [
-      [-0.2, 0.7],
-      [-0.9, 0],
-    ],
-    [
-      [-0.2, -0.7],
-      [-0.9, 0],
-    ],
-  ],
-  // A triangle pointing right, as on a play button: start.
-  start: [
-    [
-      [-0.6, 0.9],
-      [-0.6, -0.9],
-    ],
-    [
-      [-0.6, 0.9],
-      [0.9, 0],
-    ],
-    [
-      [-0.6, -0.9],
-      [0.9, 0],
-    ],
-  ],
-  // A downward arrow toward the chin: point with the head.
-  'head-pointing': [
-    [
-      [0, 1],
-      [0, -0.9],
-    ],
-    [
-      [-0.7, -0.2],
-      [0, -0.9],
-    ],
-    [
-      [0.7, -0.2],
-      [0, -0.9],
-    ],
-  ],
 }
 
 const ringBands = (inner: number, outer: number) => ({ inner, outer })
@@ -270,87 +279,101 @@ const fillStep = (fill: number): number => Math.round(Math.min(1, Math.max(0, fi
 
 /** Corners of the message's rectangle, two triangles, head frame, for a picture `aspect` times wider than high. */
 export function messageCorners(aspect: number): Float32Array {
-  const halfWidth = sceneLook.messageWidth / 2
-  const halfHeight = halfWidth / aspect
-  const centreUp = sceneLook.messageAbove
-  const points: PlanePoint[] = [
-    [-halfWidth, centreUp - halfHeight],
-    [halfWidth, centreUp - halfHeight],
-    [halfWidth, centreUp + halfHeight],
-    [-halfWidth, centreUp - halfHeight],
-    [halfWidth, centreUp + halfHeight],
-    [-halfWidth, centreUp + halfHeight],
-  ]
-  const corners = new Float32Array(points.length * 3)
-  points.forEach(([right, up], cornerIndex) => {
-    const point = onPlane(headBasis, right, up)
-    corners.set([point.right, point.up, point.back], cornerIndex * 3)
-  })
-  return corners
+    const halfWidth = sceneLook.messageWidth / 2
+    const halfHeight = halfWidth / aspect
+    const centreUp = sceneLook.messageAbove
+    const points: PlanePoint[] = [
+        [-halfWidth, centreUp - halfHeight],
+        [halfWidth, centreUp - halfHeight],
+        [halfWidth, centreUp + halfHeight],
+        [-halfWidth, centreUp - halfHeight],
+        [halfWidth, centreUp + halfHeight],
+        [-halfWidth, centreUp + halfHeight],
+    ]
+    const corners = new Float32Array(points.length * 3)
+
+    points.forEach(([right, up], cornerIndex) => {
+        const point = onPlane(headBasis, right, up)
+
+        corners.set([point.right, point.up, point.back], cornerIndex * 3)
+    })
+    return corners
 }
 
 /** The scene's parts, each rebuilt only when what it shows changes. */
 export class MeasureScene {
-  /** The dot and the line, in the head frame. */
-  readonly head = new Mesh()
-  /** The targets, in the room frame. */
-  readonly room = new Mesh()
-  /** The filled part of a target's ring, in the room frame. */
-  readonly fill = new Mesh()
-  /** Where a controller's ray points, in the ray frame: drawn once per controller, each with its ray's own matrix. */
-  readonly pointer = new Mesh()
+    /** The dot and the line, in the head frame. */
+    readonly head = new Mesh()
+    /** The targets, in the room frame. */
+    readonly room = new Mesh()
+    /** The filled part of a target's ring, in the room frame. */
+    readonly fill = new Mesh()
+    /** Where a controller's ray points, in the ray frame: drawn once per controller, each with its ray's own matrix. */
+    readonly pointer = new Mesh()
 
-  private shownProbe: Probe | null | undefined = undefined
-  private shownFill: string | undefined = undefined
-  private targets: readonly AnswerTarget[] = []
+    private shownProbe: Probe | null | undefined = undefined
+    private shownFill: string | undefined = undefined
+    private targets: readonly AnswerTarget[] = []
 
-  constructor() {
-    band(this.pointer, headBasis, 0, sceneLook.pointerDotRadius, 0, 360, colours.pointer)
-    band(this.pointer, headBasis, pointerRing.inner, pointerRing.outer, 0, 360, colours.pointer)
-    this.pointer.end()
-  }
-
-  /** Shows the line at the probe, or the dot alone. */
-  showProbe(probe: Probe | null): void {
-    const shown = this.shownProbe
-    if (shown !== undefined && (shown === probe || (shown !== null && probe !== null && shown.direction === probe.direction && shown.angle === probe.angle))) return
-    this.shownProbe = probe
-    this.head.begin()
-    band(this.head, headBasis, 0, sceneLook.dotRadius, 0, 360, colours.dot)
-    if (probe !== null) line(this.head, probe)
-    this.head.end()
-  }
-
-  /** Hangs the targets in the room, replacing any before. */
-  placeTargets(targets: readonly AnswerTarget[]): void {
-    this.targets = targets
-    this.room.begin()
-    for (const target of targets) {
-      const basis = basisAround(target.direction, upward)
-      const ring = targetRing(target)
-      band(this.room, basis, ring.inner, ring.outer, 0, 360, colours.ring)
-      for (const [from, to] of symbolStrokes[target.action]) {
-        const size = sceneLook.symbolShare * target.radius
-        stroke(this.room, basis, [from[0] * size, from[1] * size], [to[0] * size, to[1] * size], colours[target.action])
-      }
+    constructor() {
+        band(this.pointer, headBasis, 0, sceneLook.pointerDotRadius, 0, 360, colours.pointer)
+        band(this.pointer, headBasis, pointerRing.inner, pointerRing.outer, 0, 360, colours.pointer)
+        this.pointer.end()
     }
-    this.room.end()
-    this.shownFill = undefined
-    this.showHighlight(null)
-  }
 
-  /** Fills the ring of the highlighted target as far as given. */
-  showHighlight(highlight: Highlight | null): void {
-    const target = highlight === null ? undefined : this.targets.find((candidate) => candidate.action === highlight.action)
-    const step = highlight === null || target === undefined ? 0 : fillStep(highlight.fill)
-    const key = target === undefined || step === 0 ? 'empty' : `${target.action}:${String(step)}`
-    if (key === this.shownFill) return
-    this.shownFill = key
-    this.fill.begin()
-    if (target !== undefined && step > 0) {
-      const ring = targetRing(target)
-      band(this.fill, basisAround(target.direction, upward), ring.inner, ring.outer, 0, (-360 * step) / fillSteps, colours.fill)
+    /** Shows the line at the probe, or the dot alone. */
+    showProbe(probe: Probe | null): void {
+        const shown = this.shownProbe
+
+        const unchanged = shown !== undefined
+            && (shown === probe || (shown !== null && probe !== null && shown.direction === probe.direction && shown.angle === probe.angle))
+
+        if (unchanged) return
+        this.shownProbe = probe
+        this.head.begin()
+        band(this.head, headBasis, 0, sceneLook.dotRadius, 0, 360, colours.dot)
+
+        if (probe !== null) line(this.head, probe)
+        this.head.end()
     }
-    this.fill.end()
-  }
+
+    /** Hangs the targets in the room, replacing any before. */
+    placeTargets(targets: readonly AnswerTarget[]): void {
+        this.targets = targets
+        this.room.begin()
+
+        for (const target of targets) {
+            const basis = basisAround(target.direction, upward)
+            const ring = targetRing(target)
+
+            band(this.room, basis, ring.inner, ring.outer, 0, 360, colours.ring)
+
+            for (const [from, to] of symbolStrokes[target.action]) {
+                const size = sceneLook.symbolShare * target.radius
+
+                stroke(this.room, basis, [from[0] * size, from[1] * size], [to[0] * size, to[1] * size], colours[target.action])
+            }
+        }
+        this.room.end()
+        this.shownFill = undefined
+        this.showHighlight(null)
+    }
+
+    /** Fills the ring of the highlighted target as far as given. */
+    showHighlight(highlight: Highlight | null): void {
+        const target = highlight === null ? undefined : this.targets.find((candidate) => candidate.action === highlight.action)
+        const step = highlight === null || target === undefined ? 0 : fillStep(highlight.fill)
+        const key = target === undefined || step === 0 ? 'empty' : `${target.action}:${String(step)}`
+
+        if (key === this.shownFill) return
+        this.shownFill = key
+        this.fill.begin()
+
+        if (target !== undefined && step > 0) {
+            const ring = targetRing(target)
+
+            band(this.fill, basisAround(target.direction, upward), ring.inner, ring.outer, 0, (-360 * step) / fillSteps, colours.fill)
+        }
+        this.fill.end()
+    }
 }

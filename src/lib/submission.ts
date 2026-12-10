@@ -22,11 +22,12 @@ export const issueNumberPattern = /^[1-9]\d{0,8}$/
 export const tools = ['atlas', 'vrhp', 'wimfov', 'testhmd'] as const
 export type Tool = (typeof tools)[number]
 const toolNames: ReadonlyMap<Tool, string> = new Map([
-  ['atlas', 'FOV Atlas'],
-  ['vrhp', 'VR Headset Picker'],
-  ['wimfov', 'WIMFOV'],
-  ['testhmd', 'TestHMD'],
+    ['atlas', 'FOV Atlas'],
+    ['vrhp', 'VR Headset Picker'],
+    ['wimfov', 'WIMFOV'],
+    ['testhmd', 'TestHMD'],
 ])
+
 export const toolNameOf = (tool: Tool): string => toolNames.get(tool) ?? tool
 
 /**
@@ -35,8 +36,8 @@ export const toolNameOf = (tool: Tool): string => toolNames.get(tool) ?? tool
  * like compass points (`up-up-left` lies between up and up-left).
  */
 export const directions = [
-  'up', 'up-up-left', 'up-left', 'left-up-left', 'left', 'left-down-left', 'down-left', 'down-down-left',
-  'down', 'down-down-right', 'down-right', 'right-down-right', 'right', 'right-up-right', 'up-right', 'up-up-right',
+    'up', 'up-up-left', 'up-left', 'left-up-left', 'left', 'left-down-left', 'down-left', 'down-down-left',
+    'down', 'down-down-right', 'down-right', 'right-down-right', 'right', 'right-up-right', 'up-right', 'up-up-right',
 ] as const
 export type Direction = (typeof directions)[number]
 export const principalDirections: readonly Direction[] = directions.filter((_, index) => index % 2 === 0)
@@ -50,8 +51,8 @@ export const turnOf = (direction: Direction): number => turnAt(directions.indexO
 
 export type EyeMeasure = Readonly<Partial<Record<Direction, number>>>
 export interface EyeMeasures {
-  readonly left: EyeMeasure
-  readonly right: EyeMeasure
+    readonly left: EyeMeasure
+    readonly right: EyeMeasure
 }
 export type Eye = keyof EyeMeasures
 
@@ -71,7 +72,7 @@ export type Ceiling =
        * include it; the outline of each picture is drawn from both.
        */
       readonly canting: number
-    }
+  }
   | { readonly source: 'link'; readonly totals: RenderedTotals }
   | { readonly source: 'none' }
 
@@ -93,41 +94,41 @@ export type Gaze = (typeof gazes)[number]
 export const inputKinds = ['measured', 'link', 'paste', 'typed'] as const
 export type InputKind = (typeof inputKinds)[number]
 export interface Provenance {
-  readonly input: InputKind
-  /** The VR Headset Picker `results` value or the WIMFOV read-only result id, for `link` input. */
-  readonly linkData: string | null
+    readonly input: InputKind
+    /** The VR Headset Picker `results` value or the WIMFOV read-only result id, for `link` input. */
+    readonly linkData: string | null
 }
 
 export interface TuningAnswers {
-  readonly physicallyModded: boolean
-  readonly driverTuned: boolean
-  readonly details: string
+    readonly physicallyModded: boolean
+    readonly driverTuned: boolean
+    readonly details: string
 }
 
 export interface FaceFit {
-  readonly eyeDepth: EyeDepth
-  readonly noseBridge: NoseBridge
+    readonly eyeDepth: EyeDepth
+    readonly noseBridge: NoseBridge
 }
 
 export interface Submission {
-  readonly tool: Tool
-  /** A catalog id, or `other` for a model the catalog lacks; such a submission is never stored. */
-  readonly headset: string
-  /** The model's name as typed by the submitter when `headset` is `other`, else empty. */
-  readonly otherHeadsetName: string
-  readonly measures: EyeMeasures
-  readonly ceiling: Ceiling
-  readonly cornerMask: CornerMask
-  readonly provenance: Provenance
-  /** The tool's own label for the headset (VR Headset Picker link, WIMFOV page), or empty. */
-  readonly reportedHeadset: string
-  readonly face: FaceFit
-  readonly tuning: TuningAnswers
-  readonly gaze: Gaze
-  /** Lens IPD in millimetres. */
-  readonly ipd: number | null
-  readonly facialInterface: string
-  readonly note: string
+    readonly tool: Tool
+    /** A catalog id, or `other` for a model the catalog lacks; such a submission is never stored. */
+    readonly headset: string
+    /** The model's name as typed by the submitter when `headset` is `other`, else empty. */
+    readonly otherHeadsetName: string
+    readonly measures: EyeMeasures
+    readonly ceiling: Ceiling
+    readonly cornerMask: CornerMask
+    readonly provenance: Provenance
+    /** The tool's own label for the headset (VR Headset Picker link, WIMFOV page), or empty. */
+    readonly reportedHeadset: string
+    readonly face: FaceFit
+    readonly tuning: TuningAnswers
+    readonly gaze: Gaze
+    /** Lens IPD in millimetres. */
+    readonly ipd: number | null
+    readonly facialInterface: string
+    readonly note: string
 }
 
 /**
@@ -137,30 +138,30 @@ export interface Submission {
  * Publishing always needs them.
  */
 export interface KeptSubmission extends Omit<Submission, 'face' | 'tuning' | 'gaze'> {
-  readonly face: FaceFit | null
-  readonly tuning: TuningAnswers | null
-  readonly gaze: Gaze | null
+    readonly face: FaceFit | null
+    readonly tuning: TuningAnswers | null
+    readonly gaze: Gaze | null
 }
 
 /** Whether a kept measure leaves its headset out. */
 export const leavesHeadsetOut = (kept: Pick<KeptSubmission, 'headset' | 'otherHeadsetName'>): boolean =>
-  kept.headset === '' && kept.otherHeadsetName === ''
+    kept.headset === '' && kept.otherHeadsetName === ''
 
 export type AngleConvention = 'radial' | 'projected'
 export const maximumCantingDegrees = 45
 export const ipdRange = { minimum: 45, maximum: 85 } as const
 export const textLimits = {
-  headset: 48,
-  otherHeadsetName: 80,
-  reportedHeadset: 128,
-  tuningDetails: 200,
-  facialInterface: 200,
-  note: 500,
+    headset: 48,
+    otherHeadsetName: 80,
+    reportedHeadset: 128,
+    tuningDetails: 200,
+    facialInterface: 200,
+    note: 500,
 } as const
 
 interface DirectionRule {
-  readonly required: readonly Direction[]
-  readonly allowed: readonly Direction[]
+    readonly required: readonly Direction[]
+    readonly allowed: readonly Direction[]
 }
 type EyeRules = Readonly<Record<keyof EyeMeasures, DirectionRule>>
 
@@ -172,23 +173,23 @@ const principalRequired: DirectionRule = { required: principalDirections, allowe
  * eyes at once, so only each eye's outer edge and the shared top and bottom exist.
  */
 export const directionRules: ReadonlyMap<Tool, EyeRules> = new Map([
-  ['atlas', { left: principalRequired, right: principalRequired }],
-  ['wimfov', { left: principalRequired, right: principalRequired }],
-  [
-    'vrhp',
-    {
-      left: exactly(['left', 'right', 'up', 'down', 'down-left']),
-      right: exactly(['left', 'right', 'up', 'down', 'up-right']),
-    },
-  ],
-  ['testhmd', { left: exactly(['left', 'up', 'down']), right: exactly(['right', 'up', 'down']) }],
+    ['atlas', { left: principalRequired, right: principalRequired }],
+    ['wimfov', { left: principalRequired, right: principalRequired }],
+    [
+        'vrhp',
+        {
+            left: exactly(['left', 'right', 'up', 'down', 'down-left']),
+            right: exactly(['left', 'right', 'up', 'down', 'up-right']),
+        },
+    ],
+    ['testhmd', { left: exactly(['left', 'up', 'down']), right: exactly(['right', 'up', 'down']) }],
 ])
 
 const allowedCeilings: ReadonlyMap<Tool, readonly Ceiling['source'][]> = new Map([
-  ['atlas', ['measured', 'none']],
-  ['vrhp', ['link', 'none']],
-  ['wimfov', ['none']],
-  ['testhmd', ['none']],
+    ['atlas', ['measured', 'none']],
+    ['vrhp', ['link', 'none']],
+    ['wimfov', ['none']],
+    ['testhmd', ['none']],
 ])
 
 /**
@@ -204,21 +205,21 @@ const allowedCeilings: ReadonlyMap<Tool, readonly Ceiling['source'][]> = new Map
  *   both see together exists.
  */
 export interface ToolProfile {
-  readonly angleOrigin: 'head' | 'picture'
-  readonly showsRenderedAverage: boolean
-  readonly readsOwnEdges: boolean
-  readonly bothEyesAtOnce: boolean
+    readonly angleOrigin: 'head' | 'picture'
+    readonly showsRenderedAverage: boolean
+    readonly readsOwnEdges: boolean
+    readonly bothEyesAtOnce: boolean
 }
 
 const toolTraits: ReadonlyMap<Tool, Omit<ToolProfile, 'readsOwnEdges'>> = new Map([
-  ['atlas', { angleOrigin: 'head', showsRenderedAverage: true, bothEyesAtOnce: false }],
-  ['vrhp', { angleOrigin: 'picture', showsRenderedAverage: true, bothEyesAtOnce: false }],
-  ['wimfov', { angleOrigin: 'head', showsRenderedAverage: false, bothEyesAtOnce: false }],
-  ['testhmd', { angleOrigin: 'head', showsRenderedAverage: true, bothEyesAtOnce: true }],
+    ['atlas', { angleOrigin: 'head', showsRenderedAverage: true, bothEyesAtOnce: false }],
+    ['vrhp', { angleOrigin: 'picture', showsRenderedAverage: true, bothEyesAtOnce: false }],
+    ['wimfov', { angleOrigin: 'head', showsRenderedAverage: false, bothEyesAtOnce: false }],
+    ['testhmd', { angleOrigin: 'head', showsRenderedAverage: true, bothEyesAtOnce: true }],
 ])
 
 export const toolProfiles: ReadonlyMap<Tool, ToolProfile> = new Map(
-  [...toolTraits].map(([tool, traits]) => [tool, { ...traits, readsOwnEdges: allowedCeilings.get(tool)?.includes('measured') === true }]),
+    [...toolTraits].map(([tool, traits]) => [tool, { ...traits, readsOwnEdges: allowedCeilings.get(tool)?.includes('measured') === true }]),
 )
 
 /** An unknown tool (never stored, refused by every parser) is treated as plainly as possible. */
@@ -233,16 +234,16 @@ export const measuresBothEyesAtOnce = (tool: Tool): boolean => profileOf(tool).b
 export const hasViewArea = (tool: Tool): boolean => angleOriginOf(tool) === 'head' && !measuresBothEyesAtOnce(tool)
 
 const allowedCornerMasks: ReadonlyMap<Ceiling['source'], readonly CornerMask[]> = new Map([
-  ['measured', ['on', 'unknown']],
-  ['link', ['unknown']],
-  ['none', ['unknown']],
+    ['measured', ['on', 'unknown']],
+    ['link', ['unknown']],
+    ['none', ['unknown']],
 ])
 
 const allowedInputs: ReadonlyMap<Tool, readonly InputKind[]> = new Map([
-  ['atlas', ['measured', 'typed']],
-  ['vrhp', ['link', 'typed']],
-  ['wimfov', ['link', 'paste', 'typed']],
-  ['testhmd', ['typed']],
+    ['atlas', ['measured', 'typed']],
+    ['vrhp', ['link', 'typed']],
+    ['wimfov', ['link', 'paste', 'typed']],
+    ['testhmd', ['typed']],
 ])
 
 export type SubmissionError =
@@ -268,13 +269,15 @@ const headsetPattern = /^[a-z0-9-]+$/
 
 /** Hundredths of a degree is the finest step any tool reports. */
 export function hasAtMostDecimals(value: number, decimals: number): boolean {
-  const scaled = value * 10 ** decimals
-  return Math.abs(scaled - Math.round(scaled)) < 1e-6
+    const scaled = value * 10 ** decimals
+
+    return Math.abs(scaled - Math.round(scaled)) < 1e-6
 }
 
 export function isAngle(value: unknown, convention: AngleConvention): value is number {
-  const withinLimit = convention === 'radial' ? (value as number) <= maximumRadialDegrees : (value as number) < projectedLimitDegrees
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && withinLimit && hasAtMostDecimals(value, 2)
+    const withinLimit = convention === 'radial' ? (value as number) <= maximumRadialDegrees : (value as number) < projectedLimitDegrees
+
+    return typeof value === 'number' && Number.isFinite(value) && value >= 0 && withinLimit && hasAtMostDecimals(value, 2)
 }
 
 /**
@@ -282,76 +285,82 @@ export function isAngle(value: unknown, convention: AngleConvention): value is n
  * are projected; everything else is radial.
  */
 export function angleConventionOf(tool: Tool, input: InputKind): AngleConvention {
-  return angleOriginOf(tool) === 'picture' && input === 'link' ? 'projected' : 'radial'
+    return angleOriginOf(tool) === 'picture' && input === 'link' ? 'projected' : 'radial'
 }
 
 const ipdPattern = /^\d{2}(?:\.\d)?$/
 
 /** A typed lens IPD: empty, or millimetres with at most one decimal, within `ipdRange`. */
 export function ipdProblem(text: string): 'ipd-invalid' | 'ipd-out-of-range' | null {
-  if (text === '') return null
-  if (!ipdPattern.test(text)) return 'ipd-invalid'
-  const ipd = Number(text)
-  return ipd >= ipdRange.minimum && ipd <= ipdRange.maximum ? null : 'ipd-out-of-range'
+    if (text === '') return null
+
+    if (!ipdPattern.test(text)) return 'ipd-invalid'
+    const ipd = Number(text)
+
+    return ipd >= ipdRange.minimum && ipd <= ipdRange.maximum ? null : 'ipd-out-of-range'
 }
 
 /** One eye's angles keyed by direction, each a finite number; ranges are left to the tool's rules. */
 export const isEyeShape = (value: unknown): value is EyeMeasure =>
-  isPlainObject(value) &&
+    isPlainObject(value) &&
   Object.entries(value).every(([direction, angle]) => (directions as readonly string[]).includes(direction) && isFiniteNumber(angle))
 
 /** Exactly the four principal edges, each a finite number. */
 export const isEdgesShape = matches({ left: isFiniteNumber, right: isFiniteNumber, up: isFiniteNumber, down: isFiniteNumber }) as (
-  value: unknown,
+    value: unknown,
 ) => value is EdgeAngles
 
 export function isHeadsetId(value: string): boolean {
-  return (
-    value.length <= textLimits.headset &&
+    return (
+        value.length <= textLimits.headset &&
     headsetPattern.test(value) &&
     !value.startsWith('-') &&
     !value.endsWith('-') &&
     !value.includes('--')
-  )
+    )
 }
 
 function eyeProblem(measure: EyeMeasure, rule: DirectionRule, convention: AngleConvention): SubmissionError | null {
-  const given = Object.keys(measure)
-  if (given.some((direction) => !rule.allowed.includes(direction as Direction))) return 'unexpected-direction'
-  if (rule.required.some((direction) => !given.includes(direction))) return 'missing-direction'
-  return Object.values(measure).every((angle) => isAngle(angle, convention)) ? null : 'angle-out-of-range'
+    const given = Object.keys(measure)
+
+    if (given.some((direction) => !rule.allowed.includes(direction as Direction))) return 'unexpected-direction'
+
+    if (rule.required.some((direction) => !given.includes(direction))) return 'missing-direction'
+    return Object.values(measure).every((angle) => isAngle(angle, convention)) ? null : 'angle-out-of-range'
 }
 
 /** A catalog id with no typed name, or `other` with the model's name typed in. */
 export function headsetProblem(headset: string, otherHeadsetName: string): SubmissionError | null {
-  if (headset !== otherHeadset) {
-    if (catalogHeadset(headset) === undefined) return 'headset-invalid'
-    return otherHeadsetName === '' ? null : 'headset-name-unexpected'
-  }
-  if (otherHeadsetName.trim() === '') return 'headset-name-missing'
-  return textProblem('headset-name', otherHeadsetName, textLimits.otherHeadsetName)
+    if (headset !== otherHeadset) {
+        if (catalogHeadset(headset) === undefined) return 'headset-invalid'
+        return otherHeadsetName === '' ? null : 'headset-name-unexpected'
+    }
+
+    if (otherHeadsetName.trim() === '') return 'headset-name-missing'
+    return textProblem('headset-name', otherHeadsetName, textLimits.otherHeadsetName)
 }
 
 /** TestHMD's halves: one horizontal and one vertical figure, split evenly over the edges. */
 function testHmdSymmetric({ left, right }: EyeMeasures): boolean {
-  return left.left === right.right && left.up === right.up && left.down === right.down && left.up === left.down
+    return left.left === right.right && left.up === right.up && left.down === right.down && left.up === left.down
 }
 
 /** Whether a rendered field of view read while measuring can bound each eye's flat picture. */
 export function ceilingProblem(ceiling: Ceiling): SubmissionError | null {
-  if (ceiling.source !== 'measured') return null
-  const edgesValid = [ceiling.left, ceiling.right].every((edges) =>
-    Object.values(edges).every((angle) => isAngle(angle, 'radial')),
-  )
-  const cantingValid = Number.isFinite(ceiling.canting) && Math.abs(ceiling.canting) <= maximumCantingDegrees
-  // The rendered field of view is a flat picture per eye; heights and outlines are worked out from it.
-  const flat = isFlatPicture(ceiling.left, ceiling.canting, 'left') && isFlatPicture(ceiling.right, ceiling.canting, 'right')
-  return edgesValid && cantingValid && flat ? null : 'ceiling-out-of-range'
+    if (ceiling.source !== 'measured') return null
+    const edgesValid = [ceiling.left, ceiling.right].every((edges) =>
+        Object.values(edges).every((angle) => isAngle(angle, 'radial')),)
+    const cantingValid = Number.isFinite(ceiling.canting) && Math.abs(ceiling.canting) <= maximumCantingDegrees
+    // The rendered field of view is a flat picture per eye; heights and outlines are worked out from it.
+    const flat = isFlatPicture(ceiling.left, ceiling.canting, 'left') && isFlatPicture(ceiling.right, ceiling.canting, 'right')
+
+    return edgesValid && cantingValid && flat ? null : 'ceiling-out-of-range'
 }
 
 function textProblem(field: TextField, text: string, maximumLength: number, multiline = false): SubmissionError | null {
-  const problem = plainTextProblem(text, { maximumLength, multiline })
-  return problem === null ? null : `${field}-${problem}`
+    const problem = plainTextProblem(text, { maximumLength, multiline })
+
+    return problem === null ? null : `${field}-${problem}`
 }
 
 /** Checks every invariant of a submission; the first problem found is returned. */
@@ -361,30 +370,40 @@ export const submissionProblem = (submission: Submission): SubmissionError | nul
 export const keptSubmissionProblem = (kept: KeptSubmission): SubmissionError | null => measureProblem(kept, leavesHeadsetOut(kept))
 
 function measureProblem(submission: KeptSubmission, headsetLeftOut: boolean): SubmissionError | null {
-  const { tool, measures, ceiling } = submission
-  const rules = directionRules.get(tool)
-  if (rules === undefined) return 'unknown-tool'
-  const headsetError = headsetLeftOut ? null : headsetProblem(submission.headset, submission.otherHeadsetName)
-  if (headsetError !== null) return headsetError
-  const convention = angleConventionOf(tool, submission.provenance.input)
-  const eyeError = eyeProblem(measures.left, rules.left, convention) ?? eyeProblem(measures.right, rules.right, convention)
-  if (eyeError !== null) return eyeError
-  if (measuresBothEyesAtOnce(tool) && !testHmdSymmetric(measures)) return 'testhmd-not-symmetric'
-  if (allowedCeilings.get(tool)?.includes(ceiling.source) !== true) return 'ceiling-not-allowed'
-  const ceilingError = ceilingProblem(ceiling)
-  if (ceilingError !== null) return ceilingError
-  if (allowedCornerMasks.get(ceiling.source)?.includes(submission.cornerMask) !== true) return 'corner-mask-not-allowed'
-  if (allowedInputs.get(tool)?.includes(submission.provenance.input) !== true) return 'input-not-allowed'
-  if (plainTextProblem(submission.reportedHeadset, { maximumLength: textLimits.reportedHeadset, multiline: false }) !== null) {
-    return 'reported-headset-invalid'
-  }
-  const { ipd } = submission
-  if (ipd !== null && !(ipd >= ipdRange.minimum && ipd <= ipdRange.maximum && hasAtMostDecimals(ipd, 1))) {
-    return 'ipd-out-of-range'
-  }
-  return (
-    (submission.tuning === null ? null : textProblem('tuning-details', submission.tuning.details, textLimits.tuningDetails)) ??
+    const { tool, measures, ceiling } = submission
+    const rules = directionRules.get(tool)
+
+    if (rules === undefined) return 'unknown-tool'
+    const headsetError = headsetLeftOut ? null : headsetProblem(submission.headset, submission.otherHeadsetName)
+
+    if (headsetError !== null) return headsetError
+    const convention = angleConventionOf(tool, submission.provenance.input)
+    const eyeError = eyeProblem(measures.left, rules.left, convention) ?? eyeProblem(measures.right, rules.right, convention)
+
+    if (eyeError !== null) return eyeError
+
+    if (measuresBothEyesAtOnce(tool) && !testHmdSymmetric(measures)) return 'testhmd-not-symmetric'
+
+    if (allowedCeilings.get(tool)?.includes(ceiling.source) !== true) return 'ceiling-not-allowed'
+    const ceilingError = ceilingProblem(ceiling)
+
+    if (ceilingError !== null) return ceilingError
+
+    if (allowedCornerMasks.get(ceiling.source)?.includes(submission.cornerMask) !== true) return 'corner-mask-not-allowed'
+
+    if (allowedInputs.get(tool)?.includes(submission.provenance.input) !== true) return 'input-not-allowed'
+
+    if (plainTextProblem(submission.reportedHeadset, { maximumLength: textLimits.reportedHeadset, multiline: false }) !== null) {
+        return 'reported-headset-invalid'
+    }
+    const { ipd } = submission
+
+    if (ipd !== null && !(ipd >= ipdRange.minimum && ipd <= ipdRange.maximum && hasAtMostDecimals(ipd, 1))) {
+        return 'ipd-out-of-range'
+    }
+    return (
+        (submission.tuning === null ? null : textProblem('tuning-details', submission.tuning.details, textLimits.tuningDetails)) ??
     textProblem('facial-interface', submission.facialInterface, textLimits.facialInterface) ??
     textProblem('note', submission.note, textLimits.note, true)
-  )
+    )
 }

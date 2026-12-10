@@ -13,18 +13,18 @@ import { attributeColumnsOf, renderedColumnOf } from './attributeColumns.ts'
 import { sentDetailsOf, type SentDetails } from './sentDetails.ts'
 
 interface EntryCells extends SentDetails {
-  readonly figures: readonly MeasureListCell[]
+    readonly figures: readonly MeasureListCell[]
 }
 
 export interface SubmissionRow extends EntryCells {
-  readonly issue: number
-  readonly entry: StoredEntry
-  readonly naming: MeasureNaming
+    readonly issue: number
+    readonly entry: StoredEntry
+    readonly naming: MeasureNaming
 }
 
 const cellsOf = (entry: StoredEntry): EntryCells => ({
-  figures: measureListCells(entry.submission),
-  ...sentDetailsOf(entry),
+    figures: measureListCells(entry.submission),
+    ...sentDetailsOf(entry),
 })
 
 /**
@@ -32,16 +32,19 @@ const cellsOf = (entry: StoredEntry): EntryCells => ({
  * out an entry's cells once, when it first lists it, and reuses them after.
  */
 export function createSubmissionRows(): (entries: readonly ListedEntry[]) => SubmissionRow[] {
-  const cellsByEntry = new WeakMap<StoredEntry, EntryCells>()
-  const cachedCellsOf = (entry: StoredEntry): EntryCells => {
-    const known = cellsByEntry.get(entry)
-    if (known !== undefined) return known
-    const cells = cellsOf(entry)
-    cellsByEntry.set(entry, cells)
-    return cells
-  }
-  return (entries) =>
-    entries.map((listed) => ({ issue: listed.issue, entry: listed.entry, naming: measureNamingOf(listed), ...cachedCellsOf(listed.entry) }))
+    const cellsByEntry = new WeakMap<StoredEntry, EntryCells>()
+    const cachedCellsOf = (entry: StoredEntry): EntryCells => {
+        const known = cellsByEntry.get(entry)
+
+        if (known !== undefined) return known
+        const cells = cellsOf(entry)
+
+        cellsByEntry.set(entry, cells)
+        return cells
+    }
+
+    return (entries) =>
+        entries.map((listed) => ({ issue: listed.issue, entry: listed.entry, naming: measureNamingOf(listed), ...cachedCellsOf(listed.entry) }))
 }
 
 export type SubmissionColumn = MeasureListSortColumn<SubmissionRow>
@@ -54,12 +57,18 @@ export const senderNameOf = (naming: MeasureNaming, words: Messages['measureList
 
 /** The list's columns for the tool, in table order. */
 export function submissionColumnsFor(tool: Tool, words: SubmissionListWords): SubmissionColumn[] {
-  const submissionOf = (row: SubmissionRow): Submission => row.entry.submission
-  return [
-    { id: 'sender', label: words.measureList.columns.sender, words: true, value: (row) => senderNameOf(row.naming, words.measureList) },
-    ...attributeColumnsOf(submissionOf, words),
-    ...measureListSortColumnsFor<SubmissionRow>(tool, words.measureList),
-    renderedColumnOf(submissionOf, words),
-    { id: 'facialInterface', label: words.measureList.columns.facialInterface, words: true, value: (row) => submissionOf(row).facialInterface || undefined },
-  ]
+    const submissionOf = (row: SubmissionRow): Submission => row.entry.submission
+
+    return [
+        { id: 'sender', label: words.measureList.columns.sender, words: true, value: (row) => senderNameOf(row.naming, words.measureList) },
+        ...attributeColumnsOf(submissionOf, words),
+        ...measureListSortColumnsFor<SubmissionRow>(tool, words.measureList),
+        renderedColumnOf(submissionOf, words),
+        {
+            id: 'facialInterface',
+            label: words.measureList.columns.facialInterface,
+            words: true,
+            value: (row) => submissionOf(row).facialInterface || undefined,
+        },
+    ]
 }

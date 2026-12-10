@@ -18,34 +18,37 @@ import type { ActionEvent } from './submissionEvent.ts'
 
 export type Outcome = 'accepted' | 'invalid' | 'new-headset' | 'withdrawn' | 'not-found'
 export interface ActionResult {
-  readonly outcome: Outcome
-  /** The comment posted on the issue. */
-  readonly message: string
-  readonly commitMessage: string
-  /** An accepted measure whose rendered field of view differs from its model's average. */
-  readonly renderedDiffers: boolean
+    readonly outcome: Outcome
+    /** The comment posted on the issue. */
+    readonly message: string
+    readonly commitMessage: string
+    /** An accepted measure whose rendered field of view differs from its model's average. */
+    readonly renderedDiffers: boolean
 }
 
 export function runAction(event: ActionEvent, files: DataFiles, options: ParseOptions = {}): ActionResult {
-  if (event.kind === 'withdraw') {
-    return removeIssue(files, event.issue)
-      ? { outcome: 'withdrawn', message: withdrawnComment, commitMessage: `Withdraw submission #${String(event.issue)}`, renderedDiffers: false }
-      : { outcome: 'not-found', message: notFoundComment, commitMessage: '', renderedDiffers: false }
-  }
-  const parsed = parseIssueBody(event.body, options)
-  const keepsAccepted = (): boolean => locationOf(files, event.issue) !== null
-  if (!parsed.ok) {
-    return { outcome: 'invalid', message: invalidComment(parsed.error, keepsAccepted()), commitMessage: '', renderedDiffers: false }
-  }
-  const { submission } = parsed
-  if (submission.headset === otherHeadset) {
-    return { outcome: 'new-headset', message: newHeadsetComment(keepsAccepted()), commitMessage: '', renderedDiffers: false }
-  }
-  const differences = store(files, event.issue, event.author, event.created, submission)
-  return {
-    outcome: 'accepted',
-    message: acceptedComment(submission, differences),
-    commitMessage: `Store submission #${String(event.issue)} (${submission.tool}/${submission.headset})`,
-    renderedDiffers: differences.length > 0,
-  }
+    if (event.kind === 'withdraw') {
+        return removeIssue(files, event.issue)
+            ? { outcome: 'withdrawn', message: withdrawnComment, commitMessage: `Withdraw submission #${String(event.issue)}`, renderedDiffers: false }
+            : { outcome: 'not-found', message: notFoundComment, commitMessage: '', renderedDiffers: false }
+    }
+    const parsed = parseIssueBody(event.body, options)
+    const keepsAccepted = (): boolean => locationOf(files, event.issue) !== null
+
+    if (!parsed.ok) {
+        return { outcome: 'invalid', message: invalidComment(parsed.error, keepsAccepted()), commitMessage: '', renderedDiffers: false }
+    }
+    const { submission } = parsed
+
+    if (submission.headset === otherHeadset) {
+        return { outcome: 'new-headset', message: newHeadsetComment(keepsAccepted()), commitMessage: '', renderedDiffers: false }
+    }
+    const differences = store(files, event.issue, event.author, event.created, submission)
+
+    return {
+        outcome: 'accepted',
+        message: acceptedComment(submission, differences),
+        commitMessage: `Store submission #${String(event.issue)} (${submission.tool}/${submission.headset})`,
+        renderedDiffers: differences.length > 0,
+    }
 }

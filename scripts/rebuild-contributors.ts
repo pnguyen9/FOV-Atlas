@@ -9,4 +9,5 @@ import { rebuildContributors } from '../src/lib/storeMaintenance.ts'
 import { dataFiles } from './files.ts'
 
 const written = rebuildContributors(dataFiles(process.cwd()))
+
 console.log(`Rebuilt ${String(written)} contributor files`)

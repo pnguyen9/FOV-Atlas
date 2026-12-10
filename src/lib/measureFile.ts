@@ -15,17 +15,17 @@ import { base64UrlToBytes, bytesToBase64Url } from './base64url.ts'
 import { maximumTotalDegrees } from './degrees.ts'
 import { isBoolean, isFiniteNumber, isPlainObject, isString, matches, oneOf, parseJson } from './json.ts'
 import {
-  cornerMaskStates,
-  eyeDepths,
-  gazes,
-  inputKinds,
-  isEdgesShape,
-  isEyeShape,
-  noseBridges,
-  keptSubmissionProblem,
-  tools,
-  type KeptSubmission,
-  type SubmissionError,
+    cornerMaskStates,
+    eyeDepths,
+    gazes,
+    inputKinds,
+    isEdgesShape,
+    isEyeShape,
+    noseBridges,
+    keptSubmissionProblem,
+    tools,
+    type KeptSubmission,
+    type SubmissionError,
 } from './submission.ts'
 import { totalNames } from './vrhpLink.ts'
 
@@ -48,9 +48,9 @@ const measureRoutePrefixes = [measureRoute, legacyMeasureRoute].map((route) => `
 export const isMeasureRoutePath = (path: string): boolean => measureRoutePrefixes.some((prefix) => path.startsWith(prefix))
 
 export interface MeasureFile {
-  readonly format: typeof measureFormat
-  readonly version: typeof measureFormatVersion
-  readonly submission: KeptSubmission
+    readonly format: typeof measureFormat
+    readonly version: typeof measureFormatVersion
+    readonly submission: KeptSubmission
 }
 
 export type MeasureFileError =
@@ -69,20 +69,23 @@ export type MeasureFileResult =
 
 /** The file's text: readable JSON, so a saved file can be checked by eye. */
 export function encodeMeasureText(submission: KeptSubmission): string {
-  const file: MeasureFile = { format: measureFormat, version: measureFormatVersion, submission }
-  return `${JSON.stringify(file, null, 2)}\n`
+    const file: MeasureFile = { format: measureFormat, version: measureFormatVersion, submission }
+
+    return `${JSON.stringify(file, null, 2)}\n`
 }
 
 /** The `measure` value of a link: the compact JSON, UTF-8, base64url. */
 export function encodeMeasureParameter(submission: KeptSubmission): string {
-  const file: MeasureFile = { format: measureFormat, version: measureFormatVersion, submission }
-  return bytesToBase64Url(new TextEncoder().encode(JSON.stringify(file)))
+    const file: MeasureFile = { format: measureFormat, version: measureFormatVersion, submission }
+
+    return bytesToBase64Url(new TextEncoder().encode(JSON.stringify(file)))
 }
 
 /** A link to the site's "Add a measure" page carrying the measure in its fragment. */
 export function measureLink(submission: KeptSubmission, siteUrl: string): string {
-  const page = siteUrl.split('#')[0] ?? siteUrl
-  return `${page}#${measureRoute}?${measureParameter}=${encodeMeasureParameter(submission)}`
+    const page = siteUrl.split('#')[0] ?? siteUrl
+
+    return `${page}#${measureRoute}?${measureParameter}=${encodeMeasureParameter(submission)}`
 }
 
 /** Rendered totals are not range-checked by the submission rules, so they are checked here. */
@@ -90,81 +93,94 @@ const isTotal = (value: unknown): boolean => isFiniteNumber(value) && value >= 0
 const isTotals = matches(Object.fromEntries(totalNames.map((name) => [name, isTotal])))
 
 function isCeiling(value: unknown): boolean {
-  if (!isPlainObject(value)) return false
-  switch (value.source) {
-    case 'none':
-      return matches({ source: isString })(value)
-    case 'link':
-      return matches({ source: isString, totals: isTotals })(value)
-    case 'measured':
-      return matches({ source: isString, left: isEdgesShape, right: isEdgesShape, canting: isFiniteNumber })(value)
-    default:
-      return false
-  }
+    if (!isPlainObject(value)) return false
+
+    switch (value.source) {
+        case 'none':
+            return matches({ source: isString })(value)
+        case 'link':
+            return matches({ source: isString, totals: isTotals })(value)
+        case 'measured':
+            return matches({ source: isString, left: isEdgesShape, right: isEdgesShape, canting: isFiniteNumber })(value)
+        default:
+            return false
+    }
 }
 
 const isSubmissionShape = matches({
-  tool: oneOf(tools),
-  headset: isString,
-  otherHeadsetName: isString,
-  // Angle ranges are left to the submission rules, which know each tool's convention.
-  measures: matches({ left: isEyeShape, right: isEyeShape }),
-  ceiling: isCeiling,
-  cornerMask: oneOf(cornerMaskStates),
-  provenance: matches({ input: oneOf(inputKinds), linkData: (value) => value === null || isString(value) }),
-  reportedHeadset: isString,
-  face: (value) => value === null || matches({ eyeDepth: oneOf(eyeDepths), noseBridge: oneOf(noseBridges) })(value),
-  tuning: (value) => value === null || matches({ physicallyModded: isBoolean, driverTuned: isBoolean, details: isString })(value),
-  gaze: (value) => value === null || oneOf(gazes)(value),
-  ipd: (value) => value === null || isFiniteNumber(value),
-  facialInterface: isString,
-  note: isString,
+    tool: oneOf(tools),
+    headset: isString,
+    otherHeadsetName: isString,
+    // Angle ranges are left to the submission rules, which know each tool's convention.
+    measures: matches({ left: isEyeShape, right: isEyeShape }),
+    ceiling: isCeiling,
+    cornerMask: oneOf(cornerMaskStates),
+    provenance: matches({ input: oneOf(inputKinds), linkData: (value) => value === null || isString(value) }),
+    reportedHeadset: isString,
+    face: (value) => value === null || matches({ eyeDepth: oneOf(eyeDepths), noseBridge: oneOf(noseBridges) })(value),
+    tuning: (value) => value === null || matches({ physicallyModded: isBoolean, driverTuned: isBoolean, details: isString })(value),
+    gaze: (value) => value === null || oneOf(gazes)(value),
+    ipd: (value) => value === null || isFiniteNumber(value),
+    facialInterface: isString,
+    note: isString,
 })
 
 const reject = (error: MeasureFileError): MeasureFileResult => ({ ok: false, error })
 
 /** Reads a measure file's text, as saved or copied. */
 export function parseMeasureText(text: string): MeasureFileResult {
-  if (text.length > maximumMeasureTextLength) return reject('too-long')
-  const parsed = parseJson(text)
-  if (parsed === undefined) return reject('not-json')
-  if (!isPlainObject(parsed) || parsed.format !== measureFormat) return reject('not-a-measure')
-  if (parsed.version !== measureFormatVersion) return reject('unsupported-version')
-  if (Object.keys(parsed).length !== 3 || !isSubmissionShape(parsed.submission)) return reject('shape-invalid')
-  const submission = parsed.submission as KeptSubmission
-  const problem = keptSubmissionProblem(submission)
-  return problem === null ? { ok: true, submission } : reject(problem)
+    if (text.length > maximumMeasureTextLength) return reject('too-long')
+    const parsed = parseJson(text)
+
+    if (parsed === undefined) return reject('not-json')
+
+    if (!isPlainObject(parsed) || parsed.format !== measureFormat) return reject('not-a-measure')
+
+    if (parsed.version !== measureFormatVersion) return reject('unsupported-version')
+
+    if (Object.keys(parsed).length !== 3 || !isSubmissionShape(parsed.submission)) return reject('shape-invalid')
+    const submission = parsed.submission as KeptSubmission
+    const problem = keptSubmissionProblem(submission)
+
+    return problem === null ? { ok: true, submission } : reject(problem)
 }
 
 /** Reads the `measure` value of a link. */
 export function parseMeasureParameter(encoded: string): MeasureFileResult {
-  if (encoded.length > maximumEncodedLength) return reject('too-long')
-  const bytes = base64UrlToBytes(encoded)
-  if (bytes === null) return reject('not-base64url')
-  let text: string
-  try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-  } catch {
-    return reject('not-base64url')
-  }
-  return parseMeasureText(text)
+    if (encoded.length > maximumEncodedLength) return reject('too-long')
+    const bytes = base64UrlToBytes(encoded)
+
+    if (bytes === null) return reject('not-base64url')
+    let text: string
+
+    try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    } catch {
+        return reject('not-base64url')
+    }
+    return parseMeasureText(text)
 }
 
 /** The `measure` value of a link to the "Add a measure" page, or of its fragment alone. */
 export function measureParameterOfLink(link: string): string | null {
-  const trimmed = link.trim()
-  if (trimmed.length > maximumEncodedLength + 2048) return null
-  const fragment = trimmed.slice(trimmed.indexOf('#') + 1)
-  if (!isMeasureRoutePath(fragment)) return null
-  const parameters = [...new URLSearchParams(fragment.slice(fragment.indexOf('?') + 1))]
-  const [name, value] = parameters[0] ?? []
-  return parameters.length === 1 && name === measureParameter && value !== undefined ? value : null
+    const trimmed = link.trim()
+
+    if (trimmed.length > maximumEncodedLength + 2048) return null
+    const fragment = trimmed.slice(trimmed.indexOf('#') + 1)
+
+    if (!isMeasureRoutePath(fragment)) return null
+    const parameters = [...new URLSearchParams(fragment.slice(fragment.indexOf('?') + 1))]
+    const [name, value] = parameters[0] ?? []
+
+    return parameters.length === 1 && name === measureParameter && value !== undefined ? value : null
 }
 
 /** A pasted link or text, or an opened file: whichever it is. */
 export function parseMeasureInput(input: string): MeasureFileResult {
-  const trimmed = input.trim()
-  if (trimmed.startsWith('{')) return parseMeasureText(trimmed)
-  const parameter = measureParameterOfLink(trimmed)
-  return parameter === null ? reject('no-measure-in-link') : parseMeasureParameter(parameter)
+    const trimmed = input.trim()
+
+    if (trimmed.startsWith('{')) return parseMeasureText(trimmed)
+    const parameter = measureParameterOfLink(trimmed)
+
+    return parameter === null ? reject('no-measure-in-link') : parseMeasureParameter(parameter)
 }

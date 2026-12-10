@@ -10,10 +10,14 @@ import { parseWimfovLink, wimfovResultLink } from './wimfov.ts'
 
 /** Null for a measure that came from no link, or whose stored link data is malformed. */
 export function toolResultLinkOf({ tool, provenance }: Pick<Submission, 'tool' | 'provenance'>): string | null {
-  const { input, linkData } = provenance
-  if (input !== 'link' || linkData === null) return null
-  if (tool === 'vrhp') return vrhpResultsLink(linkData)
-  if (tool !== 'wimfov') return null
-  const link = wimfovResultLink(linkData)
-  return parseWimfovLink(link).ok ? link : null
+    const { input, linkData } = provenance
+
+    if (input !== 'link' || linkData === null) return null
+
+    if (tool === 'vrhp') return vrhpResultsLink(linkData)
+
+    if (tool !== 'wimfov') return null
+    const link = wimfovResultLink(linkData)
+
+    return parseWimfovLink(link).ok ? link : null
 }

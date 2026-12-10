@@ -26,83 +26,83 @@ const { loaded, name, none, tables, filters, filtering, allHidden, sort, sortBy,
 </script>
 
 <template>
-  <div>
-    <p>
-      <a :href="routeHref({ page: 'compare', view: 'table' })">{{ messages.backLink.compare }}</a>
-    </p>
-    <h1>{{ name }}</h1>
-    <DataIndexState :loaded="loaded" />
-    <p v-if="none">
-      {{ words.none }}
-    </p>
-    <template v-else-if="tables.length > 0">
-      <p class="muted">
-        {{ words.intro({ name }) }}
-      </p>
-      <FilterPanel
-        v-model:filters="filters"
-        class="above-tables"
-      />
-      <p
-        v-if="allHidden"
-        class="card empty"
-      >
-        {{ words.noMatch }}
-      </p>
-      <template v-else>
-        <section
-          v-for="table in tables"
-          :key="table.tool"
-          :aria-labelledby="`tool-${table.tool}`"
-        >
-          <h2 :id="`tool-${table.tool}`">
-            {{ toolNameOf(table.tool) }}
-          </h2>
-          <p
-            v-if="table.rows.length === 0"
-            class="muted"
-          >
-            {{ words.toolNoMatch }}
-          </p>
-          <template v-else>
-            <MatchCount
-              v-if="filtering"
-              :counts="table.counts"
+    <div>
+        <p>
+            <a :href="routeHref({ page: 'compare', view: 'table' })">{{ messages.backLink.compare }}</a>
+        </p>
+        <h1>{{ name }}</h1>
+        <DataIndexState :loaded="loaded" />
+        <p v-if="none">
+            {{ words.none }}
+        </p>
+        <template v-else-if="tables.length > 0">
+            <p class="muted">
+                {{ words.intro({ name }) }}
+            </p>
+            <FilterPanel
+                v-model:filters="filters"
+                class="above-tables"
             />
-            <div class="table-wrap">
-              <table class="data-table measures-table">
-                <thead>
-                  <tr>
-                    <SortableHeader
-                      v-for="column in table.columns"
-                      :key="column.id"
-                      :column="column"
-                      :sort="sort"
-                      @sort="sortBy(column)"
-                    />
-                  </tr>
-                </thead>
-                <tbody>
-                  <ContributorTableRow
-                    v-for="row in table.rows"
-                    :key="row.issue"
-                    :row="row"
-                    :tool="table.tool"
-                    :column-count="table.columns.length"
-                    :open="details.isOpen(row.issue)"
-                    @toggle="details.toggle(row.issue)"
-                    @point-at="(pointerType) => details.pointAt(row.issue, pointerType)"
-                    @leave="(pointerType) => details.leave(row.issue, pointerType)"
-                    @close="details.close(row.issue)"
-                  />
-                </tbody>
-              </table>
-            </div>
-          </template>
-        </section>
-      </template>
-    </template>
-  </div>
+            <p
+                v-if="allHidden"
+                class="card empty"
+            >
+                {{ words.noMatch }}
+            </p>
+            <template v-else>
+                <section
+                    v-for="table in tables"
+                    :key="table.tool"
+                    :aria-labelledby="`tool-${table.tool}`"
+                >
+                    <h2 :id="`tool-${table.tool}`">
+                        {{ toolNameOf(table.tool) }}
+                    </h2>
+                    <p
+                        v-if="table.rows.length === 0"
+                        class="muted"
+                    >
+                        {{ words.toolNoMatch }}
+                    </p>
+                    <template v-else>
+                        <MatchCount
+                            v-if="filtering"
+                            :counts="table.counts"
+                        />
+                        <div class="table-wrap">
+                            <table class="data-table measures-table">
+                                <thead>
+                                    <tr>
+                                        <SortableHeader
+                                            v-for="column in table.columns"
+                                            :key="column.id"
+                                            :column="column"
+                                            :sort="sort"
+                                            @sort="sortBy(column)"
+                                        />
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <ContributorTableRow
+                                        v-for="row in table.rows"
+                                        :key="row.issue"
+                                        :row="row"
+                                        :tool="table.tool"
+                                        :column-count="table.columns.length"
+                                        :open="details.isOpen(row.issue)"
+                                        @toggle="details.toggle(row.issue)"
+                                        @point-at="(pointerType) => details.pointAt(row.issue, pointerType)"
+                                        @leave="(pointerType) => details.leave(row.issue, pointerType)"
+                                        @close="details.close(row.issue)"
+                                    />
+                                </tbody>
+                            </table>
+                        </div>
+                    </template>
+                </section>
+            </template>
+        </template>
+    </div>
 </template>
 
 <style scoped>

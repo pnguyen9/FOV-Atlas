@@ -13,23 +13,24 @@ const props = defineProps<{ readonly counts: FilterCounts | null }>()
 const words = useMessages().filters
 
 const cut = computed(() => {
-  const counts = props.counts
-  if (counts === null) return null
-  return { ...aroundValue((matching) => words.matchCount({ matching, total: counts.total, tool: counts.toolName })), matching: counts.matching }
+    const counts = props.counts
+
+    if (counts === null) return null
+    return { ...aroundValue((matching) => words.matchCount({ matching, total: counts.total, tool: counts.toolName })), matching: counts.matching }
 })
 </script>
 
 <template>
-  <p
-    v-if="cut !== null"
-    class="small match-count"
-  >
-    {{ cut.before }}<strong>{{ cut.matching }}</strong>{{ cut.after }}
-  </p>
-  <p
-    v-else
-    class="small muted"
-  >
-    {{ words.pickTool }}
-  </p>
+    <p
+        v-if="cut !== null"
+        class="small match-count"
+    >
+        {{ cut.before }}<strong>{{ cut.matching }}</strong>{{ cut.after }}
+    </p>
+    <p
+        v-else
+        class="small muted"
+    >
+        {{ words.pickTool }}
+    </p>
 </template>

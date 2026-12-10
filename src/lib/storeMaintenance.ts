@@ -14,25 +14,28 @@ import { withContributorMeasure, withEntry } from './storeUpdates.ts'
  * first written or their format changes. Returns how many files were written.
  */
 export function rebuildContributors(files: DataFiles): number {
-  const byLogin = new Map<string, ContributorMeasures>()
-  for (const { tool, headset, pages } of storedPages(files)) {
-    for (const page of pages) {
-      for (const { issue, entry } of listedEntriesOf(page)) {
-        const login = entry.author.toLowerCase()
-        const contributor = byLogin.get(login) ?? emptyContributor(entry.author)
-        byLogin.set(login, withContributorMeasure(contributor, entry.author, issue, { tool, headset, page: page.page }))
-      }
+    const byLogin = new Map<string, ContributorMeasures>()
+
+    for (const { tool, headset, pages } of storedPages(files)) {
+        for (const page of pages) {
+            for (const { issue, entry } of listedEntriesOf(page)) {
+                const login = entry.author.toLowerCase()
+                const contributor = byLogin.get(login) ?? emptyContributor(entry.author)
+
+                byLogin.set(login, withContributorMeasure(contributor, entry.author, issue, { tool, headset, page: page.page }))
+            }
+        }
     }
-  }
-  for (const contributor of byLogin.values()) writeContributor(files, contributor)
-  return byLogin.size
+
+    for (const contributor of byLogin.values()) writeContributor(files, contributor)
+    return byLogin.size
 }
 
 export interface Backfill {
-  /** The issues whose entries now carry their creation date. */
-  readonly dated: readonly number[]
-  /** The issues whose date could not be had or was not a valid timestamp; their entries stay as they were. */
-  readonly undated: readonly number[]
+    /** The issues whose entries now carry their creation date. */
+    readonly dated: readonly number[]
+    /** The issues whose date could not be had or was not a valid timestamp; their entries stay as they were. */
+    readonly undated: readonly number[]
 }
 
 /**
@@ -41,26 +44,32 @@ export interface Backfill {
  * any page is written, so a failing `createdOf` leaves the files untouched.
  */
 export async function backfillCreated(files: DataFiles, createdOf: (issue: number) => Promise<unknown>): Promise<Backfill> {
-  const dated: number[] = []
-  const undated: number[] = []
-  const changedPages: Page[] = []
-  for (const page of storedPages(files).flatMap(({ pages }) => pages)) {
-    let updated = page
-    for (const { issue, entry } of listedEntriesOf(page)) {
-      if (entry.created !== undefined) continue
-      const created = await createdOf(issue)
-      if (!isIssueTimestamp(created)) {
-        undated.push(issue)
-        continue
-      }
-      const { author, submission } = entry
-      updated = withEntry(updated, issue, { author, created, submission })
-      dated.push(issue)
+    const dated: number[] = []
+    const undated: number[] = []
+    const changedPages: Page[] = []
+
+    for (const page of storedPages(files).flatMap(({ pages }) => pages)) {
+        let updated = page
+
+        for (const { issue, entry } of listedEntriesOf(page)) {
+            if (entry.created !== undefined) continue
+            const created = await createdOf(issue)
+
+            if (!isIssueTimestamp(created)) {
+                undated.push(issue)
+                continue
+            }
+            const { author, submission } = entry
+
+            updated = withEntry(updated, issue, { author, created, submission })
+            dated.push(issue)
+        }
+
+        if (updated !== page) changedPages.push(updated)
     }
-    if (updated !== page) changedPages.push(updated)
-  }
-  for (const page of changedPages) files.write(pagePath(page.tool, page.headset, page.page), serializePage(page))
-  return { dated, undated }
+
+    for (const page of changedPages) files.write(pagePath(page.tool, page.headset, page.page), serializePage(page))
+    return { dated, undated }
 }
 
 /**
@@ -68,7 +77,8 @@ export async function backfillCreated(files: DataFiles, createdOf: (issue: numbe
  * the site's code and data must ship together. Returns how many aggregates were written.
  */
 export function rebuildAggregates(files: DataFiles): number {
-  const headsets = storedPages(files)
-  for (const { tool, headset, pages } of headsets) writeAggregate(files, tool, headset, pages)
-  return headsets.length
+    const headsets = storedPages(files)
+
+    for (const { tool, headset, pages } of headsets) writeAggregate(files, tool, headset, pages)
+    return headsets.length
 }

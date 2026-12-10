@@ -10,65 +10,65 @@ import type { DomQuaternion } from './headFrame.ts'
 import type { Viewport } from './sceneRenderer.ts'
 
 export interface XrTransformLike {
-  readonly orientation: DomQuaternion
+    readonly orientation: DomQuaternion
 }
 export interface XrViewLike {
-  readonly eye: string
-  readonly projectionMatrix: ArrayLike<number>
-  readonly transform: XrTransformLike
+    readonly eye: string
+    readonly projectionMatrix: ArrayLike<number>
+    readonly transform: XrTransformLike
 }
 export interface XrViewerPoseLike {
-  readonly transform: XrTransformLike
-  readonly views: readonly XrViewLike[]
+    readonly transform: XrTransformLike
+    readonly views: readonly XrViewLike[]
 }
 export type XrSpaceLike = object
 export type XrReferenceSpaceLike = XrSpaceLike
 export interface XrPoseLike {
-  readonly transform: XrTransformLike
+    readonly transform: XrTransformLike
 }
 export interface XrFrameLike {
-  getViewerPose(space: XrReferenceSpaceLike): XrViewerPoseLike | null | undefined
-  getPose(space: XrSpaceLike, baseSpace: XrReferenceSpaceLike): XrPoseLike | null | undefined
+    getViewerPose(space: XrReferenceSpaceLike): XrViewerPoseLike | null | undefined
+    getPose(space: XrSpaceLike, baseSpace: XrReferenceSpaceLike): XrPoseLike | null | undefined
 }
 export interface XrInputSourceLike {
-  /** 'tracked-pointer' for a hand-held controller; 'gaze' and 'screen' rays don't come from a hand. */
-  readonly targetRayMode: string
-  readonly targetRaySpace: XrSpaceLike
+    /** 'tracked-pointer' for a hand-held controller; 'gaze' and 'screen' rays don't come from a hand. */
+    readonly targetRayMode: string
+    readonly targetRaySpace: XrSpaceLike
 }
 export interface XrLayerLike {
-  readonly framebuffer: WebGLFramebuffer | null
-  readonly framebufferWidth: number
-  readonly framebufferHeight: number
-  getViewport(view: XrViewLike): Viewport | null | undefined
+    readonly framebuffer: WebGLFramebuffer | null
+    readonly framebufferWidth: number
+    readonly framebufferHeight: number
+    getViewport(view: XrViewLike): Viewport | null | undefined
 }
 export interface XrSessionLike {
-  readonly visibilityState: string
-  readonly inputSources: Iterable<XrInputSourceLike>
-  requestReferenceSpace(type: 'local'): Promise<XrReferenceSpaceLike>
-  updateRenderState(state: { readonly baseLayer: XrLayerLike }): void
-  requestAnimationFrame(callback: (time: number, frame: XrFrameLike) => void): number
-  end(): Promise<void>
-  addEventListener(type: 'end' | 'visibilitymaskchange' | 'select', listener: (event: unknown) => void): void
+    readonly visibilityState: string
+    readonly inputSources: Iterable<XrInputSourceLike>
+    requestReferenceSpace(type: 'local'): Promise<XrReferenceSpaceLike>
+    updateRenderState(state: { readonly baseLayer: XrLayerLike }): void
+    requestAnimationFrame(callback: (time: number, frame: XrFrameLike) => void): number
+    end(): Promise<void>
+    addEventListener(type: 'end' | 'visibilitymaskchange' | 'select', listener: (event: unknown) => void): void
 }
 export interface XrSystemLike {
-  isSessionSupported(mode: 'immersive-vr'): Promise<boolean>
-  requestSession(mode: 'immersive-vr', init: { readonly requiredFeatures: readonly string[] }): Promise<XrSessionLike>
+    isSessionSupported(mode: 'immersive-vr'): Promise<boolean>
+    requestSession(mode: 'immersive-vr', init: { readonly requiredFeatures: readonly string[] }): Promise<XrSessionLike>
 }
 
 /** A picture of some text, and how many times wider than high it is. */
 export interface TextPicture {
-  readonly image: TexImageSource
-  readonly aspect: number
+    readonly image: TexImageSource
+    readonly aspect: number
 }
 
 /** What the page hands over: the browser's WebXR, a WebGL context made for it, and text drawing. */
 export interface MeasureEnvironment {
-  readonly xr: XrSystemLike
-  readonly gl: WebGLRenderingContext
-  /** A layer drawing on `gl` for `session`. */
-  createLayer(session: XrSessionLike): XrLayerLike
-  /** A picture of these lines of text, to show in the headset, or null when the browser can't make one. */
-  textPicture(lines: readonly string[]): TextPicture | null
+    readonly xr: XrSystemLike
+    readonly gl: WebGLRenderingContext
+    /** A layer drawing on `gl` for `session`. */
+    createLayer(session: XrSessionLike): XrLayerLike
+    /** A picture of these lines of text, to show in the headset, or null when the browser can't make one. */
+    textPicture(lines: readonly string[]): TextPicture | null
 }
 
 export type SessionOpening =
@@ -84,19 +84,23 @@ export type SessionOpening =
  * fails stays open; ending it is left to whoever heard it granted.
  */
 export async function openSession(environment: MeasureEnvironment, granted: (session: XrSessionLike) => void): Promise<SessionOpening> {
-  let session: XrSessionLike
-  try {
-    session = await environment.xr.requestSession('immersive-vr', { requiredFeatures: ['local'] })
-  } catch {
-    return { ok: false }
-  }
-  granted(session)
-  try {
-    const layer = environment.createLayer(session)
-    session.updateRenderState({ baseLayer: layer })
-    const space = await session.requestReferenceSpace('local')
-    return { ok: true, session, layer, space }
-  } catch {
-    return { ok: false }
-  }
+    let session: XrSessionLike
+
+    try {
+        session = await environment.xr.requestSession('immersive-vr', { requiredFeatures: ['local'] })
+    } catch {
+        return { ok: false }
+    }
+    granted(session)
+
+    try {
+        const layer = environment.createLayer(session)
+
+        session.updateRenderState({ baseLayer: layer })
+        const space = await session.requestReferenceSpace('local')
+
+        return { ok: true, session, layer, space }
+    } catch {
+        return { ok: false }
+    }
 }

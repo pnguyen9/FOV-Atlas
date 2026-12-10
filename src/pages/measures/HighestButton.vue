@@ -10,17 +10,17 @@ const words = useMessages().measureList.highest
 </script>
 
 <template>
-  <div class="control-group">
-    <button
-      type="button"
-      class="button ghost"
-      :disabled="disabled"
-      @click="emit('tick')"
-    >
-      {{ words.button }}
-    </button>
-    <p class="small muted hint">
-      {{ words.hint({ kind: highestKindOf(tool), basis: highestBasisOf(tool) }) }}
-    </p>
-  </div>
+    <div class="control-group">
+        <button
+            type="button"
+            class="button ghost"
+            :disabled="disabled"
+            @click="emit('tick')"
+        >
+            {{ words.button }}
+        </button>
+        <p class="small muted hint">
+            {{ words.hint({ kind: highestKindOf(tool), basis: highestBasisOf(tool) }) }}
+        </p>
+    </div>
 </template>

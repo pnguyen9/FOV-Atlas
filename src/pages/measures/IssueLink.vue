@@ -9,9 +9,9 @@ const words = useMessages().measureList
 </script>
 
 <template>
-  <a
-    :href="issueUrl(issue)"
-    rel="noopener noreferrer"
-    :title="words.issueTitle({ issue })"
-  >{{ words.issue({ issue }) }}</a>
+    <a
+        :href="issueUrl(issue)"
+        rel="noopener noreferrer"
+        :title="words.issueTitle({ issue })"
+    >{{ words.issue({ issue }) }}</a>
 </template>

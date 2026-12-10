@@ -33,27 +33,27 @@ const toolWords = messages.toolPage
 const compareState = useCompareState()
 const { chooseTool, keepHeadsets, toggleHeadset } = compareState
 const {
-  publishedAnything,
-  showsResults,
-  ready,
-  rows,
-  measureRows,
-  filterCounts,
-  radarSeries,
-  shapeFigures,
-  headsetChoices,
-  pickedNames,
-  full,
-  openTab,
-  chooseTab,
-  tabOptions,
-  tabList,
-  openSlots,
-  openFull,
-  toggleTabMeasure,
-  shownEntries,
-  tickHighest,
-  canTickHighest,
+    publishedAnything,
+    showsResults,
+    ready,
+    rows,
+    measureRows,
+    filterCounts,
+    radarSeries,
+    shapeFigures,
+    headsetChoices,
+    pickedNames,
+    full,
+    openTab,
+    chooseTab,
+    tabOptions,
+    tabList,
+    openSlots,
+    openFull,
+    toggleTabMeasure,
+    shownEntries,
+    tickHighest,
+    canTickHighest,
 } = useComparePresenter({ index, view: () => props.view })
 
 const toolOptions = tools.map((tool) => ({ value: tool, label: toolNameOf(tool) }))
@@ -66,209 +66,209 @@ const selected = computed(() => aroundValue((count) => words.selected({ count, n
 
 /** The view lives in the address, so a reload or a shared link opens the same one. */
 function showView(view: CompareView): void {
-  navigate({ page: 'compare', view })
+    navigate({ page: 'compare', view })
 }
 </script>
 
 <template>
-  <div>
-    <h1>{{ words.heading }}</h1>
-    <p class="muted">
-      {{ view === 'radar' ? words.introRadar : words.introTable }}
-    </p>
-    <div class="toolbar">
-      <div class="control-group">
-        <div class="field-label">
-          {{ toolWords.tool }}
-        </div>
-        <SegmentedControl
-          :model-value="compareState.tool ?? ''"
-          :label="toolWords.tool"
-          :options="toolOptions"
-          @update:model-value="(tool) => chooseTool(tool as Tool)"
-        />
-      </div>
-      <div class="control-group">
-        <div class="field-label">
-          {{ words.showAs }}
-        </div>
-        <SegmentedControl
-          :model-value="view"
-          :label="words.showAs"
-          :options="viewOptions"
-          @update:model-value="showView"
-        />
-      </div>
-    </div>
-    <DataIndexState :loaded="index" />
-    <p
-      v-if="index?.ok === true && !publishedAnything"
-      class="note"
-    >
-      <LinkInMessage
-        :message="nothingPublished"
-        :href="routeHref({ page: 'submit', measure: null })"
-        :label="toolWords.addFirst"
-      />
-    </p>
-    <div
-      v-if="index?.ok === true"
-      class="side-layout"
-    >
-      <div>
-        <section
-          v-if="view === 'radar' && compareState.tool !== null && showsResults"
-          class="card"
-          :aria-label="toolWords.radarOptions"
-        >
-          <div class="control-group">
-            <div class="field-label">
-              {{ words.headsets }}
-            </div>
-            <div
-              v-if="headsetChoices.length > 0"
-              class="chips"
-              role="group"
-              :aria-label="words.headsetsOnRadar"
-            >
-              <button
-                v-for="choice in headsetChoices"
-                :key="choice.headset"
-                type="button"
-                class="chip"
-                :class="{ on: choice.slot !== undefined }"
-                :aria-pressed="choice.slot !== undefined"
-                :disabled="full && choice.slot === undefined"
-                @click="toggleHeadset(choice.headset)"
-              >
-                <span
-                  class="swatch"
-                  :class="swatchClassOf(choice.slot)"
-                />{{ choice.name }}
-              </button>
-            </div>
-            <p
-              v-else
-              class="small muted"
-            >
-              {{ words.noHeadset({ tool: toolNameOf(compareState.tool) }) }}
-            </p>
-          </div>
-          <RadarOptions :tool="compareState.tool" />
-        </section>
-        <FilterPanel
-          v-if="publishedAnything"
-          v-model:filters="compareState.filters"
-        >
-          <MatchCount :counts="filterCounts" />
-        </FilterPanel>
-      </div>
-      <div v-if="showsResults">
-        <div
-          v-if="compareState.tool === null"
-          class="card empty"
-        >
-          <strong>{{ words.pickToolFirst }}</strong>
-          {{ words.oneToolAtATime }}
-          <div class="tool-buttons">
-            <button
-              v-for="option in toolOptions"
-              :key="option.value"
-              type="button"
-              class="button"
-              @click="chooseTool(option.value)"
-            >
-              {{ option.label }}
-            </button>
-          </div>
-          <a :href="routeHref({ page: 'method', section: null })">{{ words.whyApart }}</a>
-        </div>
-        <p
-          v-else-if="!ready"
-          class="muted"
-        >
-          {{ toolWords.loading({ tool: toolNameOf(compareState.tool) }) }}
+    <div>
+        <h1>{{ words.heading }}</h1>
+        <p class="muted">
+            {{ view === 'radar' ? words.introRadar : words.introTable }}
         </p>
-        <template v-else-if="view === 'table'">
-          <CompareTable
-            :tool="compareState.tool"
-            :rows="rows"
-            :measure-rows="measureRows"
-            :full="full"
-          />
-          <p
-            v-if="rows.length === 0 && publishedAnything"
-            class="small muted"
-          >
-            {{ words.noneForTool({ tool: toolNameOf(compareState.tool) }) }}
-          </p>
-          <div
-            v-if="compareState.picks.length > 0"
-            class="pick-bar"
-          >
-            <span class="names">{{ selected.before }}<strong>{{ compareState.picks.length }}</strong>{{ selected.after }}</span>
-            <button
-              type="button"
-              class="button"
-              @click="showView('radar')"
-            >
-              {{ words.showOnRadar }}
-            </button>
-            <button
-              type="button"
-              class="button ghost"
-              @click="keepHeadsets(() => false)"
-            >
-              {{ words.clear }}
-            </button>
-          </div>
-        </template>
-        <template v-else>
-          <ShapeFigureLines
-            v-if="shapeFigures.length > 0"
-            :lines="shapeFigures"
-          />
-          <RadarPanel
-            :series="radarSeries"
-            :tool="compareState.tool"
-            :empty-text="words.radarEmpty"
-          />
-        </template>
-        <section
-          v-if="ready && openTab !== null && tabList !== undefined"
-          class="picked-measures"
-          aria-labelledby="picked-measures-heading"
+        <div class="toolbar">
+            <div class="control-group">
+                <div class="field-label">
+                    {{ toolWords.tool }}
+                </div>
+                <SegmentedControl
+                    :model-value="compareState.tool ?? ''"
+                    :label="toolWords.tool"
+                    :options="toolOptions"
+                    @update:model-value="(tool) => chooseTool(tool as Tool)"
+                />
+            </div>
+            <div class="control-group">
+                <div class="field-label">
+                    {{ words.showAs }}
+                </div>
+                <SegmentedControl
+                    :model-value="view"
+                    :label="words.showAs"
+                    :options="viewOptions"
+                    @update:model-value="showView"
+                />
+            </div>
+        </div>
+        <DataIndexState :loaded="index" />
+        <p
+            v-if="index?.ok === true && !publishedAnything"
+            class="note"
         >
-          <h2 id="picked-measures-heading">
-            {{ words.measuresCompared }}
-          </h2>
-          <p class="small muted">
-            {{ words.measuresComparedHint }}
-          </p>
-          <SegmentedControl
-            :model-value="openTab"
-            :label="words.headsetTabs"
-            :options="tabOptions"
-            @update:model-value="chooseTab"
-          />
-          <HighestButton
-            class="highest-row"
-            :tool="tabList.tool"
-            :disabled="!canTickHighest(tabList)"
-            @tick="tickHighest(tabList)"
-          />
-          <MeasureListSection
-            :tool="tabList.tool"
-            :list="tabList"
-            :entries="shownEntries.get(openTab) ?? []"
-            :slots="openSlots"
-            :full="openFull"
-            @toggle="toggleTabMeasure"
-          />
-        </section>
-      </div>
+            <LinkInMessage
+                :message="nothingPublished"
+                :href="routeHref({ page: 'submit', measure: null })"
+                :label="toolWords.addFirst"
+            />
+        </p>
+        <div
+            v-if="index?.ok === true"
+            class="side-layout"
+        >
+            <div>
+                <section
+                    v-if="view === 'radar' && compareState.tool !== null && showsResults"
+                    class="card"
+                    :aria-label="toolWords.radarOptions"
+                >
+                    <div class="control-group">
+                        <div class="field-label">
+                            {{ words.headsets }}
+                        </div>
+                        <div
+                            v-if="headsetChoices.length > 0"
+                            class="chips"
+                            role="group"
+                            :aria-label="words.headsetsOnRadar"
+                        >
+                            <button
+                                v-for="choice in headsetChoices"
+                                :key="choice.headset"
+                                type="button"
+                                class="chip"
+                                :class="{ on: choice.slot !== undefined }"
+                                :aria-pressed="choice.slot !== undefined"
+                                :disabled="full && choice.slot === undefined"
+                                @click="toggleHeadset(choice.headset)"
+                            >
+                                <span
+                                    class="swatch"
+                                    :class="swatchClassOf(choice.slot)"
+                                />{{ choice.name }}
+                            </button>
+                        </div>
+                        <p
+                            v-else
+                            class="small muted"
+                        >
+                            {{ words.noHeadset({ tool: toolNameOf(compareState.tool) }) }}
+                        </p>
+                    </div>
+                    <RadarOptions :tool="compareState.tool" />
+                </section>
+                <FilterPanel
+                    v-if="publishedAnything"
+                    v-model:filters="compareState.filters"
+                >
+                    <MatchCount :counts="filterCounts" />
+                </FilterPanel>
+            </div>
+            <div v-if="showsResults">
+                <div
+                    v-if="compareState.tool === null"
+                    class="card empty"
+                >
+                    <strong>{{ words.pickToolFirst }}</strong>
+                    {{ words.oneToolAtATime }}
+                    <div class="tool-buttons">
+                        <button
+                            v-for="option in toolOptions"
+                            :key="option.value"
+                            type="button"
+                            class="button"
+                            @click="chooseTool(option.value)"
+                        >
+                            {{ option.label }}
+                        </button>
+                    </div>
+                    <a :href="routeHref({ page: 'method', section: null })">{{ words.whyApart }}</a>
+                </div>
+                <p
+                    v-else-if="!ready"
+                    class="muted"
+                >
+                    {{ toolWords.loading({ tool: toolNameOf(compareState.tool) }) }}
+                </p>
+                <template v-else-if="view === 'table'">
+                    <CompareTable
+                        :tool="compareState.tool"
+                        :rows="rows"
+                        :measure-rows="measureRows"
+                        :full="full"
+                    />
+                    <p
+                        v-if="rows.length === 0 && publishedAnything"
+                        class="small muted"
+                    >
+                        {{ words.noneForTool({ tool: toolNameOf(compareState.tool) }) }}
+                    </p>
+                    <div
+                        v-if="compareState.picks.length > 0"
+                        class="pick-bar"
+                    >
+                        <span class="names">{{ selected.before }}<strong>{{ compareState.picks.length }}</strong>{{ selected.after }}</span>
+                        <button
+                            type="button"
+                            class="button"
+                            @click="showView('radar')"
+                        >
+                            {{ words.showOnRadar }}
+                        </button>
+                        <button
+                            type="button"
+                            class="button ghost"
+                            @click="keepHeadsets(() => false)"
+                        >
+                            {{ words.clear }}
+                        </button>
+                    </div>
+                </template>
+                <template v-else>
+                    <ShapeFigureLines
+                        v-if="shapeFigures.length > 0"
+                        :lines="shapeFigures"
+                    />
+                    <RadarPanel
+                        :series="radarSeries"
+                        :tool="compareState.tool"
+                        :empty-text="words.radarEmpty"
+                    />
+                </template>
+                <section
+                    v-if="ready && openTab !== null && tabList !== undefined"
+                    class="picked-measures"
+                    aria-labelledby="picked-measures-heading"
+                >
+                    <h2 id="picked-measures-heading">
+                        {{ words.measuresCompared }}
+                    </h2>
+                    <p class="small muted">
+                        {{ words.measuresComparedHint }}
+                    </p>
+                    <SegmentedControl
+                        :model-value="openTab"
+                        :label="words.headsetTabs"
+                        :options="tabOptions"
+                        @update:model-value="chooseTab"
+                    />
+                    <HighestButton
+                        class="highest-row"
+                        :tool="tabList.tool"
+                        :disabled="!canTickHighest(tabList)"
+                        @tick="tickHighest(tabList)"
+                    />
+                    <MeasureListSection
+                        :tool="tabList.tool"
+                        :list="tabList"
+                        :entries="shownEntries.get(openTab) ?? []"
+                        :slots="openSlots"
+                        :full="openFull"
+                        @toggle="toggleTabMeasure"
+                    />
+                </section>
+            </div>
+        </div>
     </div>
-  </div>
 </template>
 
 <style scoped>

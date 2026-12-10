@@ -16,24 +16,24 @@ import type { ContributorEntry } from '../../lib/siteData.ts'
 import { tools, type Submission, type Tool } from '../../lib/submission.ts'
 
 export interface ContributorRow extends SentDetails {
-  readonly issue: number
-  readonly submission: Submission
-  /** The headset's name. */
-  readonly headset: string
-  /** The headset's page, opening with this measure ticked. */
-  readonly href: string
-  readonly figures: readonly MeasureListCell[]
-  /** What the row shows on demand; none for a measure without free text. */
-  readonly details: readonly MeasureDetail[]
+    readonly issue: number
+    readonly submission: Submission
+    /** The headset's name. */
+    readonly headset: string
+    /** The headset's page, opening with this measure ticked. */
+    readonly href: string
+    readonly figures: readonly MeasureListCell[]
+    /** What the row shows on demand; none for a measure without free text. */
+    readonly details: readonly MeasureDetail[]
 }
 
 export type ContributorColumn = MeasureListSortColumn<ContributorRow>
 
 export interface ContributorGroup {
-  readonly tool: Tool
-  readonly columns: readonly ContributorColumn[]
-  /** Every measure of the person with the tool, newest first, filters aside. */
-  readonly rows: readonly ContributorRow[]
+    readonly tool: Tool
+    readonly columns: readonly ContributorColumn[]
+    /** Every measure of the person with the tool, newest first, filters aside. */
+    readonly rows: readonly ContributorRow[]
 }
 
 export type ContributorWords = Pick<Messages, 'contributor' | 'measureList' | 'measureLabels' | 'ceiling' | 'addMeasure'>
@@ -42,35 +42,37 @@ const submissionOf = (row: ContributorRow): Submission => row.submission
 
 /** A table's columns for the tool, in the order of a headset page's list: the day sent and the issue sort newest first. */
 export function contributorColumnsFor(tool: Tool, words: ContributorWords): ContributorColumn[] {
-  const labels = words.contributor.columns
-  return [
-    { id: 'headset', label: labels.headset, words: true, value: (row) => row.headset },
-    ...attributeColumnsOf(submissionOf, words),
-    ...measureListSortColumnsFor<ContributorRow>(tool, words.measureList),
-    renderedColumnOf(submissionOf, words),
-    { id: 'sent', label: labels.sent, words: false, value: (row) => row.created ?? undefined },
-    { id: 'issue', label: labels.issue, words: false, value: (row) => row.issue },
-  ]
+    const labels = words.contributor.columns
+
+    return [
+        { id: 'headset', label: labels.headset, words: true, value: (row) => row.headset },
+        ...attributeColumnsOf(submissionOf, words),
+        ...measureListSortColumnsFor<ContributorRow>(tool, words.measureList),
+        renderedColumnOf(submissionOf, words),
+        { id: 'sent', label: labels.sent, words: false, value: (row) => row.created ?? undefined },
+        { id: 'issue', label: labels.issue, words: false, value: (row) => row.issue },
+    ]
 }
 
 export const contributorGroupsOf = (entries: readonly ContributorEntry[], words: ContributorWords): ContributorGroup[] =>
-  tools
-    .map((tool) => ({
-      tool,
-      columns: contributorColumnsFor(tool, words),
-      rows: entries
-        .filter((listed) => listed.tool === tool)
-        .map(({ issue, headset, entry }) => {
-          const name = headsetName({ headset })
-          return {
-            issue,
-            submission: entry.submission,
-            headset: name,
-            href: routeHref({ page: 'headset', headset, measure: { tool, issue } }),
-            figures: measureListCells(entry.submission),
-            details: measureDetailsOf(entry.submission, name, words),
-            ...sentDetailsOf(entry),
-          }
-        }),
-    }))
-    .filter((group) => group.rows.length > 0)
+    tools
+        .map((tool) => ({
+            tool,
+            columns: contributorColumnsFor(tool, words),
+            rows: entries
+                .filter((listed) => listed.tool === tool)
+                .map(({ issue, headset, entry }) => {
+                    const name = headsetName({ headset })
+
+                    return {
+                        issue,
+                        submission: entry.submission,
+                        headset: name,
+                        href: routeHref({ page: 'headset', headset, measure: { tool, issue } }),
+                        figures: measureListCells(entry.submission),
+                        details: measureDetailsOf(entry.submission, name, words),
+                        ...sentDetailsOf(entry),
+                    }
+                }),
+        }))
+        .filter((group) => group.rows.length > 0)

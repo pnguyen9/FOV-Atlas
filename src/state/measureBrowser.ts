@@ -13,16 +13,16 @@ import type { AnswerModeStorage } from '../lib/answerModeMemory.ts'
 import type { MeasureEnvironment, XrSystemLike } from '../lib/xrSession.ts'
 
 export interface MeasureBrowser {
-  /** Resolves to undefined in a browser without WebXR. */
-  readonly xr: () => Promise<XrSystemLike | undefined>
-  /** WebXR with a WebGL context made on `canvas`, or null when the browser can't draw in a headset. */
-  readonly environmentOn: (canvas: HTMLCanvasElement) => Promise<MeasureEnvironment | null>
-  /** Null when the browser refuses access to its storage. */
-  readonly answerModeStorage: () => AnswerModeStorage | null
+    /** Resolves to undefined in a browser without WebXR. */
+    readonly xr: () => Promise<XrSystemLike | undefined>
+    /** WebXR with a WebGL context made on `canvas`, or null when the browser can't draw in a headset. */
+    readonly environmentOn: (canvas: HTMLCanvasElement) => Promise<MeasureEnvironment | null>
+    /** Null when the browser refuses access to its storage. */
+    readonly answerModeStorage: () => AnswerModeStorage | null
 }
 
 export const measureBrowserKey: InjectionKey<MeasureBrowser> = Symbol('measure browser')
 
 export function useMeasureBrowser(): MeasureBrowser {
-  return injectProvided(measureBrowserKey, 'measure browser')
+    return injectProvided(measureBrowserKey, 'measure browser')
 }

@@ -5,38 +5,38 @@ import { routeHref } from '../lib/hashRoute.ts'
 const words = useMessages().home
 
 const destinations = [
-  { href: routeHref({ page: 'compare', view: 'table' }), icon: '▦', ...words.compare },
-  { href: routeHref({ page: 'compare', view: 'radar' }), icon: '◎', ...words.radar },
-  { href: routeHref({ page: 'measure' }), icon: '◉', ...words.measure },
-  { href: routeHref({ page: 'submit', measure: null }), icon: '＋', ...words.submit },
-  { href: routeHref({ page: 'method', section: null }), icon: '?', ...words.method },
+    { href: routeHref({ page: 'compare', view: 'table' }), icon: '▦', ...words.compare },
+    { href: routeHref({ page: 'compare', view: 'radar' }), icon: '◎', ...words.radar },
+    { href: routeHref({ page: 'measure' }), icon: '◉', ...words.measure },
+    { href: routeHref({ page: 'submit', measure: null }), icon: '＋', ...words.submit },
+    { href: routeHref({ page: 'method', section: null }), icon: '?', ...words.method },
 ] as const
 </script>
 
 <template>
-  <div>
-    <div class="hero">
-      <h1>{{ words.heading }}</h1>
-      <p class="muted">
-        {{ words.intro }}
-      </p>
+    <div>
+        <div class="hero">
+            <h1>{{ words.heading }}</h1>
+            <p class="muted">
+                {{ words.intro }}
+            </p>
+        </div>
+        <div class="destinations">
+            <a
+                v-for="destination in destinations"
+                :key="destination.href"
+                class="destination"
+                :href="destination.href"
+            >
+                <span
+                    class="icon"
+                    aria-hidden="true"
+                >{{ destination.icon }}</span>
+                <b>{{ destination.title }}</b>
+                <span class="muted">{{ destination.text }}</span>
+            </a>
+        </div>
     </div>
-    <div class="destinations">
-      <a
-        v-for="destination in destinations"
-        :key="destination.href"
-        class="destination"
-        :href="destination.href"
-      >
-        <span
-          class="icon"
-          aria-hidden="true"
-        >{{ destination.icon }}</span>
-        <b>{{ destination.title }}</b>
-        <span class="muted">{{ destination.text }}</span>
-      </a>
-    </div>
-  </div>
 </template>
 
 <style scoped>

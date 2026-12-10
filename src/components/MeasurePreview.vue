@@ -25,72 +25,73 @@ const scale = computed(() => radialScale(scaleDegrees.value, radius))
 const rings = computed(() => ringsOf(scaleDegrees.value, scale.value, ringStepDegrees))
 
 const outline = (eye: EyeMeasure): string =>
-  shapePoints(eye, scale.value)
-    .map((point) => `${point.screenX.toFixed(1)},${point.screenY.toFixed(1)}`)
-    .join(' ')
+    shapePoints(eye, scale.value)
+        .map((point) => `${point.screenX.toFixed(1)},${point.screenY.toFixed(1)}`)
+        .join(' ')
 
 const outlines = computed(() => ({ left: outline(props.measures.left), right: outline(props.measures.right) }))
 const figures = computed(() => {
-  const binocular = bothEyeFiguresOf(props.measures)
-  return [
-    { label: words.figures.horizontal, value: binocular.horizontal },
-    { label: words.figures.vertical, value: binocular.vertical },
-    { label: words.figures.overlap, value: binocular.overlap },
-  ].filter((figure) => figure.value !== undefined)
+    const binocular = bothEyeFiguresOf(props.measures)
+
+    return [
+        { label: words.figures.horizontal, value: binocular.horizontal },
+        { label: words.figures.vertical, value: binocular.vertical },
+        { label: words.figures.overlap, value: binocular.overlap },
+    ].filter((figure) => figure.value !== undefined)
 })
 </script>
 
 <template>
-  <figure class="measure-preview">
-    <svg
-      viewBox="-100 -100 200 200"
-      role="img"
-      :aria-label="words.label"
-    >
-      <circle
-        v-for="ring in rings"
-        :key="ring.degrees"
-        class="ring"
-        :r="ring.radius"
-      />
-      <line
-        class="axis"
-        x1="-95"
-        y1="0"
-        x2="95"
-        y2="0"
-      />
-      <line
-        class="axis"
-        x1="0"
-        y1="-95"
-        x2="0"
-        y2="95"
-      />
-      <polygon
-        class="eye left-eye"
-        :points="outlines.left"
-      />
-      <polygon
-        class="eye right-eye"
-        :points="outlines.right"
-      />
-    </svg>
-    <figcaption>
-      <span class="legend left-eye">{{ words.leftEye }}</span>
-      <span class="legend right-eye">{{ words.rightEye }}</span>
-      <span class="muted small">{{ words.rings({ degrees: ringStepDegrees }) }}</span>
-    </figcaption>
-    <dl class="figures">
-      <div
-        v-for="figure in figures"
-        :key="figure.label"
-      >
-        <dt>{{ figure.label }}</dt>
-        <dd>{{ figure.value }}°</dd>
-      </div>
-    </dl>
-  </figure>
+    <figure class="measure-preview">
+        <svg
+            viewBox="-100 -100 200 200"
+            role="img"
+            :aria-label="words.label"
+        >
+            <circle
+                v-for="ring in rings"
+                :key="ring.degrees"
+                class="ring"
+                :r="ring.radius"
+            />
+            <line
+                class="axis"
+                x1="-95"
+                y1="0"
+                x2="95"
+                y2="0"
+            />
+            <line
+                class="axis"
+                x1="0"
+                y1="-95"
+                x2="0"
+                y2="95"
+            />
+            <polygon
+                class="eye left-eye"
+                :points="outlines.left"
+            />
+            <polygon
+                class="eye right-eye"
+                :points="outlines.right"
+            />
+        </svg>
+        <figcaption>
+            <span class="legend left-eye">{{ words.leftEye }}</span>
+            <span class="legend right-eye">{{ words.rightEye }}</span>
+            <span class="muted small">{{ words.rings({ degrees: ringStepDegrees }) }}</span>
+        </figcaption>
+        <dl class="figures">
+            <div
+                v-for="figure in figures"
+                :key="figure.label"
+            >
+                <dt>{{ figure.label }}</dt>
+                <dd>{{ figure.value }}°</dd>
+            </div>
+        </dl>
+    </figure>
 </template>
 
 <style scoped>

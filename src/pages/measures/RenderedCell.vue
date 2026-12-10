@@ -10,7 +10,7 @@ const words = useMessages().ceiling
 </script>
 
 <template>
-  <td class="text-cell">
-    {{ words.source[submission.ceiling.source] }}<span class="tag">{{ words.cornerMask[cornerMaskReportOf(submission)] }}</span>
-  </td>
+    <td class="text-cell">
+        {{ words.source[submission.ceiling.source] }}<span class="tag">{{ words.cornerMask[cornerMaskReportOf(submission)] }}</span>
+    </td>
 </template>

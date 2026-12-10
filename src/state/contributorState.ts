@@ -11,9 +11,9 @@ import { noFilters, type FilterChoices } from '../lib/fovStats.ts'
 import { unsorted, type ListSort } from '../lib/listSort.ts'
 
 export interface ContributorChoices {
-  filters: FilterChoices
-  /** One order for every tool's table; a column a tool's table lacks keeps that table's own order. */
-  sort: ListSort
+    filters: FilterChoices
+    /** One order for every tool's table; a column a tool's table lacks keeps that table's own order. */
+    sort: ListSort
 }
 
 export const createContributorState = (): ContributorChoices => reactive<ContributorChoices>({ filters: noFilters(), sort: unsorted })
@@ -22,9 +22,9 @@ export const contributorStateKey: InjectionKey<ContributorChoices> = Symbol('con
 
 /** Shares `state` with every component below the caller's. */
 export function provideContributorState(state: ContributorChoices): void {
-  provide(contributorStateKey, state)
+    provide(contributorStateKey, state)
 }
 
 export function useContributorState(): ContributorChoices {
-  return injectProvided(contributorStateKey, 'contributor state')
+    return injectProvided(contributorStateKey, 'contributor state')
 }

@@ -1,4 +1,5 @@
 import pluginVue from 'eslint-plugin-vue'
+import stylistic from '@stylistic/eslint-plugin'
 import pluginSecurity from 'eslint-plugin-security'
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript'
 
@@ -10,9 +11,9 @@ const domRestriction = (property) => ({ property, message: 'Render through Vue t
  * no-restricted-imports doesn't see.
  */
 const layerBan = (name, message) => ({
-  pattern: { group: [`**/${name}/**`, `**/${name}`], message },
-  source: `(^|[/])${name}([/]|$)`,
-  message,
+    pattern: { group: [`**/${name}/**`, `**/${name}`], message },
+    source: `(^|[/])${name}([/]|$)`,
+    message,
 })
 
 const pagesBan = layerBan('pages', 'Shared code never imports from a page; take what it needs as a parameter.')
@@ -21,16 +22,19 @@ const stateBan = layerBan('state', 'Only views read the visit\'s state; take wha
 // The library and the state hand out codes and numbers; the pages and components word them with `useMessages()`.
 const i18nBan = layerBan('i18n', 'Return a code here and word it in a page or component with `useMessages()`.')
 // Pages and components reach the browser through the injected `useMeasureBrowser()` and `usePageBrowser()`, so tests can fake them.
-const platformBan = layerBan('platform', 'Reach the browser with `useMeasureBrowser()` or `usePageBrowser()` from src/state; only src/main.ts binds src/platform.')
+const platformBan = layerBan(
+    'platform',
+    'Reach the browser with `useMeasureBrowser()` or `usePageBrowser()` from src/state; only src/main.ts binds src/platform.',
+)
 // The library is plain TypeScript; reactivity and lifecycle hooks belong in src/state or a presenter.
 const vueMessage = 'src/lib is framework free; put reactive code in src/state or a presenter.'
 const vueBan = { pattern: { group: ['vue', '@vue/*'], message: vueMessage }, source: '^(vue|@vue[/].*)$', message: vueMessage }
 
 // Components and pages read data through the injected `useDataSource()`, so tests can serve it from memory.
 const dataSourceImport = {
-  group: ['**/lib/siteData', '**/lib/siteData.ts', '**/lib/publishedFiles', '**/lib/publishedFiles.ts'],
-  importNames: ['createDataSource', 'createPublishedFiles'],
-  message: 'Read data with `useDataSource()` from src/state/dataSource.ts.',
+    group: ['**/lib/siteData', '**/lib/siteData.ts', '**/lib/publishedFiles', '**/lib/publishedFiles.ts'],
+    importNames: ['createDataSource', 'createPublishedFiles'],
+    message: 'Read data with `useDataSource()` from src/state/dataSource.ts.',
 }
 
 // The dynamic import bans read the path, so a path computed at run time would slip past them.
@@ -38,187 +42,219 @@ const computedImport = { selector: "ImportExpression[source.type!='Literal']", m
 
 /** The import rules of one folder: its layer bans, static and dynamic, and any extra static patterns and syntax bans. */
 const importRules = (bans, { extraPatterns = [], extraSyntax = [] } = {}) => ({
-  'no-restricted-imports': ['error', { patterns: [...bans.map((ban) => ban.pattern), ...extraPatterns] }],
-  'no-restricted-syntax': [
-    'error',
-    computedImport,
-    ...bans.map((ban) => ({ selector: `ImportExpression[source.value=/${ban.source}/]`, message: ban.message })),
-    ...extraSyntax,
-  ],
+    'no-restricted-imports': ['error', { patterns: [...bans.map((ban) => ban.pattern), ...extraPatterns] }],
+    'no-restricted-syntax': [
+        'error',
+        computedImport,
+        ...bans.map((ban) => ({ selector: `ImportExpression[source.value=/${ban.source}/]`, message: ban.message })),
+        ...extraSyntax,
+    ],
 })
 
 const fetchGlobal = { name: 'fetch', message: 'Read data with `useDataSource()`; only src/main.ts binds fetch.' }
 
 // The browser's globals, which src/platform wraps and src/main.ts binds.
 const browserGlobalNames = [
-  'window',
-  'self',
-  'globalThis',
-  'document',
-  'navigator',
-  'location',
-  'history',
-  'localStorage',
-  'sessionStorage',
-  'indexedDB',
-  'screen',
-  'matchMedia',
-  'requestAnimationFrame',
-  'cancelAnimationFrame',
-  'requestIdleCallback',
-  'cancelIdleCallback',
-  'queueMicrotask',
-  'setTimeout',
-  'setInterval',
-  'clearTimeout',
-  'clearInterval',
-  'performance',
-  'crypto',
-  'alert',
-  'confirm',
-  'prompt',
-  'XMLHttpRequest',
-  'WebSocket',
-  'addEventListener',
-  'removeEventListener',
-  'scrollTo',
-  'open',
-  'print',
+    'window',
+    'self',
+    'globalThis',
+    'document',
+    'navigator',
+    'location',
+    'history',
+    'localStorage',
+    'sessionStorage',
+    'indexedDB',
+    'screen',
+    'matchMedia',
+    'requestAnimationFrame',
+    'cancelAnimationFrame',
+    'requestIdleCallback',
+    'cancelIdleCallback',
+    'queueMicrotask',
+    'setTimeout',
+    'setInterval',
+    'clearTimeout',
+    'clearInterval',
+    'performance',
+    'crypto',
+    'alert',
+    'confirm',
+    'prompt',
+    'XMLHttpRequest',
+    'WebSocket',
+    'addEventListener',
+    'removeEventListener',
+    'scrollTo',
+    'open',
+    'print',
 ]
 // The clock and the random source are outside inputs too: src/lib takes them as parameters, so its results are repeatable.
 const libClockMessage = 'src/lib is pure; take the time or the random value as a parameter.'
 const libClockProperties = [
-  { object: 'Date', property: 'now', message: libClockMessage },
-  { object: 'Math', property: 'random', message: libClockMessage },
+    { object: 'Date', property: 'now', message: libClockMessage },
+    { object: 'Math', property: 'random', message: libClockMessage },
 ]
 const libClockSyntax = [{ selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: libClockMessage }]
 const browserGlobals = (message) => browserGlobalNames.map((name) => ({ name, message }))
 const libGlobals = browserGlobals('src/lib is pure; take the browser object as a parameter and bind it in src/main.ts.')
 // Views reach the browser through seams the app roots bind, so tests can fake every side effect.
 const viewGlobals = browserGlobals(
-  'Reach the browser through `useNavigate()`, `usePageBrowser()` or `useMeasureBrowser()` from src/state, which the app roots bind; a template ref covers focus, measuring and scrolling.',
+    'Reach the browser through `useNavigate()`, `usePageBrowser()` or `useMeasureBrowser()` from src/state, which the app roots bind; a template ref covers focus, measuring and scrolling.',
 )
 
 /** The rules of a view folder: its layer bans, and data and the browser reached only through what the app roots provide. */
 const viewRules = (bans) => ({
-  ...importRules(bans, { extraPatterns: [dataSourceImport] }),
-  'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals],
+    ...importRules(bans, { extraPatterns: [dataSourceImport] }),
+    'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals],
 })
 
 const restrictedProperties = [
-  { object: 'document', ...domRestriction('write') },
-  ...[
-    'innerHTML',
-    'outerHTML',
-    'insertAdjacentHTML',
-    'querySelector',
-    'querySelectorAll',
-    'getElementById',
-    'getElementsByClassName',
-    'getElementsByTagName',
-  ].map(domRestriction),
-  // The bare global is restricted below, outside the app root.
-  ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: 'Read data with `useDataSource()`.' })),
-  // Files to download are served by src/platform/browserPage.ts, through `usePageBrowser()`.
-  ...['createObjectURL', 'revokeObjectURL'].map((property) => ({ object: 'URL', property, message: 'Serve a file with `usePageBrowser().fileUrlOf`.' })),
+    { object: 'document', ...domRestriction('write') },
+    ...[
+        'innerHTML',
+        'outerHTML',
+        'insertAdjacentHTML',
+        'querySelector',
+        'querySelectorAll',
+        'getElementById',
+        'getElementsByClassName',
+        'getElementsByTagName',
+    ].map(domRestriction),
+    // The bare global is restricted below, outside the app root.
+    ...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'fetch', message: 'Read data with `useDataSource()`.' })),
+    // Files to download are served by src/platform/browserPage.ts, through `usePageBrowser()`.
+    ...['createObjectURL', 'revokeObjectURL'].map((property) => ({ object: 'URL', property, message: 'Serve a file with `usePageBrowser().fileUrlOf`.' })),
 ]
 
 // Symbols and the site's name read the same in every language.
 const bareStringAllowlist = [
-  ...['(', ')', ',', '.', '&', '+', '-', '=', '*', '/', '%', '!', '?', ':', '[', ']', '{', '}', '<', '>'],
-  ...['•', '‐', '–', '—', '−', '|', '°'],
-  '/^(?:FOV|Atlas|FOV Atlas)$/',
+    ...['(', ')', ',', '.', '&', '+', '-', '=', '*', '/', '%', '!', '?', ':', '[', ']', '{', '}', '<', '>'],
+    ...['•', '‐', '–', '—', '−', '|', '°'],
+    '/^(?:FOV|Atlas|FOV Atlas)$/',
 ]
 
 // The rule's own attributes, and the props that become a control's accessible name or visible text.
 const bareStringAttributes = {
-  '/.+/': ['title', 'aria-label', 'aria-description', 'aria-placeholder', 'aria-roledescription', 'aria-valuetext'],
-  input: ['placeholder'],
-  textarea: ['placeholder'],
-  img: ['alt'],
-  SegmentedControl: ['label'],
-  RadarPanel: ['empty-text'],
+    '/.+/': ['title', 'aria-label', 'aria-description', 'aria-placeholder', 'aria-roledescription', 'aria-valuetext'],
+    input: ['placeholder'],
+    textarea: ['placeholder'],
+    img: ['alt'],
+    SegmentedControl: ['label'],
+    RadarPanel: ['empty-text'],
 }
 
 export default defineConfigWithVueTs(
-  { ignores: ['dist/**', 'coverage/**', 'docs/mockup/**'] },
-  pluginVue.configs['flat/recommended-error'],
-  vueTsConfigs.strictTypeChecked,
-  pluginSecurity.configs.recommended,
-  {
-    rules: {
-      'no-eval': 'error',
-      'no-restricted-properties': ['error', ...restrictedProperties],
-      'id-length': ['error', { min: 2, exceptions: ['_'] }],
+    { ignores: ['dist/**', 'coverage/**', 'docs/mockup/**'] },
+    pluginVue.configs['flat/recommended-error'],
+    vueTsConfigs.strictTypeChecked,
+    pluginSecurity.configs.recommended,
+    {
+        rules: {
+            'no-eval': 'error',
+            'no-restricted-properties': ['error', ...restrictedProperties],
+            'id-length': ['error', { min: 2, exceptions: ['_'] }],
+            // 160 keeps two files side by side on one screen; a line holding nothing but a string is text that stays whole.
+            'max-len': ['error', { code: 160, ignoreUrls: true, ignorePattern: '^\\s*([\'"`]).*\\1,?$' }],
+        },
     },
-  },
-  {
-    // The app root binds the network once, in src/main.ts; everything else reads the files it provides.
-    files: ['src/**'],
-    ignores: ['src/main.ts'],
-    rules: {
-      'no-restricted-globals': ['error', fetchGlobal],
+    {
+        plugins: { '@stylistic': stylistic },
+        rules: {
+            '@stylistic/indent': ['error', 4, { SwitchCase: 1 }],
+            'vue/html-indent': ['error', 4],
+            // Parameters or arguments broken over lines go one per line, the parentheses on lines of their own.
+            '@stylistic/function-paren-newline': ['error', 'multiline-arguments'],
+            '@stylistic/function-call-argument-newline': ['error', 'consistent'],
+            // A blank line sets apart each statement that opens a block, and the declarations before the logic that uses them.
+            '@stylistic/padding-line-between-statements': [
+                'error',
+                { blankLine: 'always', prev: '*', next: ['if', 'for', 'while', 'do', 'switch', 'try', 'block'] },
+                { blankLine: 'always', prev: ['const', 'let', 'var'], next: '*' },
+                { blankLine: 'any', prev: ['const', 'let', 'var'], next: ['const', 'let', 'var'] },
+            ],
+        },
     },
-  },
-  {
-    // Dependencies point inward: pages → components → state → lib. src/i18n sits beside state and
-    // src/platform beside the app root, the one place that binds it.
-    files: ['src/lib/**'],
-    rules: {
-      ...importRules([pagesBan, componentsBan, stateBan, i18nBan, platformBan, vueBan], { extraSyntax: libClockSyntax }),
-      'no-restricted-globals': ['error', fetchGlobal, ...libGlobals],
-      'no-restricted-properties': ['error', ...restrictedProperties, ...libClockProperties],
+    {
+        // A Vue file's script is indented by the Vue rule, which knows where the <script> block starts.
+        files: ['**/*.vue'],
+        rules: {
+            '@stylistic/indent': 'off',
+            'vue/script-indent': ['error', 4, { switchCase: 1 }],
+        },
     },
-  },
-  {
-    files: ['src/state/**'],
-    rules: importRules([pagesBan, componentsBan, i18nBan, platformBan]),
-  },
-  {
-    files: ['src/platform/**'],
-    rules: {
-      ...importRules([pagesBan, componentsBan, stateBan, i18nBan]),
-      // The adapters implement interfaces src/lib declares and call none of its code, so domain logic never hides in an adapter.
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        { patterns: [{ group: ['**/lib/**', '**/lib'], allowTypeImports: true, message: 'src/platform may import lib types only.' }] },
-      ],
+    {
+        // Written by `npm run messages`, one line per message.
+        files: ['src/i18n/generated/**'],
+        rules: { 'max-len': 'off' },
     },
-  },
-  {
-    files: ['src/i18n/**'],
-    rules: importRules([pagesBan, componentsBan, stateBan, platformBan]),
-  },
-  {
-    files: ['src/components/**'],
-    rules: viewRules([pagesBan, platformBan]),
-  },
-  {
-    files: ['src/pages/**'],
-    rules: viewRules([platformBan]),
-  },
-  {
-    // Size guards: each limit sits just above the largest file, function or branching in src when it was set, so it stops regressions.
-    files: ['src/**/*.ts', 'src/**/*.vue'],
-    // Written by `npm run messages`, one line per message.
-    ignores: ['src/i18n/generated/**'],
-    rules: {
-      'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],
-      'max-lines-per-function': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
-      complexity: ['error', 30],
+    {
+        // The app root binds the network once, in src/main.ts; everything else reads the files it provides.
+        files: ['src/**'],
+        ignores: ['src/main.ts'],
+        rules: {
+            'no-restricted-globals': ['error', fetchGlobal],
+        },
     },
-  },
-  {
-    // Every template's words come from messages/en.json, so a bare word in one is a missed message.
-    files: ['src/**/*.vue'],
-    // How it works is a long explanation that stays one page per language.
-    ignores: ['src/pages/HowItWorksPage.vue'],
-    rules: { 'vue/no-bare-strings-in-template': ['error', { allowlist: bareStringAllowlist, attributes: bareStringAttributes }] },
-  },
-  {
-    // Pieces of the radar's <svg> whose template has no <svg> around it: the rule then takes an SVG
-    // <text> for an HTML element, and the line breaks it asks for would become part of the text.
-    files: ['src/components/radar/RadarGrid.vue', 'src/components/radar/RadarTooltip.vue'],
-    rules: { 'vue/multiline-html-element-content-newline': ['error', { ignores: ['text'] }] },
-  },
+    {
+        // Dependencies point inward: pages → components → state → lib. src/i18n sits beside state and
+        // src/platform beside the app root, the one place that binds it.
+        files: ['src/lib/**'],
+        rules: {
+            ...importRules([pagesBan, componentsBan, stateBan, i18nBan, platformBan, vueBan], { extraSyntax: libClockSyntax }),
+            'no-restricted-globals': ['error', fetchGlobal, ...libGlobals],
+            'no-restricted-properties': ['error', ...restrictedProperties, ...libClockProperties],
+        },
+    },
+    {
+        files: ['src/state/**'],
+        rules: importRules([pagesBan, componentsBan, i18nBan, platformBan]),
+    },
+    {
+        files: ['src/platform/**'],
+        rules: {
+            ...importRules([pagesBan, componentsBan, stateBan, i18nBan]),
+            // The adapters implement interfaces src/lib declares and call none of its code, so domain logic never hides in an adapter.
+            '@typescript-eslint/no-restricted-imports': [
+                'error',
+                { patterns: [{ group: ['**/lib/**', '**/lib'], allowTypeImports: true, message: 'src/platform may import lib types only.' }] },
+            ],
+        },
+    },
+    {
+        files: ['src/i18n/**'],
+        rules: importRules([pagesBan, componentsBan, stateBan, platformBan]),
+    },
+    {
+        files: ['src/components/**'],
+        rules: viewRules([pagesBan, platformBan]),
+    },
+    {
+        files: ['src/pages/**'],
+        rules: viewRules([platformBan]),
+    },
+    {
+        // Size guards: each limit sits just above the largest file, function or branching in src when it was set, so it stops regressions.
+        files: ['src/**/*.ts', 'src/**/*.vue'],
+        // Written by `npm run messages`, one line per message.
+        ignores: ['src/i18n/generated/**'],
+        rules: {
+            'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],
+            'max-lines-per-function': ['error', { max: 250, skipBlankLines: true, skipComments: true }],
+            complexity: ['error', 30],
+        },
+    },
+    {
+        // Every template's words come from messages/en.json, so a bare word in one is a missed message.
+        files: ['src/**/*.vue'],
+        // How it works is a long explanation that stays one page per language.
+        ignores: ['src/pages/HowItWorksPage.vue'],
+        rules: { 'vue/no-bare-strings-in-template': ['error', { allowlist: bareStringAllowlist, attributes: bareStringAttributes }] },
+    },
+    {
+        // Pieces of the radar's <svg> whose template has no <svg> around it: the rule then takes an SVG
+        // <text> for an HTML element, and the line breaks it asks for would become part of the text.
+        files: ['src/components/radar/RadarGrid.vue', 'src/components/radar/RadarTooltip.vue'],
+        rules: { 'vue/multiline-html-element-content-newline': ['error', { ignores: ['text'] }] },
+    },
 )

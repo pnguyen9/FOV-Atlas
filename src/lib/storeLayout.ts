@@ -17,7 +17,7 @@ export const indexPath = `${dataRoot}/index.json`
 /** A page fills up to this many entries; the site loads a headset's submissions one page at a time. */
 export const entriesPerPage = 100
 export const pagePath = (tool: Tool, headset: string, page: number): string =>
-  `${dataRoot}/submissions/${tool}/${headset}/${String(page)}.json`
+    `${dataRoot}/submissions/${tool}/${headset}/${String(page)}.json`
 export const aggregatePath = (tool: Tool, headset: string): string => `${dataRoot}/aggregates/${tool}/${headset}.json`
 
 /** Issue numbers per lookup file, so that finding an issue reads one small file. */
@@ -32,10 +32,12 @@ export const lookupPath = (lookup: number): string => `${lookupRoot}/${String(lo
  * `dataRoot` or `lookupRoot`. Null for any other path, which was not built here.
  */
 export function dataRootOf(path: string): string | null {
-  const root = [dataRoot, lookupRoot].find((candidate) => path.startsWith(`${candidate}/`))
-  if (root === undefined || !path.endsWith('.json')) return null
-  const segments = path.slice(root.length + 1, -'.json'.length).split('/')
-  return segments.every((segment) => /^[a-z0-9-]+$/.test(segment)) ? root : null
+    const root = [dataRoot, lookupRoot].find((candidate) => path.startsWith(`${candidate}/`))
+
+    if (root === undefined || !path.endsWith('.json')) return null
+    const segments = path.slice(root.length + 1, -'.json'.length).split('/')
+
+    return segments.every((segment) => /^[a-z0-9-]+$/.test(segment)) ? root : null
 }
 
 /**

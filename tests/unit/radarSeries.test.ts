@@ -14,83 +14,127 @@ const words = messages.radar.series
 const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }
 const average = renderedAverageOf('bigscreen-beyond-2', [atlasBeyond, atlasBeyondSecond])
 const combinedOf = (tool: Tool, submission: typeof atlasBeyond) =>
-  combineCells(aggregatePages(tool, submission.headset, [withEntry(emptyPage(tool, submission.headset, 0), 1, { author: 'someone', submission })]), anyFilters)
+    combineCells(
+        aggregatePages(tool, submission.headset, [withEntry(emptyPage(tool, submission.headset, 0), 1, { author: 'someone', submission })]),
+        anyFilters,
+    )
 
 const groupOf = (tool: Tool, submission: typeof atlasBeyond, loaded: Parameters<typeof aggregateSeries>[0]['average']) =>
-  aggregateSeries({
-    words,
-    key: 'beyond',
-    name: 'Beyond',
-    colour: 1,
-    combined: combinedOf(tool, submission),
-    seeText: 'the mean',
-    tool,
-    average: loaded,
-  })
+    aggregateSeries({
+        words,
+        key: 'beyond',
+        name: 'Beyond',
+        colour: 1,
+        combined: combinedOf(tool, submission),
+        seeText: 'the mean',
+        tool,
+        average: loaded,
+    })
 
 describe('aggregateSeries', () => {
-  it('outlines a group with its model’s averaged pictures, from the head', () => {
-    const series = groupOf('atlas', atlasBeyond, { ok: true, value: average })
-    expect(series.rendered).toEqual(averagedHeadFrame(average))
-    expect(series.renderedNote).toBe('Beyond: model average over 2 FOV Atlas measures')
-    expect(series.label).toBe('Beyond · mean (n=1)')
-  })
+    it('outlines a group with its model’s averaged pictures, from the head', () => {
+        const series = groupOf('atlas', atlasBeyond, { ok: true, value: average })
 
-  it('outlines a VR Headset Picker group from the centre of each picture', () => {
-    expect(groupOf('vrhp', vrhpBeyond, { ok: true, value: average }).rendered).toEqual(averagedPictureFrame(average))
-  })
+        expect(series.rendered).toEqual(averagedHeadFrame(average))
+        expect(series.renderedNote).toBe('Beyond: model average over 2 FOV Atlas measures')
+        expect(series.label).toBe('Beyond · mean (n=1)')
+    })
 
-  it('never outlines a WIMFOV group, even with an average at hand', () => {
-    const series = groupOf('wimfov', wimfovBeyond, { ok: true, value: average })
-    expect(series.rendered).toBeUndefined()
-    expect(series.renderedNote).toBe('')
-    expect(series.unitDifference).toBeNull()
-  })
+    it('outlines a VR Headset Picker group from the centre of each picture', () => {
+        expect(groupOf('vrhp', vrhpBeyond, { ok: true, value: average }).rendered).toEqual(averagedPictureFrame(average))
+    })
 
-  it.each([
-    ['while it loads', null, "Beyond: loading the model's average rendered field of view…"],
-    ['when it fails', { ok: false, error: 'network' } as const, "Beyond: the model's average rendered field of view couldn't be loaded. Try again in a moment"],
-    ['when the model has none', { ok: true, value: null } as const, 'Beyond: no average yet: it needs a FOV Atlas measure without driver tuning'],
-  ])('says why there is no outline %s', (_description, loaded, note) => {
-    const series = groupOf('atlas', atlasBeyond, loaded)
-    expect(series.rendered).toBeUndefined()
-    expect(series.renderedNote).toBe(note)
-  })
+    it('never outlines a WIMFOV group, even with an average at hand', () => {
+        const series = groupOf('wimfov', wimfovBeyond, { ok: true, value: average })
 
-  it('draws a group only through its mean', () => {
-    const combined = combinedOf('vrhp', vrhpBeyond)
-    const series = aggregateSeries({ words, key: 'beyond', name: 'Beyond', colour: 1, combined, seeText: '', tool: 'vrhp', average: null })
-    expect([series.label, series.measures, series.drawn]).toEqual(['Beyond · mean (n=1)', null, null])
-    expect([series.meanLabel, series.meanMeasures]).toEqual(['Beyond · mean (n=1)', meanShapeOf(combined.stats)])
-  })
+        expect(series.rendered).toBeUndefined()
+        expect(series.renderedNote).toBe('')
+        expect(series.unitDifference).toBeNull()
+    })
 
-  it('says when no measure matches, or when the figures could not be loaded', () => {
-    const options = { words, key: 'beyond', name: 'Beyond', colour: 1, seeText: '', tool: 'atlas', average: null } as const
-    const empty = aggregateSeries({ ...options, combined: { count: 0, stats: { left: {}, right: {}, figures: {}, leaders: {} } } })
-    expect([empty.label, empty.measures, empty.meanMeasures, empty.meanLabel]).toEqual(['Beyond · no matching measure', null, null, ''])
-    expect(aggregateSeries({ ...options, combined: null }).label).toBe("Beyond · couldn't load")
-  })
+    it.each([
+        ['while it loads', null, "Beyond: loading the model's average rendered field of view…"],
+        [
+            'when it fails',
+            { ok: false, error: 'network' } as const,
+            "Beyond: the model's average rendered field of view couldn't be loaded. Try again in a moment",
+        ],
+        ['when the model has none', { ok: true, value: null } as const, 'Beyond: no average yet: it needs a FOV Atlas measure without driver tuning'],
+    ])('says why there is no outline %s', (_description, loaded, note) => {
+        const series = groupOf('atlas', atlasBeyond, loaded)
+
+        expect(series.rendered).toBeUndefined()
+        expect(series.renderedNote).toBe(note)
+    })
+
+    it('draws a group only through its mean', () => {
+        const combined = combinedOf('vrhp', vrhpBeyond)
+        const series = aggregateSeries({ words, key: 'beyond', name: 'Beyond', colour: 1, combined, seeText: '', tool: 'vrhp', average: null })
+
+        expect([series.label, series.measures, series.drawn]).toEqual(['Beyond · mean (n=1)', null, null])
+        expect([series.meanLabel, series.meanMeasures]).toEqual(['Beyond · mean (n=1)', meanShapeOf(combined.stats)])
+    })
+
+    it('says when no measure matches, or when the figures could not be loaded', () => {
+        const options = { words, key: 'beyond', name: 'Beyond', colour: 1, seeText: '', tool: 'atlas', average: null } as const
+        const empty = aggregateSeries({ ...options, combined: { count: 0, stats: { left: {}, right: {}, figures: {}, leaders: {} } } })
+
+        expect([empty.label, empty.measures, empty.meanMeasures, empty.meanLabel]).toEqual(['Beyond · no matching measure', null, null, ''])
+        expect(aggregateSeries({ ...options, combined: null }).label).toBe("Beyond · couldn't load")
+    })
 })
 
 describe('measureSeries', () => {
-  it('outlines a single measure with what its own headset reported', () => {
-    const series = measureSeries({ words, key: '7', label: 'someone · issue #7', name: 'someone #7', colour: 2, seeText: 'it', submission: atlasBeyond, ownOutline: true })
-    expect(series.rendered).toEqual(renderedFrameOf(atlasBeyond))
-    expect(series.renderedNote).toBe('someone #7: read from the headset while measuring')
-    expect([series.meanMeasures, series.meanLabel, series.drawn]).toEqual([null, '', null])
-  })
+    it('outlines a single measure with what its own headset reported', () => {
+        const series = measureSeries({
+            words,
+            key: '7',
+            label: 'someone · issue #7',
+            name: 'someone #7',
+            colour: 2,
+            seeText: 'it',
+            submission: atlasBeyond,
+            ownOutline: true,
+        })
 
-  it('draws no outline of its own beside its group, and names the measure it draws', () => {
-    const drawn = { issue: 7, author: 'someone' }
-    const series = measureSeries({ words, key: '7', label: 'Beyond', name: 'Beyond', colour: 2, seeText: 'it', submission: atlasBeyond, ownOutline: false, drawn })
-    expect([series.rendered, series.renderedNote, series.drawn]).toEqual([undefined, '', drawn])
-  })
+        expect(series.rendered).toEqual(renderedFrameOf(atlasBeyond))
+        expect(series.renderedNote).toBe('someone #7: read from the headset while measuring')
+        expect([series.meanMeasures, series.meanLabel, series.drawn]).toEqual([null, '', null])
+    })
 
-  it.each([
-    [vrhpBeyond, 'you: the link gives only totals, no outline'],
-    [wimfovBeyond, 'you: not recorded with this measure'],
-  ])('words where a measure’s outline comes from', (submission, note) => {
-    const series = measureSeries({ words, key: '-1', label: 'you', name: 'you', colour: 3, dashed: true, seeText: 'your measure', submission, ownOutline: true })
-    expect([series.renderedNote, series.dashed]).toEqual([note, true])
-  })
+    it('draws no outline of its own beside its group, and names the measure it draws', () => {
+        const drawn = { issue: 7, author: 'someone' }
+        const series = measureSeries({
+            words,
+            key: '7',
+            label: 'Beyond',
+            name: 'Beyond',
+            colour: 2,
+            seeText: 'it',
+            submission: atlasBeyond,
+            ownOutline: false,
+            drawn,
+        })
+
+        expect([series.rendered, series.renderedNote, series.drawn]).toEqual([undefined, '', drawn])
+    })
+
+    it.each([
+        [vrhpBeyond, 'you: the link gives only totals, no outline'],
+        [wimfovBeyond, 'you: not recorded with this measure'],
+    ])('words where a measure’s outline comes from', (submission, note) => {
+        const series = measureSeries({
+            words,
+            key: '-1',
+            label: 'you',
+            name: 'you',
+            colour: 3,
+            dashed: true,
+            seeText: 'your measure',
+            submission,
+            ownOutline: true,
+        })
+
+        expect([series.renderedNote, series.dashed]).toEqual([note, true])
+    })
 })

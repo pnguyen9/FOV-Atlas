@@ -22,31 +22,32 @@ export type AttributeColumnId = (typeof attributeColumnIds)[number]
  * order; face fits sort from one end of their scale to the other.
  */
 export function attributeColumnsOf<Row>(submissionOf: (row: Row) => Submission, { measureList, measureLabels }: AttributeWords): MeasureListSortColumn<Row>[] {
-  const attributes = measureLabels.attributes
-  const columnOf = (id: AttributeColumnId): MeasureListSortColumn<Row> => {
-    switch (id) {
-      case 'eyeDepth':
-        return { id, label: attributes.eyeDepth, words: true, value: (row) => eyeDepths.indexOf(submissionOf(row).face.eyeDepth) }
-      case 'noseBridge':
-        return { id, label: attributes.noseBridge, words: true, value: (row) => noseBridges.indexOf(submissionOf(row).face.noseBridge) }
-      case 'tuning':
-        return { id, label: attributes.tuning, words: true, value: (row) => wordsFor(measureLabels.tunings, tuningOf(submissionOf(row))) }
-      case 'gaze':
-        return { id, label: attributes.gaze, words: true, value: (row) => wordsFor(measureLabels.gazes, submissionOf(row).gaze) }
-      case 'ipd':
-        return { id, label: measureList.columns.ipd, words: false, value: (row) => submissionOf(row).ipd ?? undefined }
+    const attributes = measureLabels.attributes
+    const columnOf = (id: AttributeColumnId): MeasureListSortColumn<Row> => {
+        switch (id) {
+            case 'eyeDepth':
+                return { id, label: attributes.eyeDepth, words: true, value: (row) => eyeDepths.indexOf(submissionOf(row).face.eyeDepth) }
+            case 'noseBridge':
+                return { id, label: attributes.noseBridge, words: true, value: (row) => noseBridges.indexOf(submissionOf(row).face.noseBridge) }
+            case 'tuning':
+                return { id, label: attributes.tuning, words: true, value: (row) => wordsFor(measureLabels.tunings, tuningOf(submissionOf(row))) }
+            case 'gaze':
+                return { id, label: attributes.gaze, words: true, value: (row) => wordsFor(measureLabels.gazes, submissionOf(row).gaze) }
+            case 'ipd':
+                return { id, label: measureList.columns.ipd, words: false, value: (row) => submissionOf(row).ipd ?? undefined }
+        }
     }
-  }
-  return attributeColumnIds.map(columnOf)
+
+    return attributeColumnIds.map(columnOf)
 }
 
 /** The column saying where a measure's rendered field of view came from. */
 export const renderedColumnOf = <Row>(
-  submissionOf: (row: Row) => Submission,
-  { measureList, ceiling }: Pick<Messages, 'measureList' | 'ceiling'>,
+    submissionOf: (row: Row) => Submission,
+    { measureList, ceiling }: Pick<Messages, 'measureList' | 'ceiling'>,
 ): MeasureListSortColumn<Row> => ({
-  id: 'rendered',
-  label: measureList.columns.rendered,
-  words: true,
-  value: (row) => wordsFor(ceiling.source, submissionOf(row).ceiling.source),
+    id: 'rendered',
+    label: measureList.columns.rendered,
+    words: true,
+    value: (row) => wordsFor(ceiling.source, submissionOf(row).ceiling.source),
 })

@@ -11,26 +11,26 @@ import type { Messages } from '../../i18n/messages.ts'
 import type { EyeMeasures, Tool } from '../../lib/submission.ts'
 
 export interface ShapeFigure {
-  readonly id: SizeColumnId
-  readonly label: string
-  /** Formatted as the table formats it, a dash when the shape lacks it. */
-  readonly value: string
+    readonly id: SizeColumnId
+    readonly label: string
+    /** Formatted as the table formats it, a dash when the shape lacks it. */
+    readonly value: string
 }
 
 export interface ShapeFigureLine {
-  /** The key of the curve the line stands for. */
-  readonly key: string
-  readonly colourClass: string
-  readonly name: string
-  readonly figures: readonly ShapeFigure[]
+    /** The key of the curve the line stands for. */
+    readonly key: string
+    readonly colourClass: string
+    readonly name: string
+    readonly figures: readonly ShapeFigure[]
 }
 
 export interface ShapeFigureOptions {
-  readonly tool: Tool
-  readonly series: readonly RadarSeries[]
-  /** The radar's options, which decide the shapes it draws. */
-  readonly radar: DrawnShapeSettings
-  readonly labels: Messages['compare']['shapeFigures']['labels']
+    readonly tool: Tool
+    readonly series: readonly RadarSeries[]
+    /** The radar's options, which decide the shapes it draws. */
+    readonly radar: DrawnShapeSettings
+    readonly labels: Messages['compare']['shapeFigures']['labels']
 }
 
 /**
@@ -40,18 +40,20 @@ export interface ShapeFigureOptions {
  * line, as it has none on the radar.
  */
 export function shapeFigureLines({ tool, series, radar, labels }: ShapeFigureOptions): ShapeFigureLine[] {
-  const columns = sizeColumnsFor(tool, labels)
-  const lineOf = (key: string, colour: number, name: string, measures: EyeMeasures): ShapeFigureLine => {
-    const row = singleShapeRow(key, { tool, measures, ceiling: { source: 'none' } })
-    return {
-      key,
-      colourClass: colourClass(colour),
-      name,
-      figures: columns.map((column) => ({ id: column.id, label: column.label, value: formatCell(column, row) })),
+    const columns = sizeColumnsFor(tool, labels)
+    const lineOf = (key: string, colour: number, name: string, measures: EyeMeasures): ShapeFigureLine => {
+        const row = singleShapeRow(key, { tool, measures, ceiling: { source: 'none' } })
+
+        return {
+            key,
+            colourClass: colourClass(colour),
+            name,
+            figures: columns.map((column) => ({ id: column.id, label: column.label, value: formatCell(column, row) })),
+        }
     }
-  }
-  return drawnShapesOf(series, radar).flatMap((item) => [
-    ...(item.measures === null ? [] : [lineOf(item.key, item.colour, item.name, item.measures)]),
-    ...(item.meanMeasures === null ? [] : [lineOf(`${item.key}:mean`, item.colour, item.meanLabel, item.meanMeasures)]),
-  ])
+
+    return drawnShapesOf(series, radar).flatMap((item) => [
+        ...(item.measures === null ? [] : [lineOf(item.key, item.colour, item.name, item.measures)]),
+        ...(item.meanMeasures === null ? [] : [lineOf(`${item.key}:mean`, item.colour, item.meanLabel, item.meanMeasures)]),
+    ])
 }

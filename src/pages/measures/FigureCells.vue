@@ -6,17 +6,17 @@ defineProps<{ readonly figures: readonly MeasureListCell[] }>()
 </script>
 
 <template>
-  <td
-    v-for="(figure, figureIndex) in figures"
-    :key="figureIndex"
-    :class="{ 'eye-pair': figure.parts.length > 1 }"
-  >
-    <span
-      v-for="(value, valueIndex) in figure.parts"
-      :key="valueIndex"
-      class="figure-value"
-    >{{ value }}</span>
-  </td>
+    <td
+        v-for="(figure, figureIndex) in figures"
+        :key="figureIndex"
+        :class="{ 'eye-pair': figure.parts.length > 1 }"
+    >
+        <span
+            v-for="(value, valueIndex) in figure.parts"
+            :key="valueIndex"
+            class="figure-value"
+        >{{ value }}</span>
+    </td>
 </template>
 
 <style scoped>

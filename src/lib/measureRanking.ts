@@ -15,22 +15,24 @@ import type { FigureName } from './figures.ts'
 
 /** The figures of each eye the Compare table shows side by side, left then right. */
 export const eyePairs = {
-  width: ['leftWidth', 'rightWidth'],
-  height: ['leftHeight', 'rightHeight'],
-  renderedWidth: ['renderedLeftWidth', 'renderedRightWidth'],
-  renderedHeight: ['renderedLeftHeight', 'renderedRightHeight'],
-  widthPastRendered: ['leftWidthPastRendered', 'rightWidthPastRendered'],
-  heightPastRendered: ['leftHeightPastRendered', 'rightHeightPastRendered'],
+    width: ['leftWidth', 'rightWidth'],
+    height: ['leftHeight', 'rightHeight'],
+    renderedWidth: ['renderedLeftWidth', 'renderedRightWidth'],
+    renderedHeight: ['renderedLeftHeight', 'renderedRightHeight'],
+    widthPastRendered: ['leftWidthPastRendered', 'rightWidthPastRendered'],
+    heightPastRendered: ['leftHeightPastRendered', 'rightHeightPastRendered'],
 } as const satisfies Readonly<Record<string, readonly [FigureName, FigureName]>>
 export type EyePair = keyof typeof eyePairs
 const pairFigureNames = new Map(Object.entries(eyePairs) as [EyePair, readonly [FigureName, FigureName]][])
+
 export const eyePairNames = [...pairFigureNames.keys()]
 
 /** The left and right eye figure of a pair. */
 export function eyePairFigures(pair: EyePair): readonly [FigureName, FigureName] {
-  const names = pairFigureNames.get(pair)
-  if (names === undefined) throw new Error(`Unknown eye pair ${pair}`)
-  return names
+    const names = pairFigureNames.get(pair)
+
+    if (names === undefined) throw new Error(`Unknown eye pair ${pair}`)
+    return names
 }
 
 /** One measure's figures, as `figuresOf` in `figures.ts` works them out. */
@@ -42,22 +44,24 @@ export type MeasureFigures = Readonly<Partial<Record<FigureName, number>>>
  * leads with the width.
  */
 export function headlineFiguresOf(tool: Tool): { readonly width: readonly FigureName[]; readonly height: readonly FigureName[] } {
-  return angleOriginOf(tool) === 'picture' ? { width: eyePairs.width, height: eyePairs.height } : { width: ['horizontal'], height: ['vertical'] }
+    return angleOriginOf(tool) === 'picture' ? { width: eyePairs.width, height: eyePairs.height } : { width: ['horizontal'], height: ['vertical'] }
 }
 
 /** One measure's figures by name, for looking them up. */
 export type FigureValues = ReadonlyMap<string, number>
 
 function presentOf(values: FigureValues, names: readonly FigureName[]): number[] {
-  return names.flatMap((name) => {
-    const value = values.get(name)
-    return value === undefined ? [] : [value]
-  })
+    return names.flatMap((name) => {
+        const value = values.get(name)
+
+        return value === undefined ? [] : [value]
+    })
 }
 
 function largestOf(values: FigureValues, names: readonly FigureName[]): number | undefined {
-  const present = presentOf(values, names)
-  return present.length === 0 ? undefined : Math.max(...present)
+    const present = presentOf(values, names)
+
+    return present.length === 0 ? undefined : Math.max(...present)
 }
 
 /**
@@ -66,7 +70,7 @@ function largestOf(values: FigureValues, names: readonly FigureName[]): number |
  * degrees, so only comparable within one tool.
  */
 export const leadingFigureOf = (tool: Tool, values: FigureValues): number | undefined =>
-  hasViewArea(tool) ? values.get('area') : largestOf(values, headlineFiguresOf(tool).width)
+    hasViewArea(tool) ? values.get('area') : largestOf(values, headlineFiguresOf(tool).width)
 
 /**
  * How a tool's highest measure is chosen: the largest for a tool whose measures carry an area (see
@@ -78,8 +82,8 @@ export const highestKindOf = (tool: Tool): HighestKind => (hasViewArea(tool) ? '
 /** What a tool's highest measure is the largest or the widest of: the area both eyes see, one eye's picture width, or both eyes' horizontal. */
 export type HighestBasis = 'area' | 'pictureWidth' | 'horizontal'
 export function highestBasisOf(tool: Tool): HighestBasis {
-  if (hasViewArea(tool)) return 'area'
-  return angleOriginOf(tool) === 'picture' ? 'pictureWidth' : 'horizontal'
+    if (hasViewArea(tool)) return 'area'
+    return angleOriginOf(tool) === 'picture' ? 'pictureWidth' : 'horizontal'
 }
 
 /**
@@ -109,33 +113,37 @@ const centi = (degrees: number | undefined): number | null => (degrees === undef
  * smallest gap.
  */
 export function ranksOf(tool: Tool, figures: MeasureFigures, measures: EyeMeasures): Partial<Record<Ranking, Rank>> {
-  const angles = [...Object.values(measures.left), ...Object.values(measures.right)]
-  const total = angles.reduce((sum, degrees) => sum + toCenti(degrees), 0)
-  const values: FigureValues = new Map(Object.entries(figures))
-  const headline = headlineFiguresOf(tool)
-  const rankOf = (ranking: Ranking): Rank => {
-    if (ranking === 'highest') {
-      return [centi(leadingFigureOf(tool, values)), centi(largestOf(values, headline.width)), centi(largestOf(values, headline.height)), total]
+    const angles = [...Object.values(measures.left), ...Object.values(measures.right)]
+    const total = angles.reduce((sum, degrees) => sum + toCenti(degrees), 0)
+    const values: FigureValues = new Map(Object.entries(figures))
+    const headline = headlineFiguresOf(tool)
+    const rankOf = (ranking: Ranking): Rank => {
+        if (ranking === 'highest') {
+            return [centi(leadingFigureOf(tool, values)), centi(largestOf(values, headline.width)), centi(largestOf(values, headline.height)), total]
+        }
+        const present = presentOf(values, eyePairFigures(ranking))
+        const other = present.length === 2 ? Math.min(...present) : undefined
+
+        return [centi(largestOf(values, eyePairFigures(ranking))), centi(other), total]
     }
-    const present = presentOf(values, eyePairFigures(ranking))
-    const other = present.length === 2 ? Math.min(...present) : undefined
-    return [centi(largestOf(values, eyePairFigures(ranking))), centi(other), total]
-  }
-  return Object.fromEntries(rankingsFor(tool).map((ranking) => [ranking, rankOf(ranking)]))
+
+    return Object.fromEntries(rankingsFor(tool).map((ranking) => [ranking, rankOf(ranking)]))
 }
 
 export interface Ranked {
-  readonly rank: Rank
-  readonly issue: number
+    readonly rank: Rank
+    readonly issue: number
 }
 
 /** Whether `first` comes before `second`: the larger rank figures, then the newer issue. */
 export function isAhead(first: Ranked, second: Ranked): boolean {
-  for (const [place, value] of first.rank.entries()) {
-    const other = second.rank.at(place) ?? null
-    if (value === other) continue
-    if (value === null || other === null) return other === null
-    return value > other
-  }
-  return first.issue > second.issue
+    for (const [place, value] of first.rank.entries()) {
+        const other = second.rank.at(place) ?? null
+
+        if (value === other) continue
+
+        if (value === null || other === null) return other === null
+        return value > other
+    }
+    return first.issue > second.issue
 }

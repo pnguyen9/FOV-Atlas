@@ -5,20 +5,20 @@ import type { Submission } from '../../src/lib/submission'
 import { savedIssueMeasure } from '../../src/lib/measureDraft'
 
 export interface PayloadParts {
-  version?: number
-  /** Computed from the sections given unless set. */
-  flags?: number
-  angles?: number[]
-  /** Null leaves the totals section out. */
-  totals?: number[] | null
-  /** Null leaves the name section out. */
-  name?: string | null
-  /** Raw bytes for the name section, in place of `name`. */
-  nameBytes?: number[]
-  /** Null leaves the id section out. */
-  id?: string | null
-  /** Bytes appended after every section. */
-  tail?: number[]
+    version?: number
+    /** Computed from the sections given unless set. */
+    flags?: number
+    angles?: number[]
+    /** Null leaves the totals section out. */
+    totals?: number[] | null
+    /** Null leaves the name section out. */
+    name?: string | null
+    /** Raw bytes for the name section, in place of `name`. */
+    nameBytes?: number[]
+    /** Null leaves the id section out. */
+    id?: string | null
+    /** Bytes appended after every section. */
+    tail?: number[]
 }
 
 // A real Bigscreen Beyond 2 measure (signed as in the link: left and down negative) and its rendered totals.
@@ -29,30 +29,32 @@ const textSection = (bytes: Uint8Array): number[] => [bytes.length & 0xff, bytes
 
 /** A VR Headset Picker share payload, version 4, as base64url. */
 export function encodeVrhpPayload({
-  version = 4,
-  flags,
-  angles = beyondAngles,
-  totals = beyondTotals,
-  name = 'Bigscreen Beyond 2',
-  nameBytes,
-  id = 'bigscreen-beyond-2',
-  tail = [],
+    version = 4,
+    flags,
+    angles = beyondAngles,
+    totals = beyondTotals,
+    name = 'Bigscreen Beyond 2',
+    nameBytes,
+    id = 'bigscreen-beyond-2',
+    tail = [],
 }: PayloadParts = {}): string {
-  const hasName = name !== null || nameBytes !== undefined
-  const computedFlags = (totals === null ? 0 : 1) | (hasName ? 2 : 0) | (id === null ? 0 : 4)
-  const numbers = new DataView(new ArrayBuffer(angles.length * 2 + (totals?.length ?? 0) * 2))
-  angles.forEach((degrees, angleIndex) => { numbers.setInt16(angleIndex * 2, Math.round(degrees * 100), true) })
-  totals?.forEach((degrees, totalIndex) => { numbers.setUint16((angles.length + totalIndex) * 2, Math.round(degrees * 100), true) })
-  const encoder = new TextEncoder()
-  const bytes = [
-    version,
-    flags ?? computedFlags,
-    ...new Uint8Array(numbers.buffer),
-    ...(hasName ? textSection(nameBytes === undefined ? encoder.encode(name ?? '') : Uint8Array.from(nameBytes)) : []),
-    ...(id === null ? [] : textSection(encoder.encode(id))),
-    ...tail,
-  ]
-  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+    const hasName = name !== null || nameBytes !== undefined
+    const computedFlags = (totals === null ? 0 : 1) | (hasName ? 2 : 0) | (id === null ? 0 : 4)
+    const numbers = new DataView(new ArrayBuffer(angles.length * 2 + (totals?.length ?? 0) * 2))
+
+    angles.forEach((degrees, angleIndex) => { numbers.setInt16(angleIndex * 2, Math.round(degrees * 100), true) })
+    totals?.forEach((degrees, totalIndex) => { numbers.setUint16((angles.length + totalIndex) * 2, Math.round(degrees * 100), true) })
+    const encoder = new TextEncoder()
+    const bytes = [
+        version,
+        flags ?? computedFlags,
+        ...new Uint8Array(numbers.buffer),
+        ...(hasName ? textSection(nameBytes === undefined ? encoder.encode(name ?? '') : Uint8Array.from(nameBytes)) : []),
+        ...(id === null ? [] : textSection(encoder.encode(id))),
+        ...tail,
+    ]
+
+    return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 
 /** The first 16 values of a WIMFOV eye, in WIMFOV's raw order. */
@@ -62,47 +64,49 @@ export const wimfovPoints = `${wimfovLeftRaw.join(',')}|${wimfovRightRaw.join(',
 export const wimfovResultId = 'b09b0749'
 
 /** A WIMFOV result page, cut down to the parts the parser reads. */
-export function wimfovPage(data = `{"created":"2024-05-26 23:11:26","points":"${wimfovPoints}","ipd":"6200","model":"Beyond","sid":"${wimfovResultId}","note":"QmV5b25k"}`): string {
-  return `<html><body><div id="container"></div><script>
+export function wimfovPage(
+    data = `{"created":"2024-05-26 23:11:26","points":"${wimfovPoints}","ipd":"6200","model":"Beyond","sid":"${wimfovResultId}","note":"QmV5b25k"}`,
+): string {
+    return `<html><body><div id="container"></div><script>
     let out = JSON.parse('${data}');
     let points = out.points.indexOf('|') >= 0 ? out.points.split('|') : out.points;
   </script></body></html>`
 }
 
 const atlasEye = {
-  'up': 42.7, 'up-left': 55.1, 'left': 54.6, 'down-left': 60.4, 'down': 53.1, 'down-right': 47.2, 'right': 41.6, 'up-right': 40.3,
+    'up': 42.7, 'up-left': 55.1, 'left': 54.6, 'down-left': 60.4, 'down': 53.1, 'down-right': 47.2, 'right': 41.6, 'up-right': 40.3,
 }
 
 /** A measure made with FOV Atlas, with the frustum read from the browser. */
 export const atlasSubmission: Submission = {
-  tool: 'atlas',
-  headset: 'bigscreen-beyond-2',
-  otherHeadsetName: '',
-  measures: { left: atlasEye, right: { ...atlasEye, 'left': 41.2, 'right': 53.8 } },
-  ceiling: {
-    source: 'measured',
-    left: { left: 55, right: 42, up: 44.2, down: 54 },
-    right: { left: 42, right: 55, up: 44.2, down: 54 },
-    canting: 0,
-  },
-  cornerMask: 'on',
-  provenance: { input: 'measured', linkData: null },
-  reportedHeadset: '',
-  face: { eyeDepth: 'in-between', noseBridge: 'low' },
-  tuning: { physicallyModded: false, driverTuned: true, details: 'Pimax Play wide mode' },
-  gaze: 'fixed',
-  ipd: 63.5,
-  facialInterface: 'Stock cushion',
-  note: 'Measured twice.\nSame result.',
+    tool: 'atlas',
+    headset: 'bigscreen-beyond-2',
+    otherHeadsetName: '',
+    measures: { left: atlasEye, right: { ...atlasEye, 'left': 41.2, 'right': 53.8 } },
+    ceiling: {
+        source: 'measured',
+        left: { left: 55, right: 42, up: 44.2, down: 54 },
+        right: { left: 42, right: 55, up: 44.2, down: 54 },
+        canting: 0,
+    },
+    cornerMask: 'on',
+    provenance: { input: 'measured', linkData: null },
+    reportedHeadset: '',
+    face: { eyeDepth: 'in-between', noseBridge: 'low' },
+    tuning: { physicallyModded: false, driverTuned: true, details: 'Pimax Play wide mode' },
+    gaze: 'fixed',
+    ipd: 63.5,
+    facialInterface: 'Stock cushion',
+    note: 'Measured twice.\nSame result.',
 }
 
 export const testHmdSubmission: Submission = {
-  ...atlasSubmission,
-  tool: 'testhmd',
-  measures: { left: { left: 52.25, up: 47.5, down: 47.5 }, right: { right: 52.25, up: 47.5, down: 47.5 } },
-  ceiling: { source: 'none' },
-  cornerMask: 'unknown',
-  provenance: { input: 'typed', linkData: null },
+    ...atlasSubmission,
+    tool: 'testhmd',
+    measures: { left: { left: 52.25, up: 47.5, down: 47.5 }, right: { right: 52.25, up: 47.5, down: 47.5 } },
+    ceiling: { source: 'none' },
+    cornerMask: 'unknown',
+    provenance: { input: 'typed', linkData: null },
 }
 
 /** How a stored submission's values reach its issue, as the site would have sent them. */
@@ -110,20 +114,21 @@ export const issueMeasureOf = (submission: Submission): IssueMeasure => savedIss
 
 /** The issue form's fields for a submission, as `submissionFromFields` reads them back. */
 export function issueFieldsOf(submission: Submission): IssueFields {
-  const { tuning } = submission
-  return {
-    tool: submission.tool,
-    headset: submission.headset,
-    'headset-name': submission.otherHeadsetName,
-    ...measureFieldsOf(issueMeasureOf(submission)),
-    'eye-depth': submission.face.eyeDepth,
-    'nose-bridge': submission.face.noseBridge,
-    modded: tuning.physicallyModded ? 'yes' : 'no',
-    tuned: tuning.driverTuned ? 'yes' : 'no',
-    'tuning-details': tuning.details,
-    gaze: submission.gaze,
-    ipd: submission.ipd === null ? '' : String(submission.ipd),
-    'facial-interface': submission.facialInterface,
-    note: submission.note,
-  }
+    const { tuning } = submission
+
+    return {
+        tool: submission.tool,
+        headset: submission.headset,
+        'headset-name': submission.otherHeadsetName,
+        ...measureFieldsOf(issueMeasureOf(submission)),
+        'eye-depth': submission.face.eyeDepth,
+        'nose-bridge': submission.face.noseBridge,
+        modded: tuning.physicallyModded ? 'yes' : 'no',
+        tuned: tuning.driverTuned ? 'yes' : 'no',
+        'tuning-details': tuning.details,
+        gaze: submission.gaze,
+        ipd: submission.ipd === null ? '' : String(submission.ipd),
+        'facial-interface': submission.facialInterface,
+        note: submission.note,
+    }
 }

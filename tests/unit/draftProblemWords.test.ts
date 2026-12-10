@@ -6,51 +6,51 @@ import { headsetNameProblemWords, issueProblemWords, setupProblemsWords, valuesP
 const words = messages.addMeasure
 
 describe('valuesProblemWords', () => {
-  it('stays quiet while a field is not filled in', () => {
-    expect(valuesProblemWords(words, 'empty')).toBeNull()
-    expect(valuesProblemWords(words, 'no-tool')).toBeNull()
-  })
+    it('stays quiet while a field is not filled in', () => {
+        expect(valuesProblemWords(words, 'empty')).toBeNull()
+        expect(valuesProblemWords(words, 'no-tool')).toBeNull()
+    })
 
-  it('warns about an edit link and explains why', () => {
-    expect(valuesProblemWords(words, 'wimfov-edit-link')).toContain('change or delete')
-  })
+    it('warns about an edit link and explains why', () => {
+        expect(valuesProblemWords(words, 'wimfov-edit-link')).toContain('change or delete')
+    })
 })
 
 describe('headsetNameProblemWords', () => {
-  it('says nothing without a problem', () => {
-    expect(headsetNameProblemWords(words, null)).toBeNull()
-  })
+    it('says nothing without a problem', () => {
+        expect(headsetNameProblemWords(words, null)).toBeNull()
+    })
 
-  it('words a name too long or not plain text', () => {
-    expect(headsetNameProblemWords(words, { kind: 'too-long', maximumLength: 80 })).toContain('80 characters')
-    expect(headsetNameProblemWords(words, { kind: 'not-plain-text' })).toContain('plain text')
-  })
+    it('words a name too long or not plain text', () => {
+        expect(headsetNameProblemWords(words, { kind: 'too-long', maximumLength: 80 })).toContain('80 characters')
+        expect(headsetNameProblemWords(words, { kind: 'not-plain-text' })).toContain('plain text')
+    })
 })
 
 describe('setupProblemsWords', () => {
-  it.each<[SetupProblem, string]>([
-    [{ kind: 'too-long', maximumLength: 200 }, '200 characters'],
-    [{ kind: 'not-plain-text' }, 'plain text'],
-    [{ kind: 'heading-line' }, 'cannot start with #'],
-    [{ kind: 'ipd-out-of-range', minimum: 45, maximum: 85 }, 'Between 45 and 85'],
-  ])('words %j', (problem, expected) => {
-    expect(setupProblemsWords(words, { note: problem }).note).toContain(expected)
-  })
+    it.each<[SetupProblem, string]>([
+        [{ kind: 'too-long', maximumLength: 200 }, '200 characters'],
+        [{ kind: 'not-plain-text' }, 'plain text'],
+        [{ kind: 'heading-line' }, 'cannot start with #'],
+        [{ kind: 'ipd-out-of-range', minimum: 45, maximum: 85 }, 'Between 45 and 85'],
+    ])('words %j', (problem, expected) => {
+        expect(setupProblemsWords(words, { note: problem }).note).toContain(expected)
+    })
 
-  it('keeps the fields without a problem out', () => {
-    expect(setupProblemsWords(words, {})).toEqual({})
-  })
+    it('keeps the fields without a problem out', () => {
+        expect(setupProblemsWords(words, {})).toEqual({})
+    })
 })
 
 describe('issueProblemWords', () => {
-  it('asks to complete the steps, or to shorten a form too long for a link', () => {
-    expect(issueProblemWords(words, 'incomplete')).toBe('A step above is not complete yet.')
-    expect(issueProblemWords(words, 'url-too-long')).toBe('This measure is too long for a GitHub link. Shorten the note or the details.')
-  })
+    it('asks to complete the steps, or to shorten a form too long for a link', () => {
+        expect(issueProblemWords(words, 'incomplete')).toBe('A step above is not complete yet.')
+        expect(issueProblemWords(words, 'url-too-long')).toBe('This measure is too long for a GitHub link. Shorten the note or the details.')
+    })
 
-  it('names a check the measure fails by its code', () => {
-    expect(issueProblemWords(words, 'ipd-out-of-range')).toBe(
-      "This measure doesn't pass the checks every measure goes through (ipd-out-of-range). Go back and check the values.",
-    )
-  })
+    it('names a check the measure fails by its code', () => {
+        expect(issueProblemWords(words, 'ipd-out-of-range')).toBe(
+            "This measure doesn't pass the checks every measure goes through (ipd-out-of-range). Go back and check the values.",
+        )
+    })
 })

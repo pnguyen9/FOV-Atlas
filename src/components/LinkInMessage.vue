@@ -3,13 +3,13 @@
 import type { AroundValue } from '../i18n/sentences.ts'
 
 defineProps<{
-  readonly message: AroundValue
-  readonly href: string
-  /** The link's own words. */
-  readonly label: string
+    readonly message: AroundValue
+    readonly href: string
+    /** The link's own words. */
+    readonly label: string
 }>()
 </script>
 
 <template>
-  {{ message.before }}<a :href="href">{{ label }}</a>{{ message.after }}
+    {{ message.before }}<a :href="href">{{ label }}</a>{{ message.after }}
 </template>

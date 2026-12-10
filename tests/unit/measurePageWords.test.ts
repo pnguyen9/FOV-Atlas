@@ -5,29 +5,29 @@ import { answerModeChoicesWords, howItGoesWords } from '../../src/pages/measure/
 const words = messages.measure
 
 describe('howItGoesWords', () => {
-  const steps = howItGoesWords(words)
+    const steps = howItGoesWords(words)
 
-  it('cuts the first step around the start button’s label', () => {
-    expect(steps.choose).toEqual({ before: 'Choose how you answer, then press ', after: '.' })
-  })
+    it('cuts the first step around the start button’s label', () => {
+        expect(steps.choose).toEqual({ before: 'Choose how you answer, then press ', after: '.' })
+    })
 
-  it('cuts putting the headset on around the start target and the answer modes, in the message’s order', () => {
-    expect(steps.putOn.runs.map((run) => run.value)).toEqual(['Start', 'Head', 'Controller'])
-    expect(steps.putOn.runs.at(0)?.before).toBe('Put the headset on. Below the dot in the middle is a ')
-    expect(steps.putOn.after).toBe(', point at it and pull the trigger. The questions start only then.')
-  })
+    it('cuts putting the headset on around the start target and the answer modes, in the message’s order', () => {
+        expect(steps.putOn.runs.map((run) => run.value)).toEqual(['Start', 'Head', 'Controller'])
+        expect(steps.putOn.runs.at(0)?.before).toBe('Put the headset on. Below the dot in the middle is a ')
+        expect(steps.putOn.after).toBe(', point at it and pull the trigger. The questions start only then.')
+    })
 
-  it('cuts answering around both answers and the answer modes', () => {
-    expect(steps.answer.runs.map((run) => run.value)).toEqual(['Yes', 'No', 'Head', 'Controller'])
-    expect(steps.answer.after).toBe(', point at one and pull the trigger.')
-  })
+    it('cuts answering around both answers and the answer modes', () => {
+        expect(steps.answer.runs.map((run) => run.value)).toEqual(['Yes', 'No', 'Head', 'Controller'])
+        expect(steps.answer.after).toBe(', point at one and pull the trigger.')
+    })
 })
 
 describe('answerModeChoicesWords', () => {
-  it('words each answer mode’s choice around its name', () => {
-    expect(answerModeChoicesWords(words)).toEqual({
-      head: { label: 'Head', before: '', after: `: ${words.answerModes.head.how}` },
-      controller: { label: 'Controller', before: '', after: `: ${words.answerModes.controller.how}` },
+    it('words each answer mode’s choice around its name', () => {
+        expect(answerModeChoicesWords(words)).toEqual({
+            head: { label: 'Head', before: '', after: `: ${words.answerModes.head.how}` },
+            controller: { label: 'Controller', before: '', after: `: ${words.answerModes.controller.how}` },
+        })
     })
-  })
 })
