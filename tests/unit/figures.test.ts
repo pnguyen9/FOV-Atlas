@@ -47,7 +47,7 @@ describe('figuresOf', () => {
             right: { 'left': 41.5, 'right': 54.3, 'up': 44.2, 'down': 52.5, 'up-right': 52 },
         }
         const typed: Submission = { ...atlasSubmission, tool: 'vrhp', measures, ceiling: { source: 'none' }, cornerMask: 'unknown' }
-        const perEye = { leftWidth: 97, leftHeight: 96.9, rightWidth: 95.8, rightHeight: 96.7 }
+        const perEye = { horizontal: 109.3, vertical: 96.9, leftWidth: 97, leftHeight: 96.9, rightWidth: 95.8, rightHeight: 96.7 }
 
         expect(figuresOf(typed)).toEqual(perEye)
         const totals = {

@@ -96,6 +96,8 @@ describe('HeadsetPage', () => {
         const directions = wrapper.findAll('tbody th').map((header) => header.text())
 
         expect(directions).toEqual([
+            'Horizontal',
+            'Vertical',
             'Width, left eye',
             'Width, right eye',
             'Height, left eye',
@@ -113,7 +115,6 @@ describe('HeadsetPage', () => {
             'right',
             'up-right',
         ])
-        expect(wrapper.find('[aria-labelledby="figures-heading"]').text()).not.toContain('Horizontal')
         expect(authors(wrapper)).toEqual(['nova-wren', 'quiet-owl', 'lens-fox'])
         expect(wrapper.find('a[title="GitHub issue #5"]').attributes('href')).toBe('https://github.com/pnguyen9/FOV-Atlas/issues/5')
         expect(wrapper.find('.load-older').exists()).toBe(false)

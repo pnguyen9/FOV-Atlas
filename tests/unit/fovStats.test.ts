@@ -263,7 +263,7 @@ describe('figures', () => {
         expect(figures.count).toBe(3)
         expect(figures.summaries.leftWidth?.highest).toBe(96.95)
         expect(figures.summaries.leftWidth?.mean).toBeCloseTo(93.98)
-        expect(figures.summaries.horizontal).toBeUndefined()
+        expect(figures.summaries.horizontal?.highest).toBe(109.24)
         expect(figures.diagonal).toBe(59.04)
         expect(figures.overlapShare).toBeUndefined()
     })

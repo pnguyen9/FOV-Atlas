@@ -70,6 +70,18 @@
         }
       },
       "figures": {
+        "horizontal": {
+          "count": 1,
+          "sum": 109.24,
+          "sumsq": 11933.3776,
+          "max": 109.24
+        },
+        "vertical": {
+          "count": 1,
+          "sum": 96.93,
+          "sumsq": 9395.4249,
+          "max": 96.93
+        },
         "leftWidth": {
           "count": 1,
           "sum": 96.95,
@@ -166,6 +178,8 @@
             49737
           ],
           "figures": {
+            "horizontal": 109.24,
+            "vertical": 96.93,
             "leftWidth": 96.95,
             "leftHeight": 96.93,
             "rightWidth": 95.75,
@@ -207,6 +221,8 @@
             49737
           ],
           "figures": {
+            "horizontal": 109.24,
+            "vertical": 96.93,
             "leftWidth": 96.95,
             "leftHeight": 96.93,
             "rightWidth": 95.75,
@@ -232,6 +248,8 @@
             49737
           ],
           "figures": {
+            "horizontal": 109.24,
+            "vertical": 96.93,
             "leftWidth": 96.95,
             "leftHeight": 96.93,
             "rightWidth": 95.75,
@@ -257,6 +275,8 @@
             49737
           ],
           "figures": {
+            "horizontal": 109.24,
+            "vertical": 96.93,
             "leftWidth": 96.95,
             "leftHeight": 96.93,
             "rightWidth": 95.75,
@@ -282,6 +302,8 @@
             49737
           ],
           "figures": {
+            "horizontal": 109.24,
+            "vertical": 96.93,
             "leftWidth": 96.95,
             "leftHeight": 96.93,
             "rightWidth": 95.75,
@@ -307,6 +329,8 @@
             49737
           ],
           "figures": {
+            "horizontal": 109.24,
+            "vertical": 96.93,
             "leftWidth": 96.95,
             "leftHeight": 96.93,
             "rightWidth": 95.75,
@@ -332,6 +356,8 @@
             49737
           ],
           "figures": {
+            "horizontal": 109.24,
+            "vertical": 96.93,
             "leftWidth": 96.95,
             "leftHeight": 96.93,
             "rightWidth": 95.75,

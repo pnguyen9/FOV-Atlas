@@ -766,13 +766,21 @@ export interface Messages {
             readonly averagedWidthGap: string
             readonly averagedHeightGap: string
         }
-        /** VR Headset Picker's words for a column whose figure means something of its own: one its link gives, and its diagonal, which measures one corner of each eye from that eye's centre. */
+        /** VR Headset Picker's words for a column whose figure means something of its own: one its link gives, its diagonal, which measures one corner of each eye from that eye's centre, and its horizontal, which falls short on headsets that turn each eye's picture outward. */
         readonly vrhpColumns: {
             readonly renderedHorizontal: {
                 readonly label: string
                 readonly title: string
             }
             readonly diagonal: {
+                readonly label: string
+                readonly title: string
+            }
+            readonly highestHorizontal: {
+                readonly label: string
+                readonly title: string
+            }
+            readonly meanHorizontal: {
                 readonly label: string
                 readonly title: string
             }

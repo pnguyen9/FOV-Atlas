@@ -49,8 +49,8 @@ describe('shapeFigureLines', () => {
             ['9', 'series-1'],
         ])
         expect(textOf(lines)).toEqual([
-            ['Bigscreen Beyond 2', 'Width L / R 97.0° / 95.8°', 'Height L / R 96.9° / 96.7°', 'Outer corner 59.0°'],
-            ['Valve Index', 'Width L / R 103.0° / 103.0°', 'Height L / R 102.0° / 102.0°', 'Outer corner 62.0°'],
+            ['Bigscreen Beyond 2', 'Width 109.2°', 'Height 96.9°', 'Width L / R 97.0° / 95.8°', 'Height L / R 96.9° / 96.7°', 'Outer corner 59.0°'],
+            ['Valve Index', 'Width 116.0°', 'Height 102.0°', 'Width L / R 103.0° / 103.0°', 'Height L / R 102.0° / 102.0°', 'Outer corner 62.0°'],
         ])
     })
 
@@ -79,6 +79,8 @@ describe('shapeFigureLines', () => {
         ])
         expect(textOf(lines)[0]).toEqual([
             'Bigscreen Beyond 2 · mean (n=2)',
+            'Width 107.6°',
+            'Height 95.5°',
             'Width L / R 95.5° / 94.9°',
             'Height L / R 95.5° / 95.3°',
             'Outer corner 58.0°',

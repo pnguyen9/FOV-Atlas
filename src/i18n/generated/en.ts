@@ -595,7 +595,7 @@ export const messages: Messages = {
             columns: "Columns",
             highestByArea: (parameters) => "The highest measure is the one in which both eyes see the largest area, not the widest: " + String(parameters.link) + ".",
             why: "why",
-            perEye: "VR Headset Picker measures each eye from the centre of that eye's picture, so its widths and heights are given per eye (L / R: left eye / right eye), each compared with that same eye's rendered picture. Both eyes of a pair come from the same measure. The rendered horizontal and overlap are shown exactly as the link gives them.",
+            perEye: "VR Headset Picker measures each eye from the centre of that eye's picture, so its widths and heights are given per eye (L / R: left eye / right eye), each compared with that same eye's rendered picture. Its horizontal adds the left eye's left edge to the right eye's right edge, and its vertical is the taller eye's height. Both eyes of a pair come from the same measure. The rendered horizontal and overlap are shown exactly as the link gives them.",
             ownEdges: "Rendered figures were read from each measurer's own headset while they measured.",
             modelAverage: "“Model average” columns give the model's average rendered field of view, from its FOV Atlas measures without driver tuning.",
         },
@@ -673,6 +673,14 @@ export const messages: Messages = {
             diagonal: {
                 label: "Outer corner",
                 title: "Highest angle from the centre of either eye's picture toward its outer corner, the one corner VR Headset Picker measures per eye",
+            },
+            highestHorizontal: {
+                label: "Highest horizontal",
+                title: "Widest measure from the left edge of the left eye to the right edge of the right eye, each eye measured from the centre of its own picture. On a headset that turns each eye's picture outward (Pimax), the real horizontal is wider by twice that turn, which VR Headset Picker's links don't give.",
+            },
+            meanHorizontal: {
+                label: "Mean horizontal",
+                title: "Mean from the left edge of the left eye to the right edge of the right eye, each eye measured from the centre of its own picture. On a headset that turns each eye's picture outward (Pimax), the real horizontal is wider by twice that turn, which VR Headset Picker's links don't give.",
             },
         },
     },

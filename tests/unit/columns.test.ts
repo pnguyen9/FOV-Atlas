@@ -54,7 +54,10 @@ describe('Compare columns', () => {
         })
         expect(columnsFor('vrhp', messages.compare).find((column) => column.id === 'renderedHorizontal')?.label).toBe('Rendered horizontal (link)')
         expect(columnsFor('atlas', messages.compare).find((column) => column.id === 'renderedHorizontal')?.label).toBe('Rendered horizontal')
-        expect(columnsFor('vrhp', messages.compare).map((column) => column.id)).not.toContain('highestHorizontal')
+        const vrhpHorizontal = columnsFor('vrhp', messages.compare).find((column) => column.id === 'highestHorizontal')
+
+        expect(vrhpHorizontal?.title).toContain('the real horizontal is wider by twice that turn')
+        expect(cellsOf(index, 'vrhp').highestHorizontal).toBe('116.0°')
         expect(columnsFor('vrhp', messages.compare).map((column) => column.id)).not.toContain('highestOverlap')
         expect(cellsOf(index, 'vrhp').widthGap).toBe('—')
         expect(cellsOf({ ...index, figures: { ...figuresOfMeasure(vrhpIndex), sources: new Map() } }, 'vrhp').highestWidth).toBe('—')
@@ -190,7 +193,7 @@ describe('size columns', () => {
     it('gives width, height and diagonal as far as each tool measures them', () => {
         expect(labelsOf('atlas')).toEqual(['Width', 'Height', 'Diagonal'])
         expect(labelsOf('wimfov')).toEqual(['Width', 'Height', 'Diagonal'])
-        expect(labelsOf('vrhp')).toEqual(['Width L / R', 'Height L / R', 'Outer corner'])
+        expect(labelsOf('vrhp')).toEqual(['Width', 'Height', 'Width L / R', 'Height L / R', 'Outer corner'])
         expect(labelsOf('testhmd')).toEqual(['Width', 'Height'])
     })
 })

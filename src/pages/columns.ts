@@ -203,10 +203,14 @@ const toolColumns: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
         [
             'highestWidth',
             'highestHeight',
+            'highestHorizontal',
+            'highestVertical',
             'diagonal',
             'count',
             'meanWidth',
             'meanHeight',
+            'meanHorizontal',
+            'meanVertical',
             'renderedWidth',
             'renderedHeight',
             'widthGap',
@@ -238,10 +242,11 @@ const toolColumns: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
 
 /**
  * The columns whose figure means something of VR Headset Picker's own, which carry its own words
- * (`compare.vrhpColumns`): one its link gives, and its diagonal, one corner of each eye.
+ * (`compare.vrhpColumns`): one its link gives, its diagonal, one corner of each eye, and its
+ * horizontal, short on a headset that turns each eye's picture outward.
  */
-export type VrhpColumnId = Extract<CompareColumnId, 'renderedHorizontal' | 'diagonal'>
-const ownWordIds: ReadonlyMap<Tool, readonly VrhpColumnId[]> = new Map([['vrhp', ['renderedHorizontal', 'diagonal']]])
+export type VrhpColumnId = Extract<CompareColumnId, 'renderedHorizontal' | 'diagonal' | 'highestHorizontal' | 'meanHorizontal'>
+const ownWordIds: ReadonlyMap<Tool, readonly VrhpColumnId[]> = new Map([['vrhp', ['renderedHorizontal', 'diagonal', 'highestHorizontal', 'meanHorizontal']]])
 
 /** The Compare table's words for a column, with a tool's own words for a column whose figure means something of its own. */
 function compareWordsOf(tool: Tool, words: Messages['compare']): (id: CompareColumnId) => ColumnWords {
@@ -278,7 +283,7 @@ export const headlineColumnsFor = (tool: Tool, words: Messages['compare']): Colu
 
 /** The width, height and diagonal columns, which name one shape's size in `radar.shapeFigures`. */
 export type SizeColumnId = Extract<CompareColumnId, 'highestHorizontal' | 'highestWidth' | 'highestVertical' | 'highestHeight' | 'diagonal'>
-const sizeIds: readonly SizeColumnId[] = ['highestHorizontal', 'highestWidth', 'highestVertical', 'highestHeight', 'diagonal']
+const sizeIds: readonly SizeColumnId[] = ['highestHorizontal', 'highestVertical', 'highestWidth', 'highestHeight', 'diagonal']
 
 /** A column of one shape's size, named in short words. */
 export interface SizeColumn extends FigureColumn {

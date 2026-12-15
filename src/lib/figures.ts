@@ -18,8 +18,9 @@ import { viewAreasOf } from './viewArea.ts'
  * - `area`, `overlapArea`: what either eye and both eyes at once see, in percent of the half
  *   sphere in front, for the tools that outline each eye from straight ahead (`viewArea.ts`).
  * - `leftWidth` … `rightHeight`: each eye on its own, for VR Headset Picker, whose angles start
- *   at the centre of each eye's picture. Adding the left eye's left angle to the right eye's
- *   right angle would mix two starting points on headsets that turn each eye's picture outward.
+ *   at the centre of each eye's picture. Its `horizontal` adds the left eye's left angle to the
+ *   right eye's right angle, and its `vertical` takes the taller eye: on a headset that turns each
+ *   eye's picture outward, the horizontal falls short by twice that turn, which its links don't give.
  * - `rendered…`: what the measure's own headset reports it draws, in the tool's convention.
  * - `…PastRendered`: the measured figure minus the rendered one, worked out per measure, so the
  *   gap always sets a measure against its own headset. Below zero for every measure that stays
@@ -66,11 +67,15 @@ function definedOnly(figures: Readonly<Record<string, number | undefined>>): Fig
 
 function perEyeFigures({ measures, ceiling }: Pick<Submission, 'measures' | 'ceiling'>): Figures {
     const { left, right } = measures
+    const leftHeight = sumOf(left.up, left.down)
+    const rightHeight = sumOf(right.up, right.down)
     const measured = {
+        horizontal: sumOf(left.left, right.right),
+        vertical: leftHeight === undefined || rightHeight === undefined ? undefined : Math.max(leftHeight, rightHeight),
         leftWidth: sumOf(left.left, left.right),
-        leftHeight: sumOf(left.up, left.down),
+        leftHeight,
         rightWidth: sumOf(right.left, right.right),
-        rightHeight: sumOf(right.up, right.down),
+        rightHeight,
     }
 
     if (ceiling.source !== 'link') return definedOnly(measured)

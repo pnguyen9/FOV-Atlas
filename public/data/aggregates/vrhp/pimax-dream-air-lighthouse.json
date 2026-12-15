@@ -70,6 +70,18 @@
         }
       },
       "figures": {
+        "horizontal": {
+          "count": 2,
+          "sum": 217.72,
+          "sumsq": 23730.7984,
+          "max": 112.72
+        },
+        "vertical": {
+          "count": 2,
+          "sum": 191,
+          "sumsq": 18241,
+          "max": 96
+        },
         "leftWidth": {
           "count": 2,
           "sum": 213,
@@ -166,6 +178,8 @@
             53170
           ],
           "figures": {
+            "horizontal": 112.72,
+            "vertical": 96,
             "leftWidth": 108,
             "leftHeight": 96,
             "rightWidth": 108,
@@ -207,6 +221,8 @@
             53170
           ],
           "figures": {
+            "horizontal": 112.72,
+            "vertical": 96,
             "leftWidth": 108,
             "leftHeight": 96,
             "rightWidth": 108,
@@ -232,6 +248,8 @@
             53170
           ],
           "figures": {
+            "horizontal": 112.72,
+            "vertical": 96,
             "leftWidth": 108,
             "leftHeight": 96,
             "rightWidth": 108,
@@ -257,6 +275,8 @@
             53170
           ],
           "figures": {
+            "horizontal": 112.72,
+            "vertical": 96,
             "leftWidth": 108,
             "leftHeight": 96,
             "rightWidth": 108,
@@ -282,6 +302,8 @@
             53170
           ],
           "figures": {
+            "horizontal": 112.72,
+            "vertical": 96,
             "leftWidth": 108,
             "leftHeight": 96,
             "rightWidth": 108,
@@ -307,6 +329,8 @@
             53170
           ],
           "figures": {
+            "horizontal": 112.72,
+            "vertical": 96,
             "leftWidth": 108,
             "leftHeight": 96,
             "rightWidth": 108,
@@ -332,6 +356,8 @@
             53170
           ],
           "figures": {
+            "horizontal": 112.72,
+            "vertical": 96,
             "leftWidth": 108,
             "leftHeight": 96,
             "rightWidth": 108,
@@ -416,6 +442,18 @@
         }
       },
       "figures": {
+        "horizontal": {
+          "count": 1,
+          "sum": 108.8,
+          "sumsq": 11837.44,
+          "max": 108.8
+        },
+        "vertical": {
+          "count": 1,
+          "sum": 89.1,
+          "sumsq": 7938.81,
+          "max": 89.1
+        },
         "leftWidth": {
           "count": 1,
           "sum": 99.94,
@@ -512,6 +550,8 @@
             49220
           ],
           "figures": {
+            "horizontal": 108.8,
+            "vertical": 89.1,
             "leftWidth": 99.94,
             "leftHeight": 89.1,
             "rightWidth": 99.94,
@@ -553,6 +593,8 @@
             49220
           ],
           "figures": {
+            "horizontal": 108.8,
+            "vertical": 89.1,
             "leftWidth": 99.94,
             "leftHeight": 89.1,
             "rightWidth": 99.94,
@@ -578,6 +620,8 @@
             49220
           ],
           "figures": {
+            "horizontal": 108.8,
+            "vertical": 89.1,
             "leftWidth": 99.94,
             "leftHeight": 89.1,
             "rightWidth": 99.94,
@@ -603,6 +647,8 @@
             49220
           ],
           "figures": {
+            "horizontal": 108.8,
+            "vertical": 89.1,
             "leftWidth": 99.94,
             "leftHeight": 89.1,
             "rightWidth": 99.94,
@@ -628,6 +674,8 @@
             49220
           ],
           "figures": {
+            "horizontal": 108.8,
+            "vertical": 89.1,
             "leftWidth": 99.94,
             "leftHeight": 89.1,
             "rightWidth": 99.94,
@@ -653,6 +701,8 @@
             49220
           ],
           "figures": {
+            "horizontal": 108.8,
+            "vertical": 89.1,
             "leftWidth": 99.94,
             "leftHeight": 89.1,
             "rightWidth": 99.94,
@@ -678,6 +728,8 @@
             49220
           ],
           "figures": {
+            "horizontal": 108.8,
+            "vertical": 89.1,
             "leftWidth": 99.94,
             "leftHeight": 89.1,
             "rightWidth": 99.94,
@@ -762,6 +814,18 @@
         }
       },
       "figures": {
+        "horizontal": {
+          "count": 2,
+          "sum": 216.94,
+          "sumsq": 23615.2036,
+          "max": 114.94
+        },
+        "vertical": {
+          "count": 2,
+          "sum": 177.1,
+          "sumsq": 15682.81,
+          "max": 89.1
+        },
         "leftWidth": {
           "count": 2,
           "sum": 198.01,
@@ -858,6 +922,8 @@
             49757
           ],
           "figures": {
+            "horizontal": 114.94,
+            "vertical": 89.1,
             "leftWidth": 100.01,
             "leftHeight": 89.1,
             "rightWidth": 100.01,
@@ -899,6 +965,8 @@
             49757
           ],
           "figures": {
+            "horizontal": 114.94,
+            "vertical": 89.1,
             "leftWidth": 100.01,
             "leftHeight": 89.1,
             "rightWidth": 100.01,
@@ -924,6 +992,8 @@
             49757
           ],
           "figures": {
+            "horizontal": 114.94,
+            "vertical": 89.1,
             "leftWidth": 100.01,
             "leftHeight": 89.1,
             "rightWidth": 100.01,
@@ -949,6 +1019,8 @@
             49757
           ],
           "figures": {
+            "horizontal": 114.94,
+            "vertical": 89.1,
             "leftWidth": 100.01,
             "leftHeight": 89.1,
             "rightWidth": 100.01,
@@ -974,6 +1046,8 @@
             49757
           ],
           "figures": {
+            "horizontal": 114.94,
+            "vertical": 89.1,
             "leftWidth": 100.01,
             "leftHeight": 89.1,
             "rightWidth": 100.01,
@@ -999,6 +1073,8 @@
             48611
           ],
           "figures": {
+            "horizontal": 102,
+            "vertical": 88,
             "leftWidth": 98,
             "leftHeight": 88,
             "rightWidth": 98,
@@ -1024,6 +1100,8 @@
             49757
           ],
           "figures": {
+            "horizontal": 114.94,
+            "vertical": 89.1,
             "leftWidth": 100.01,
             "leftHeight": 89.1,
             "rightWidth": 100.01,

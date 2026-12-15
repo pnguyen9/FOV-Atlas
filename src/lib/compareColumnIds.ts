@@ -48,7 +48,7 @@ export const withArea = <Id extends CompareColumnId>(tool: Tool, ids: readonly I
 
 const defaultIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
     ['atlas', ['highestHorizontal', 'highestVertical', 'diagonal', 'highestOverlap', 'count', 'renderedHorizontal', 'renderedGap']],
-    ['vrhp', ['highestWidth', 'highestHeight', 'diagonal', 'count', 'widthGap']],
+    ['vrhp', ['highestWidth', 'highestHeight', 'highestHorizontal', 'highestVertical', 'diagonal', 'count', 'widthGap']],
     ['wimfov', ['highestHorizontal', 'highestVertical', 'diagonal', 'highestOverlap', 'overlapShare', 'count']],
     ['testhmd', ['highestHorizontal', 'highestVertical', 'count', 'averagedHorizontal']],
 ])

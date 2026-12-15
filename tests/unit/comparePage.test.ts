@@ -99,13 +99,15 @@ describe('ComparePage data', () => {
         expect(wrapper.findAll('th button').map((button) => button.text())).toEqual([
             'Highest width L / R ▾',
             'Highest height L / R',
+            'Highest horizontal',
+            'Highest vertical',
             'Outer corner',
             'Measures',
             'Width gap L / R',
         ])
-        expect(cellsOf(wrapper, 0)).toEqual(['103.0° / 103.0°', '102.0° / 102.0°', '62.0°', '1', '—'])
-        expect(cellsOf(wrapper, 1)).toEqual(['97.0° / 95.8°', '96.9° / 96.7°', '59.0°', '3', '0.0° / 0.9°'])
-        expect(cellsOf(wrapper, 2)).toEqual(['—', '—', '—', '—', '—'])
+        expect(cellsOf(wrapper, 0)).toEqual(['103.0° / 103.0°', '102.0° / 102.0°', '116.0°', '102.0°', '62.0°', '1', '—'])
+        expect(cellsOf(wrapper, 1)).toEqual(['97.0° / 95.8°', '96.9° / 96.7°', '109.2°', '96.9°', '59.0°', '3', '0.0° / 0.9°'])
+        expect(cellsOf(wrapper, 2)).toEqual(['—', '—', '—', '—', '—', '—', '—'])
         expect(site.requested.filter((path) => path.startsWith('data/rendered/'))).toEqual([
             'data/rendered/bigscreen-beyond-2.json',
             'data/rendered/valve-index.json',
@@ -171,7 +173,6 @@ describe('ComparePage table', () => {
         ])
         expect(cellsOf(wrapper, 0).slice(-2)).toEqual(['—', '—'])
         expect(cellsOf(wrapper, 1).slice(-2)).toEqual(['109.2°', '84.3°'])
-        expect(wrapper.text()).not.toContain('Highest horizontal')
         visit.compareState.columns.vrhp = ['count']
         await flushPromises()
         const lastShown = visit.compareState.columns.vrhp
@@ -381,7 +382,7 @@ describe('ComparePage radar', () => {
         expect(lines().map(([, name]) => name)).toEqual(
             wrapper.findAll('.legend li').map((entry) => entry.text().split(' · ')[0]),
         )
-        expect(lines()[0]?.slice(2).map((figure) => figure.split(':')[0])).toEqual(['Width L / R', 'Height L / R', 'Outer corner'])
+        expect(lines()[0]?.slice(2).map((figure) => figure.split(':')[0])).toEqual(['Width', 'Height', 'Width L / R', 'Height L / R', 'Outer corner'])
         expect(lines().map(([colour]) => colour)).toEqual(
             wrapper.findAll('.legend li').map((entry) => entry.classes().find((name) => name.startsWith('series-'))),
         )
@@ -521,7 +522,7 @@ describe('ComparePage picked measures', () => {
         expect(wrapper.find('.group-row').text()).toBe('Picked measures')
         expect(wrapper.find('.measure-row .swatch').classes()).toContain('series-1')
         expect(wrapper.find('.measure-row').findAll('td').slice(2).map((cell) => cell.text()))
-            .toEqual(['97.0° / 95.8°', '96.9° / 96.7°', '59.0°', '1', '0.0° / 0.9°'])
+            .toEqual(['97.0° / 95.8°', '96.9° / 96.7°', '109.2°', '96.9°', '59.0°', '1', '0.0° / 0.9°'])
         await tickHeadset(wrapper, 'Valve Index')
         await flushPromises()
         expect(wrapper.findAll('.picked-measures .segmented button').map((button) => button.text())).toEqual(['Bigscreen Beyond 2', 'Valve Index'])
