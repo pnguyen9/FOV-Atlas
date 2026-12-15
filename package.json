@@ -2,7 +2,7 @@
   "name": "fov-atlas",
   "version": "0.1.0",
   "private": true,
-  "license": "Unlicense",
+  "license": "MIT",
   "description": "Community database of the field of view people actually see in VR headsets",
   "type": "module",
   "scripts": {

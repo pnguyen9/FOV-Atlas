@@ -64,4 +64,5 @@ tools that follow hmdq's definition.
 
 ## License
 
-Public domain ([Unlicense](LICENSE)).
+[MIT License](LICENSE). Versions up to v1.5.1 were released into the public domain under the
+[Unlicense](https://unlicense.org/) and stay so.
