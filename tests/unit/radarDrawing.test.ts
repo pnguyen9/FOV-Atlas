@@ -10,9 +10,9 @@ import {
     sceneViewOf,
     seeingIn,
     shapedSeriesOf,
-    showsMeansIn,
     showsOneEyeIn,
     showsUnmeasuredIn,
+    throughGazeOf,
     throughSeriesOf,
     type ChartCurve,
 } from '../../src/components/radar/radarDrawing'
@@ -31,7 +31,6 @@ const single = measureSeries({
     colour: 1,
     seeText: 'it',
     submission: atlasBeyond,
-    ownOutline: true,
 })
 const own = measureSeries({
     words,
@@ -42,7 +41,6 @@ const own = measureSeries({
     dashed: true,
     seeText: 'your measure',
     submission: atlasIndex,
-    ownOutline: true,
 })
 /** A group drawn through its mean only, with no outline of its own. */
 const group: RadarSeries = {
@@ -56,15 +54,23 @@ const group: RadarSeries = {
     rendered: undefined,
     renderedNote: '',
     colour: 3,
+    gaze: null,
 }
 /** A group no measure matches, drawn by neither shape nor mean. */
 const empty: RadarSeries = { ...group, key: 'index', meanMeasures: null, meanLabel: '' }
 
 describe('shapedSeriesOf and throughSeriesOf', () => {
-    const shaped = shapedSeriesOf([group, single, own])
+    const shaped = shapedSeriesOf([group, single, own], false)
 
-    it('keeps only the series with a shape of their own', () => {
+    it('keeps only the series with a shape of their own while the means are hidden', () => {
         expect(shaped.map((item) => item.key)).toEqual(['7', '-1'])
+    })
+
+    it('adds each mean drawn, keyed and named as its curve', () => {
+        const withMeans = shapedSeriesOf([group, single, empty], true)
+
+        expect(withMeans.map((item) => [item.key, item.name])).toEqual([['beyond:mean', 'Beyond · mean (n=2)'], ['7', 'someone #7']])
+        expect(withMeans[0]?.measures).toBe(vrhpBeyond.measures)
     })
 
     it('looks through the chosen series, or the first with a shape', () => {
@@ -75,26 +81,28 @@ describe('shapedSeriesOf and throughSeriesOf', () => {
     })
 })
 
-describe('seeingIn, showsMeansIn and drawnShapesOf', () => {
-    it('shows "What you see" only when chosen and some series has a shape to look through', () => {
-        expect(seeingIn([group, single], 'see')).toBe(true)
-        expect(seeingIn([group, single], 'shape')).toBe(false)
-        expect(seeingIn([group], 'see')).toBe(false)
+describe('seeingIn and drawnShapesOf', () => {
+    it('shows "What you see" only when chosen and some shape drawn can be looked through', () => {
+        expect(seeingIn([group, single], 'see', false)).toBe(true)
+        expect(seeingIn([group, single], 'shape', false)).toBe(false)
+        expect(seeingIn([group], 'see', false)).toBe(false)
+        expect(seeingIn([group], 'see', true)).toBe(true)
     })
 
-    it('draws the means when asked, but not under "What you see"', () => {
-        expect(showsMeansIn(false, true)).toBe(true)
-        expect(showsMeansIn(false, false)).toBe(false)
-        expect(showsMeansIn(true, true)).toBe(false)
+    it('draws the means whenever they are asked for', () => {
+        const keysOf = (series: readonly RadarSeries[], showMean: boolean): string[] => drawnShapesOf(series, { showMean }).map((item) => item.key)
+
+        expect(keysOf([group, single], true)).toEqual(['beyond', '7'])
+        expect(keysOf([group, single], false)).toEqual(['7'])
     })
+})
 
-    it('draws the means only while "What you see" is not shown', () => {
-        const keysOf = (series: readonly RadarSeries[], view: 'shape' | 'see'): string[] =>
-            drawnShapesOf(series, { view, showMean: true }).map((item) => item.key)
-
-        expect(keysOf([group, single], 'shape')).toEqual(['beyond', '7'])
-        expect(keysOf([group, single], 'see')).toEqual(['7'])
-        expect(keysOf([group], 'see')).toEqual(['beyond'])
+describe('throughGazeOf', () => {
+    it('takes a measure’s own gaze, and for a mean the one gaze the filters let through', () => {
+        expect(throughGazeOf({ ...single, gaze: 'free' }, ['fixed'])).toBe('free')
+        expect(throughGazeOf(group, ['fixed'])).toBe('fixed')
+        expect(throughGazeOf(group, [])).toBe('mixed')
+        expect(throughGazeOf(group, ['fixed', 'free'])).toBe('mixed')
     })
 })
 
@@ -193,7 +201,7 @@ describe('chartOutlinesOf', () => {
 })
 
 describe('sceneViewOf', () => {
-    const through = shapedSeriesOf([own])[0]
+    const through = shapedSeriesOf([own], false)[0]
     const curves = chartCurvesOf([single, own], { eyeMode: 'union', seeing: true, through: '-1' })
     const seeing = { seeing: true, through, curves, scene: 'room', eyeMode: 'union' } as const
 

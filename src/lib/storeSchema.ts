@@ -28,7 +28,7 @@ import {
 /** The version every data file the store writes carries, aggregates aside. */
 export const formatVersion = 1
 /** The version of the aggregates, which carry each cell's first measures (see `Leader`). */
-export const aggregateVersion = 3
+export const aggregateVersion = 4
 
 export interface StoredEntry {
     /** The issue author's public GitHub login, shown next to the measure. */

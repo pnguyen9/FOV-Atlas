@@ -12,8 +12,9 @@ import { viewAreasOf } from './viewArea.ts'
  * Figures worked out from each measure, in degrees but for the areas. Which ones a measure has
  * depends on its tool and on whether it carries the rendered field of view of its own headset:
  *
- * - `horizontal`, `vertical`, `overlap`: both eyes together, for tools whose angles all start
- *   straight ahead of the head (every tool but VR Headset Picker).
+ * - `horizontal`, `vertical`, `overlap`, `diagonal`: both eyes together, for tools whose angles all
+ *   start straight ahead of the head (every tool but VR Headset Picker). The diagonal spans the
+ *   view corner to corner through straight ahead, as the horizontal spans it edge to edge.
  * - `area`, `overlapArea`: what either eye and both eyes at once see, in percent of the half
  *   sphere in front, for the tools that outline each eye from straight ahead (`viewArea.ts`).
  * - `leftWidth` … `rightHeight`: each eye on its own, for VR Headset Picker, whose angles start
@@ -28,6 +29,7 @@ export const figureNames = [
     'horizontal',
     'vertical',
     'overlap',
+    'diagonal',
     'area',
     'overlapArea',
     'leftWidth',
@@ -89,7 +91,10 @@ function perEyeFigures({ measures, ceiling }: Pick<Submission, 'measures' | 'cei
     })
 }
 
-/** Both eyes' horizontal, vertical and overlap, for angles that all start straight ahead of the head. */
+const largerOf = (first: number | undefined, second: number | undefined): number | undefined =>
+    first === undefined || second === undefined ? (first ?? second) : Math.max(first, second)
+
+/** Both eyes' horizontal, vertical, overlap and diagonal, for angles that all start straight ahead of the head. */
 export function bothEyeFiguresOf({ left, right }: EyeMeasures): Figures {
     const leftVertical = sumOf(left.up, left.down)
     const rightVertical = sumOf(right.up, right.down)
@@ -98,6 +103,8 @@ export function bothEyeFiguresOf({ left, right }: EyeMeasures): Figures {
         horizontal: sumOf(left.left, right.right),
         vertical: leftVertical === undefined || rightVertical === undefined ? undefined : Math.max(leftVertical, rightVertical),
         overlap: sumOf(left.right, right.left),
+        // Each eye's outer corners, joined across the two eyes as the horizontal joins their outer edges; the longer of the two spans.
+        diagonal: largerOf(sumOf(left['up-left'], right['down-right']), sumOf(left['down-left'], right['up-right'])),
     })
 }
 

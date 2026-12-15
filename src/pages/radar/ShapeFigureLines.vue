@@ -1,11 +1,11 @@
 <script setup lang="ts">
-/** The lines above Compare's radar, each shape's own size in its series colour; built by `shapeFigureLines`. */
+/** The lines above the radar on Compare and the headset pages, each shape's own size in its series colour; built by `shapeFigureLines`. */
 import type { ShapeFigureLine } from './shapeFigures.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 
 defineProps<{ readonly lines: readonly ShapeFigureLine[] }>()
 
-const words = useMessages().compare.shapeFigures
+const words = useMessages().radar.shapeFigures
 </script>
 
 <template>

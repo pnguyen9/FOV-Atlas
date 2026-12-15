@@ -16,9 +16,9 @@ import {
     sceneViewOf,
     seeingIn,
     shapedSeriesOf,
-    showsMeansIn,
     showsOneEyeIn,
     showsUnmeasuredIn,
+    throughGazeOf,
     throughSeriesOf,
 } from './radarDrawing.ts'
 import type { RadarSeries } from './radarSeries.ts'
@@ -46,11 +46,10 @@ const words = useMessages().radar
 
 const eyeMode = computed(() => eyeModeFor(props.tool, compareState.radar.eye))
 
-const withShapes = computed(() => shapedSeriesOf(props.series))
-const seeing = computed(() => seeingIn(props.series, compareState.radar.view))
+const withShapes = computed(() => shapedSeriesOf(props.series, compareState.radar.showMean))
+const seeing = computed(() => seeingIn(props.series, compareState.radar.view, compareState.radar.showMean))
 const through = computed(() => throughSeriesOf(withShapes.value, compareState.radar.through))
-
-const showsMeans = computed(() => showsMeansIn(seeing.value, compareState.radar.showMean))
+const throughGaze = computed(() => (through.value === undefined ? 'mixed' : throughGazeOf(through.value, compareState.filters.gaze)))
 
 const drawnSeries = computed(() => drawnShapesOf(props.series, compareState.radar))
 const curves = computed(() => chartCurvesOf(drawnSeries.value, { eyeMode: eyeMode.value, seeing: seeing.value, through: through.value?.key }))
@@ -188,7 +187,7 @@ onBeforeUnmount(() => {
                 </li>
             </ul>
             <p
-                v-if="showsMeans"
+                v-if="compareState.radar.showMean"
                 class="small muted line-key"
             >
                 {{ renderedNotes.length > 0 ? words.lineKeyWithRendered : words.lineKey }}
@@ -246,7 +245,7 @@ onBeforeUnmount(() => {
                 v-if="seeing && through !== undefined"
                 class="small muted"
             >
-                {{ words.sceneNote({ through: through.seeText, eyes: words.eyeWords[eyeMode] }) }}
+                {{ words.sceneNote({ through: through.seeText, eyes: words.eyeWords[eyeMode], gaze: throughGaze }) }}
             </p>
         </template>
         <div

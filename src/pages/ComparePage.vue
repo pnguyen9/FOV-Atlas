@@ -2,7 +2,7 @@
 /** Compare's template and wiring; its logic is in `useComparePresenter`. */
 import { computed } from 'vue'
 import CompareTable from './compare/CompareTable.vue'
-import ShapeFigureLines from './compare/ShapeFigureLines.vue'
+import ShapeFigureLines from './radar/ShapeFigureLines.vue'
 import { useComparePresenter } from './compare/useComparePresenter.ts'
 import { useDataIndex } from './dataIndex.ts'
 import HighestButton from './measures/HighestButton.vue'

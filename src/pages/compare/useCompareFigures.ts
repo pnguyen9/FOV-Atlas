@@ -71,15 +71,21 @@ export function useCompareFigures({ index, view }: CompareFiguresOptions): Compa
         return [...combined.value].filter(([headset]) => loadedValue(aggregates.value.get(headset))?.count !== 0 || local.has(headset))
     })
 
-    const rows = computed<CompareRow[]>(() =>
-        shownHeadsets.value.map(([headset, headsetCombined]) =>
-            compareRowOf({
-                headset,
-                name: headsetName({ headset }),
-                aggregate: aggregates.value.get(headset),
-                combined: headsetCombined,
-                averaged: averageOf(headset),
-            }),),)
+    const rows = computed<CompareRow[]>(() => {
+        const tool = loadedTool.value
+
+        return tool === null
+            ? []
+            : shownHeadsets.value.map(([headset, headsetCombined]) =>
+                compareRowOf({
+                    tool,
+                    headset,
+                    name: headsetName({ headset }),
+                    aggregate: aggregates.value.get(headset),
+                    combined: headsetCombined,
+                    averaged: averageOf(headset),
+                }),)
+    })
 
     const filterCounts = computed(() => {
         const tool = compareState.tool

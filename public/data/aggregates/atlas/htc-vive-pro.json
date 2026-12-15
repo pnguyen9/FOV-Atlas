@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "tool": "atlas",
   "headset": "htc-vive-pro",
   "count": 1,
@@ -220,6 +220,12 @@
           "sumsq": 7216.5025,
           "max": 84.95
         },
+        "diagonal": {
+          "count": 1,
+          "sum": 109.97,
+          "sumsq": 12093.4009,
+          "max": 109.97
+        },
         "area": {
           "count": 1,
           "sum": 41.8,
@@ -265,6 +271,7 @@
             "horizontal": 104.39,
             "vertical": 106.94,
             "overlap": 84.95,
+            "diagonal": 109.97,
             "area": 41.8,
             "overlapArea": 37.58,
             "renderedHorizontal": 106.87,

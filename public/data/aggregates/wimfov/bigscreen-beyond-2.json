@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "tool": "wimfov",
   "headset": "bigscreen-beyond-2",
   "count": 5,
@@ -220,6 +220,12 @@
           "sumsq": 26244,
           "max": 81
         },
+        "diagonal": {
+          "count": 4,
+          "sum": 449,
+          "sumsq": 50421,
+          "max": 115
+        },
         "area": {
           "count": 4,
           "sum": 164.83,
@@ -247,6 +253,7 @@
             "horizontal": 106,
             "vertical": 93,
             "overlap": 81,
+            "diagonal": 115,
             "area": 42.22,
             "overlapArea": 31.07
           },
@@ -507,6 +514,12 @@
           "sumsq": 6241,
           "max": 79
         },
+        "diagonal": {
+          "count": 1,
+          "sum": 105,
+          "sumsq": 11025,
+          "max": 105
+        },
         "area": {
           "count": 1,
           "sum": 37.89,
@@ -534,6 +547,7 @@
             "horizontal": 106,
             "vertical": 92,
             "overlap": 79,
+            "diagonal": 105,
             "area": 37.89,
             "overlapArea": 26.63
           },

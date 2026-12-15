@@ -99,7 +99,7 @@ describe('ComparePage data', () => {
         expect(wrapper.findAll('th button').map((button) => button.text())).toEqual([
             'Highest width L / R ▾',
             'Highest height L / R',
-            'Diagonal (outer)',
+            'Outer corner',
             'Measures',
             'Width gap L / R',
         ])
@@ -184,13 +184,13 @@ describe('ComparePage table', () => {
             'Area ▾',
             'Highest horizontal',
             'Highest vertical',
-            'Diagonal (outer)',
+            'Diagonal',
             'Overlap °',
             'Measures',
             'Rendered horizontal',
             'Gap to rendered',
         ])
-        expect(cellsOf(wrapper, 0)).toEqual(['39.6 %', '113.4°', '97.7°', '65.1°', '85.0°', '2', '134.0°', '10.6°'])
+        expect(cellsOf(wrapper, 0)).toEqual(['39.6 %', '113.4°', '97.7°', '105.0°', '85.0°', '2', '134.0°', '10.6°'])
         await clickButton(wrapper, 'Rendered horizontal (model average)')
         expect(cellsOf(wrapper, 0).at(-1)).toBe('129.0°')
         await pickTool(wrapper, 'WIMFOV')
@@ -290,17 +290,18 @@ describe('ComparePage radar', () => {
         expect(wrapper.find('.rendered-notes').text()).not.toContain('no average yet')
     })
 
-    it('outlines each eye’s picture for FOV Atlas by the model’s average', async () => {
+    it('outlines each eye’s picture for FOV Atlas by the model’s average, and the ticked measure by its own headset’s', async () => {
         const wrapper = await mountPage('radar')
 
         await pickTool(wrapper, 'FOV Atlas')
         visit.compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
         await flushPromises()
-        expect(wrapper.findAll('.rendered path')).toHaveLength(2)
+        expect(wrapper.findAll('.rendered path')).toHaveLength(4)
+        expect(wrapper.find('.rendered-notes').text()).toContain('read from the headset while measuring')
         expect(wrapper.find('.rendered-notes').text()).toContain('Bigscreen Beyond 2: model average over 2 FOV Atlas measures')
         expect(wrapper.find('.rendered-notes').text()).not.toContain('Headsets of this model differ')
         await clickButton(wrapper, 'Left')
-        expect(wrapper.findAll('.rendered path')).toHaveLength(1)
+        expect(wrapper.findAll('.rendered path')).toHaveLength(2)
         await wrapper.find('input.show-rendered').setValue(false)
         expect(wrapper.findAll('.rendered path')).toHaveLength(0)
         expect(wrapper.find('.rendered-notes').exists()).toBe(false)
@@ -380,7 +381,7 @@ describe('ComparePage radar', () => {
         expect(lines().map(([, name]) => name)).toEqual(
             wrapper.findAll('.legend li').map((entry) => entry.text().split(' · ')[0]),
         )
-        expect(lines()[0]?.slice(2).map((figure) => figure.split(':')[0])).toEqual(['Width L / R', 'Height L / R', 'Diagonal (outer)'])
+        expect(lines()[0]?.slice(2).map((figure) => figure.split(':')[0])).toEqual(['Width L / R', 'Height L / R', 'Outer corner'])
         expect(lines().map(([colour]) => colour)).toEqual(
             wrapper.findAll('.legend li').map((entry) => entry.classes().find((name) => name.startsWith('series-'))),
         )
@@ -393,7 +394,7 @@ describe('ComparePage radar', () => {
         expect(wrapper.find('.shape-figures').exists()).toBe(false)
     })
 
-    it('also shows each headset’s mean beside its highest when asked, saying which line is which', async () => {
+    it('also shows each headset’s mean beside its highest when asked, in both views, saying which line is which', async () => {
         const wrapper = await mountPage('radar')
 
         await pickTool(wrapper, 'VR Headset Picker')
@@ -412,7 +413,8 @@ describe('ComparePage radar', () => {
         await wrapper.find('input.show-rendered').setValue(false)
         expect(wrapper.find('.line-key').text()).toBe('Solid lines are single measures, dash-dotted lines the mean in each direction.')
         await clickButton(wrapper, 'What you see')
-        expect(wrapper.findAll('.curve.mean')).toHaveLength(0)
+        expect(wrapper.findAll('.curve.mean')).toHaveLength(2)
+        expect(wrapper.find('.line-key').exists()).toBe(true)
         await clickButton(wrapper, 'Shape')
         await wrapper.find('input.show-mean').setValue(false)
         expect(wrapper.findAll('.curve.mean')).toHaveLength(0)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { figuresOf } from '../../src/lib/figures'
 import { accumulate, aggregatePages, firstLeader, statOf, type Accumulator } from '../../src/lib/storeAggregation'
-import { emptyPage, type Leader, type Page } from '../../src/lib/storeSchema'
+import { aggregateVersion, emptyPage, type Leader, type Page } from '../../src/lib/storeSchema'
 import { withEntry } from '../../src/lib/storeUpdates'
 import type { Submission } from '../../src/lib/submission'
 import { atlasSubmission } from './fixtures'
@@ -64,7 +64,7 @@ describe('aggregatePages', () => {
 
     it('is empty without entries', () => {
         expect(aggregatePages('vrhp', 'valve-index', [emptyPage('vrhp', 'valve-index', 0)])).toEqual({
-            version: 3,
+            version: aggregateVersion,
             tool: 'vrhp',
             headset: 'valve-index',
             count: 0,

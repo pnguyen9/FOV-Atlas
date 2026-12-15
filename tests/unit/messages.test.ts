@@ -17,7 +17,7 @@ import type { HeadsetText } from '../../src/lib/measureDrawer'
 import type { MeasureFailure } from '../../src/lib/webxrMeasure'
 import type { SavedMeasureError } from '../../src/pages/addMeasure/savedMeasureWords'
 import type { RenderedRow } from '../../src/pages/measure/useMeasureRun'
-import type { LinkColumnId, MeasureListColumnId } from '../../src/pages/columns'
+import type { MeasureListColumnId, VrhpColumnId } from '../../src/pages/columns'
 import type { ListedFigure } from '../../src/pages/headset/listedFigures'
 
 describe('Messages', () => {
@@ -50,7 +50,7 @@ describe('Messages', () => {
         expectTypeOf<keyof Messages['compare']['views']>().toEqualTypeOf<CompareView>()
         expectTypeOf<keyof Messages['compare']['columnLabels']>().toEqualTypeOf<CompareColumnId>()
         expectTypeOf<keyof Messages['compare']['columnTitles']>().toEqualTypeOf<CompareColumnId>()
-        expectTypeOf<keyof Messages['compare']['linkColumns']>().toEqualTypeOf<LinkColumnId>()
+        expectTypeOf<keyof Messages['compare']['vrhpColumns']>().toEqualTypeOf<VrhpColumnId>()
         expectTypeOf<keyof Messages['measureList']['figureLabels']>().toEqualTypeOf<MeasureListColumnId>()
         expectTypeOf<keyof Messages['measureList']['figureTitles']>().toEqualTypeOf<MeasureListColumnId>()
         expectTypeOf<Parameters<Messages['compare']['series']['highestLabel']>[0]['kind']>().toEqualTypeOf<HighestKind>()

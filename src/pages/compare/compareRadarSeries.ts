@@ -26,7 +26,8 @@ export interface CompareRadarSeriesOptions {
 
 /**
  * Each ticked headset's mean, and the model's averaged outline beside its measures, in the
- * headset's colour, then each measure ticked for it, in its own colour.
+ * headset's colour, then each measure ticked for it, in its own colour, outlined with what its
+ * own headset reported drawing.
  */
 export function compareRadarSeries({ tool, picks, chosen, combined, averages, highestOf, words }: CompareRadarSeriesOptions): RadarSeries[] {
     const kind = highestKindOf(tool)
@@ -65,7 +66,6 @@ export function compareRadarSeries({ tool, picks, chosen, combined, averages, hi
                 dashed: naming.local,
                 seeText: isHighest ? words.compare.highestSee({ kind, name }) : measureSee,
                 submission: listed.entry.submission,
-                ownOutline: false,
                 drawn: naming.local ? undefined : { issue: naming.issue, author: naming.sender },
             })
         })

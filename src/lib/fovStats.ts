@@ -6,6 +6,7 @@
 
 import { rankingNames, type FigureValues, type Ranking } from './measureRanking.ts'
 import {
+    angleOriginOf,
     directions,
     measuresBothEyesAtOnce,
     type Direction,
@@ -249,7 +250,11 @@ export interface Figures {
     readonly count: number
     /** The figures the measures' tool has, as `figuresOf` in `figures.ts` works them out. */
     readonly summaries: Readonly<Partial<Record<FigureName, Summary>>>
-    /** The highest outer diagonal of either eye. */
+    /**
+     * The highest diagonal: corner to corner across both eyes (the `diagonal` figure) for the tools
+     * that have it; for VR Headset Picker, which measures one corner of each eye from that eye's
+     * own centre, the highest angle toward an outer corner of either eye.
+     */
     readonly diagonal: number | undefined
     /** Mean overlap as a share of mean horizontal, in percent. */
     readonly overlapShare: number | undefined
@@ -260,13 +265,13 @@ export interface Figures {
 function figuresFrom(
     count: number,
     summaries: Readonly<Partial<Record<FigureName, Summary>>>,
-    diagonal: number | undefined,
+    outerDiagonal: number | undefined,
     sources: RankingSources,
 ): Figures {
-    const { horizontal, overlap } = summaries
+    const { horizontal, overlap, diagonal } = summaries
     const overlapShare = horizontal === undefined || overlap === undefined ? undefined : (overlap.mean / horizontal.mean) * 100
 
-    return { count, summaries, diagonal, overlapShare, sources }
+    return { count, summaries, diagonal: diagonal === undefined ? outerDiagonal : diagonal.highest, overlapShare, sources }
 }
 
 function outerDiagonalOf(left: EyeMeasure, right: EyeMeasure): number | undefined {
@@ -279,8 +284,12 @@ function outerDiagonalOf(left: EyeMeasure, right: EyeMeasure): number | undefine
     ])
 }
 
-/** A group's figures, with the figures of the measure leading each ranking. */
-export function figuresOfCombined({ count, stats }: Combined): Figures {
+/** VR Headset Picker's diagonal, for the tools whose angles start at the centre of each eye's picture: none for the others. */
+const outerDiagonalFor = (tool: Tool, left: EyeMeasure, right: EyeMeasure): number | undefined =>
+    angleOriginOf(tool) === 'picture' ? outerDiagonalOf(left, right) : undefined
+
+/** A group's figures for its tool, with the figures of the measure leading each ranking. */
+export function figuresOfCombined({ count, stats }: Combined, tool: Tool): Figures {
     const summaries = Object.fromEntries(Object.entries(stats.figures).map(([figure, stat]) => [figure, summarize(stat)]))
     const leaders = new Map(Object.entries(stats.leaders))
     const sources = new Map(
@@ -291,7 +300,7 @@ export function figuresOfCombined({ count, stats }: Combined): Figures {
         }),
     )
 
-    return figuresFrom(count, summaries, outerDiagonalOf(eyeShape(stats.left, 'max'), eyeShape(stats.right, 'max')), sources)
+    return figuresFrom(count, summaries, outerDiagonalFor(tool, eyeShape(stats.left, 'max'), eyeShape(stats.right, 'max')), sources)
 }
 
 /** The same figures for one measure, its own values standing as highest and mean and as every ranking's leader. */
@@ -301,7 +310,7 @@ export function figuresOfMeasure(submission: Pick<Submission, 'tool' | 'measures
     const values = new Map(own)
     const sources = new Map(rankingNames.map((ranking) => [ranking, values]))
 
-    return figuresFrom(1, summaries, outerDiagonalOf(submission.measures.left, submission.measures.right), sources)
+    return figuresFrom(1, summaries, outerDiagonalFor(submission.tool, submission.measures.left, submission.measures.right), sources)
 }
 
 /** The largest angle in a set of shapes and lone angles, to size the chart that draws them. */

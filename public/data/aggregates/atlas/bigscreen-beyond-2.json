@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "tool": "atlas",
   "headset": "bigscreen-beyond-2",
   "count": 3,
@@ -124,6 +124,12 @@
           "sumsq": 12241.4785,
           "max": 78.39
         },
+        "diagonal": {
+          "count": 2,
+          "sum": 216.44,
+          "sumsq": 23426.2618,
+          "max": 109.47
+        },
         "area": {
           "count": 2,
           "sum": 75.73,
@@ -169,6 +175,7 @@
             "horizontal": 103.93,
             "vertical": 91.92,
             "overlap": 78.39,
+            "diagonal": 109.47,
             "area": 38.31,
             "overlapArea": 27.53,
             "renderedHorizontal": 109.23,
@@ -320,6 +327,12 @@
           "sumsq": 6048.1729,
           "max": 77.77
         },
+        "diagonal": {
+          "count": 1,
+          "sum": 103.44,
+          "sumsq": 10699.8336,
+          "max": 103.44
+        },
         "area": {
           "count": 1,
           "sum": 36.09,
@@ -365,6 +378,7 @@
             "horizontal": 103.3,
             "vertical": 91.61,
             "overlap": 77.77,
+            "diagonal": 103.44,
             "area": 36.09,
             "overlapArea": 25.82,
             "renderedHorizontal": 109.23,

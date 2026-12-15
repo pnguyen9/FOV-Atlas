@@ -55,14 +55,14 @@ describe('compareRowOf', () => {
         const dataIndex = await servedIndex()
         const aggregate = await site.dataSource.loadFigures(dataIndex, 'vrhp', 'valve-index')
         const combined = filteredAggregate(aggregate, { ...anyFilters, gaze: ['free'] })
-        const row = compareRowOf({ headset: 'valve-index', name: 'Valve Index', aggregate, combined, averaged: null })
+        const row = compareRowOf({ tool: 'vrhp', headset: 'valve-index', name: 'Valve Index', aggregate, combined, averaged: null })
 
         expect(row).toMatchObject({ key: 'valve-index', headset: 'valve-index', name: 'Valve Index', total: 1, averaged: null })
         expect(row.figures?.count).toBe(0)
     })
 
     it('has no figures and no measures while the aggregate is missing', () => {
-        expect(compareRowOf({ headset: 'htc-vive', name: '', aggregate: undefined, combined: null, averaged: null })).toEqual({
+        expect(compareRowOf({ tool: 'vrhp', headset: 'htc-vive', name: '', aggregate: undefined, combined: null, averaged: null })).toEqual({
             key: 'htc-vive',
             headset: 'htc-vive',
             name: '',

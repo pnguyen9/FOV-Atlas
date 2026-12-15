@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "tool": "wimfov",
   "headset": "htc-vive-pro",
   "count": 1,
@@ -220,6 +220,12 @@
           "sumsq": 7744,
           "max": 88
         },
+        "diagonal": {
+          "count": 1,
+          "sum": 111,
+          "sumsq": 12321,
+          "max": 111
+        },
         "area": {
           "count": 1,
           "sum": 43.36,
@@ -247,6 +253,7 @@
             "horizontal": 108,
             "vertical": 111,
             "overlap": 88,
+            "diagonal": 111,
             "area": 43.36,
             "overlapArea": 39.75
           },

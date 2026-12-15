@@ -4,8 +4,13 @@ import type { Submission } from '../../src/lib/submission'
 import { atlasSubmission, testHmdSubmission } from './fixtures'
 
 describe('bothEyeFiguresOf', () => {
-    it('adds the outer edges, takes the taller eye and adds the inner edges', () => {
-        expect(bothEyeFiguresOf(atlasSubmission.measures)).toEqual({ horizontal: 108.4, vertical: 95.8, overlap: 82.8 })
+    it('adds the outer edges, takes the taller eye, adds the inner edges and spans the longer pair of opposite corners', () => {
+        expect(bothEyeFiguresOf(atlasSubmission.measures)).toEqual({ horizontal: 108.4, vertical: 95.8, overlap: 82.8, diagonal: 102.3 })
+    })
+
+    it('spans the diagonal through whichever pair of opposite corners both eyes have', () => {
+        expect(bothEyeFiguresOf({ left: { 'down-left': 60 }, right: { 'up-right': 45.5, 'down-right': 70 } })).toEqual({ diagonal: 105.5 })
+        expect(bothEyeFiguresOf({ left: { 'up-left': 50 }, right: { 'up-right': 45 } })).toEqual({})
     })
 
     it('has no overlap without inner edges', () => {
@@ -23,6 +28,7 @@ describe('figuresOf', () => {
             horizontal: 108.4,
             vertical: 95.8,
             overlap: 82.8,
+            diagonal: 102.3,
             area: 37.23,
             overlapArea: 33.03,
             renderedHorizontal: 110,

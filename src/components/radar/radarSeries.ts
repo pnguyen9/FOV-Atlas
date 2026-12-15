@@ -5,7 +5,7 @@ import { renderedFrameOf, type RenderedFrame } from '../../lib/ceiling.ts'
 import { meanShapeOf, type Combined } from '../../lib/fovStats.ts'
 import { averagedHeadFrame, averagedPictureFrame, unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
-import { angleOriginOf, showsRenderedAverage, type EyeMeasures, type Submission, type Tool } from '../../lib/submission.ts'
+import { angleOriginOf, showsRenderedAverage, type EyeMeasures, type Gaze, type Submission, type Tool } from '../../lib/submission.ts'
 
 /** A published measure drawn on its own for a group, which the legend names and links to. */
 export interface DrawnMeasure {
@@ -42,6 +42,8 @@ export interface RadarSeries {
     readonly unitDifference: number | null
     /** Completes "Clear: inside …" under "What you see". */
     readonly seeText: string
+    /** Where the eyes looked while measuring: the measure's own; null for a group, whose gazes the filters decide. */
+    readonly gaze: Gaze | null
     /** Draws the rendered outline even while no shape of the series is shown: a headset whose measures are their own series. */
     readonly outlineAlone?: boolean
 }
@@ -108,19 +110,18 @@ export function aggregateSeries({ words, key, name, colour, combined, seeText, t
         meanLabel,
         ...averagedOutline(words, name, tool, average),
         seeText,
+        gaze: null,
     }
 }
 
 interface MeasureSeriesOptions extends Pick<RadarSeries, 'key' | 'label' | 'name' | 'colour' | 'dashed' | 'seeText'> {
     readonly words: SeriesWords
-    readonly submission: Pick<Submission, 'measures' | 'ceiling'>
-    /** False draws no outline: one drawn beside its headset's group, which outlines the model's average. */
-    readonly ownOutline: boolean
+    readonly submission: Pick<Submission, 'measures' | 'ceiling' | 'gaze'>
     readonly drawn?: DrawnMeasure | undefined
 }
 
-/** A single measure, with the outline of what its own headset reported drawing when it has one and `ownOutline` asks for it. */
-export function measureSeries({ words, key, label, name, colour, dashed, seeText, submission, ownOutline, drawn }: MeasureSeriesOptions): RadarSeries {
+/** A single measure, with the outline of what its own headset reported drawing when it has one. */
+export function measureSeries({ words, key, label, name, colour, dashed, seeText, submission, drawn }: MeasureSeriesOptions): RadarSeries {
     return {
         key,
         label,
@@ -131,9 +132,10 @@ export function measureSeries({ words, key, label, name, colour, dashed, seeText
         meanMeasures: null,
         meanLabel: '',
         drawn: drawn ?? null,
-        rendered: ownOutline ? renderedFrameOf(submission) : undefined,
-        renderedNote: ownOutline ? words.measureOutline({ name, source: submission.ceiling.source }) : '',
+        rendered: renderedFrameOf(submission),
+        renderedNote: words.measureOutline({ name, source: submission.ceiling.source }),
         unitDifference: null,
         seeText,
+        gaze: submission.gaze,
     }
 }

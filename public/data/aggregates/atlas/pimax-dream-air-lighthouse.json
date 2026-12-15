@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "tool": "atlas",
   "headset": "pimax-dream-air-lighthouse",
   "count": 5,
@@ -220,6 +220,12 @@
           "sumsq": 17728.5508,
           "max": 94.38
         },
+        "diagonal": {
+          "count": 2,
+          "sum": 234.1,
+          "sumsq": 27401.8468,
+          "max": 117.52
+        },
         "area": {
           "count": 2,
           "sum": 84.12,
@@ -265,6 +271,7 @@
             "horizontal": 113.34,
             "vertical": 90.94,
             "overlap": 93.92,
+            "diagonal": 117.52,
             "area": 43.36,
             "overlapArea": 36.98,
             "renderedHorizontal": 117.7,
@@ -528,6 +535,12 @@
           "sumsq": 8295.5664,
           "max": 91.08
         },
+        "diagonal": {
+          "count": 1,
+          "sum": 108.6,
+          "sumsq": 11793.96,
+          "max": 108.6
+        },
         "area": {
           "count": 1,
           "sum": 38.63,
@@ -573,6 +586,7 @@
             "horizontal": 110.14,
             "vertical": 88.77,
             "overlap": 91.08,
+            "diagonal": 108.6,
             "area": 38.63,
             "overlapArea": 32.61,
             "renderedHorizontal": 110.14,
@@ -836,6 +850,12 @@
           "sumsq": 16074.6064,
           "max": 94
         },
+        "diagonal": {
+          "count": 2,
+          "sum": 218,
+          "sumsq": 23762.32,
+          "max": 109.4
+        },
         "area": {
           "count": 2,
           "sum": 76.79,
@@ -881,6 +901,7 @@
             "horizontal": 116.14,
             "vertical": 89.08,
             "overlap": 85.08,
+            "diagonal": 108.6,
             "area": 40.27,
             "overlapArea": 30.5,
             "renderedHorizontal": 116.14,

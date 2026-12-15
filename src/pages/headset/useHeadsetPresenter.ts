@@ -11,6 +11,7 @@ import { formatCell, headlineColumnsFor, type CompareRow } from '../columns.ts'
 import { useKeyedLoad } from '../keyedLoad.ts'
 import { listedEntry, loadOlder, openMeasureList, type MeasureList } from '../measures/measureList.ts'
 import { slotsByIssue, useMeasurePicks } from '../measures/useMeasurePicks.ts'
+import { shapeFigureLines, type ShapeFigureLine } from '../radar/shapeFigures.ts'
 import { compareRowOf, filterCountsOf, filteredAggregate } from '../toolFigures.ts'
 import type { RadarSeries } from '../../components/radar/radarSeries.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
@@ -69,6 +70,8 @@ export interface HeadsetPresenter {
     readonly tickHighest: (list: MeasureList) => Promise<void>
     readonly canTickHighest: (list: MeasureList) => boolean
     readonly radarSeries: ComputedRef<RadarSeries[]>
+    /** Each drawn shape's own width, height and diagonal, shown above the radar. */
+    readonly shapeFigures: ComputedRef<ShapeFigureLine[]>
     readonly emptyRadarText: ComputedRef<string>
 }
 
@@ -174,10 +177,19 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
     const totalCount = computed(() => loadedValue(aggregate.value)?.count ?? 0)
 
     /** The model's figures as a Compare row, for the headlines and the filter counts; null without figures. */
-    const headlineRow = computed<CompareRow | null>(() =>
-        combined.value === null
-            ? null
-            : compareRowOf({ headset: headset(), name: '', aggregate: aggregate.value, combined: combined.value, averaged: loadedValue(average.value) }),)
+    const headlineRow = computed<CompareRow | null>(() => {
+        const currentTool = tool.value
+
+        if (currentTool === null || combined.value === null) return null
+        return compareRowOf({
+            tool: currentTool,
+            headset: headset(),
+            name: '',
+            aggregate: aggregate.value,
+            combined: combined.value,
+            averaged: loadedValue(average.value),
+        })
+    })
 
     const headlines = computed(() => {
         const row = headlineRow.value
@@ -215,6 +227,14 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
         })
     })
 
+    const shapeFigures = computed(() => {
+        const currentTool = tool.value
+
+        return currentTool === null
+            ? []
+            : shapeFigureLines({ tool: currentTool, series: radarSeries.value, radar: compareState.radar, labels: messages.radar.shapeFigures.labels })
+    })
+
     const emptyRadarText = computed(() => (combined.value?.count === 0 ? words.radarNoMatch : words.radarEmpty))
 
     return {
@@ -236,6 +256,7 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
         tickHighest: picking.tickHighest,
         canTickHighest: picking.canTickHighest,
         radarSeries,
+        shapeFigures,
         emptyRadarText,
     }
 }

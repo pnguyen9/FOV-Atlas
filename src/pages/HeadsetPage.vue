@@ -20,6 +20,7 @@ import MatchCount from '../components/MatchCount.vue'
 import LinkInMessage from '../components/LinkInMessage.vue'
 import RadarOptions from '../components/radar/RadarOptions.vue'
 import RadarPanel from '../components/radar/RadarPanel.vue'
+import ShapeFigureLines from './radar/ShapeFigureLines.vue'
 import SegmentedControl from '../components/SegmentedControl.vue'
 import { aroundValue } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
@@ -57,6 +58,7 @@ const {
     tickHighest,
     canTickHighest,
     radarSeries,
+    shapeFigures,
     emptyRadarText,
 } = useHeadsetPresenter({ index, headset: () => props.headset, measure: () => props.measure })
 </script>
@@ -156,6 +158,10 @@ const {
                         </FilterPanel>
                     </div>
                     <div>
+                        <ShapeFigureLines
+                            v-if="shapeFigures.length > 0"
+                            :lines="shapeFigures"
+                        />
                         <RadarPanel
                             :series="radarSeries"
                             :tool="tool"

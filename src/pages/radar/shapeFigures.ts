@@ -1,5 +1,5 @@
 /**
- * The lines above Compare's radar: each shape the radar draws, with its own width, height and
+ * The lines above the radar on Compare and the headset pages: each shape the radar draws, with its own width, height and
  * diagonal, as far as the tool measures them.
  */
 
@@ -30,7 +30,7 @@ export interface ShapeFigureOptions {
     readonly series: readonly RadarSeries[]
     /** The radar's options, which decide the shapes it draws. */
     readonly radar: DrawnShapeSettings
-    readonly labels: Messages['compare']['shapeFigures']['labels']
+    readonly labels: Messages['radar']['shapeFigures']['labels']
 }
 
 /**

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createPublishedFiles, type Fetcher, type FetchedResponse } from '../../src/lib/publishedFiles'
 import { createDataSource, parseAggregate, publishedPath, type DataSource } from '../../src/lib/siteData'
 import { aggregatePages } from '../../src/lib/storeAggregation'
-import { emptyAggregate, emptyContributor, emptyIndex, emptyPage, type ContributorMeasures } from '../../src/lib/storeSchema'
+import { aggregateVersion, emptyAggregate, emptyContributor, emptyIndex, emptyPage, type ContributorMeasures } from '../../src/lib/storeSchema'
 import { serialize, serializeContributor, serializePage } from '../../src/lib/storeSerialization'
 import { withEntry } from '../../src/lib/storeUpdates'
 import { renderedAverageOf } from '../../src/lib/renderedAverage'
@@ -269,7 +269,7 @@ describe('parseAggregate', () => {
     const withFigures = (figures: unknown): unknown => ({ ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, figures } } })
     const withLeaders = (changed: unknown): unknown => ({ ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, leaders: changed } } })
     const withLeader = (changed: unknown): unknown => withLeaders({ ...leaders, height: changed })
-    const valid = { version: 3, tool: 'vrhp', headset: 'htc-vive', count: 2, cells: { 'deep-set|low|stock|fixed': cell } }
+    const valid = { version: aggregateVersion, tool: 'vrhp', headset: 'htc-vive', count: 2, cells: { 'deep-set|low|stock|fixed': cell } }
     const parse = (value: unknown): unknown => parseAggregate(JSON.stringify(value), 'vrhp', 'htc-vive')
 
     it('accepts a well-formed aggregate, and an empty one', () => {
@@ -297,7 +297,7 @@ describe('parseAggregate', () => {
         ['a cell with an extra group', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, extra: {} } } }],
         ['a cell missing a group', { ...valid, cells: { 'deep-set|low|stock|fixed': { left: {}, right: {}, other: {} } } }],
         ['an unknown direction', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, left: { sideways: stat } } } }],
-        ['an unknown figure', withFigures({ diagonal: stat })],
+        ['an unknown figure', withFigures({ perimeter: stat })],
         ['a negative figure that is never below zero', withFigures({ horizontal: { ...stat, sum: -1 } })],
         ['a gap past a full turn below zero', withFigures({ leftWidthPastRendered: { ...stat, max: -400 } })],
         ['a stat with an extra field', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, left: { up: { ...stat, mean: 50 } } } } }],
@@ -319,7 +319,7 @@ describe('parseAggregate', () => {
         ['a fractional rank figure', withLeader({ ...leader, rank: [9700.5] })],
         ['a rank figure no measure reaches', withLeader({ ...leader, rank: [1e9] })],
         ['figures that are not an object', withLeader({ ...leader, figures: [] })],
-        ['an unknown leader figure', withLeader({ ...leader, figures: { diagonal: 1 } })],
+        ['an unknown leader figure', withLeader({ ...leader, figures: { perimeter: 1 } })],
         ['a leader figure below zero that never is', withLeader({ ...leader, figures: { leftWidth: -1 } })],
         ['angles on a leader other than the highest’s', withLeader({ ...leader, measures: highest.measures })],
         ['a highest leader without angles', withLeaders({ ...leaders, highest: leader })],

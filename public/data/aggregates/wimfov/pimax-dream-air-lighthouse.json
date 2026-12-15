@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "tool": "wimfov",
   "headset": "pimax-dream-air-lighthouse",
   "count": 6,
@@ -220,6 +220,12 @@
           "sumsq": 18052,
           "max": 96
         },
+        "diagonal": {
+          "count": 2,
+          "sum": 252,
+          "sumsq": 31760,
+          "max": 128
+        },
         "area": {
           "count": 2,
           "sum": 92.63,
@@ -247,6 +253,7 @@
             "horizontal": 114,
             "vertical": 92,
             "overlap": 94,
+            "diagonal": 128,
             "area": 48,
             "overlapArea": 39.93
           },
@@ -507,6 +514,12 @@
           "sumsq": 8836,
           "max": 94
         },
+        "diagonal": {
+          "count": 1,
+          "sum": 104,
+          "sumsq": 10816,
+          "max": 104
+        },
         "area": {
           "count": 1,
           "sum": 38.52,
@@ -534,6 +547,7 @@
             "horizontal": 102,
             "vertical": 92,
             "overlap": 94,
+            "diagonal": 104,
             "area": 38.52,
             "overlapArea": 34.1
           },
@@ -794,6 +808,12 @@
           "sumsq": 8836,
           "max": 94
         },
+        "diagonal": {
+          "count": 1,
+          "sum": 116,
+          "sumsq": 13456,
+          "max": 116
+        },
         "area": {
           "count": 1,
           "sum": 41.65,
@@ -821,6 +841,7 @@
             "horizontal": 112,
             "vertical": 91,
             "overlap": 94,
+            "diagonal": 116,
             "area": 41.65,
             "overlapArea": 35.17
           },
@@ -1081,6 +1102,12 @@
           "sumsq": 16960,
           "max": 96
         },
+        "diagonal": {
+          "count": 2,
+          "sum": 236,
+          "sumsq": 27856,
+          "max": 120
+        },
         "area": {
           "count": 2,
           "sum": 84.37,
@@ -1108,6 +1135,7 @@
             "horizontal": 118,
             "vertical": 91,
             "overlap": 88,
+            "diagonal": 120,
             "area": 44.06,
             "overlapArea": 32.22
           },

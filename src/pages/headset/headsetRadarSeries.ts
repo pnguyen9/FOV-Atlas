@@ -54,7 +54,6 @@ export function headsetRadarSeries({ tool, combined, average, picks, listedOf, w
                 dashed: naming.local,
                 seeText: naming.local ? words.headset.yoursSee : words.headset.see(naming),
                 submission: listed.entry.submission,
-                ownOutline: true,
             }),
         ]
     })

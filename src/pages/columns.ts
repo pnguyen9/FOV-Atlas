@@ -12,7 +12,7 @@ import { sortByValue, type SortableColumn } from '../lib/listSort.ts'
 import { figuresOfMeasure, type Figures, type Summary } from '../lib/fovStats.ts'
 import { eyePairFigures, leadingFigureOf, type EyePair } from '../lib/measureRanking.ts'
 import { renderedMean, unitDifference, type RenderedAverage, type RenderedValueName } from '../lib/renderedAverage.ts'
-import type { Submission, Tool } from '../lib/submission.ts'
+import { angleOriginOf, type Submission, type Tool } from '../lib/submission.ts'
 import type { FigureName } from '../lib/figures.ts'
 import type { MeasureNaming } from '../state/localMeasures.ts'
 import { withArea, type CompareColumnId } from '../lib/compareColumnIds.ts'
@@ -236,16 +236,19 @@ const toolColumns: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
     ],
 ])
 
-/** The columns whose figure a tool's link gives, which carry that tool's own words (`compare.linkColumns`). */
-export type LinkColumnId = Extract<CompareColumnId, 'renderedHorizontal'>
-const linkColumnIds: ReadonlyMap<Tool, readonly LinkColumnId[]> = new Map([['vrhp', ['renderedHorizontal']]])
+/**
+ * The columns whose figure means something of VR Headset Picker's own, which carry its own words
+ * (`compare.vrhpColumns`): one its link gives, and its diagonal, one corner of each eye.
+ */
+export type VrhpColumnId = Extract<CompareColumnId, 'renderedHorizontal' | 'diagonal'>
+const ownWordIds: ReadonlyMap<Tool, readonly VrhpColumnId[]> = new Map([['vrhp', ['renderedHorizontal', 'diagonal']]])
 
-/** The Compare table's words for a column, with a tool's own words for a column whose figure comes from its link. */
+/** The Compare table's words for a column, with a tool's own words for a column whose figure means something of its own. */
 function compareWordsOf(tool: Tool, words: Messages['compare']): (id: CompareColumnId) => ColumnWords {
-    const linkIds: readonly CompareColumnId[] = linkColumnIds.get(tool) ?? []
-    const linkWords: ReadonlyMap<string, ColumnWords> = new Map(Object.entries(words.linkColumns))
+    const ownIds: readonly CompareColumnId[] = ownWordIds.get(tool) ?? []
+    const ownWords: ReadonlyMap<string, ColumnWords> = new Map(Object.entries(words.vrhpColumns))
 
-    return (id) => (linkIds.includes(id) ? linkWords.get(id) : undefined)
+    return (id) => (ownIds.includes(id) ? ownWords.get(id) : undefined)
         ?? { label: wordsFor(words.columnLabels, id), title: wordsFor(words.columnTitles, id) }
 }
 
@@ -273,7 +276,7 @@ const headlineIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
 export const headlineColumnsFor = (tool: Tool, words: Messages['compare']): Column[] =>
     columnsOf(withArea(tool, headlineIds.get(tool) ?? []), compareWordsOf(tool, words))
 
-/** The width, height and diagonal columns, which name one shape's size in `compare.shapeFigures`. */
+/** The width, height and diagonal columns, which name one shape's size in `radar.shapeFigures`. */
 export type SizeColumnId = Extract<CompareColumnId, 'highestHorizontal' | 'highestWidth' | 'highestVertical' | 'highestHeight' | 'diagonal'>
 const sizeIds: readonly SizeColumnId[] = ['highestHorizontal', 'highestWidth', 'highestVertical', 'highestHeight', 'diagonal']
 
@@ -284,12 +287,14 @@ export interface SizeColumn extends FigureColumn {
 }
 
 /** Width, height and diagonal, of those the tool's figures can fill; filled from a single shape's row (`singleShapeRow`), they give that shape's own. */
-export function sizeColumnsFor(tool: Tool, labels: Messages['compare']['shapeFigures']['labels']): SizeColumn[] {
+export function sizeColumnsFor(tool: Tool, labels: Messages['radar']['shapeFigures']['labels']): SizeColumn[] {
     const toolIds: readonly CompareColumnId[] = toolColumns.get(tool) ?? []
+
+    const labelOf = (id: SizeColumnId): string => (id === 'diagonal' && angleOriginOf(tool) === 'picture' ? labels.outerCorner : wordsFor(labels, id))
 
     return sizeIds
         .filter((id) => toolIds.includes(id))
-        .flatMap((id) => figureColumnOf(id).map((column) => ({ ...column, id, label: wordsFor(labels, id) })))
+        .flatMap((id) => figureColumnOf(id).map((column) => ({ ...column, id, label: labelOf(id) })))
 }
 
 /** The figures a headset page lists for single measures, which take their short words from `measureList`. */

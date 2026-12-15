@@ -443,7 +443,7 @@ export const messages: Messages = {
         renderedNotesIntro: "The dotted outlines show the rendered field of view around each eye's picture:",
         unitWarning: (parameters) => "Headsets of this model differ by up to " + String(parameters.degrees),
         noteWithWarning: (parameters) => String(parameters.note) + ". " + String(parameters.warning) + ".",
-        sceneNote: (parameters) => "The scene as you'd see it through " + String(parameters.through) + " (" + String(parameters.eyes) + "), with your eyes fixed on the centre: the clear part is what you'd see, the dimmed part is cut off. Each ring is 10° further out, so the picture bends like a fisheye photo. The cockpit is a real 360° photo; the living room and the grid void are sketches.",
+        sceneNote: (parameters) => "The scene as you'd see it through " + String(parameters.through) + " (" + String(parameters.eyes) + "), " + select(parameters.gaze, [["fixed", "with your eyes fixed on the centre"], ["free", "looking around toward each edge"], ["mixed", "from measures taken with the eyes fixed on the centre and looking around"]], "") + ": the clear part is what you'd see, the dimmed part is cut off. Each ring is 10° further out, so the picture bends like a fisheye photo. The cockpit is a real 360° photo; the living room and the grid void are sketches.",
         eyeWords: {
             union: "what either eye sees",
             together: "both eyes together",
@@ -473,6 +473,17 @@ export const messages: Messages = {
             averageFailed: (parameters) => String(parameters.name) + ": the model's average rendered field of view couldn't be loaded. Try again in a moment",
             noAverage: (parameters) => String(parameters.name) + ": no average yet: it needs a FOV Atlas measure without driver tuning",
             measureOutline: (parameters) => String(parameters.name) + ": " + select(parameters.source, [["measured", "read from the headset while measuring"], ["link", "the link gives only totals, no outline"], ["none", "not recorded with this measure"]], ""),
+        },
+        shapeFigures: {
+            label: "Size of each shape on the radar",
+            labels: {
+                highestHorizontal: "Width",
+                highestWidth: "Width L / R",
+                highestVertical: "Height",
+                highestHeight: "Height L / R",
+                diagonal: "Diagonal",
+                outerCorner: "Outer corner",
+            },
         },
     },
     measureList: {
@@ -567,16 +578,6 @@ export const messages: Messages = {
             yours: (parameters) => String(parameters.name) + " · you",
             numbered: (parameters) => String(parameters.name) + " #" + String(parameters.issue),
         },
-        shapeFigures: {
-            label: "Size of each shape on the radar",
-            labels: {
-                highestHorizontal: "Width",
-                highestWidth: "Width L / R",
-                highestVertical: "Height",
-                highestHeight: "Height L / R",
-                diagonal: "Diagonal (outer)",
-            },
-        },
         table: {
             onRadar: "On the radar",
             headset: "Headset",
@@ -604,7 +605,7 @@ export const messages: Messages = {
             highestVertical: "Highest vertical",
             highestWidth: "Highest width L / R",
             highestHeight: "Highest height L / R",
-            diagonal: "Diagonal (outer)",
+            diagonal: "Diagonal",
             highestOverlap: "Overlap °",
             overlapShare: "Overlap %",
             overlapArea: "Overlap area",
@@ -637,7 +638,7 @@ export const messages: Messages = {
             highestVertical: "Tallest measure, top to bottom, of the taller eye",
             highestWidth: "Each eye’s width, left edge to right edge, both from one measure, the one with the widest single eye; left eye / right eye, sorted by the mean of both",
             highestHeight: "Each eye’s height, top to bottom, both from one measure, the one with the tallest single eye; left eye / right eye, sorted by the mean of both",
-            diagonal: "Highest angle toward an outer corner, away from the nose, of either eye",
+            diagonal: "Highest diagonal, both eyes corner to corner: one eye's outer corner to the other eye's opposite one, through straight ahead",
             highestOverlap: "Highest width both eyes see at once",
             overlapShare: "Mean overlap as a share of the mean horizontal",
             overlapArea: "Share of a half sphere both eyes see at once (the largest of the measures)",
@@ -664,10 +665,14 @@ export const messages: Messages = {
             averagedWidthGap: "How far each eye of the measure in “Highest width” stays inside the model’s average rendered width; left eye / right eye, sorted by the mean of both",
             averagedHeightGap: "How far each eye of the measure in “Highest height” stays inside the model’s average rendered height; left eye / right eye, sorted by the mean of both",
         },
-        linkColumns: {
+        vrhpColumns: {
             renderedHorizontal: {
                 label: "Rendered horizontal (link)",
                 title: "Rendered horizontal, both eyes edge to edge, exactly as the link gives it (the highest of the measures)",
+            },
+            diagonal: {
+                label: "Outer corner",
+                title: "Highest angle from the centre of either eye's picture toward its outer corner, the one corner VR Headset Picker measures per eye",
             },
         },
     },

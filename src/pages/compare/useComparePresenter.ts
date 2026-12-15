@@ -7,7 +7,7 @@
 
 import { computed, type ComputedRef } from 'vue'
 import { compareRadarSeries } from './compareRadarSeries.ts'
-import { shapeFigureLines, type ShapeFigureLine } from './shapeFigures.ts'
+import { shapeFigureLines, type ShapeFigureLine } from '../radar/shapeFigures.ts'
 import { useCompareFigures, type CompareFigures, type CompareFiguresOptions } from './useCompareFigures.ts'
 import { useMeasureTabs, type MeasureTabs } from './useMeasureTabs.ts'
 import { useTickedMeasureLists, type TickedMeasureLists } from './useTickedMeasureLists.ts'
@@ -79,7 +79,7 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
 
         return tool === null
             ? []
-            : shapeFigureLines({ tool, series, radar: compareState.radar, labels: messages.compare.shapeFigures.labels })
+            : shapeFigureLines({ tool, series, radar: compareState.radar, labels: messages.radar.shapeFigures.labels })
     })
 
     const headsetChoices = computed(() =>

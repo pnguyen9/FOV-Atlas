@@ -504,8 +504,8 @@ export interface Messages {
         readonly unitWarning: (parameters: { readonly degrees: string | number }) => string
         /** An outline's note, one of the series notes, followed by its model's unitWarning, which is shown in a warning colour. */
         readonly noteWithWarning: (parameters: { readonly note: string | number; readonly warning: string | number }) => string
-        /** Under "What you see": {through} is the shape looked through, worded by the page, and {eyes} one of eyeWords. */
-        readonly sceneNote: (parameters: { readonly through: string | number; readonly eyes: string | number }) => string
+        /** Under "What you see": {through} is the shape looked through, worded by the page, {eyes} one of eyeWords, and {gaze} where the eyes looked while measuring it: fixed, free, or mixed for a mean over both. */
+        readonly sceneNote: (parameters: { readonly through: string | number; readonly eyes: string | number; readonly gaze: "fixed" | "free" | "mixed" }) => string
         /** Which eyes a shape shows, inside sceneNote's brackets. */
         readonly eyeWords: {
             readonly union: string
@@ -541,6 +541,18 @@ export interface Messages {
             readonly noAverage: (parameters: { readonly name: string | number }) => string
             /** Where a single measure's outline comes from, by the source of its rendered field of view. */
             readonly measureOutline: (parameters: { readonly name: string | number; readonly source: "measured" | "link" | "none" }) => string
+        }
+        /** Above the radar on Compare and the headset pages, one line per shape drawn, named as its legend entry names it, with that shape's own size, as far as the tool measures it. labels name each figure. */
+        readonly shapeFigures: {
+            readonly label: string
+            readonly labels: {
+                readonly highestHorizontal: string
+                readonly highestWidth: string
+                readonly highestVertical: string
+                readonly highestHeight: string
+                readonly diagonal: string
+                readonly outerCorner: string
+            }
         }
     }
     readonly measureList: {
@@ -660,17 +672,6 @@ export interface Messages {
             readonly yours: (parameters: { readonly name: string | number }) => string
             readonly numbered: (parameters: { readonly name: string | number; readonly issue: string | number }) => string
         }
-        /** Above Compare's radar, one line per shape drawn, named as its legend entry names it, with that shape's own size, as far as the tool measures it. labels name each figure. */
-        readonly shapeFigures: {
-            readonly label: string
-            readonly labels: {
-                readonly highestHorizontal: string
-                readonly highestWidth: string
-                readonly highestVertical: string
-                readonly highestHeight: string
-                readonly diagonal: string
-            }
-        }
         /** The Compare table and the notes under it. */
         readonly table: {
             readonly onRadar: string
@@ -765,9 +766,13 @@ export interface Messages {
             readonly averagedWidthGap: string
             readonly averagedHeightGap: string
         }
-        /** VR Headset Picker's words for a column whose figure comes from its link. */
-        readonly linkColumns: {
+        /** VR Headset Picker's words for a column whose figure means something of its own: one its link gives, and its diagonal, which measures one corner of each eye from that eye's centre. */
+        readonly vrhpColumns: {
             readonly renderedHorizontal: {
+                readonly label: string
+                readonly title: string
+            }
+            readonly diagonal: {
                 readonly label: string
                 readonly title: string
             }

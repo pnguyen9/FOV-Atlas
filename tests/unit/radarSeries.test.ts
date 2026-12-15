@@ -94,7 +94,6 @@ describe('measureSeries', () => {
             colour: 2,
             seeText: 'it',
             submission: atlasBeyond,
-            ownOutline: true,
         })
 
         expect(series.rendered).toEqual(renderedFrameOf(atlasBeyond))
@@ -102,21 +101,11 @@ describe('measureSeries', () => {
         expect([series.meanMeasures, series.meanLabel, series.drawn]).toEqual([null, '', null])
     })
 
-    it('draws no outline of its own beside its group, and names the measure it draws', () => {
+    it('names the measure it draws, and carries its gaze', () => {
         const drawn = { issue: 7, author: 'someone' }
-        const series = measureSeries({
-            words,
-            key: '7',
-            label: 'Beyond',
-            name: 'Beyond',
-            colour: 2,
-            seeText: 'it',
-            submission: atlasBeyond,
-            ownOutline: false,
-            drawn,
-        })
+        const series = measureSeries({ words, key: '7', label: 'Beyond', name: 'Beyond', colour: 2, seeText: 'it', submission: atlasBeyond, drawn })
 
-        expect([series.rendered, series.renderedNote, series.drawn]).toEqual([undefined, '', drawn])
+        expect([series.drawn, series.gaze]).toEqual([drawn, atlasBeyond.gaze])
     })
 
     it.each([
@@ -132,7 +121,6 @@ describe('measureSeries', () => {
             dashed: true,
             seeText: 'your measure',
             submission,
-            ownOutline: true,
         })
 
         expect([series.renderedNote, series.dashed]).toEqual([note, true])

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { messages } from '../../src/i18n/generated/en'
 import { aggregateSeries, measureSeries, type RadarSeries } from '../../src/components/radar/radarSeries'
-import { shapeFigureLines, type ShapeFigureLine, type ShapeFigureOptions } from '../../src/pages/compare/shapeFigures'
+import { shapeFigureLines, type ShapeFigureLine, type ShapeFigureOptions } from '../../src/pages/radar/shapeFigures'
 import { combineCells, type Combined } from '../../src/lib/fovStats'
 import { aggregatePages } from '../../src/lib/storeAggregation'
 import { emptyPage } from '../../src/lib/storeSchema'
@@ -12,7 +12,7 @@ import { atlasBeyond, testHmdQuest, vrhpBeyond, vrhpBeyondThird, vrhpIndex } fro
 const words = messages.radar.series
 
 const measureOf = (key: string, name: string, colour: number, submission: Submission): RadarSeries =>
-    measureSeries({ words, key, label: name, name, colour, seeText: name, submission, ownOutline: false })
+    measureSeries({ words, key, label: name, name, colour, seeText: name, submission })
 
 const combinedOf = (submissions: readonly Submission[]): Combined => {
     const [first] = submissions
@@ -30,7 +30,7 @@ const groupOf = (key: string, name: string, colour: number, combined: Combined |
     aggregateSeries({ words, key, name, colour, combined, seeText: name, tool: 'vrhp', average: null })
 
 const linesOf = (overrides: Partial<ShapeFigureOptions>): ShapeFigureLine[] =>
-    shapeFigureLines({ tool: 'vrhp', series: [], radar: { view: 'shape', showMean: false }, labels: messages.compare.shapeFigures.labels, ...overrides })
+    shapeFigureLines({ tool: 'vrhp', series: [], radar: { showMean: false }, labels: messages.radar.shapeFigures.labels, ...overrides })
 
 /** Each line as its name, then each figure's label and value. */
 const textOf = (lines: readonly ShapeFigureLine[]): string[][] =>
@@ -49,14 +49,14 @@ describe('shapeFigureLines', () => {
             ['9', 'series-1'],
         ])
         expect(textOf(lines)).toEqual([
-            ['Bigscreen Beyond 2', 'Width L / R 97.0° / 95.8°', 'Height L / R 96.9° / 96.7°', 'Diagonal (outer) 59.0°'],
-            ['Valve Index', 'Width L / R 103.0° / 103.0°', 'Height L / R 102.0° / 102.0°', 'Diagonal (outer) 62.0°'],
+            ['Bigscreen Beyond 2', 'Width L / R 97.0° / 95.8°', 'Height L / R 96.9° / 96.7°', 'Outer corner 59.0°'],
+            ['Valve Index', 'Width L / R 103.0° / 103.0°', 'Height L / R 102.0° / 102.0°', 'Outer corner 62.0°'],
         ])
     })
 
-    it('gives both eyes’ width and height for the tools measuring from the head', () => {
+    it('gives both eyes’ width, height and corner-to-corner diagonal for the tools measuring from the head', () => {
         expect(textOf(linesOf({ tool: 'atlas', series: [measureOf('3', 'Bigscreen Beyond 2', 1, atlasBeyond)] }))).toEqual([
-            ['Bigscreen Beyond 2', 'Width 106.0°', 'Height 93.0°', 'Diagonal (outer) 62.0°'],
+            ['Bigscreen Beyond 2', 'Width 106.0°', 'Height 93.0°', 'Diagonal 100.0°'],
         ])
     })
 
@@ -71,7 +71,7 @@ describe('shapeFigureLines', () => {
         const highest = measureOf('7', 'Bigscreen Beyond 2', 4, vrhpBeyond)
 
         expect(linesOf({ series: [group, highest] }).map((line) => line.key)).toEqual(['7'])
-        const lines = linesOf({ series: [group, highest], radar: { view: 'shape', showMean: true } })
+        const lines = linesOf({ series: [group, highest], radar: { showMean: true } })
 
         expect(lines.map((line) => [line.key, line.colourClass])).toEqual([
             ['bigscreen-beyond-2:mean', 'series-3'],
@@ -81,7 +81,7 @@ describe('shapeFigureLines', () => {
             'Bigscreen Beyond 2 · mean (n=2)',
             'Width L / R 95.5° / 94.9°',
             'Height L / R 95.5° / 95.3°',
-            'Diagonal (outer) 58.0°',
+            'Outer corner 58.0°',
         ])
     })
 
@@ -90,7 +90,7 @@ describe('shapeFigureLines', () => {
         const failed = groupOf('meta-quest-3', 'Meta Quest 3', 3, null)
         const lines = linesOf({
             series: [{ ...unmatched, meanMeasures: null }, failed, measureOf('7', 'Bigscreen Beyond 2', 1, vrhpBeyond)],
-            radar: { view: 'shape', showMean: true },
+            radar: { showMean: true },
         })
 
         expect(lines.map((line) => line.name)).toEqual(['Bigscreen Beyond 2'])

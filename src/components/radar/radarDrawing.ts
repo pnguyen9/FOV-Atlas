@@ -8,7 +8,7 @@ import { pictureOutline, type OutlinePoint } from '../../lib/flatPicture.ts'
 import { eyeView, type EyeMode, type OneEyeValue } from '../../lib/fovStats.ts'
 import { hasUnmeasured } from '../../lib/radarGeometry.ts'
 import type { SceneName } from '../../lib/scene.ts'
-import type { Eye, EyeMeasure, EyeMeasures } from '../../lib/submission.ts'
+import type { Eye, EyeMeasure, EyeMeasures, Gaze } from '../../lib/submission.ts'
 import { colourClass } from '../seriesColour.ts'
 import type { DrawnMeasure, RadarSeries } from './radarSeries.ts'
 
@@ -36,21 +36,37 @@ export interface ChartOutline {
     readonly outlines: readonly (readonly OutlinePoint[])[]
 }
 
-/** A series with a shape of its own, which "What you see" can look through. */
+/** A shape drawn, which "What you see" can look through: a series' main shape, or its mean keyed as the mean's curve is. */
 export type ShapedSeries = RadarSeries & { readonly measures: EyeMeasures }
 
-export const shapedSeriesOf = (series: readonly RadarSeries[]): ShapedSeries[] =>
-    series.flatMap((item) => (item.measures === null ? [] : [{ ...item, measures: item.measures }]))
+/** The key of a series' mean, for its curve and for looking through it. */
+const meanKeyOf = (key: string): string => `${key}:mean`
+
+/** Each series' main shape, then its mean when `showMean` asks for the means to be drawn. */
+export const shapedSeriesOf = (series: readonly RadarSeries[], showMean: boolean): ShapedSeries[] =>
+    series.flatMap((item) => [
+        ...(item.measures === null ? [] : [{ ...item, measures: item.measures }]),
+        ...(!showMean || item.meanMeasures === null ? [] : [{ ...item, key: meanKeyOf(item.key), name: item.meanLabel, measures: item.meanMeasures }]),
+    ])
 
 /** The series "What you see" looks through: the chosen one, or the first with a shape. */
 export const throughSeriesOf = (shaped: readonly ShapedSeries[], chosen: string | null): ShapedSeries | undefined =>
     shaped.find((item) => item.key === chosen) ?? shaped[0]
 
-/** Whether "What you see" is shown: chosen, and some series has a shape to look through. */
-export const seeingIn = (series: readonly RadarSeries[], view: 'shape' | 'see'): boolean => view === 'see' && shapedSeriesOf(series).length > 0
+/** Whether "What you see" is shown: chosen, and some shape drawn to look through. */
+export const seeingIn = (series: readonly RadarSeries[], view: 'shape' | 'see', showMean: boolean): boolean =>
+    view === 'see' && shapedSeriesOf(series, showMean).length > 0
 
-/** Whether the groups' means are drawn: asked for, and "What you see", which draws only shapes, isn't shown. */
-export const showsMeansIn = (seeing: boolean, showMean: boolean): boolean => showMean && !seeing
+/**
+ * Where the eyes looked while measuring the shape looked through: the measure's own gaze, or for a
+ * mean the one gaze the filters let through; mixed when they let both through.
+ */
+export const throughGazeOf = (through: RadarSeries, filterGazes: readonly Gaze[]): Gaze | 'mixed' => {
+    if (through.gaze !== null) return through.gaze
+    const [only, ...others] = filterGazes
+
+    return only !== undefined && others.length === 0 ? only : 'mixed'
+}
 
 /** The series drawn, each with its main shape when it has one and its mean when `showsMeans` asks. */
 export const drawnSeriesOf = (series: readonly RadarSeries[], showsMeans: boolean): RadarSeries[] =>
@@ -62,13 +78,11 @@ export const drawnSeriesOf = (series: readonly RadarSeries[], showsMeans: boolea
 
 /** The radar options that decide which shapes are drawn. */
 export interface DrawnShapeSettings {
-    readonly view: 'shape' | 'see'
     readonly showMean: boolean
 }
 
 /** The series the radar draws under `settings`, the one rule for the chart and the lines about its shapes. */
-export const drawnShapesOf = (series: readonly RadarSeries[], { view, showMean }: DrawnShapeSettings): RadarSeries[] =>
-    drawnSeriesOf(series, showsMeansIn(seeingIn(series, view), showMean))
+export const drawnShapesOf = (series: readonly RadarSeries[], { showMean }: DrawnShapeSettings): RadarSeries[] => drawnSeriesOf(series, showMean)
 
 interface CurveSettings {
     readonly eyeMode: EyeMode
@@ -99,15 +113,16 @@ export function chartCurvesOf(drawn: readonly RadarSeries[], { eyeMode, seeing, 
                 ]
 
         if (item.meanMeasures === null) return main
+        const meanKey = meanKeyOf(item.key)
         const meanCurve: ChartCurve = {
             ...shared,
-            key: `${item.key}:mean`,
+            key: meanKey,
             label: item.meanLabel,
             drawn: null,
             shape: eyeView(item.meanMeasures, eyeMode).shape,
             oneEye: [],
             filled: false,
-            emphasised: false,
+            emphasised: seeing && meanKey === through,
             mean: true,
         }
 
