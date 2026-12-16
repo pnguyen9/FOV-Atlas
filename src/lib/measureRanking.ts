@@ -11,7 +11,7 @@
 
 import { toCenti } from './degrees.ts'
 import { angleOriginOf, hasViewArea, type EyeMeasures, type Tool } from './submission.ts'
-import type { FigureName } from './figures.ts'
+import { highestOf, type FigureName } from './figures.ts'
 
 /** The figures of each eye the Compare table shows side by side, left then right. */
 export const eyePairs = {
@@ -59,9 +59,7 @@ function presentOf(values: FigureValues, names: readonly FigureName[]): number[]
 }
 
 function largestOf(values: FigureValues, names: readonly FigureName[]): number | undefined {
-    const present = presentOf(values, names)
-
-    return present.length === 0 ? undefined : Math.max(...present)
+    return highestOf(names.map((name) => values.get(name)))
 }
 
 /**

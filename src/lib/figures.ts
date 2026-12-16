@@ -73,7 +73,7 @@ function definedOnly(figures: Readonly<Record<string, number | undefined>>): Fig
 }
 
 /** The highest of the angles present, none when none is. */
-function highestOf(values: readonly (number | undefined)[]): number | undefined {
+export function highestOf(values: readonly (number | undefined)[]): number | undefined {
     const present = values.filter((value) => value !== undefined)
 
     return present.length === 0 ? undefined : Math.max(...present)

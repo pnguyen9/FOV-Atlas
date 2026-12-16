@@ -246,14 +246,17 @@ const toolColumns: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
  * (`compare.vrhpColumns`): one its link gives, and its horizontal, short on a headset that turns
  * each eye's picture outward.
  */
-export type VrhpColumnId = Extract<CompareColumnId, 'renderedHorizontal' | 'highestHorizontal' | 'meanHorizontal'>
-const vrhpColumnIds: readonly CompareColumnId[] = ['renderedHorizontal', 'highestHorizontal', 'meanHorizontal'] satisfies readonly VrhpColumnId[]
+const vrhpColumnIds = ['renderedHorizontal', 'highestHorizontal', 'meanHorizontal'] as const satisfies readonly CompareColumnId[]
+
+export type VrhpColumnId = (typeof vrhpColumnIds)[number]
+const ownWordIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([['vrhp', vrhpColumnIds]])
 
 /** The Compare table's words for a column, with VR Headset Picker's own words for a column whose figure means something of its own. */
 function compareWordsOf(tool: Tool, words: Messages['compare']): (id: CompareColumnId) => ColumnWords {
-    const vrhpWords: ReadonlyMap<string, ColumnWords> = new Map(Object.entries(words.vrhpColumns))
+    const ownIds: readonly CompareColumnId[] = ownWordIds.get(tool) ?? []
+    const ownWords: ReadonlyMap<string, ColumnWords> = new Map(Object.entries(words.vrhpColumns))
 
-    return (id) => (tool === 'vrhp' && vrhpColumnIds.includes(id) ? vrhpWords.get(id) : undefined)
+    return (id) => (ownIds.includes(id) ? ownWords.get(id) : undefined)
         ?? { label: wordsFor(words.columnLabels, id), title: wordsFor(words.columnTitles, id) }
 }
 
