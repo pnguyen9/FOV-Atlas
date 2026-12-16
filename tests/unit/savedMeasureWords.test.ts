@@ -12,6 +12,6 @@ describe('savedMeasureProblem', () => {
     })
     it('words a broken rule of every measure with the shared reason', () => {
         expect(savedMeasureProblem(words, 'angle-out-of-range'))
-            .toBe("This measure can't be opened. Its values break the rules of a measure. (angle-out-of-range)")
+            .toBe("This measure can't be opened. Some of its values aren't possible in a measure. (angle-out-of-range)")
     })
 })

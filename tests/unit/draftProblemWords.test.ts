@@ -31,7 +31,7 @@ describe('setupProblemsWords', () => {
     it.each<[SetupProblem, string]>([
         [{ kind: 'too-long', maximumLength: 200 }, '200 characters'],
         [{ kind: 'not-plain-text' }, 'plain text'],
-        [{ kind: 'heading-line' }, 'cannot start with #'],
+        [{ kind: 'heading-line' }, 'can\'t start with #'],
         [{ kind: 'ipd-out-of-range', minimum: 45, maximum: 85 }, 'Between 45 and 85'],
     ])('words %j', (problem, expected) => {
         expect(setupProblemsWords(words, { note: problem }).note).toContain(expected)
@@ -44,7 +44,7 @@ describe('setupProblemsWords', () => {
 
 describe('issueProblemWords', () => {
     it('asks to complete the steps, or to shorten a form too long for a link', () => {
-        expect(issueProblemWords(words, 'incomplete')).toBe('A step above is not complete yet.')
+        expect(issueProblemWords(words, 'incomplete')).toBe("A step above isn't finished yet.")
         expect(issueProblemWords(words, 'url-too-long')).toBe('This measure is too long for a GitHub link. Shorten the note or the details.')
     })
 

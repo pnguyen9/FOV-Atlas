@@ -82,7 +82,8 @@ describe('the English messages', () => {
     it('puts the limits into the form’s sentences', () => {
         expect(messages.addMeasure.headsetName.tooLong({ maximumLength: 80 })).toBe('Keep the name to 80 characters at most.')
         expect(messages.addMeasure.setup.tooLong({ maximumLength: 200 })).toBe('Keep it to 200 characters at most.')
-        expect(messages.addMeasure.setup.ipdOutOfRange({ minimum: 45, maximum: 85 })).toBe('Between 45 and 85 mm, with at most one decimal, or leave it empty.')
+        expect(messages.addMeasure.setup.ipdOutOfRange({ minimum: 45, maximum: 85 }))
+            .toBe('Between 45 and 85 mm, with one decimal place at most, or leave it empty.')
     })
 
     it('counts the directions measured, with the eye being measured once there is one', () => {

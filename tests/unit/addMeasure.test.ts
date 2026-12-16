@@ -193,7 +193,7 @@ describe('ValuesStep', () => {
         await horizontal?.setValue('102.5')
         await vertical?.setValue('9x')
         expect(draft.testHmdHorizontal).toBe('102.5')
-        expect(wrapper.find('.problem').text()).toContain('number of degrees')
+        expect(wrapper.find('.problem').text()).toContain('one decimal place at most')
     })
 })
 
@@ -293,7 +293,7 @@ describe('ReviewStep', () => {
     it('refuses an incomplete form', () => {
         const { wrapper } = mountStep(ReviewStep, { tool: null })
 
-        expect(wrapper.find('.problem').text()).toContain('not complete')
+        expect(wrapper.find('.problem').text()).toContain('isn\'t finished')
         expect(wrapper.find('a.button').exists()).toBe(false)
     })
 
@@ -343,11 +343,11 @@ describe('ReviewStep', () => {
         await copyLinkButton?.trigger('click')
         await flushPromises()
         expect(parseMeasureInput(copyText.mock.calls[0]?.[0] ?? '').ok).toBe(true)
-        expect(wrapper.text()).toContain('The link is copied')
+        expect(wrapper.text()).toContain('Link copied')
         await copyTextButton?.trigger('click')
         await flushPromises()
         expect(parseMeasureText(copyText.mock.calls[1]?.[0] ?? '').ok).toBe(true)
-        expect(wrapper.text()).toContain('The text is copied')
+        expect(wrapper.text()).toContain('Text copied')
     })
 
     it('shows the text to copy by hand when the clipboard is refused', async () => {
@@ -459,7 +459,7 @@ describe('AddMeasurePage with a saved measure', () => {
         await open(wrapper, 'https://example.org/#submit?other=1')
         expect(wrapper.find('[role="alert"]').text()).toContain('(no-measure-in-link)')
         await open(wrapper, encodeMeasureText({ ...atlasSubmission, ipd: 20 }))
-        expect(wrapper.find('[role="alert"]').text()).toBe("This measure can't be opened. Its values break the rules of a measure. (ipd-out-of-range)")
+        expect(wrapper.find('[role="alert"]').text()).toBe("This measure can't be opened. Some of its values aren't possible in a measure. (ipd-out-of-range)")
     })
 
     it('opens a saved file, refusing one far too large', async () => {

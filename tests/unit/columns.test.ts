@@ -56,7 +56,7 @@ describe('Compare columns', () => {
         expect(columnsFor('atlas', messages.compare).find((column) => column.id === 'renderedHorizontal')?.label).toBe('Rendered horizontal')
         const vrhpHorizontal = columnsFor('vrhp', messages.compare).find((column) => column.id === 'highestHorizontal')
 
-        expect(vrhpHorizontal?.title).toContain('the real horizontal is wider by twice that turn')
+        expect(vrhpHorizontal?.title).toContain('the real horizontal is a few degrees wider')
         expect(cellsOf(index, 'vrhp').highestHorizontal).toBe('116.0°')
         expect(columnsFor('vrhp', messages.compare).map((column) => column.id)).not.toContain('highestOverlap')
         expect(cellsOf(index, 'vrhp').widthGap).toBe('—')

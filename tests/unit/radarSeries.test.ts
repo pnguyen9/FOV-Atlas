@@ -59,7 +59,7 @@ describe('aggregateSeries', () => {
             { ok: false, error: 'network' } as const,
             "Beyond: the model's average rendered field of view couldn't be loaded. Try again in a moment",
         ],
-        ['when the model has none', { ok: true, value: null } as const, 'Beyond: no average yet: it needs a FOV Atlas measure without driver tuning'],
+        ['when the model has none', { ok: true, value: null } as const, 'Beyond: no average yet, as it needs a FOV Atlas measure without driver tuning'],
     ])('says why there is no outline %s', (_description, loaded, note) => {
         const series = groupOf('atlas', atlasBeyond, loaded)
 

@@ -416,7 +416,7 @@ describe('HeadsetPage', () => {
 
         expect(wrapper.findAll('.kpi-label').map((label) => label.text())).toContain('Rendered horizontal (model average)')
         expect(wrapper.findAll('.kpi-value').at(3)?.text()).toBe('—')
-        expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: no average yet: it needs a FOV Atlas measure without driver tuning')
+        expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: no average yet, as it needs a FOV Atlas measure without driver tuning')
     })
     it('sorts the measures by the header clicked, turning around on a second click', async () => {
         visit.compareState.tool = 'vrhp'

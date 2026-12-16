@@ -97,7 +97,7 @@ const commentValueLabels: Readonly<Record<RenderedValueName, string>> = {
     rightEyeRight: 'right eye, right edge',
     rightEyeUp: 'right eye, top edge',
     rightEyeDown: 'right eye, bottom edge',
-    turn: 'outward turn of each eye’s picture',
+    turn: 'outward angle of each eye’s picture',
 }
 const commentValueLabelsByName: ReadonlyMap<string, string> = new Map(Object.entries(commentValueLabels))
 

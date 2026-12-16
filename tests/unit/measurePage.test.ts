@@ -139,7 +139,7 @@ describe('MeasurePage', () => {
         await measureEverything(wrapper, session, onNo)
         const note = wrapper.find('div.note')
 
-        expect(note.text()).toBe("Publishing needs a free GitHub account: that is also how you remove your measure later. Create one if you don't have one.")
+        expect(note.text()).toBe("Publishing needs a free GitHub account: that's also how you remove your measure later. Create one if you don't have one.")
         expect(note.find('a').attributes('href')).toBe('https://github.com/signup')
         expect(wrapper.text()).toContain('Corner mask: not reported')
         expect(wrapper.findAll('p.small b').map((bold) => bold.text())).toContain('not reported')

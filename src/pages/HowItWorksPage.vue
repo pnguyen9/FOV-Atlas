@@ -80,12 +80,19 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
         <p>One reason they differ is how each tool decides you've reached the edge:</p>
         <ul>
             <li>
+                <b>FOV Atlas</b> keeps asking whether you can still see a short line, one direction at a time, and keeps the
+                last spot you said yes to. So it finds how far you see in that exact direction, which is what draws the shape
+                on the radar.
+            </li>
+            <li>
                 <b><a
                     href="https://vrheadsetpicker.com/"
                     target="_blank"
                     rel="noopener noreferrer"
                 >VR Headset Picker</a></b>
-                keeps asking whether you can still see a line, and keeps the last spot you said yes to.
+                asks the same question, but with a long line across the whole side of the view. Seeing any part of it counts,
+                so it finds how far you see anywhere along that side. That often lands right on the edge of what the headset
+                draws, a few degrees further than FOV Atlas gets straight up, down or to the side on the same headset.
             </li>
             <li>
                 <b><a
@@ -121,8 +128,9 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
             <li><b>Overlap</b>: the part both eyes see at once. That's where things look 3D.</li>
             <li>
                 <b>Width and height of each eye</b>: VR Headset Picker measures each eye from the centre of that eye's picture,
-                not from straight ahead. On headsets that turn each eye's picture outward, the two eyes' angles then start from
-                different places, so its figures are given for each eye separately.
+                not from straight ahead, so it also gives each eye's own width and height. Its horizontal adds up the two eyes'
+                outer edges. On headsets that angle each eye's picture outward, like some Pimax models, the real horizontal is a
+                few degrees wider than that.
             </li>
         </ul>
 

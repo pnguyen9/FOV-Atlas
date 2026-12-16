@@ -274,7 +274,7 @@ describe('ComparePage radar', () => {
         visit.compareState.picks = [{ key: 'valve-index', slot: 1 }]
         await flushPromises()
         expect(wrapper.findAll('.rendered path')).toHaveLength(0)
-        expect(wrapper.find('.rendered-notes').text()).toContain('Valve Index: no average yet: it needs a FOV Atlas measure without driver tuning')
+        expect(wrapper.find('.rendered-notes').text()).toContain('Valve Index: no average yet, as it needs a FOV Atlas measure without driver tuning')
     })
 
     it('tells a model average that failed to load from a model without one', async () => {
@@ -656,7 +656,7 @@ describe('ComparePage local measures', () => {
         const headsetRows = (): string[] => wrapper.find('table').findAll('tbody tr.clickable').map((row) => row.find('.text-cell').text())
 
         expect(headsetRows()).toContain('Valve Indexno match')
-        expect(wrapper.find('.unit-warning').text()).toContain('Valve Index: Headsets of this model differ by up to 10.0°')
+        expect(wrapper.find('.unit-warning').text()).toContain('Valve Index: headsets of this model differ by up to 10.0°')
         await clickButton(wrapper, 'Remove')
         expect(headsetRows()).toEqual(['Meta Quest 2'])
     })
