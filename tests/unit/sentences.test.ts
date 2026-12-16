@@ -65,10 +65,10 @@ describe('aroundValues', () => {
         const cut = aroundValues(messages.measure.howItGoes.answer, { yes: 'Y', no: 'N', head: 'H', controller: 'C' })
 
         expect(cut.runs).toEqual([
-            { before: 'Can you see the line? Answer ', value: 'Y' },
-            { before: ' (the tick) or ', value: 'N' },
-            { before: ' (the cross); the small arrow further down goes back one answer. With ', value: 'H' },
-            { before: ', turn your head a little toward one and hold until its ring fills. With a ', value: 'C' },
+            { before: 'Can you see the line? Answer ', name: 'yes', value: 'Y' },
+            { before: ' (the tick) or ', name: 'no', value: 'N' },
+            { before: ' (the cross); the small arrow further down goes back one answer. With ', name: 'head', value: 'H' },
+            { before: ', turn your head a little toward one and hold until its ring fills. With a ', name: 'controller', value: 'C' },
         ])
         expect(cut.after).toBe(', point at one and pull the trigger.')
     })
@@ -76,13 +76,13 @@ describe('aroundValues', () => {
     it('follows the order a language gives the values, not the order they are passed in', () => {
         const cut = aroundValues(({ first, second }) => `${second} then ${first}.`, { first: 'one', second: 'two' })
 
-        expect(cut).toEqual({ runs: [{ before: '', value: 'two' }, { before: ' then ', value: 'one' }], after: '.' })
+        expect(cut).toEqual({ runs: [{ before: '', name: 'second', value: 'two' }, { before: ' then ', name: 'first', value: 'one' }], after: '.' })
     })
 
     it('gives a value a run of its own each time a language repeats it', () => {
         const cut = aroundValues(({ first }) => `${first} and ${first} again.`, { first: 'one' })
 
-        expect(cut).toEqual({ runs: [{ before: '', value: 'one' }, { before: ' and ', value: 'one' }], after: ' again.' })
+        expect(cut).toEqual({ runs: [{ before: '', name: 'first', value: 'one' }, { before: ' and ', name: 'first', value: 'one' }], after: ' again.' })
     })
 
     it('keeps the whole message after the values when a language leaves them out', () => {
@@ -118,6 +118,29 @@ const cutMessages: readonly (readonly [key: string, parameter: string])[] = [
     ['measure.finish.createAccount', 'link'],
     ['measure.results.cornerMask', 'state'],
     ['measure.otherTool', 'link'],
+    ['howItWorks.why.ceiling', 'lead'],
+    ['howItWorks.why.ceiling', 'hmdq'],
+    ['howItWorks.why.tools', 'lead'],
+    ['howItWorks.why.faces', 'lead'],
+    ['howItWorks.oneTool.atlas', 'tool'],
+    ['howItWorks.oneTool.vrhp', 'tool'],
+    ['howItWorks.oneTool.wimfov', 'tool'],
+    ['howItWorks.oneTool.testhmd', 'tool'],
+    ['howItWorks.numbers.horizontal', 'lead'],
+    ['howItWorks.numbers.vertical', 'lead'],
+    ['howItWorks.numbers.overlap', 'lead'],
+    ['howItWorks.numbers.eyeSize', 'lead'],
+    ['howItWorks.rendered.atlas', 'tool'],
+    ['howItWorks.rendered.vrhp', 'tool'],
+    ['howItWorks.rendered.others', 'lead'],
+    ['howItWorks.publishing.account', 'account'],
+    ['howItWorks.publishing.account', 'command'],
+    ['howItWorks.publishing.account', 'addMeasure'],
+    ['howItWorks.credits.vrhp', 'tool'],
+    ['howItWorks.credits.wimfov', 'tool'],
+    ['howItWorks.credits.cockpit', 'photo'],
+    ['howItWorks.credits.cockpit', 'licence'],
+    ['howItWorks.credits.hmdq', 'hmdq'],
 ]
 
 /** How many times `name` is worded along each path through the selects and plurals of `parts`. */

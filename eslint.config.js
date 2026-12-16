@@ -247,8 +247,6 @@ export default defineConfigWithVueTs(
     {
         // Every template's words come from messages/en.json, so a bare word in one is a missed message.
         files: ['src/**/*.vue'],
-        // How it works is a long explanation that stays one page per language.
-        ignores: ['src/pages/HowItWorksPage.vue'],
         rules: { 'vue/no-bare-strings-in-template': ['error', { allowlist: bareStringAllowlist, attributes: bareStringAttributes }] },
     },
     {

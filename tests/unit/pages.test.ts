@@ -63,6 +63,22 @@ describe('HowItWorksPage', () => {
         expect(text).toContain('/withdraw')
         expect(text.toLowerCase()).not.toContain('corner mask')
     })
+
+    it('opens other sites in a new tab and its own pages in place', () => {
+        const links = mount(HowItWorksPage, { global: withMessages }).findAll('a')
+        const addMeasure = links.find((link) => link.attributes('href') === '#submit')
+
+        expect(addMeasure?.text()).toBe('Add a measure')
+        expect(addMeasure?.attributes('target')).toBeUndefined()
+        expect(links.filter((link) => link.attributes('href')?.startsWith('https://')).map((link) => link.attributes('target'))).toEqual(Array(10).fill('_blank'))
+    })
+
+    it('shows each tool’s name in bold, the withdraw comment as code', () => {
+        const wrapper = mount(HowItWorksPage, { global: withMessages })
+
+        expect(wrapper.findAll('b').map((bold) => bold.text())).toContain('VR Headset Picker')
+        expect(wrapper.find('code').text()).toBe('/withdraw')
+    })
 })
 
 describe('NotFoundPage', () => {

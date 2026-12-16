@@ -55,6 +55,8 @@ export function aroundValue(message: (value: string) => string): AroundValue {
 /** One value of a message cut by `aroundValues`, with the message's words just before it. */
 export interface ValueRun {
     readonly before: string
+    /** The value's parameter name in the message. */
+    readonly name: string
     readonly value: string
 }
 
@@ -83,7 +85,7 @@ export function aroundValues<Name extends string>(
     for (let cutIndex = 1; cutIndex < cuts.length; cutIndex += 2) {
         const name = names.at(Number(cuts.at(cutIndex)))
 
-        runs.push({ before: cuts.at(cutIndex - 1) ?? '', value: name === undefined ? '' : wordsFor(values, name) })
+        runs.push({ before: cuts.at(cutIndex - 1) ?? '', name: name ?? '', value: name === undefined ? '' : wordsFor(values, name) })
     }
     return { runs, after: cuts.at(-1) ?? '' }
 }

@@ -1019,4 +1019,105 @@ export interface Messages {
         readonly controller: string
         readonly "no-press": string
     }
+    /** The How it works page: why the site exists, what each tool measures and how to read the figures. Each key is one heading, paragraph or list item. A {tool} value is a measuring tool's name, shown in bold, and a {lead} value the words shown in bold at the start of the item. */
+    readonly howItWorks: {
+        readonly heading: string
+        /** The name of the hmdq tool, a link to its page; never translated. */
+        readonly hmdq: string
+        readonly why: {
+            readonly heading: string
+            readonly intro: string
+            readonly ceilingLead: string
+            /** {lead} is why.ceilingLead; {hmdq} is the link worded by howItWorks.hmdq. */
+            readonly ceiling: (parameters: { readonly lead: string | number; readonly hmdq: string | number }) => string
+            readonly toolsLead: string
+            /** {lead} is why.toolsLead. */
+            readonly tools: (parameters: { readonly lead: string | number }) => string
+            readonly facesLead: string
+            /** {lead} is why.facesLead. */
+            readonly faces: (parameters: { readonly lead: string | number }) => string
+            readonly outro: string
+        }
+        readonly measured: {
+            readonly heading: string
+            readonly what: string
+            readonly angles: string
+            /** The paragraph Compare's "highest" column links to. */
+            readonly highest: string
+        }
+        readonly oneTool: {
+            readonly heading: string
+            readonly shoeSizes: string
+            /** Introduces the list of how each tool finds the edge. */
+            readonly edgeIntro: string
+            readonly atlas: (parameters: { readonly tool: string | number }) => string
+            /** {tool} is also a link to the tool's site. */
+            readonly vrhp: (parameters: { readonly tool: string | number }) => string
+            /** {tool} is also a link to the tool's site. */
+            readonly wimfov: (parameters: { readonly tool: string | number }) => string
+            /** {tool} is also a link to the tool's site. */
+            readonly testhmd: (parameters: { readonly tool: string | number }) => string
+        }
+        readonly gaze: {
+            readonly heading: string
+            readonly text: string
+        }
+        /** What each figure means; each item's {lead} is the figure's name, the key ending in Lead. */
+        readonly numbers: {
+            readonly heading: string
+            readonly horizontalLead: string
+            readonly horizontal: (parameters: { readonly lead: string | number }) => string
+            readonly verticalLead: string
+            readonly vertical: (parameters: { readonly lead: string | number }) => string
+            readonly overlapLead: string
+            readonly overlap: (parameters: { readonly lead: string | number }) => string
+            readonly eyeSizeLead: string
+            readonly eyeSize: (parameters: { readonly lead: string | number }) => string
+        }
+        readonly rendered: {
+            readonly heading: string
+            readonly what: string
+            readonly atlas: (parameters: { readonly tool: string | number }) => string
+            readonly vrhp: (parameters: { readonly tool: string | number }) => string
+            readonly othersLead: string
+            /** {lead} is rendered.othersLead. */
+            readonly others: (parameters: { readonly lead: string | number }) => string
+            readonly average: string
+        }
+        readonly tuning: {
+            readonly heading: string
+            readonly text: string
+        }
+        /** Followed by a drawing of each eye-depth answer, worded by measureLabels. */
+        readonly face: {
+            readonly heading: string
+            readonly text: string
+        }
+        readonly publishing: {
+            readonly heading: string
+            /** {account} is the link worded by publishing.accountLink, to GitHub's sign-up page; {command} is the comment that withdraws a measure, shown as code and never translated; {addMeasure} is the link worded by publishing.addMeasure. */
+            readonly account: (parameters: { readonly account: string | number; readonly command: string | number; readonly addMeasure: string | number }) => string
+            readonly accountLink: string
+            /** The link to the Add a measure page inside publishing.account. */
+            readonly addMeasure: string
+            /** "Compare only" is the form's choice for a measure that isn't published. */
+            readonly noAccount: string
+        }
+        /** The work and ideas FOV Atlas builds on; a {tool} value is a link to that tool's site. */
+        readonly credits: {
+            readonly heading: string
+            readonly intro: string
+            readonly vrhp: (parameters: { readonly tool: string | number }) => string
+            readonly wimfov: (parameters: { readonly tool: string | number }) => string
+            readonly whatYouSee: string
+            /** {photo} is the link worded by credits.photoLink, to the photo on Wikimedia Commons; {licence} the link worded by credits.licenceLink. */
+            readonly cockpit: (parameters: { readonly photo: string | number; readonly licence: string | number }) => string
+            readonly photoLink: string
+            /** The licence's own name, never translated. */
+            readonly licenceLink: string
+            readonly names: string
+            /** {hmdq} is the link worded by howItWorks.hmdq. */
+            readonly hmdq: (parameters: { readonly hmdq: string | number }) => string
+        }
+    }
 }

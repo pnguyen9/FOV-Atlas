@@ -50,12 +50,13 @@ its line names; `eslint.config.js` holds the exact bans and messages, dynamic `i
   (generated messages exempt). Split a file that hits one; don't raise the limit.
 - **Messages:** every word a template shows comes from `messages/en.json` (flat dotted keys, ICU
   MessageFormat, an `"@key"` entry describing a key or group), read with `useMessages()`; lint
-  fails on a bare word in any `.vue` file but `HowItWorksPage.vue`, kept as one page per language.
+  fails on a bare word in any `.vue` file.
   Lib hands out codes and the view picks a whole message per code, never concatenating pieces
   (`sentences.ts` combines whole messages; the comment on `wordsFor` says how each layer maps
   codes). A link or bold figure inside a sentence: cut the message with `aroundValue(s)`, render
-  it through `ValuesInBold.vue` or `LinkInMessage.vue`, and add the message and parameter to
-  `cutMessages` in `tests/unit/sentences.test.ts`.
+  it through `ValuesInBold.vue` or `LinkInMessage.vue` (`StyledMessage.vue` when its values mix
+  bold, code and links), and add the message and parameter to `cutMessages` in
+  `tests/unit/sentences.test.ts`.
 
 ## Rules
 
