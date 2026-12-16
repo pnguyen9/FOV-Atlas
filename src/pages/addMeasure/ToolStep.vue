@@ -3,8 +3,9 @@ import LinkInMessage from '../../components/LinkInMessage.vue'
 import { aroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
-import { importTools, type ImportTool } from '../../lib/measureDraft.ts'
+import { importTools } from '../../lib/measureDraft.ts'
 import { toolNameOf } from '../../lib/submission.ts'
+import { toolSites } from '../externalSites.ts'
 import { useDraft } from './draftContext.ts'
 
 const draft = useDraft()
@@ -12,11 +13,6 @@ const draft = useDraft()
 const words = useMessages().addMeasure.toolStep
 const howTo = aroundValue((tools) => words.howTo({ tools }))
 const measureHere = aroundValue((link) => words.measureHere({ link }))
-const toolSites: Readonly<Record<ImportTool, string>> = {
-    vrhp: 'https://vrheadsetpicker.com/',
-    wimfov: 'https://boll.itch.io/wimfov',
-    testhmd: 'https://knob2001.itch.io/testhmd',
-}
 /** Each tool, the first alone and each other preceded by the separator that lists them. */
 const listedTools = importTools.map((tool, toolIndex) => ({ tool, separator: toolIndex === 0 ? '' : words.toolSeparator }))
 </script>

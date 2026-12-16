@@ -5,23 +5,22 @@ import type { Messages } from '../../i18n/messages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { withdrawCommand } from '../../lib/issueForm.ts'
 import { toolNameOf, type Tool } from '../../lib/submission.ts'
+import { githubSignupUrl, toolSites } from '../externalSites.ts'
 
 type HowItWorksMessages = Messages['howItWorks']
 
 /** The sites the page links to, by what they are. */
 const sites = {
     hmdq: 'https://github.com/risa2000/hmdq',
-    vrhp: 'https://vrheadsetpicker.com/',
-    wimfov: 'https://boll.itch.io/wimfov',
-    testhmd: 'https://knob2001.itch.io/testhmd',
-    githubSignup: 'https://github.com/signup',
+    ...toolSites,
+    githubSignup: githubSignupUrl,
     cockpitPhoto: 'https://commons.wikimedia.org/wiki/File:Eesti_Lennundusmuuseum._H%C3%A4vitaja_F-4C_Phantom_II_kabiin.jpg',
     ccBySa: 'https://creativecommons.org/licenses/by-sa/4.0/',
 } as const
 
 const bold: ValueLook = { tag: 'b' }
 const link = (href: string): ValueLook => ({ link: { href, newTab: true } })
-const boldLink = (href: string): ValueLook => ({ tag: 'b', link: { href, newTab: true } })
+const boldLink = (href: string): ValueLook => ({ ...bold, ...link(href) })
 
 type LeadMessage = (values: { readonly lead: string }) => string
 type ToolMessage = (values: { readonly tool: string }) => string

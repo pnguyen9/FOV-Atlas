@@ -1,23 +1,25 @@
 /** The Measure page's sentences that put some of their words in bold, cut around those words. */
 
 import type { MeasureMessages } from '../../i18n/messages.ts'
-import { aroundValue, aroundValues, type AroundValue, type AroundValues } from '../../i18n/sentences.ts'
+import { styledMessage, type StyledMessage, type StyledValue } from '../../components/styledMessage.ts'
+import { aroundValue, type AroundValue } from '../../i18n/sentences.ts'
 import type { AnswerMode } from '../../lib/answerTargets.ts'
 
 /** The steps of a measure whose button and target names are shown in bold. */
 interface HowItGoes {
     readonly choose: AroundValue
-    readonly putOn: AroundValues
-    readonly answer: AroundValues
+    readonly putOn: StyledMessage
+    readonly answer: StyledMessage
 }
 
 export function howItGoesWords(words: MeasureMessages): HowItGoes {
-    const answerModeLabels = { head: words.answerModes.head.label, controller: words.answerModes.controller.label }
+    const bold = (value: string): StyledValue => ({ words: value, look: { tag: 'b' } })
+    const answerModeLabels = { head: bold(words.answerModes.head.label), controller: bold(words.answerModes.controller.label) }
 
     return {
         choose: aroundValue((button) => words.howItGoes.choose({ button })),
-        putOn: aroundValues(words.howItGoes.putOn, { start: words.howItGoes.startTarget, ...answerModeLabels }),
-        answer: aroundValues(words.howItGoes.answer, { yes: words.howItGoes.yes, no: words.howItGoes.no, ...answerModeLabels }),
+        putOn: styledMessage(words.howItGoes.putOn, { start: bold(words.howItGoes.startTarget), ...answerModeLabels }),
+        answer: styledMessage(words.howItGoes.answer, { yes: bold(words.howItGoes.yes), no: bold(words.howItGoes.no), ...answerModeLabels }),
     }
 }
 

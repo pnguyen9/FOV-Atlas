@@ -6,12 +6,13 @@ import { aroundValue, leftOutSentence } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import LinkInMessage from '../components/LinkInMessage.vue'
 import MeasurePreview from '../components/MeasurePreview.vue'
-import ValuesInBold from '../components/ValuesInBold.vue'
+import StyledMessage from '../components/StyledMessage.vue'
 import { answerModes } from '../lib/answerTargets.ts'
 import { routeHref } from '../lib/hashRoute.ts'
 import { finishSteps } from '../lib/measureDraft.ts'
 import KeepMeasureButtons from './addMeasure/KeepMeasureButtons.vue'
 import StepWizard from './addMeasure/StepWizard.vue'
+import { githubSignupUrl } from './externalSites.ts'
 import { answerModeChoicesWords, howItGoesWords } from './measure/measurePageWords.ts'
 import { useMeasureRun } from './measure/useMeasureRun.ts'
 
@@ -69,7 +70,7 @@ const answerModeChoices = answerModeChoicesWords(words)
             <div class="note">
                 {{ words.finish.account }}
                 {{ createAccount.before }}<a
-                    href="https://github.com/signup"
+                    :href="githubSignupUrl"
                     target="_blank"
                     rel="noopener noreferrer"
                 >{{ words.finish.createAccountLink }}</a>{{ createAccount.after }}
@@ -148,11 +149,11 @@ const answerModeChoices = answerModeChoicesWords(words)
                         <li>{{ words.howItGoes.where }}</li>
                         <li>{{ howItGoes.choose.before }}<b>{{ words.start.button }}</b>{{ howItGoes.choose.after }}</li>
                         <li>
-                            <ValuesInBold :message="howItGoes.putOn" />
+                            <StyledMessage v-bind="howItGoes.putOn" />
                         </li>
                         <li>{{ words.howItGoes.line }}</li>
                         <li>
-                            <ValuesInBold :message="howItGoes.answer" />
+                            <StyledMessage v-bind="howItGoes.answer" />
                         </li>
                         <li>{{ words.howItGoes.jumps }}</li>
                         <li>{{ words.howItGoes.eyes }}</li>

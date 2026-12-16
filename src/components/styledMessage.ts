@@ -1,6 +1,6 @@
 /** A message cut around its values, with how a template shows each value. */
 
-import { aroundValues, type AroundValues } from '../i18n/sentences.ts'
+import { aroundValues } from '../i18n/sentences.ts'
 
 /** A link a value is shown as; one to another site opens in a new tab. */
 export interface ValueLink {
@@ -20,10 +20,17 @@ export interface StyledValue {
     readonly look: ValueLook
 }
 
-/** A message cut by `aroundValues`, with the look of each value by its parameter name. */
+/** One value of a styled message, with the message's words just before it. */
+export interface StyledRun {
+    readonly before: string
+    readonly value: string
+    readonly look: ValueLook
+}
+
+/** A message's words around its values, in the order the message places them, each value with its look. */
 export interface StyledMessage {
-    readonly message: AroundValues
-    readonly looks: ReadonlyMap<string, ValueLook>
+    readonly runs: readonly StyledRun[]
+    readonly after: string
 }
 
 /**
@@ -35,9 +42,8 @@ export function styledMessage<Name extends string>(
     values: Readonly<Record<Name, StyledValue>>,
 ): StyledMessage {
     const entries = Object.entries<StyledValue>(values)
+    const looks = new Map(entries.map(([name, value]) => [name, value.look]))
+    const { runs, after } = aroundValues(message, Object.fromEntries(entries.map(([name, value]) => [name, value.words])) as Record<Name, string>)
 
-    return {
-        message: aroundValues(message, Object.fromEntries(entries.map(([name, value]) => [name, value.words])) as Record<Name, string>),
-        looks: new Map(entries.map(([name, value]) => [name, value.look])),
-    }
+    return { runs: runs.map(({ before, name, value }) => ({ before, value, look: looks.get(name) ?? {} })), after }
 }

@@ -11,6 +11,7 @@ import type { KeptSubmission } from '../lib/submission.ts'
 import { withdrawCommand } from '../lib/issueForm.ts'
 import SavedMeasureCard from './addMeasure/SavedMeasureCard.vue'
 import StepWizard from './addMeasure/StepWizard.vue'
+import { githubSignupUrl } from './externalSites.ts'
 import { draftKey, startOverKey } from './addMeasure/draftContext.ts'
 
 withDefaults(defineProps<{ readonly measure?: string | null }>(), { measure: null })
@@ -46,7 +47,7 @@ const openSaved = (saved: KeptSubmission): void => { startWith(savedDraft(saved)
         <div class="note">
             {{ account.before }}<code>{{ withdrawCommand }}</code>{{ account.after }}
             {{ createAccount.before }}<a
-                href="https://github.com/signup"
+                :href="githubSignupUrl"
                 target="_blank"
                 rel="noopener noreferrer"
             >{{ words.createAccountLink }}</a>{{ createAccount.after }}

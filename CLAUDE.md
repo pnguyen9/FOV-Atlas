@@ -53,9 +53,9 @@ its line names; `eslint.config.js` holds the exact bans and messages, dynamic `i
   fails on a bare word in any `.vue` file.
   Lib hands out codes and the view picks a whole message per code, never concatenating pieces
   (`sentences.ts` combines whole messages; the comment on `wordsFor` says how each layer maps
-  codes). A link or bold figure inside a sentence: cut the message with `aroundValue(s)`, render
-  it through `ValuesInBold.vue` or `LinkInMessage.vue` (`StyledMessage.vue` when its values mix
-  bold, code and links), and add the message and parameter to `cutMessages` in
+  codes). A link or bold figure inside a sentence: cut the message with `aroundValue` and render it
+  through `LinkInMessage.vue`, or with `styledMessage` (each value bold, code or a link) through
+  `StyledMessage.vue`, and add the message and parameter to `cutMessages` in
   `tests/unit/sentences.test.ts`.
 
 ## Rules

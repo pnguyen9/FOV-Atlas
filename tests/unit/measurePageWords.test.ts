@@ -15,6 +15,7 @@ describe('howItGoesWords', () => {
         expect(steps.putOn.runs.map((run) => run.value)).toEqual(['Start', 'Head', 'Controller'])
         expect(steps.putOn.runs.at(0)?.before).toBe('Put the headset on. Below the dot in the middle is a ')
         expect(steps.putOn.after).toBe(', point at it and pull the trigger. The questions start only then.')
+        expect(steps.putOn.runs.every((run) => run.look.tag === 'b')).toBe(true)
     })
 
     it('cuts answering around both answers and the answer modes', () => {
