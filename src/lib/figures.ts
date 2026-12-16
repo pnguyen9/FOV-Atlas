@@ -61,6 +61,10 @@ const sumOf = (first: number | undefined, second: number | undefined): number | 
 const differenceOf = (first: number | undefined, second: number | undefined): number | undefined =>
     first === undefined || second === undefined ? undefined : (toCenti(first) - toCenti(second)) / 100
 
+/** The larger of two figures, none unless both are known. */
+const tallerOf = (first: number | undefined, second: number | undefined): number | undefined =>
+    first === undefined || second === undefined ? undefined : Math.max(first, second)
+
 function definedOnly(figures: Readonly<Record<string, number | undefined>>): Figures {
     return Object.fromEntries(Object.entries(figures).filter(([, value]) => value !== undefined))
 }
@@ -71,7 +75,7 @@ function perEyeFigures({ measures, ceiling }: Pick<Submission, 'measures' | 'cei
     const rightHeight = sumOf(right.up, right.down)
     const measured = {
         horizontal: sumOf(left.left, right.right),
-        vertical: leftHeight === undefined || rightHeight === undefined ? undefined : Math.max(leftHeight, rightHeight),
+        vertical: tallerOf(leftHeight, rightHeight),
         leftWidth: sumOf(left.left, left.right),
         leftHeight,
         rightWidth: sumOf(right.left, right.right),
@@ -106,7 +110,7 @@ export function bothEyeFiguresOf({ left, right }: EyeMeasures): Figures {
 
     return definedOnly({
         horizontal: sumOf(left.left, right.right),
-        vertical: leftVertical === undefined || rightVertical === undefined ? undefined : Math.max(leftVertical, rightVertical),
+        vertical: tallerOf(leftVertical, rightVertical),
         overlap: sumOf(left.right, right.left),
         // Each eye's outer corners, joined across the two eyes as the horizontal joins their outer edges; the longer of the two spans.
         diagonal: largerOf(sumOf(left['up-left'], right['down-right']), sumOf(left['down-left'], right['up-right'])),
