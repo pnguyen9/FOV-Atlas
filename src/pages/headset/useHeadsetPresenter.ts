@@ -177,19 +177,10 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
     const totalCount = computed(() => loadedValue(aggregate.value)?.count ?? 0)
 
     /** The model's figures as a Compare row, for the headlines and the filter counts; null without figures. */
-    const headlineRow = computed<CompareRow | null>(() => {
-        const currentTool = tool.value
-
-        if (currentTool === null || combined.value === null) return null
-        return compareRowOf({
-            tool: currentTool,
-            headset: headset(),
-            name: '',
-            aggregate: aggregate.value,
-            combined: combined.value,
-            averaged: loadedValue(average.value),
-        })
-    })
+    const headlineRow = computed<CompareRow | null>(() =>
+        combined.value === null
+            ? null
+            : compareRowOf({ headset: headset(), name: '', aggregate: aggregate.value, combined: combined.value, averaged: loadedValue(average.value) }),)
 
     const headlines = computed(() => {
         const row = headlineRow.value

@@ -60,6 +60,10 @@ describe('Compare columns', () => {
         expect(cellsOf(index, 'vrhp').highestHorizontal).toBe('116.0°')
         expect(columnsFor('vrhp', messages.compare).map((column) => column.id)).not.toContain('highestOverlap')
         expect(cellsOf(index, 'vrhp').widthGap).toBe('—')
+        expect(cellsOf(beyond, 'vrhp').outerCorner).toBe('59.0°')
+        expect(columnsFor('vrhp', messages.compare).find((column) => column.id === 'outerCorner')?.label).toBe('Outer corner')
+        expect(columnsFor('vrhp', messages.compare).map((column) => column.id)).not.toContain('diagonal')
+        expect(columnsFor('atlas', messages.compare).map((column) => column.id)).not.toContain('outerCorner')
         expect(cellsOf({ ...index, figures: { ...figuresOfMeasure(vrhpIndex), sources: new Map() } }, 'vrhp').highestWidth).toBe('—')
     })
 
@@ -74,7 +78,7 @@ describe('Compare columns', () => {
         })
         const anyFilters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }
         const combined = combineCells(aggregatePages('vrhp', 'bigscreen-beyond-2', [page]), anyFilters)
-        const group = { ...beyond, figures: figuresOfCombined(combined, 'vrhp') }
+        const group = { ...beyond, figures: figuresOfCombined(combined) }
 
         expect(cellsOf(group, 'vrhp')).toMatchObject({
             highestWidth: '80.0° / 100.0°',

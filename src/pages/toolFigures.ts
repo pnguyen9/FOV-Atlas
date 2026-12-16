@@ -51,7 +51,6 @@ export function filteredAggregate(loaded: Loaded<Aggregate> | null | undefined, 
 }
 
 export interface CompareRowRequest {
-    readonly tool: Tool
     readonly headset: string
     readonly name: string
     readonly aggregate: Loaded<Aggregate> | null | undefined
@@ -61,11 +60,11 @@ export interface CompareRowRequest {
 }
 
 /** A headset's figures as a Compare row: the filtered ones, and the count of all its measures. */
-export const compareRowOf = ({ tool, headset, name, aggregate, combined, averaged }: CompareRowRequest): CompareRow => ({
+export const compareRowOf = ({ headset, name, aggregate, combined, averaged }: CompareRowRequest): CompareRow => ({
     key: headset,
     headset,
     name,
-    figures: combined === null ? null : figuresOfCombined(combined, tool),
+    figures: combined === null ? null : figuresOfCombined(combined),
     total: loadedValue(aggregate)?.count ?? 0,
     averaged,
 })

@@ -202,14 +202,14 @@ describe('pairs of eye figures', () => {
 
     it('takes each pair from one measure: the width from the widest measure, the height from the tallest single eye', () => {
         const entries = [listed(1, eyes(100, 80, 90, 90)), listed(2, eyes(90, 95, 96, 80)), listed(3, eyes(90, 90, 96, 85))]
-        const { sources: pairs } = figuresOfCombined(combinedOf(entries), 'vrhp')
+        const { sources: pairs } = figuresOfCombined(combinedOf(entries))
 
         expect([pairs.get('width')?.get('leftWidth'), pairs.get('width')?.get('rightWidth')]).toEqual([100, 80])
         expect([pairs.get('height')?.get('leftHeight'), pairs.get('height')?.get('rightHeight')]).toEqual([96, 85])
     })
 
     it('takes a gap pair from the measure closest to its own headset’s picture', () => {
-        const { sources: pairs } = figuresOfCombined(combinedOf([listed(1, eyes(90, 90, 90, 90)), listed(2, eyes(96, 80, 90, 90))]), 'vrhp')
+        const { sources: pairs } = figuresOfCombined(combinedOf([listed(1, eyes(90, 90, 90, 90)), listed(2, eyes(96, 80, 90, 90))]))
         const gaps = pairs.get('widthPastRendered')
 
         expect([gaps?.get('leftWidthPastRendered'), gaps?.get('rightWidthPastRendered')]).toEqual([-0.95, -16.62])
@@ -217,7 +217,7 @@ describe('pairs of eye figures', () => {
     })
 
     it('has no source for any pair when no measure passes the filters', () => {
-        expect(figuresOfCombined(combinedOf([listed(1, vrhpBeyond)], { ...anyFilters, gaze: ['free'] }), 'vrhp').sources.size).toBe(0)
+        expect(figuresOfCombined(combinedOf([listed(1, vrhpBeyond)], { ...anyFilters, gaze: ['free'] })).sources.size).toBe(0)
     })
 
     it('gives a single measure as the source of every pair', () => {
@@ -257,14 +257,15 @@ describe('eyeView', () => {
 })
 
 describe('figures', () => {
-    it('reads an aggregate’s figures and outer diagonal, per eye for VR Headset Picker', () => {
-        const figures = figuresOfCombined(combineCells(aggregate, anyFilters), 'vrhp')
+    it('reads an aggregate’s figures and outer corner, per eye for VR Headset Picker', () => {
+        const figures = figuresOfCombined(combineCells(aggregate, anyFilters))
 
         expect(figures.count).toBe(3)
         expect(figures.summaries.leftWidth?.highest).toBe(96.95)
         expect(figures.summaries.leftWidth?.mean).toBeCloseTo(93.98)
         expect(figures.summaries.horizontal?.highest).toBe(109.24)
-        expect(figures.diagonal).toBe(59.04)
+        expect(figures.summaries.outerCorner?.highest).toBe(59.04)
+        expect(figures.summaries.diagonal).toBeUndefined()
         expect(figures.overlapShare).toBeUndefined()
     })
     it('reads a single measure, its values standing as highest and mean', () => {
@@ -273,22 +274,23 @@ describe('figures', () => {
         expect(figures.summaries.horizontal).toEqual({ count: 1, mean: 106, sigma: 0, highest: 106 })
         expect(figures.summaries.renderedHorizontal?.mean).toBe(110)
         expect(figures.overlapShare).toBeCloseTo((81 / 106) * 100)
-        expect(figuresOfMeasure(vrhpBeyond).diagonal).toBe(59.04)
+        expect(figuresOfMeasure(vrhpBeyond).summaries.outerCorner?.highest).toBe(59.04)
     })
     it('spans the diagonal corner to corner across both eyes for a tool whose angles start straight ahead', () => {
         // Left eye's down-left 62 and right eye's up-right 38, longer than up-left 52 and down-right 47.
-        expect(figuresOfMeasure(wimfovBeyond).diagonal).toBe(100)
-        expect(figuresOfMeasure({ ...atlasBeyond, measures: { left: { 'up-left': 55 }, right: {} } }).diagonal).toBeUndefined()
+        expect(figuresOfMeasure(wimfovBeyond).summaries.diagonal?.highest).toBe(100)
+        expect(figuresOfMeasure(wimfovBeyond).summaries.outerCorner).toBeUndefined()
+        expect(figuresOfMeasure({ ...atlasBeyond, measures: { left: { 'up-left': 55 }, right: {} } }).summaries.diagonal).toBeUndefined()
     })
     it('leaves out what a tool doesn’t measure', () => {
         const figures = figuresOfMeasure(testHmdQuest)
 
         expect(figures.summaries.overlap).toBeUndefined()
         expect(figures.overlapShare).toBeUndefined()
-        expect(figures.diagonal).toBeUndefined()
+        expect(figures.summaries.diagonal).toBeUndefined()
         const empty = { left: {}, right: {}, figures: {}, leaders: {} }
 
-        expect(figuresOfCombined({ count: 0, stats: empty }, 'testhmd').summaries.horizontal).toBeUndefined()
+        expect(figuresOfCombined({ count: 0, stats: empty }).summaries.horizontal).toBeUndefined()
     })
 })
 

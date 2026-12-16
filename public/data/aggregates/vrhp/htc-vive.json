@@ -82,6 +82,12 @@
           "sumsq": 11852.6769,
           "max": 108.87
         },
+        "outerCorner": {
+          "count": 1,
+          "sum": 55.38,
+          "sumsq": 3066.9444,
+          "max": 55.38
+        },
         "leftWidth": {
           "count": 1,
           "sum": 103.13,
@@ -180,6 +186,7 @@
           "figures": {
             "horizontal": 107.2,
             "vertical": 108.87,
+            "outerCorner": 55.38,
             "leftWidth": 103.13,
             "leftHeight": 108.87,
             "rightWidth": 102.41,
@@ -223,6 +230,7 @@
           "figures": {
             "horizontal": 107.2,
             "vertical": 108.87,
+            "outerCorner": 55.38,
             "leftWidth": 103.13,
             "leftHeight": 108.87,
             "rightWidth": 102.41,
@@ -250,6 +258,7 @@
           "figures": {
             "horizontal": 107.2,
             "vertical": 108.87,
+            "outerCorner": 55.38,
             "leftWidth": 103.13,
             "leftHeight": 108.87,
             "rightWidth": 102.41,
@@ -277,6 +286,7 @@
           "figures": {
             "horizontal": 107.2,
             "vertical": 108.87,
+            "outerCorner": 55.38,
             "leftWidth": 103.13,
             "leftHeight": 108.87,
             "rightWidth": 102.41,
@@ -304,6 +314,7 @@
           "figures": {
             "horizontal": 107.2,
             "vertical": 108.87,
+            "outerCorner": 55.38,
             "leftWidth": 103.13,
             "leftHeight": 108.87,
             "rightWidth": 102.41,
@@ -331,6 +342,7 @@
           "figures": {
             "horizontal": 107.2,
             "vertical": 108.87,
+            "outerCorner": 55.38,
             "leftWidth": 103.13,
             "leftHeight": 108.87,
             "rightWidth": 102.41,
@@ -358,6 +370,7 @@
           "figures": {
             "horizontal": 107.2,
             "vertical": 108.87,
+            "outerCorner": 55.38,
             "leftWidth": 103.13,
             "leftHeight": 108.87,
             "rightWidth": 102.41,

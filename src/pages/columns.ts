@@ -12,7 +12,7 @@ import { sortByValue, type SortableColumn } from '../lib/listSort.ts'
 import { figuresOfMeasure, type Figures, type Summary } from '../lib/fovStats.ts'
 import { eyePairFigures, leadingFigureOf, type EyePair } from '../lib/measureRanking.ts'
 import { renderedMean, unitDifference, type RenderedAverage, type RenderedValueName } from '../lib/renderedAverage.ts'
-import { angleOriginOf, type Submission, type Tool } from '../lib/submission.ts'
+import type { Submission, Tool } from '../lib/submission.ts'
 import type { FigureName } from '../lib/figures.ts'
 import type { MeasureNaming } from '../state/localMeasures.ts'
 import { withArea, type CompareColumnId } from '../lib/compareColumnIds.ts'
@@ -152,7 +152,8 @@ const allColumns: readonly FigureColumn[] = [
     figureColumn('highestVertical', summaryValue('vertical', highest)),
     measurePairColumn('highestWidth', 'width'),
     measurePairColumn('highestHeight', 'height'),
-    figureColumn('diagonal', (row) => row.figures?.diagonal),
+    figureColumn('diagonal', summaryValue('diagonal', highest)),
+    figureColumn('outerCorner', summaryValue('outerCorner', highest)),
     figureColumn('highestOverlap', summaryValue('overlap', highest)),
     figureColumn('overlapShare', (row) => row.figures?.overlapShare, '%'),
     figureColumn('overlapArea', summaryValue('overlapArea', highest), '%'),
@@ -205,7 +206,7 @@ const toolColumns: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
             'highestHeight',
             'highestHorizontal',
             'highestVertical',
-            'diagonal',
+            'outerCorner',
             'count',
             'meanWidth',
             'meanHeight',
@@ -242,18 +243,17 @@ const toolColumns: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
 
 /**
  * The columns whose figure means something of VR Headset Picker's own, which carry its own words
- * (`compare.vrhpColumns`): one its link gives, its diagonal, one corner of each eye, and its
- * horizontal, short on a headset that turns each eye's picture outward.
+ * (`compare.vrhpColumns`): one its link gives, and its horizontal, short on a headset that turns
+ * each eye's picture outward.
  */
-export type VrhpColumnId = Extract<CompareColumnId, 'renderedHorizontal' | 'diagonal' | 'highestHorizontal' | 'meanHorizontal'>
-const ownWordIds: ReadonlyMap<Tool, readonly VrhpColumnId[]> = new Map([['vrhp', ['renderedHorizontal', 'diagonal', 'highestHorizontal', 'meanHorizontal']]])
+export type VrhpColumnId = Extract<CompareColumnId, 'renderedHorizontal' | 'highestHorizontal' | 'meanHorizontal'>
+const vrhpColumnIds: readonly CompareColumnId[] = ['renderedHorizontal', 'highestHorizontal', 'meanHorizontal'] satisfies readonly VrhpColumnId[]
 
-/** The Compare table's words for a column, with a tool's own words for a column whose figure means something of its own. */
+/** The Compare table's words for a column, with VR Headset Picker's own words for a column whose figure means something of its own. */
 function compareWordsOf(tool: Tool, words: Messages['compare']): (id: CompareColumnId) => ColumnWords {
-    const ownIds: readonly CompareColumnId[] = ownWordIds.get(tool) ?? []
-    const ownWords: ReadonlyMap<string, ColumnWords> = new Map(Object.entries(words.vrhpColumns))
+    const vrhpWords: ReadonlyMap<string, ColumnWords> = new Map(Object.entries(words.vrhpColumns))
 
-    return (id) => (ownIds.includes(id) ? ownWords.get(id) : undefined)
+    return (id) => (tool === 'vrhp' && vrhpColumnIds.includes(id) ? vrhpWords.get(id) : undefined)
         ?? { label: wordsFor(words.columnLabels, id), title: wordsFor(words.columnTitles, id) }
 }
 
@@ -281,9 +281,9 @@ const headlineIds: ReadonlyMap<Tool, readonly CompareColumnId[]> = new Map([
 export const headlineColumnsFor = (tool: Tool, words: Messages['compare']): Column[] =>
     columnsOf(withArea(tool, headlineIds.get(tool) ?? []), compareWordsOf(tool, words))
 
-/** The width, height and diagonal columns, which name one shape's size in `radar.shapeFigures`. */
-export type SizeColumnId = Extract<CompareColumnId, 'highestHorizontal' | 'highestWidth' | 'highestVertical' | 'highestHeight' | 'diagonal'>
-const sizeIds: readonly SizeColumnId[] = ['highestHorizontal', 'highestVertical', 'highestWidth', 'highestHeight', 'diagonal']
+/** The width, height, diagonal and outer corner columns, which name one shape's size in `radar.shapeFigures`. */
+export type SizeColumnId = Extract<CompareColumnId, 'highestHorizontal' | 'highestWidth' | 'highestVertical' | 'highestHeight' | 'diagonal' | 'outerCorner'>
+const sizeIds: readonly SizeColumnId[] = ['highestHorizontal', 'highestVertical', 'highestWidth', 'highestHeight', 'diagonal', 'outerCorner']
 
 /** A column of one shape's size, named in short words. */
 export interface SizeColumn extends FigureColumn {
@@ -291,15 +291,16 @@ export interface SizeColumn extends FigureColumn {
     readonly label: string
 }
 
-/** Width, height and diagonal, of those the tool's figures can fill; filled from a single shape's row (`singleShapeRow`), they give that shape's own. */
+/**
+ * Width, height, diagonal and outer corner, of those the tool's figures can fill; filled from a
+ * single shape's row (`singleShapeRow`), they give that shape's own.
+ */
 export function sizeColumnsFor(tool: Tool, labels: Messages['radar']['shapeFigures']['labels']): SizeColumn[] {
     const toolIds: readonly CompareColumnId[] = toolColumns.get(tool) ?? []
 
-    const labelOf = (id: SizeColumnId): string => (id === 'diagonal' && angleOriginOf(tool) === 'picture' ? labels.outerCorner : wordsFor(labels, id))
-
     return sizeIds
         .filter((id) => toolIds.includes(id))
-        .flatMap((id) => figureColumnOf(id).map((column) => ({ ...column, id, label: labelOf(id) })))
+        .flatMap((id) => figureColumnOf(id).map((column) => ({ ...column, id, label: wordsFor(labels, id) })))
 }
 
 /** The figures a headset page lists for single measures, which take their short words from `measureList`. */

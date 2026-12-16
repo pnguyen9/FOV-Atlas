@@ -32,7 +32,7 @@ describe('defaultColumnsFor', () => {
     it('shows a few columns first for every tool, the area first where there is one', () => {
         for (const tool of tools) expect(defaultColumnsFor(tool).length).toBeGreaterThan(1)
         expect(defaultColumnsFor('atlas')[0]).toBe('area')
-        expect(defaultColumnsFor('vrhp')).toEqual(['highestWidth', 'highestHeight', 'highestHorizontal', 'highestVertical', 'diagonal', 'count', 'widthGap'])
+        expect(defaultColumnsFor('vrhp')).toEqual(['highestWidth', 'highestHeight', 'highestHorizontal', 'highestVertical', 'outerCorner', 'count', 'widthGap'])
     })
     it('gives each call its own list, which the visitor’s changes can edit', () => {
         const first = defaultColumnsFor('wimfov')

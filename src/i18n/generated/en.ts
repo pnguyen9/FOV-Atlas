@@ -606,6 +606,7 @@ export const messages: Messages = {
             highestWidth: "Highest width L / R",
             highestHeight: "Highest height L / R",
             diagonal: "Diagonal",
+            outerCorner: "Outer corner",
             highestOverlap: "Overlap °",
             overlapShare: "Overlap %",
             overlapArea: "Overlap area",
@@ -639,6 +640,7 @@ export const messages: Messages = {
             highestWidth: "Each eye’s width, left edge to right edge, both from one measure, the one with the widest single eye; left eye / right eye, sorted by the mean of both",
             highestHeight: "Each eye’s height, top to bottom, both from one measure, the one with the tallest single eye; left eye / right eye, sorted by the mean of both",
             diagonal: "Highest diagonal, both eyes corner to corner: one eye's outer corner to the other eye's opposite one, through straight ahead",
+            outerCorner: "Highest angle from the centre of either eye's picture toward its outer corner, the one corner VR Headset Picker measures per eye",
             highestOverlap: "Highest width both eyes see at once",
             overlapShare: "Mean overlap as a share of the mean horizontal",
             overlapArea: "Share of a half sphere both eyes see at once (the largest of the measures)",
@@ -669,10 +671,6 @@ export const messages: Messages = {
             renderedHorizontal: {
                 label: "Rendered horizontal (link)",
                 title: "Rendered horizontal, both eyes edge to edge, exactly as the link gives it (the highest of the measures)",
-            },
-            diagonal: {
-                label: "Outer corner",
-                title: "Highest angle from the centre of either eye's picture toward its outer corner, the one corner VR Headset Picker measures per eye",
             },
             highestHorizontal: {
                 label: "Highest horizontal",

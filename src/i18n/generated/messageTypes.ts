@@ -707,6 +707,7 @@ export interface Messages {
             readonly highestWidth: string
             readonly highestHeight: string
             readonly diagonal: string
+            readonly outerCorner: string
             readonly highestOverlap: string
             readonly overlapShare: string
             readonly overlapArea: string
@@ -740,6 +741,7 @@ export interface Messages {
             readonly highestWidth: string
             readonly highestHeight: string
             readonly diagonal: string
+            readonly outerCorner: string
             readonly highestOverlap: string
             readonly overlapShare: string
             readonly overlapArea: string
@@ -766,13 +768,9 @@ export interface Messages {
             readonly averagedWidthGap: string
             readonly averagedHeightGap: string
         }
-        /** VR Headset Picker's words for a column whose figure means something of its own: one its link gives, its diagonal, which measures one corner of each eye from that eye's centre, and its horizontal, which falls short on headsets that turn each eye's picture outward. */
+        /** VR Headset Picker's words for a column whose figure means something of its own: one its link gives, and its horizontal, which falls short on headsets that turn each eye's picture outward. */
         readonly vrhpColumns: {
             readonly renderedHorizontal: {
-                readonly label: string
-                readonly title: string
-            }
-            readonly diagonal: {
                 readonly label: string
                 readonly title: string
             }

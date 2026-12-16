@@ -82,6 +82,12 @@
           "sumsq": 11861.3881,
           "max": 108.91
         },
+        "outerCorner": {
+          "count": 1,
+          "sum": 54.76,
+          "sumsq": 2998.6576,
+          "max": 54.76
+        },
         "leftWidth": {
           "count": 1,
           "sum": 103.63,
@@ -180,6 +186,7 @@
           "figures": {
             "horizontal": 106.88,
             "vertical": 108.91,
+            "outerCorner": 54.76,
             "leftWidth": 103.63,
             "leftHeight": 108.73,
             "rightWidth": 103.82,
@@ -223,6 +230,7 @@
           "figures": {
             "horizontal": 106.88,
             "vertical": 108.91,
+            "outerCorner": 54.76,
             "leftWidth": 103.63,
             "leftHeight": 108.73,
             "rightWidth": 103.82,
@@ -250,6 +258,7 @@
           "figures": {
             "horizontal": 106.88,
             "vertical": 108.91,
+            "outerCorner": 54.76,
             "leftWidth": 103.63,
             "leftHeight": 108.73,
             "rightWidth": 103.82,
@@ -277,6 +286,7 @@
           "figures": {
             "horizontal": 106.88,
             "vertical": 108.91,
+            "outerCorner": 54.76,
             "leftWidth": 103.63,
             "leftHeight": 108.73,
             "rightWidth": 103.82,
@@ -304,6 +314,7 @@
           "figures": {
             "horizontal": 106.88,
             "vertical": 108.91,
+            "outerCorner": 54.76,
             "leftWidth": 103.63,
             "leftHeight": 108.73,
             "rightWidth": 103.82,
@@ -331,6 +342,7 @@
           "figures": {
             "horizontal": 106.88,
             "vertical": 108.91,
+            "outerCorner": 54.76,
             "leftWidth": 103.63,
             "leftHeight": 108.73,
             "rightWidth": 103.82,
@@ -358,6 +370,7 @@
           "figures": {
             "horizontal": 106.88,
             "vertical": 108.91,
+            "outerCorner": 54.76,
             "leftWidth": 103.63,
             "leftHeight": 108.73,
             "rightWidth": 103.82,

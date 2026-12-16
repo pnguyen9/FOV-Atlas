@@ -1,6 +1,6 @@
 /**
  * The lines above the radar on Compare and the headset pages: each shape the radar draws, with its own width, height and
- * diagonal, as far as the tool measures them.
+ * diagonal or outer corner, as far as the tool measures them.
  */
 
 import { formatCell, singleShapeRow, sizeColumnsFor, type SizeColumnId } from '../columns.ts'

@@ -21,6 +21,8 @@ import { viewAreasOf } from './viewArea.ts'
  *   at the centre of each eye's picture. Its `horizontal` adds the left eye's left angle to the
  *   right eye's right angle, and its `vertical` takes the taller eye: on a headset that turns each
  *   eye's picture outward, the horizontal falls short by twice that turn, which its links don't give.
+ *   Its `outerCorner` is the highest angle toward an outer corner of either eye, a corner pointing
+ *   away from the nose.
  * - `rendered…`: what the measure's own headset reports it draws, in the tool's convention.
  * - `…PastRendered`: the measured figure minus the rendered one, worked out per measure, so the
  *   gap always sets a measure against its own headset. Below zero for every measure that stays
@@ -31,6 +33,7 @@ export const figureNames = [
     'vertical',
     'overlap',
     'diagonal',
+    'outerCorner',
     'area',
     'overlapArea',
     'leftWidth',
@@ -69,6 +72,13 @@ function definedOnly(figures: Readonly<Record<string, number | undefined>>): Fig
     return Object.fromEntries(Object.entries(figures).filter(([, value]) => value !== undefined))
 }
 
+/** The highest of the angles present, none when none is. */
+function highestOf(values: readonly (number | undefined)[]): number | undefined {
+    const present = values.filter((value) => value !== undefined)
+
+    return present.length === 0 ? undefined : Math.max(...present)
+}
+
 function perEyeFigures({ measures, ceiling }: Pick<Submission, 'measures' | 'ceiling'>): Figures {
     const { left, right } = measures
     const leftHeight = sumOf(left.up, left.down)
@@ -76,6 +86,7 @@ function perEyeFigures({ measures, ceiling }: Pick<Submission, 'measures' | 'cei
     const measured = {
         horizontal: sumOf(left.left, right.right),
         vertical: tallerOf(leftHeight, rightHeight),
+        outerCorner: highestOf([left['up-left'], left['down-left'], right['up-right'], right['down-right']]),
         leftWidth: sumOf(left.left, left.right),
         leftHeight,
         rightWidth: sumOf(right.left, right.right),
