@@ -69,18 +69,18 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
                 combined: figures.combined.value,
                 averages: figures.averages.value,
                 highestOf: figures.highestOf,
+                filterGazes: compareState.filters.gaze,
                 words: { compare: messages.compare.series, radar: messages.radar.series },
             })
     })
 
-    const shapeFigures = computed(() => {
-        const tool = compareState.tool
-        const series = radarSeries.value
-
-        return tool === null
-            ? []
-            : shapeFigureLines({ tool, series, radar: compareState.radar, labels: messages.radar.shapeFigures.labels })
-    })
+    const shapeFigures = computed(() =>
+        shapeFigureLines({
+            tool: compareState.tool,
+            series: radarSeries.value,
+            showMean: compareState.radar.showMean,
+            labels: messages.radar.shapeFigures.labels,
+        }))
 
     const headsetChoices = computed(() =>
         figures.rows.value

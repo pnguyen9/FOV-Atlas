@@ -31,6 +31,7 @@ const chosenOf = (issue: number, submission: Submission, slot: number, author = 
 const options = (overrides: Partial<CompareRadarSeriesOptions>): CompareRadarSeriesOptions => ({
     tool: 'vrhp',
     picks: [],
+    filterGazes: [],
     chosen: [],
     combined: new Map(),
     averages: new Map(),

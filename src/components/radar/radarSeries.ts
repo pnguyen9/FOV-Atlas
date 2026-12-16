@@ -42,8 +42,8 @@ export interface RadarSeries {
     readonly unitDifference: number | null
     /** Completes "Clear: inside …" under "What you see". */
     readonly seeText: string
-    /** Where the eyes looked while measuring: the measure's own; null for a group, whose gazes the filters decide. */
-    readonly gaze: Gaze | null
+    /** Where the eyes looked while measuring: the measure's own, or for a group the one gaze the filters let through; mixed when they let both through. */
+    readonly gaze: Gaze | 'mixed'
     /** Draws the rendered outline even while no shape of the series is shown: a headset whose measures are their own series. */
     readonly outlineAlone?: boolean
 }
@@ -60,6 +60,15 @@ interface AggregateSeriesOptions {
     readonly tool: Tool
     /** The model's averaged rendered field of view, a loaded null when it has none; null while loading. */
     readonly average: Loaded<RenderedAverage | null> | null
+    /** The gazes the filters let into the group; none lets every gaze in. */
+    readonly filterGazes: readonly Gaze[]
+}
+
+/** The one gaze the filters let through, or mixed when they let more than one through. */
+function gazeLetThrough(filterGazes: readonly Gaze[]): Gaze | 'mixed' {
+    const [only, ...others] = filterGazes
+
+    return only !== undefined && others.length === 0 ? only : 'mixed'
 }
 
 function missingAverageNote(words: SeriesWords, name: string, average: Loaded<RenderedAverage | null> | null): string {
@@ -95,7 +104,7 @@ function averagedOutline(
  * Everyone measured on a headset who passes the filters, drawn through their mean shape, with the
  * average of what the model's headsets report drawing.
  */
-export function aggregateSeries({ words, key, name, colour, combined, seeText, tool, average }: AggregateSeriesOptions): RadarSeries {
+export function aggregateSeries({ words, key, name, colour, combined, seeText, tool, average, filterGazes }: AggregateSeriesOptions): RadarSeries {
     const matching = combined !== null && combined.count > 0 ? combined : null
     const meanLabel = matching === null ? '' : words.mean({ name, count: matching.count })
 
@@ -110,7 +119,7 @@ export function aggregateSeries({ words, key, name, colour, combined, seeText, t
         meanLabel,
         ...averagedOutline(words, name, tool, average),
         seeText,
-        gaze: null,
+        gaze: gazeLetThrough(filterGazes),
     }
 }
 

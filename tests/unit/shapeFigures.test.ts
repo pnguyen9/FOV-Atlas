@@ -27,10 +27,10 @@ const combinedOf = (submissions: readonly Submission[]): Combined => {
 }
 
 const groupOf = (key: string, name: string, colour: number, combined: Combined | null): RadarSeries =>
-    aggregateSeries({ words, key, name, colour, combined, seeText: name, tool: 'vrhp', average: null })
+    aggregateSeries({ words, key, name, colour, combined, seeText: name, tool: 'vrhp', average: null, filterGazes: [] })
 
 const linesOf = (overrides: Partial<ShapeFigureOptions>): ShapeFigureLine[] =>
-    shapeFigureLines({ tool: 'vrhp', series: [], radar: { showMean: false }, labels: messages.radar.shapeFigures.labels, ...overrides })
+    shapeFigureLines({ tool: 'vrhp', series: [], showMean: false, labels: messages.radar.shapeFigures.labels, ...overrides })
 
 /** Each line as its name, then each figure's label and value. */
 const textOf = (lines: readonly ShapeFigureLine[]): string[][] =>
@@ -71,7 +71,7 @@ describe('shapeFigureLines', () => {
         const highest = measureOf('7', 'Bigscreen Beyond 2', 4, vrhpBeyond)
 
         expect(linesOf({ series: [group, highest] }).map((line) => line.key)).toEqual(['7'])
-        const lines = linesOf({ series: [group, highest], radar: { showMean: true } })
+        const lines = linesOf({ series: [group, highest], showMean: true })
 
         expect(lines.map((line) => [line.key, line.colourClass])).toEqual([
             ['bigscreen-beyond-2:mean', 'series-3'],
@@ -92,7 +92,7 @@ describe('shapeFigureLines', () => {
         const failed = groupOf('meta-quest-3', 'Meta Quest 3', 3, null)
         const lines = linesOf({
             series: [{ ...unmatched, meanMeasures: null }, failed, measureOf('7', 'Bigscreen Beyond 2', 1, vrhpBeyond)],
-            radar: { showMean: true },
+            showMean: true,
         })
 
         expect(lines.map((line) => line.name)).toEqual(['Bigscreen Beyond 2'])

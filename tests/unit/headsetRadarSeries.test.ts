@@ -30,6 +30,7 @@ const options = (overrides: Partial<HeadsetRadarSeriesOptions>): HeadsetRadarSer
     tool: 'vrhp',
     combined: null,
     average: null,
+    filterGazes: [],
     picks: [],
     listedOf: () => undefined,
     words: { headset: messages.headsetPage.series, radar: messages.radar.series },

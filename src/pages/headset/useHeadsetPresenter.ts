@@ -223,17 +223,18 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
             average: average.value,
             picks: picks.value,
             listedOf: (issue) => (list.value === null ? undefined : listedEntry(list.value, issue)),
+            filterGazes: compareState.filters.gaze,
             words: { headset: messages.headsetPage.series, radar: messages.radar.series },
         })
     })
 
-    const shapeFigures = computed(() => {
-        const currentTool = tool.value
-
-        return currentTool === null
-            ? []
-            : shapeFigureLines({ tool: currentTool, series: radarSeries.value, radar: compareState.radar, labels: messages.radar.shapeFigures.labels })
-    })
+    const shapeFigures = computed(() =>
+        shapeFigureLines({
+            tool: tool.value,
+            series: radarSeries.value,
+            showMean: compareState.radar.showMean,
+            labels: messages.radar.shapeFigures.labels,
+        }))
 
     const emptyRadarText = computed(() => (combined.value?.count === 0 ? words.radarNoMatch : words.radarEmpty))
 

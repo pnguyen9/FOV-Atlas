@@ -10,15 +10,13 @@ import SegmentedControl from '../SegmentedControl.vue'
 import {
     chartCurvesOf,
     chartOutlinesOf,
-    drawnShapesOf,
+    drawnSeriesOf,
     outlinedSeriesOf,
     renderedNotesOf,
     sceneViewOf,
-    seeingIn,
     shapedSeriesOf,
     showsOneEyeIn,
     showsUnmeasuredIn,
-    throughGazeOf,
     throughSeriesOf,
 } from './radarDrawing.ts'
 import type { RadarSeries } from './radarSeries.ts'
@@ -47,11 +45,12 @@ const words = useMessages().radar
 const eyeMode = computed(() => eyeModeFor(props.tool, compareState.radar.eye))
 
 const withShapes = computed(() => shapedSeriesOf(props.series, compareState.radar.showMean))
-const seeing = computed(() => seeingIn(props.series, compareState.radar.view, compareState.radar.showMean))
+/** "What you see" is shown: chosen, and some shape drawn to look through. */
+const seeing = computed(() => compareState.radar.view === 'see' && withShapes.value.length > 0)
 const through = computed(() => throughSeriesOf(withShapes.value, compareState.radar.through))
-const throughGaze = computed(() => (through.value === undefined ? 'mixed' : throughGazeOf(through.value, compareState.filters.gaze)))
+const throughGaze = computed(() => through.value?.gaze ?? 'mixed')
 
-const drawnSeries = computed(() => drawnShapesOf(props.series, compareState.radar))
+const drawnSeries = computed(() => drawnSeriesOf(props.series, compareState.radar.showMean))
 const curves = computed(() => chartCurvesOf(drawnSeries.value, { eyeMode: eyeMode.value, seeing: seeing.value, through: through.value?.key }))
 const showsOutlines = computed(() => showsRenderedAverage(props.tool) && compareState.radar.showRendered)
 const outlined = computed(() => outlinedSeriesOf(props.series, drawnSeries.value, showsOutlines.value))

@@ -8,7 +8,7 @@ import type { Combined } from '../../lib/fovStats.ts'
 import { highestKindOf } from '../../lib/measureRanking.ts'
 import type { Loaded } from '../../lib/publishedFiles.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
-import type { Tool } from '../../lib/submission.ts'
+import type { Gaze, Tool } from '../../lib/submission.ts'
 import type { SeriesPick } from '../../state/compareState.ts'
 import { measureNamingOf } from '../../state/localMeasures.ts'
 
@@ -21,6 +21,8 @@ export interface CompareRadarSeriesOptions {
     readonly combined: ReadonlyMap<string, Combined | null>
     readonly averages: ReadonlyMap<string, Loaded<RenderedAverage | null>>
     readonly highestOf: (headset: string) => number | undefined
+    /** The gazes the filters let in; none lets every gaze in. */
+    readonly filterGazes: readonly Gaze[]
     readonly words: { readonly compare: Messages['compare']['series']; readonly radar: SeriesWords }
 }
 
@@ -29,7 +31,7 @@ export interface CompareRadarSeriesOptions {
  * headset's colour, then each measure ticked for it, in its own colour, outlined with what its
  * own headset reported drawing.
  */
-export function compareRadarSeries({ tool, picks, chosen, combined, averages, highestOf, words }: CompareRadarSeriesOptions): RadarSeries[] {
+export function compareRadarSeries({ tool, picks, chosen, combined, averages, highestOf, filterGazes, words }: CompareRadarSeriesOptions): RadarSeries[] {
     const kind = highestKindOf(tool)
 
     return picks.flatMap((pick) => {
@@ -45,6 +47,7 @@ export function compareRadarSeries({ tool, picks, chosen, combined, averages, hi
                 seeText: words.compare.meanSee({ name }),
                 tool,
                 average: averages.get(pick.key) ?? null,
+                filterGazes,
             }),
             outlineAlone: own.length > 0,
         }

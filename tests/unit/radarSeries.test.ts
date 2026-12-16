@@ -4,7 +4,7 @@ import { aggregateSeries, measureSeries } from '../../src/components/radar/radar
 import { combineCells, meanShapeOf, type Filters } from '../../src/lib/fovStats'
 import { averagedHeadFrame, averagedPictureFrame, renderedAverageOf } from '../../src/lib/renderedAverage'
 import { renderedFrameOf } from '../../src/lib/ceiling'
-import type { Tool } from '../../src/lib/submission'
+import type { Gaze, Tool } from '../../src/lib/submission'
 import { aggregatePages } from '../../src/lib/storeAggregation'
 import { emptyPage } from '../../src/lib/storeSchema'
 import { withEntry } from '../../src/lib/storeUpdates'
@@ -19,7 +19,7 @@ const combinedOf = (tool: Tool, submission: typeof atlasBeyond) =>
         anyFilters,
     )
 
-const groupOf = (tool: Tool, submission: typeof atlasBeyond, loaded: Parameters<typeof aggregateSeries>[0]['average']) =>
+const groupOf = (tool: Tool, submission: typeof atlasBeyond, loaded: Parameters<typeof aggregateSeries>[0]['average'], filterGazes: readonly Gaze[] = []) =>
     aggregateSeries({
         words,
         key: 'beyond',
@@ -29,6 +29,7 @@ const groupOf = (tool: Tool, submission: typeof atlasBeyond, loaded: Parameters<
         seeText: 'the mean',
         tool,
         average: loaded,
+        filterGazes,
     })
 
 describe('aggregateSeries', () => {
@@ -69,18 +70,24 @@ describe('aggregateSeries', () => {
 
     it('draws a group only through its mean', () => {
         const combined = combinedOf('vrhp', vrhpBeyond)
-        const series = aggregateSeries({ words, key: 'beyond', name: 'Beyond', colour: 1, combined, seeText: '', tool: 'vrhp', average: null })
+        const series = aggregateSeries({ words, key: 'beyond', name: 'Beyond', colour: 1, combined, seeText: '', tool: 'vrhp', average: null, filterGazes: [] })
 
         expect([series.label, series.measures, series.drawn]).toEqual(['Beyond · mean (n=1)', null, null])
         expect([series.meanLabel, series.meanMeasures]).toEqual(['Beyond · mean (n=1)', meanShapeOf(combined.stats)])
     })
 
     it('says when no measure matches, or when the figures could not be loaded', () => {
-        const options = { words, key: 'beyond', name: 'Beyond', colour: 1, seeText: '', tool: 'atlas', average: null } as const
+        const options = { words, key: 'beyond', name: 'Beyond', colour: 1, seeText: '', tool: 'atlas', average: null, filterGazes: [] } as const
         const empty = aggregateSeries({ ...options, combined: { count: 0, stats: { left: {}, right: {}, figures: {}, leaders: {} } } })
 
         expect([empty.label, empty.measures, empty.meanMeasures, empty.meanLabel]).toEqual(['Beyond · no matching measure', null, null, ''])
         expect(aggregateSeries({ ...options, combined: null }).label).toBe("Beyond · couldn't load")
+    })
+
+    it('takes the one gaze the filters let in, mixed when they let in more than one or every gaze', () => {
+        const gazeOf = (filterGazes: readonly Gaze[]) => groupOf('vrhp', vrhpBeyond, null, filterGazes).gaze
+
+        expect([gazeOf(['fixed']), gazeOf(['fixed', 'free']), gazeOf([])]).toEqual(['fixed', 'mixed', 'mixed'])
     })
 })
 

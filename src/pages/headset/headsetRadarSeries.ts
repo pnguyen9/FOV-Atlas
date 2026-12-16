@@ -6,7 +6,7 @@ import type { Combined } from '../../lib/fovStats.ts'
 import type { Loaded } from '../../lib/publishedFiles.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
 import type { ListedEntry } from '../../lib/storeSchema.ts'
-import type { Tool } from '../../lib/submission.ts'
+import type { Gaze, Tool } from '../../lib/submission.ts'
 import type { SeriesPick } from '../../state/compareState.ts'
 import { measureNamingOf } from '../../state/localMeasures.ts'
 
@@ -23,11 +23,13 @@ export interface HeadsetRadarSeriesOptions {
     readonly picks: readonly SeriesPick[]
     /** The listed measure of an issue; undefined until its page of the list is loaded. */
     readonly listedOf: (issue: number) => ListedEntry | undefined
+    /** The gazes the filters let in; none lets every gaze in. */
+    readonly filterGazes: readonly Gaze[]
     readonly words: { readonly headset: Messages['headsetPage']['series']; readonly radar: SeriesWords }
 }
 
 /** Everyone's mean, drawn when the radar options ask for it, then each ticked measure whose row is loaded. */
-export function headsetRadarSeries({ tool, combined, average, picks, listedOf, words }: HeadsetRadarSeriesOptions): RadarSeries[] {
+export function headsetRadarSeries({ tool, combined, average, picks, listedOf, filterGazes, words }: HeadsetRadarSeriesOptions): RadarSeries[] {
     const everyone = aggregateSeries({
         words: words.radar,
         key: 'everyone',
@@ -37,6 +39,7 @@ export function headsetRadarSeries({ tool, combined, average, picks, listedOf, w
         seeText: words.headset.everyoneSee,
         tool,
         average,
+        filterGazes,
     })
     const measures = picks.flatMap((pick) => {
         const listed = listedOf(Number(pick.key))

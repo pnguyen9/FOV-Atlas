@@ -4,15 +4,12 @@ import {
     chartCurvesOf,
     chartOutlinesOf,
     drawnSeriesOf,
-    drawnShapesOf,
     outlinedSeriesOf,
     renderedNotesOf,
     sceneViewOf,
-    seeingIn,
     shapedSeriesOf,
     showsOneEyeIn,
     showsUnmeasuredIn,
-    throughGazeOf,
     throughSeriesOf,
     type ChartCurve,
 } from '../../src/components/radar/radarDrawing'
@@ -54,7 +51,7 @@ const group: RadarSeries = {
     rendered: undefined,
     renderedNote: '',
     colour: 3,
-    gaze: null,
+    gaze: 'mixed',
 }
 /** A group no measure matches, drawn by neither shape nor mean. */
 const empty: RadarSeries = { ...group, key: 'index', meanMeasures: null, meanLabel: '' }
@@ -78,31 +75,6 @@ describe('shapedSeriesOf and throughSeriesOf', () => {
         expect(throughSeriesOf(shaped, null)?.key).toBe('7')
         expect(throughSeriesOf(shaped, 'gone')?.key).toBe('7')
         expect(throughSeriesOf([], null)).toBeUndefined()
-    })
-})
-
-describe('seeingIn and drawnShapesOf', () => {
-    it('shows "What you see" only when chosen and some shape drawn can be looked through', () => {
-        expect(seeingIn([group, single], 'see', false)).toBe(true)
-        expect(seeingIn([group, single], 'shape', false)).toBe(false)
-        expect(seeingIn([group], 'see', false)).toBe(false)
-        expect(seeingIn([group], 'see', true)).toBe(true)
-    })
-
-    it('draws the means whenever they are asked for', () => {
-        const keysOf = (series: readonly RadarSeries[], showMean: boolean): string[] => drawnShapesOf(series, { showMean }).map((item) => item.key)
-
-        expect(keysOf([group, single], true)).toEqual(['beyond', '7'])
-        expect(keysOf([group, single], false)).toEqual(['7'])
-    })
-})
-
-describe('throughGazeOf', () => {
-    it('takes a measure’s own gaze, and for a mean the one gaze the filters let through', () => {
-        expect(throughGazeOf({ ...single, gaze: 'free' }, ['fixed'])).toBe('free')
-        expect(throughGazeOf(group, ['fixed'])).toBe('fixed')
-        expect(throughGazeOf(group, [])).toBe('mixed')
-        expect(throughGazeOf(group, ['fixed', 'free'])).toBe('mixed')
     })
 })
 

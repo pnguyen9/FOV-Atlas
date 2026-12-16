@@ -4,7 +4,7 @@
  */
 
 import { formatCell, singleShapeRow, sizeColumnsFor, type SizeColumnId } from '../columns.ts'
-import { drawnShapesOf, type DrawnShapeSettings } from '../../components/radar/radarDrawing.ts'
+import { shapedSeriesOf } from '../../components/radar/radarDrawing.ts'
 import type { RadarSeries } from '../../components/radar/radarSeries.ts'
 import { colourClass } from '../../components/seriesColour.ts'
 import type { Messages } from '../../i18n/messages.ts'
@@ -26,10 +26,11 @@ export interface ShapeFigureLine {
 }
 
 export interface ShapeFigureOptions {
-    readonly tool: Tool
+    /** Null while no tool is chosen, which draws no shape. */
+    readonly tool: Tool | null
     readonly series: readonly RadarSeries[]
-    /** The radar's options, which decide the shapes it draws. */
-    readonly radar: DrawnShapeSettings
+    /** The radar draws each series' mean too. */
+    readonly showMean: boolean
     readonly labels: Messages['radar']['shapeFigures']['labels']
 }
 
@@ -39,7 +40,8 @@ export interface ShapeFigureOptions {
  * angles drawn, so a mean's width is that of the mean shape. A headset with no shape drawn has no
  * line, as it has none on the radar.
  */
-export function shapeFigureLines({ tool, series, radar, labels }: ShapeFigureOptions): ShapeFigureLine[] {
+export function shapeFigureLines({ tool, series, showMean, labels }: ShapeFigureOptions): ShapeFigureLine[] {
+    if (tool === null) return []
     const columns = sizeColumnsFor(tool, labels)
     const lineOf = (key: string, colour: number, name: string, measures: EyeMeasures): ShapeFigureLine => {
         const row = singleShapeRow(key, { tool, measures, ceiling: { source: 'none' } })
@@ -52,8 +54,5 @@ export function shapeFigureLines({ tool, series, radar, labels }: ShapeFigureOpt
         }
     }
 
-    return drawnShapesOf(series, radar).flatMap((item) => [
-        ...(item.measures === null ? [] : [lineOf(item.key, item.colour, item.name, item.measures)]),
-        ...(item.meanMeasures === null ? [] : [lineOf(`${item.key}:mean`, item.colour, item.meanLabel, item.meanMeasures)]),
-    ])
+    return shapedSeriesOf(series, showMean).map((item) => lineOf(item.key, item.colour, item.name, item.measures))
 }
