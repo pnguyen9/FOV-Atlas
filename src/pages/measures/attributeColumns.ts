@@ -8,38 +8,11 @@
 import { wordsFor, type Messages } from '../../i18n/messages.ts'
 import { tuningOf } from '../../lib/storeSchema.ts'
 import { eyeDepths, noseBridges, type Submission } from '../../lib/submission.ts'
+import type { SortValue } from '../../lib/listSort.ts'
 import type { MeasureListSortColumn } from '../columns.ts'
 
 /** The words the attribute columns are headed and sorted by. */
 export type AttributeWords = Pick<Messages, 'measureList' | 'measureLabels'>
-
-/** The attribute columns in table order, which `attributeCellsOf` lays its cells out by too. */
-export const attributeColumnIds = ['eyeDepth', 'noseBridge', 'tuning', 'gaze', 'ipd'] as const
-export type AttributeColumnId = (typeof attributeColumnIds)[number]
-
-/**
- * The face fit, tuning, gaze and IPD columns of rows whose measure `submissionOf` gives, in table
- * order; face fits sort from one end of their scale to the other.
- */
-export function attributeColumnsOf<Row>(submissionOf: (row: Row) => Submission, { measureList, measureLabels }: AttributeWords): MeasureListSortColumn<Row>[] {
-    const attributes = measureLabels.attributes
-    const columnOf = (id: AttributeColumnId): MeasureListSortColumn<Row> => {
-        switch (id) {
-            case 'eyeDepth':
-                return { id, label: attributes.eyeDepth, words: true, value: (row) => eyeDepths.indexOf(submissionOf(row).face.eyeDepth) }
-            case 'noseBridge':
-                return { id, label: attributes.noseBridge, words: true, value: (row) => noseBridges.indexOf(submissionOf(row).face.noseBridge) }
-            case 'tuning':
-                return { id, label: attributes.tuning, words: true, value: (row) => wordsFor(measureLabels.tunings, tuningOf(submissionOf(row))) }
-            case 'gaze':
-                return { id, label: attributes.gaze, words: true, value: (row) => wordsFor(measureLabels.gazes, submissionOf(row).gaze) }
-            case 'ipd':
-                return { id, label: measureList.columns.ipd, words: false, value: (row) => submissionOf(row).ipd ?? undefined }
-        }
-    }
-
-    return attributeColumnIds.map(columnOf)
-}
 
 /** One measure's cell under an attribute column. */
 export interface AttributeCell {
@@ -52,45 +25,81 @@ export interface AttributeCell {
     readonly details?: string | undefined
 }
 
+/** How one attribute column is headed, sorted and filled. */
+interface AttributeColumn {
+    readonly label: (words: AttributeWords) => string
+    /** Words, left-aligned and sorted A to Z first; figures sort largest first. */
+    readonly words: boolean
+    readonly sortValue: (submission: Submission, words: AttributeWords) => SortValue
+    readonly cell: (submission: Submission, words: AttributeWords, tuningDetails: boolean) => Omit<AttributeCell, 'id'>
+}
+
+/** The attribute columns in table order; face fits sort from one end of their scale to the other. */
+const attributeColumns = {
+    eyeDepth: {
+        label: ({ measureLabels }) => measureLabels.attributes.eyeDepth,
+        words: true,
+        sortValue: ({ face }) => eyeDepths.indexOf(face.eyeDepth),
+        cell: ({ face }, { measureLabels }) => ({
+            text: wordsFor(measureLabels.eyeDepths, face.eyeDepth),
+            className: 'text-cell',
+            hint: wordsFor(measureLabels.eyeDepthHints, face.eyeDepth),
+        }),
+    },
+    noseBridge: {
+        label: ({ measureLabels }) => measureLabels.attributes.noseBridge,
+        words: true,
+        sortValue: ({ face }) => noseBridges.indexOf(face.noseBridge),
+        cell: ({ face }, { measureLabels }) => ({
+            text: wordsFor(measureLabels.noseBridges, face.noseBridge),
+            className: 'text-cell',
+            hint: wordsFor(measureLabels.noseBridgeHints, face.noseBridge),
+        }),
+    },
+    tuning: {
+        label: ({ measureLabels }) => measureLabels.attributes.tuning,
+        words: true,
+        sortValue: (submission, { measureLabels }) => wordsFor(measureLabels.tunings, tuningOf(submission)),
+        cell: (submission, { measureLabels }, tuningDetails) => ({
+            text: wordsFor(measureLabels.tunings, tuningOf(submission)),
+            className: tuningDetails ? 'text-cell long-text' : 'text-cell',
+            details: tuningDetails && submission.tuning.details !== '' ? submission.tuning.details : undefined,
+        }),
+    },
+    gaze: {
+        label: ({ measureLabels }) => measureLabels.attributes.gaze,
+        words: true,
+        sortValue: ({ gaze }, { measureLabels }) => wordsFor(measureLabels.gazes, gaze),
+        cell: ({ gaze }, { measureLabels }) => ({ text: wordsFor(measureLabels.gazes, gaze), className: 'text-cell' }),
+    },
+    ipd: {
+        label: ({ measureList }) => measureList.columns.ipd,
+        words: false,
+        sortValue: ({ ipd }) => ipd ?? undefined,
+        cell: ({ ipd }, { measureList }) => ({ text: ipd === null ? '—' : measureList.ipd({ ipd }) }),
+    },
+} as const satisfies Record<string, AttributeColumn>
+
+type AttributeColumnId = keyof typeof attributeColumns
+
+const attributeColumnsInOrder = Object.entries(attributeColumns) as [AttributeColumnId, AttributeColumn][]
+
+/** The face fit, tuning, gaze and IPD columns of rows whose measure `submissionOf` gives, in table order. */
+export const attributeColumnsOf = <Row>(submissionOf: (row: Row) => Submission, words: AttributeWords): MeasureListSortColumn<Row>[] =>
+    attributeColumnsInOrder.map(([id, column]) => ({
+        id,
+        label: column.label(words),
+        words: column.words,
+        value: (row) => column.sortValue(submissionOf(row), words),
+    }))
+
 /**
  * A measure's cells under the attribute columns, in table order: face fit with its hint on hover,
  * tuning, gaze and lens IPD. Without `tuningDetails`, for a list that shows the measurer's own
  * tuning details elsewhere, the tuning cell leaves them out.
  */
-export function attributeCellsOf(submission: Submission, { measureList, measureLabels }: AttributeWords, tuningDetails: boolean): AttributeCell[] {
-    const { face, gaze, ipd, tuning } = submission
-    const cellOf = (id: AttributeColumnId): AttributeCell => {
-        switch (id) {
-            case 'eyeDepth':
-                return {
-                    id,
-                    text: wordsFor(measureLabels.eyeDepths, face.eyeDepth),
-                    className: 'text-cell',
-                    hint: wordsFor(measureLabels.eyeDepthHints, face.eyeDepth),
-                }
-            case 'noseBridge':
-                return {
-                    id,
-                    text: wordsFor(measureLabels.noseBridges, face.noseBridge),
-                    className: 'text-cell',
-                    hint: wordsFor(measureLabels.noseBridgeHints, face.noseBridge),
-                }
-            case 'tuning':
-                return {
-                    id,
-                    text: wordsFor(measureLabels.tunings, tuningOf(submission)),
-                    className: tuningDetails ? 'text-cell long-text' : 'text-cell',
-                    details: tuningDetails && tuning.details !== '' ? tuning.details : undefined,
-                }
-            case 'gaze':
-                return { id, text: wordsFor(measureLabels.gazes, gaze), className: 'text-cell' }
-            case 'ipd':
-                return { id, text: ipd === null ? '—' : measureList.ipd({ ipd }) }
-        }
-    }
-
-    return attributeColumnIds.map(cellOf)
-}
+export const attributeCellsOf = (submission: Submission, words: AttributeWords, tuningDetails: boolean): AttributeCell[] =>
+    attributeColumnsInOrder.map(([id, column]) => ({ id, ...column.cell(submission, words, tuningDetails) }))
 
 /** The column saying where a measure's rendered field of view came from. */
 export const renderedColumnOf = <Row>(
