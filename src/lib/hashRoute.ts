@@ -12,9 +12,9 @@
 import { isMeasureRoutePath, maximumEncodedLength, measureParameter, measureParameterOfLink, measureRoute } from './measureFile.ts'
 import { isHeadsetId, issueNumberPattern, loginPattern, tools, type Tool } from './submission.ts'
 
-export const pageNames = ['home', 'measure', 'compare', 'submit', 'method'] as const
-export type PageName = (typeof pageNames)[number]
-export const methodSections = ['credits', 'highest'] as const
+export type PageName = 'home' | 'measure' | 'compare' | 'submit' | 'method'
+const methodSections = ['credits', 'highest'] as const
+
 export type MethodSection = (typeof methodSections)[number]
 
 export type CompareView = 'table' | 'radar'

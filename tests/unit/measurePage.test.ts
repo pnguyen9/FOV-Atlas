@@ -2,11 +2,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import MeasurePage from '../../src/pages/MeasurePage.vue'
-import { identity } from '../../src/lib/headFrame'
 import type { MeasureEnvironment, XrSystemLike } from '../../src/lib/xrSession'
 import { findButton } from './pageQueries'
 import { freshVisitState, providedMeasureBrowser, providedPageBrowser } from './visitState'
-import { answerByHead, environmentWith, FakeSession, frameViews, onNo, onYes, readyByHead, straightHeadset } from './xrFixtures'
+import { answerByHead, environmentWith, FakeSession, frameViews, onNo, onYes, readyByHead, straightHeadset, identity } from './xrFixtures'
 
 beforeEach(() => {
     window.localStorage.clear()

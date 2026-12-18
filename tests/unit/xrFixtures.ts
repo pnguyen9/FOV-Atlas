@@ -3,12 +3,22 @@
 import { vi } from 'vitest'
 import { targetLayout } from '../../src/lib/answerTargets'
 import { radians } from '../../src/lib/degrees'
-import { identity, multiply, yawRotation, type DomQuaternion, type Quaternion } from '../../src/lib/headFrame'
+import { multiply, scaled, upward, type DomQuaternion, type Quaternion } from '../../src/lib/headFrame'
 import type { ViewReading, ViewTangents } from '../../src/lib/renderedViews'
 import type { Viewport } from '../../src/lib/sceneRenderer'
 import type { MeasureUpdate } from '../../src/lib/measureProgress'
 import type { MeasureListener, MeasureOutcome } from '../../src/lib/webxrMeasure'
 import type { TextPicture, XrFrameLike, XrInputSourceLike, XrLayerLike, XrSessionLike, XrSystemLike, XrViewerPoseLike } from '../../src/lib/xrSession'
+
+/** The rotation that turns nothing: the head looking straight ahead. */
+export const identity: Quaternion = { vector: { right: 0, up: 0, back: 0 }, scalar: 1 }
+
+/** A rotation about the vertical axis; positive turns straight ahead toward the wearer's left. */
+export function yawRotation(degrees: number): Quaternion {
+    const half = radians(degrees) / 2
+
+    return { vector: scaled(upward, Math.sin(half)), scalar: Math.cos(half) }
+}
 
 /** A WebGL projection matrix (column-major) with the given tangents, as WebXR reports one. */
 export function projectionOf({ left, right, down, up }: ViewTangents, near = 0.1, far = 1000): Float32Array {

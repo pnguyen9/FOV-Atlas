@@ -174,7 +174,7 @@ export const renderedMean = (average: RenderedAverage | null | undefined, name: 
 }
 
 /** Above this spread, units of one model are said to differ. */
-export const unitSpreadDegrees = 2
+const unitSpreadDegrees = 2
 
 /**
  * How far apart the units of a model are, when some value spreads by more than

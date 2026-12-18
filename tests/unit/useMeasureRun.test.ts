@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createApp, defineComponent, h, inject, watch, type FunctionalComponent } from 'vue'
 import { answerModeKey, type AnswerModeStorage } from '../../src/lib/answerModeMemory'
-import { identity } from '../../src/lib/headFrame'
 import { draftKey } from '../../src/pages/addMeasure/draftContext'
 import { useMeasureRun, type MeasureRun } from '../../src/pages/measure/useMeasureRun'
 import type { MeasureEnvironment, XrSystemLike } from '../../src/lib/xrSession'
@@ -21,6 +20,7 @@ import {
     readyByController,
     readyByHead,
     straightHeadset,
+    identity,
 } from './xrFixtures'
 
 /** A storage holding its items in memory, as a browser's local storage would. */

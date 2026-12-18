@@ -31,7 +31,6 @@ export const quaternionOf = (point: DomQuaternion): Quaternion => ({
     scalar: point.w,
 })
 
-export const identity: Quaternion = { vector: { right: 0, up: 0, back: 0 }, scalar: 1 }
 export const straightAhead: Vector3 = { right: 0, up: 0, back: -1 }
 export const upward: Vector3 = { right: 0, up: 1, back: 0 }
 
@@ -73,13 +72,6 @@ export function rotate(rotation: Quaternion, vector: Vector3): Vector3 {
     const doubled = scaled(cross(rotation.vector, vector), 2)
 
     return added(vector, scaled(doubled, rotation.scalar), cross(rotation.vector, doubled))
-}
-
-/** A rotation about the vertical axis; positive turns straight ahead toward the wearer's left. */
-export function yawRotation(degrees: number): Quaternion {
-    const half = radians(degrees) / 2
-
-    return { vector: scaled(upward, Math.sin(half)), scalar: Math.cos(half) }
 }
 
 /** The angle between two unit vectors, in degrees. */

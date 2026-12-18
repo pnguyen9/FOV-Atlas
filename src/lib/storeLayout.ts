@@ -24,7 +24,8 @@ export const aggregatePath = (tool: Tool, headset: string): string => `${dataRoo
 export const issuesPerLookup = 1000
 export const lookupNumberOf = (issue: number): number => Math.floor(issue / issuesPerLookup)
 /** Only the Action reads the lookups, so they sit outside the published site. */
-export const lookupRoot = 'data/issues'
+const lookupRoot = 'data/issues'
+
 export const lookupPath = (lookup: number): string => `${lookupRoot}/${String(lookup)}.json`
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { headsets } from '../../src/data/headsets'
-import { brands, catalogHeadset, modelsOf, otherHeadset } from '../../src/lib/headsets'
+import { brandOf, brands, catalogHeadset, modelsOf, otherHeadset } from '../../src/lib/headsets'
 import { isHeadsetId } from '../../src/lib/submission'
 
 describe('headset catalog', () => {
@@ -25,6 +25,15 @@ describe('catalogHeadset', () => {
     })
     it.each([['other'], [''], ['Valve Index']])('knows nothing of %j', (id) => {
         expect(catalogHeadset(id)).toBeUndefined()
+    })
+})
+
+describe('brandOf', () => {
+    it('names the catalog brand of a known model', () => {
+        expect(brandOf('pimax-dream-air-slam')).toBe('Pimax')
+    })
+    it('picks the other choice for a model not in the catalog', () => {
+        expect(brandOf('other')).toBe(otherHeadset)
     })
 })
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { degreesOf, radians } from '../../src/lib/degrees'
 import { isFlatPicture, pictureOutline, pictureVertical } from '../../src/lib/flatPicture'
-import { headDirection, identity, straightAhead, yawRotation } from '../../src/lib/headFrame'
+import { headDirection, straightAhead } from '../../src/lib/headFrame'
 import { renderedValuesOf } from '../../src/lib/renderedAverage'
 import {
     edgesOf,
@@ -15,14 +15,7 @@ import {
     type RenderedView,
 } from '../../src/lib/renderedViews'
 import { atlasSubmission } from './fixtures'
-import {
-    outwardRotation,
-    projectionOf,
-    readingsOf,
-    straightHeadset,
-    tangentsOf,
-    turnedHeadset,
-} from './xrFixtures'
+import { outwardRotation, projectionOf, readingsOf, straightHeadset, tangentsOf, turnedHeadset, identity, yawRotation } from './xrFixtures'
 
 const symmetric = { left: -1, right: 1, down: -1, up: 1 }
 

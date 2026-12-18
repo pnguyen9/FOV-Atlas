@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import { identity } from '../../src/lib/headFrame'
 import { readRenderedViews } from '../../src/lib/renderedViews'
 import { measureAvailability, reportsCornerMask, runMeasure, selectingSource } from '../../src/lib/webxrMeasure'
 import type { XrSystemLike } from '../../src/lib/xrSession'
@@ -26,6 +25,7 @@ import {
     readyByHead,
     straightHeadset,
     turnedHeadset,
+    identity,
 } from './xrFixtures'
 
 const headsetText = headsetLines(messages.headset)

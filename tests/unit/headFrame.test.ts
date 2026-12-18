@@ -3,7 +3,6 @@ import {
     angleBetween,
     conjugate,
     headDirection,
-    identity,
     multiply,
     pitchOf,
     quaternionOf,
@@ -12,12 +11,11 @@ import {
     upward,
     yawOf,
     yawPitchDirection,
-    yawRotation,
     type Vector3,
 } from '../../src/lib/headFrame'
 import { degreesOf, radians } from '../../src/lib/degrees'
 import { turnOf, type Direction } from '../../src/lib/submission'
-import { domPoint } from './xrFixtures'
+import { domPoint, identity, yawRotation } from './xrFixtures'
 
 const expectVector = (actual: Vector3, expected: Vector3): void => {
     expect(actual.right).toBeCloseTo(expected.right, 9)

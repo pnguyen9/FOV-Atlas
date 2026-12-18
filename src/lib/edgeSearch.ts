@@ -12,7 +12,7 @@
  * with nothing seen at all, no edge: an unsettled edge is reported as such, never stored as a
  * guess.
  *
- * Angles are degrees from straight ahead of the head, in hundredths of a degree.
+ * Angles are degrees from straight ahead of the head, rounded to hundredths of a degree.
  */
 
 import { roundCenti } from './degrees.ts'
@@ -80,8 +80,8 @@ function nextQuestion(search: EdgeSearch): EdgeSearch {
 }
 
 /**
- * A new search between `minimum` and `maximum` (the furthest angle the headset draws, in
- * hundredths). With nothing drawn beyond the minimum there is nothing to ask.
+ * A new search between `minimum` and `maximum` (the furthest angle the headset draws, rounded to
+ * hundredths of a degree). With nothing drawn beyond the minimum there is nothing to ask.
  */
 export function startSearch(minimum: number, maximum: number): EdgeSearch {
     const search: EdgeSearch = {

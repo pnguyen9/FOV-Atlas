@@ -15,7 +15,7 @@ import { plainTextProblem } from './plainText.ts'
 import type { Direction, EyeMeasure, EyeMeasures } from './submission.ts'
 
 export const wimfovOrigin = 'https://andreasaronsson.com'
-export const wimfovPath = '/!apps/wimfov/'
+const wimfovPath = '/!apps/wimfov/'
 const resultIdPattern = /^[0-9a-f]{6,16}$/
 const maximumLinkLength = 200
 const maximumPointsInputLength = 4096

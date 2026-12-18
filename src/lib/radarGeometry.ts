@@ -34,7 +34,7 @@ export interface ScreenPoint {
     readonly screenY: number
 }
 
-export function screenPoint(turn: number, distance: number): ScreenPoint {
+function screenPoint(turn: number, distance: number): ScreenPoint {
     return { screenX: -Math.sin(turn) * distance, screenY: -Math.cos(turn) * distance }
 }
 

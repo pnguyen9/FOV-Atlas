@@ -9,7 +9,7 @@
  * to fetch, so only the Action reads it.
  */
 
-import { catalogHeadset, otherHeadset } from './headsets.ts'
+import { brandOf, otherHeadset } from './headsets.ts'
 import {
     headsetChoiceOfVrhpLink,
     issueUrlOfFields,
@@ -119,7 +119,7 @@ export function savedDraft(saved: KeptSubmission): MeasureDraft {
         ...emptyDraft(),
         tool: saved.tool,
         saved,
-        brand: headsetGiven ? (catalogHeadset(saved.headset)?.brand ?? otherHeadset) : '',
+        brand: headsetGiven ? brandOf(saved.headset) : '',
         headset: saved.headset,
         otherHeadsetName: saved.otherHeadsetName,
         eyeDepth: saved.face?.eyeDepth ?? null,
@@ -244,12 +244,10 @@ export function vrhpPrefill(draft: MeasureDraft): Partial<MeasureDraft> | null {
     const prefilledFrom = result.values.results
 
     if (choice === null) return { prefilledFrom }
-    const brand = catalogHeadset(choice.headset)?.brand ?? otherHeadset
-
-    return { prefilledFrom, brand, headset: choice.headset, otherHeadsetName: choice.otherHeadsetName }
+    return { prefilledFrom, brand: brandOf(choice.headset), headset: choice.headset, otherHeadsetName: choice.otherHeadsetName }
 }
 
-export function headsetReady(draft: MeasureDraft): boolean {
+function headsetReady(draft: MeasureDraft): boolean {
     return draft.headset !== '' && headsetProblem(draft.headset, draft.otherHeadsetName) === null
 }
 
@@ -270,7 +268,7 @@ export function headsetNameProblem(draft: MeasureDraft): HeadsetNameProblem | nu
     return problem === undefined || problem.kind === 'heading-line' ? null : problem
 }
 
-export const faceReady = (draft: MeasureDraft): boolean => draft.eyeDepth !== null && draft.noseBridge !== null
+const faceReady = (draft: MeasureDraft): boolean => draft.eyeDepth !== null && draft.noseBridge !== null
 
 export type SetupField = 'tuningDetails' | 'ipd' | 'facialInterface' | 'note'
 
@@ -301,7 +299,7 @@ export function setupProblems(draft: MeasureDraft): Partial<Record<SetupField, S
     return Object.fromEntries(problems.filter(([, problem]) => problem !== undefined))
 }
 
-export const setupReady = (draft: MeasureDraft): boolean =>
+const setupReady = (draft: MeasureDraft): boolean =>
     draft.gaze !== null && Object.keys(setupProblems(draft)).length === 0
 
 /** Whether each step is complete; Review has nothing to fill in. */

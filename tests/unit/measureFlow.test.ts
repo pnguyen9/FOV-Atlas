@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { startLayout, targetLayout, type AnswerMode } from '../../src/lib/answerTargets'
-import { identity, type Quaternion } from '../../src/lib/headFrame'
+import type { Quaternion } from '../../src/lib/headFrame'
 import { highlightOf, noPressArrived, noPressSeconds, startFlow, stepFlow, type FlowState } from '../../src/lib/measureFlow'
 import { measureSteps, progressCount, startMeasure } from '../../src/lib/measureSession'
 import { readRenderedViews } from '../../src/lib/renderedViews'
-import { headTurned, readingsOf, straightHeadset } from './xrFixtures'
+import { headTurned, readingsOf, straightHeadset, identity } from './xrFixtures'
 
 function flowIn(mode: AnswerMode): FlowState {
     const read = readRenderedViews(readingsOf(straightHeadset))

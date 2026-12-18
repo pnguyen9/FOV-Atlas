@@ -17,8 +17,7 @@ import {
     updateWorn,
     type HoldState,
 } from '../../src/lib/answerTargets'
-import { identity } from '../../src/lib/headFrame'
-import { headTurned } from './xrFixtures'
+import { headTurned, identity } from './xrFixtures'
 
 describe('answerTargets', () => {
     it('hangs Yes to the left and No to the right, below where the wearer faced', () => {

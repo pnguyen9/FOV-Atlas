@@ -11,6 +11,9 @@ export function catalogHeadset(id: string): Headset | undefined {
     return headsetsById.get(id)
 }
 
+/** The brand picker's choice for a headset id: its catalog brand, or `otherHeadset` for a model not in it. */
+export const brandOf = (id: string): string => catalogHeadset(id)?.brand ?? otherHeadset
+
 /** Brands in catalog order, for the first picker. */
 export const brands: readonly string[] = [...new Set(headsets.map((headset) => headset.brand))]
 

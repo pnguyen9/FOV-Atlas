@@ -1,6 +1,6 @@
 /** Test data shared by the submission pipeline tests. */
 
-import { measureFieldsOf, type IssueFields, type IssueMeasure } from '../../src/lib/issueForm'
+import { measureFieldsOf, type IssueFields } from '../../src/lib/issueForm'
 import type { Submission } from '../../src/lib/submission'
 import { savedIssueMeasure } from '../../src/lib/measureDraft'
 
@@ -59,7 +59,8 @@ export function encodeVrhpPayload({
 
 /** The first 16 values of a WIMFOV eye, in WIMFOV's raw order. */
 export const wimfovLeftRaw = [38, 50, 50, 40, 44, 51, 46, 36, 41, 47, 51, 51, 48, 43, 38, 37]
-export const wimfovRightRaw = [39, 41, 50, 49, 38, 46, 51, 43, 37, 39, 43, 49, 51, 50, 46, 40]
+const wimfovRightRaw = [39, 41, 50, 49, 38, 46, 51, 43, 37, 39, 43, 49, 51, 50, 46, 40]
+
 export const wimfovPoints = `${wimfovLeftRaw.join(',')}|${wimfovRightRaw.join(',')}`
 export const wimfovResultId = 'b09b0749'
 
@@ -109,8 +110,6 @@ export const testHmdSubmission: Submission = {
     provenance: { input: 'typed', linkData: null },
 }
 
-/** How a stored submission's values reach its issue, as the site would have sent them. */
-export const issueMeasureOf = (submission: Submission): IssueMeasure => savedIssueMeasure(submission)
 
 /** The issue form's fields for a submission, as `submissionFromFields` reads them back. */
 export function issueFieldsOf(submission: Submission): IssueFields {
@@ -120,7 +119,7 @@ export function issueFieldsOf(submission: Submission): IssueFields {
         tool: submission.tool,
         headset: submission.headset,
         'headset-name': submission.otherHeadsetName,
-        ...measureFieldsOf(issueMeasureOf(submission)),
+        ...measureFieldsOf(savedIssueMeasure(submission)),
         'eye-depth': submission.face.eyeDepth,
         'nose-bridge': submission.face.noseBridge,
         modded: tuning.physicallyModded ? 'yes' : 'no',

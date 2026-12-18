@@ -144,7 +144,7 @@ export interface KeptSubmission extends Omit<Submission, 'face' | 'tuning' | 'ga
 }
 
 /** Whether a kept measure leaves its headset out. */
-export const leavesHeadsetOut = (kept: Pick<KeptSubmission, 'headset' | 'otherHeadsetName'>): boolean =>
+const leavesHeadsetOut = (kept: Pick<KeptSubmission, 'headset' | 'otherHeadsetName'>): boolean =>
     kept.headset === '' && kept.otherHeadsetName === ''
 
 export type AngleConvention = 'radial' | 'projected'
@@ -172,7 +172,7 @@ const principalRequired: DirectionRule = { required: principalDirections, allowe
  * VR Headset Picker measures four edges and one outer diagonal per eye. TestHMD measures both
  * eyes at once, so only each eye's outer edge and the shared top and bottom exist.
  */
-export const directionRules: ReadonlyMap<Tool, EyeRules> = new Map([
+const directionRules: ReadonlyMap<Tool, EyeRules> = new Map([
     ['atlas', { left: principalRequired, right: principalRequired }],
     ['wimfov', { left: principalRequired, right: principalRequired }],
     [
@@ -218,7 +218,7 @@ const toolTraits: ReadonlyMap<Tool, Omit<ToolProfile, 'readsOwnEdges'>> = new Ma
     ['testhmd', { angleOrigin: 'head', showsRenderedAverage: true, bothEyesAtOnce: true }],
 ])
 
-export const toolProfiles: ReadonlyMap<Tool, ToolProfile> = new Map(
+const toolProfiles: ReadonlyMap<Tool, ToolProfile> = new Map(
     [...toolTraits].map(([tool, traits]) => [tool, { ...traits, readsOwnEdges: allowedCeilings.get(tool)?.includes('measured') === true }]),
 )
 
@@ -274,7 +274,7 @@ export function hasAtMostDecimals(value: number, decimals: number): boolean {
     return Math.abs(scaled - Math.round(scaled)) < 1e-6
 }
 
-export function isAngle(value: unknown, convention: AngleConvention): value is number {
+function isAngle(value: unknown, convention: AngleConvention): value is number {
     const withinLimit = convention === 'radial' ? (value as number) <= maximumRadialDegrees : (value as number) < projectedLimitDegrees
 
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 && withinLimit && hasAtMostDecimals(value, 2)

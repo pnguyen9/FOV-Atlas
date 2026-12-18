@@ -7,7 +7,7 @@
  * Everything is turned into angles from straight ahead of the head, the starting point FOV Atlas
  * measures and stores from, by following each direction outward from straight ahead until it
  * leaves the picture. Up and down edges therefore start straight ahead of the head, not at the
- * picture's centre; `pictureVertical` in `ceiling.ts` turns them back.
+ * picture's centre; `pictureVertical` in `flatPicture.ts` turns them back.
  */
 
 import { degreesOf, roundCenti } from './degrees.ts'

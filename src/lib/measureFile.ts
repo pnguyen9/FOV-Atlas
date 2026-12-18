@@ -30,7 +30,8 @@ import {
 import { totalNames } from './vrhpLink.ts'
 
 export const measureFormat = 'fov-atlas-measure'
-export const measureFormatVersion = 1
+const measureFormatVersion = 1
+
 /** Far above any valid measure (about 1.5 kB); caps the work done on hostile input. */
 export const maximumMeasureTextLength = 8192
 /** The measure's base64url text grows by a third over the JSON. */

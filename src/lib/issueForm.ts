@@ -64,7 +64,8 @@ export const issueFields = [
 export type FieldId = (typeof issueFields)[number]['id']
 export type IssueFields = Readonly<Record<FieldId, string>>
 
-export const issueTemplate = 'submission.yml'
+const issueTemplate = 'submission.yml'
+
 /** The GitHub repository the issues are sent to, as `owner/name`. */
 export const repository = 'pnguyen9/FOV-Atlas'
 const issuesUrl = `https://github.com/${repository}/issues`
@@ -78,7 +79,8 @@ export function issueUrl(issue: number): string {
 /** The comment by which a sender removes their measure from the site. */
 export const withdrawCommand = '/withdraw'
 /** Browsers and GitHub start refusing links somewhere above 8 000 characters. */
-export const maximumUrlLength = 8000
+const maximumUrlLength = 8000
+
 /** Far above any valid body; caps the work done on hostile input. */
 export const maximumBodyLength = 20_000
 const maximumMeasureLength = 4096
@@ -404,7 +406,7 @@ export function wimfovResultToFetch(markdown: string): string | null {
 }
 
 /** The Measure field of a FOV Atlas issue: the values, the rendered field of view read with them, and the corner mask. */
-export function atlasMeasureText(measures: EyeMeasures, ceiling: Ceiling, cornerMask: CornerMask): string {
+function atlasMeasureText(measures: EyeMeasures, ceiling: Ceiling, cornerMask: CornerMask): string {
     return JSON.stringify({
         left: measures.left,
         right: measures.right,

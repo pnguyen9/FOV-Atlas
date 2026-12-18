@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AnswerMode } from '../../src/lib/answerTargets'
-import { identity, type Quaternion } from '../../src/lib/headFrame'
+import type { Quaternion } from '../../src/lib/headFrame'
 import { createMeasureDrawer, createMessagePictures, type HeadsetText, type MessagePicture } from '../../src/lib/measureDrawer'
 import { noPressSeconds, startFlow, type FlowState } from '../../src/lib/measureFlow'
 import { MeasureScene, messageCorners, type Mesh } from '../../src/lib/measureScene'
@@ -8,7 +8,7 @@ import { measureSteps, startMeasure } from '../../src/lib/measureSession'
 import { readRenderedViews } from '../../src/lib/renderedViews'
 import type { SceneRenderer, Viewport } from '../../src/lib/sceneRenderer'
 import type { TextPicture, XrLayerLike, XrViewLike } from '../../src/lib/xrSession'
-import { frameViews, headTurned, readingsOf, straightHeadset, viewportAt, type HeadsetShape } from './xrFixtures'
+import { frameViews, headTurned, readingsOf, straightHeadset, viewportAt, type HeadsetShape, identity } from './xrFixtures'
 
 const headsetText: HeadsetText = { head: ['Look at Start'], controller: ['Point at Start'], 'no-press': ['No trigger pull'] }
 

@@ -8,9 +8,9 @@ import { isPositiveCount, ownField } from './json.ts'
 import { isIssueTimestamp } from './storeSchema.ts'
 import { loginPattern } from './submission.ts'
 
-export const submissionLabel = 'submission'
-export const withdrawnLabel = 'withdrawn'
-export const recheckCommand = '/recheck'
+const submissionLabel = 'submission'
+const withdrawnLabel = 'withdrawn'
+const recheckCommand = '/recheck'
 /** GitHub's `author_association` values of people with write access to the repository. */
 const maintainerAssociations: readonly unknown[] = ['OWNER', 'MEMBER', 'COLLABORATOR']
 

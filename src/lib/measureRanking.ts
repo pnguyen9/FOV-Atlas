@@ -14,7 +14,7 @@ import { angleOriginOf, hasViewArea, type EyeMeasures, type Tool } from './submi
 import { highestOf, type FigureName } from './figures.ts'
 
 /** The figures of each eye the Compare table shows side by side, left then right. */
-export const eyePairs = {
+const eyePairs = {
     width: ['leftWidth', 'rightWidth'],
     height: ['leftHeight', 'rightHeight'],
     renderedWidth: ['renderedLeftWidth', 'renderedRightWidth'],
@@ -22,6 +22,7 @@ export const eyePairs = {
     widthPastRendered: ['leftWidthPastRendered', 'rightWidthPastRendered'],
     heightPastRendered: ['leftHeightPastRendered', 'rightHeightPastRendered'],
 } as const satisfies Readonly<Record<string, readonly [FigureName, FigureName]>>
+
 export type EyePair = keyof typeof eyePairs
 const pairFigureNames = new Map(Object.entries(eyePairs) as [EyePair, readonly [FigureName, FigureName]][])
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { headDirection, identity, straightAhead, upward, yawRotation } from '../../src/lib/headFrame'
+import { headDirection, straightAhead, upward } from '../../src/lib/headFrame'
 import { clipMatrix, createSceneRenderer, sceneDistance } from '../../src/lib/sceneRenderer'
 import { Mesh, messageCorners } from '../../src/lib/measureScene'
-import { fakeGl, projectionOf, viewportAt } from './xrFixtures'
+import { fakeGl, projectionOf, viewportAt, identity, yawRotation } from './xrFixtures'
 
 /** Where a head-frame direction lands on the view, in normalized device coordinates. */
 function project(matrix: Float32Array, direction: { right: number; up: number; back: number }): { across: number; upward: number } {
