@@ -13,8 +13,8 @@ export interface TestHmdTotals {
 }
 
 export type TestHmdResult =
-  | { readonly ok: true; readonly measures: EyeMeasures }
-  | { readonly ok: false; readonly error: 'testhmd-out-of-range' }
+    | { readonly ok: true; readonly measures: EyeMeasures }
+    | { readonly ok: false; readonly error: 'testhmd-out-of-range' }
 
 /** One decimal on the total keeps each half within the two decimals every angle is stored with. */
 function isTotal(value: unknown): value is number {

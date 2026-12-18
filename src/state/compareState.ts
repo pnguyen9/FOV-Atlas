@@ -47,18 +47,18 @@ export interface CompareChoices {
     /** Headsets ticked on Compare. */
     picks: SeriesPick[]
     /**
-   * The measures standing for each ticked headset, by issue, in the radar and the table. A headset
-   * missing here, or with only the visitor's own measures (see `localMeasures.ts`), gets its highest
-   * too once its list loads; an empty list is the visitor's choice.
-   */
+     * The measures standing for each ticked headset, by issue, in the radar and the table. A headset
+     * missing here, or with only the visitor's own measures (see `localMeasures.ts`), gets its highest
+     * too once its list loads; an empty list is the visitor's choice.
+     */
     measures: Map<string, SeriesPick[]>
     filters: FilterChoices
     /** Each tool has its own columns. */
     columns: Record<Tool, CompareColumnId[]>
     /**
-   * Null, or a column the tool lacks, sorts by the first shown column: by default the figure the
-   * tool ranks its highest measure by.
-   */
+     * Null, or a column the tool lacks, sorts by the first shown column: by default the figure the
+     * tool ranks its highest measure by.
+     */
     sort: ListSort<CompareColumnId>
     /** The order of the measure lists, on the headset pages and in Compare's tabs alike. */
     measureSort: ListSort
@@ -94,9 +94,9 @@ export interface CompareActions {
     /** Ticks one measure alone for a ticked headset, in the headset's colour. */
     readonly tickMeasureAlone: (headset: string, issue: number) => void
     /**
-   * Ticks one more measure for a ticked headset. Before its list has loaded, the measure takes a
-   * colour of its own, leaving the headset's colour to the highest the list ticks once loaded.
-   */
+     * Ticks one more measure for a ticked headset. Before its list has loaded, the measure takes a
+     * colour of its own, leaving the headset's colour to the highest the list ticks once loaded.
+     */
     readonly tickMeasureBeside: (headset: string, issue: number) => void
 }
 

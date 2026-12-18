@@ -61,9 +61,9 @@ const offsetTolerance = 1e-6
 
 const sameOffset = (first: Quaternion, second: Quaternion): boolean =>
     Math.abs(first.scalar - second.scalar) <= offsetTolerance &&
-  Math.abs(first.vector.right - second.vector.right) <= offsetTolerance &&
-  Math.abs(first.vector.up - second.vector.up) <= offsetTolerance &&
-  Math.abs(first.vector.back - second.vector.back) <= offsetTolerance
+    Math.abs(first.vector.right - second.vector.right) <= offsetTolerance &&
+    Math.abs(first.vector.up - second.vector.up) <= offsetTolerance &&
+    Math.abs(first.vector.back - second.vector.back) <= offsetTolerance
 
 const matrixSide = 4
 

@@ -7,17 +7,17 @@ import type { MeasureDraft } from '../../lib/measureDraft.ts'
 import { toolNameOf } from '../../lib/submission.ts'
 
 export type SummaryField =
-  | 'tool'
-  | 'headset'
-  | 'eyeDepth'
-  | 'noseBridge'
-  | 'physicallyModded'
-  | 'driverTuned'
-  | 'tuningDetails'
-  | 'gaze'
-  | 'ipd'
-  | 'facialInterface'
-  | 'note'
+    | 'tool'
+    | 'headset'
+    | 'eyeDepth'
+    | 'noseBridge'
+    | 'physicallyModded'
+    | 'driverTuned'
+    | 'tuningDetails'
+    | 'gaze'
+    | 'ipd'
+    | 'facialInterface'
+    | 'note'
 
 export interface SummaryRow {
     readonly field: SummaryField

@@ -26,13 +26,13 @@ export interface LinkedMeasure {
 }
 
 export type Route =
-  | { readonly page: 'home' | 'measure' }
-  | { readonly page: 'submit'; readonly measure: string | null }
-  | { readonly page: 'compare'; readonly view: CompareView }
-  | { readonly page: 'method'; readonly section: MethodSection | null }
-  | { readonly page: 'headset'; readonly headset: string; readonly measure?: LinkedMeasure }
-  | { readonly page: 'contributor'; readonly login: string }
-  | { readonly page: 'not-found' }
+    | { readonly page: 'home' | 'measure' }
+    | { readonly page: 'submit'; readonly measure: string | null }
+    | { readonly page: 'compare'; readonly view: CompareView }
+    | { readonly page: 'method'; readonly section: MethodSection | null }
+    | { readonly page: 'headset'; readonly headset: string; readonly measure?: LinkedMeasure }
+    | { readonly page: 'contributor'; readonly login: string }
+    | { readonly page: 'not-found' }
 
 export const navigation: readonly { readonly page: PageName; readonly route: Route }[] = [
     { page: 'home', route: { page: 'home' } },

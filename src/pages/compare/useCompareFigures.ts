@@ -32,9 +32,9 @@ export interface CompareFigures {
     /** Each headset's aggregate through the soft filters; null when its aggregate could not be loaded. */
     readonly combined: ComputedRef<ReadonlyMap<string, Combined | null>>
     /**
-   * Each model's averaged rendered field of view, for the tools that follow hmdq's definition; a
-   * loaded null when it has none. Left out for WIMFOV.
-   */
+     * Each model's averaged rendered field of view, for the tools that follow hmdq's definition; a
+     * loaded null when it has none. Left out for WIMFOV.
+     */
     readonly averages: Readonly<Ref<ReadonlyMap<string, Loaded<RenderedAverage | null>>>>
     readonly averageOf: (headset: string) => RenderedAverage | null
     /** The issue of the headset's highest measure among those passing the filters. */
@@ -88,10 +88,10 @@ export function useCompareFigures({ index, view }: CompareFiguresOptions): Compa
     })
 
     /**
-   * Opening the radar with nothing ticked shows the two headsets whose highest measures lead, by the
-   * figure each was chosen by (see `leadingFigureOfRow`), so it never starts blank. While another tool's
-   * figures load, the rows still belong to the previous tool, so it waits.
-   */
+     * Opening the radar with nothing ticked shows the two headsets whose highest measures lead, by the
+     * figure each was chosen by (see `leadingFigureOfRow`), so it never starts blank. While another tool's
+     * figures load, the rows still belong to the previous tool, so it waits.
+     */
     function pickHighestWhenEmpty(): void {
         const tool = compareState.tool
 

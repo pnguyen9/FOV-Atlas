@@ -156,9 +156,9 @@ export interface DataIndex {
     /** Per tool and headset; only headsets with stored submissions are listed. */
     readonly headsets: Readonly<Partial<Record<Tool, Readonly<Record<string, HeadsetSummary>>>>>
     /**
-   * The headsets with an averaged rendered field of view (see `renderedAverage.ts`) and how many
-   * measures it pools. Left out while there is none.
-   */
+     * The headsets with an averaged rendered field of view (see `renderedAverage.ts`) and how many
+     * measures it pools. Left out while there is none.
+     */
     readonly rendered?: Readonly<Record<string, number>>
 }
 
@@ -225,10 +225,10 @@ export function parsePage(json: string, tool: Tool, headset: string, pageNumber:
     const entriesValid = Object.entries(entries as Record<string, Partial<StoredEntry> | null>).every(
         ([issue, entry]) =>
             issueNumberPattern.test(issue) &&
-      typeof entry?.author === 'string' &&
-      (entry.created === undefined || isIssueTimestamp(entry.created)) &&
-      entry.submission?.tool === tool &&
-      entry.submission.headset === headset,
+            typeof entry?.author === 'string' &&
+            (entry.created === undefined || isIssueTimestamp(entry.created)) &&
+            entry.submission?.tool === tool &&
+            entry.submission.headset === headset,
     )
 
     return entriesValid && Object.keys(entries).length <= entriesPerPage ? (page as Page) : null
@@ -299,14 +299,14 @@ export function parseIndex(json: string): DataIndex | null {
     const headsetsValid = Object.entries(headsets).every(
         ([tool, summaries]) =>
             tools.includes(tool as Tool) &&
-      isPlainObject(summaries) &&
-      Object.entries(summaries).every(
-          ([headset, summary]) =>
-              isHeadsetId(headset) &&
-          isPlainObject(summary) &&
-          isPositiveCount(summary.count) &&
-          isPositiveCount(summary.pages),
-      ),
+            isPlainObject(summaries) &&
+            Object.entries(summaries).every(
+                ([headset, summary]) =>
+                    isHeadsetId(headset) &&
+                    isPlainObject(summary) &&
+                    isPositiveCount(summary.count) &&
+                    isPositiveCount(summary.pages),
+            ),
     )
 
     return headsetsValid ? (index as DataIndex) : null

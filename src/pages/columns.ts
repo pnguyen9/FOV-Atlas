@@ -309,7 +309,7 @@ export function sizeColumnsFor(tool: Tool, labels: Messages['radar']['shapeFigur
 /** The figures a headset page lists for single measures, which take their short words from `measureList`. */
 export type MeasureListColumnId = Extract<
     CompareColumnId,
-  'area' | 'highestHorizontal' | 'highestVertical' | 'highestOverlap' | 'renderedGap' | 'highestWidth' | 'highestHeight' | 'widthGap'
+    'area' | 'highestHorizontal' | 'highestVertical' | 'highestOverlap' | 'renderedGap' | 'highestWidth' | 'highestHeight' | 'widthGap'
 >
 const measureListIds: ReadonlyMap<Tool, readonly MeasureListColumnId[]> = new Map([
     ['atlas', ['highestHorizontal', 'highestVertical', 'highestOverlap', 'renderedGap']],

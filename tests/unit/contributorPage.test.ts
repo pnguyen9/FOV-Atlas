@@ -194,7 +194,7 @@ describe('ContributorPage', () => {
             await flushPromises()
             const button = infoButton(wrapper, 13)
 
-      ;(button.element as HTMLButtonElement).focus()
+            ;(button.element as HTMLButtonElement).focus()
             await button.trigger('click')
             expect(detailsRow(wrapper, 13).attributes('hidden')).toBeUndefined()
             await button.trigger('keydown', { key: 'Escape' })

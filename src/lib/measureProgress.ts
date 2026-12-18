@@ -18,9 +18,9 @@ export interface MeasureUpdate {
 
 const sameShown = (previous: FlowState, flow: FlowState): boolean =>
     previous.progress === flow.progress &&
-  previous.stage === flow.stage &&
-  previous.mode === flow.mode &&
-  noPressArrived(previous) === noPressArrived(flow)
+    previous.stage === flow.stage &&
+    previous.mode === flow.mode &&
+    noPressArrived(previous) === noPressArrived(flow)
 
 /**
  * Takes the flow on every frame and tells `progress` about every answer and every change of

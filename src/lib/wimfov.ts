@@ -35,24 +35,24 @@ const pointPattern = /^\d{1,3}$|^\d{1,3}\.\d{1,2}$/
 const pointsFragmentPattern = /^"points"\s*:\s*"([^"]*)"\s*,?$/
 
 export type WimfovError =
-  | 'wimfov-points-invalid'
-  | 'wimfov-angle-out-of-range'
-  | 'wimfov-link-not-read-only'
-  | 'wimfov-page-too-large'
-  | 'wimfov-page-unrecognised'
-  | 'wimfov-page-id-mismatch'
+    | 'wimfov-points-invalid'
+    | 'wimfov-angle-out-of-range'
+    | 'wimfov-link-not-read-only'
+    | 'wimfov-page-too-large'
+    | 'wimfov-page-unrecognised'
+    | 'wimfov-page-id-mismatch'
 
 export type WimfovPointsResult =
-  | { readonly ok: true; readonly measures: EyeMeasures }
-  | { readonly ok: false; readonly error: WimfovError }
+    | { readonly ok: true; readonly measures: EyeMeasures }
+    | { readonly ok: false; readonly error: WimfovError }
 
 export type WimfovLinkResult =
-  | { readonly ok: true; readonly resultId: string }
-  | { readonly ok: false; readonly error: 'wimfov-link-not-read-only' }
+    | { readonly ok: true; readonly resultId: string }
+    | { readonly ok: false; readonly error: 'wimfov-link-not-read-only' }
 
 export type WimfovPageResult =
-  | { readonly ok: true; readonly measures: EyeMeasures; readonly model: string }
-  | { readonly ok: false; readonly error: WimfovError }
+    | { readonly ok: true; readonly measures: EyeMeasures; readonly model: string }
+    | { readonly ok: false; readonly error: WimfovError }
 
 function eyeFromRaw(values: readonly string[]): EyeMeasure {
     return Object.fromEntries(rawOrder.map((direction, index) => [direction, Number(values.at(index))]))

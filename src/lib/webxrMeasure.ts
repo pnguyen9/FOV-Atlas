@@ -59,16 +59,16 @@ export function reportsCornerMask(event: unknown): boolean {
 }
 
 export type MeasureFailure =
-  | 'session-refused'
-  | 'renderer-unavailable'
-  /** A required direction's answers never settled. */
-  | 'edges-unsettled'
-  | Extract<RenderedReadResult, { ok: false }>['error']
+    | 'session-refused'
+    | 'renderer-unavailable'
+    /** A required direction's answers never settled. */
+    | 'edges-unsettled'
+    | Extract<RenderedReadResult, { ok: false }>['error']
 
 export type MeasureOutcome =
-  | { readonly kind: 'measured'; readonly measure: AtlasMeasure }
-  | { readonly kind: 'stopped' }
-  | { readonly kind: 'failed'; readonly reason: MeasureFailure }
+    | { readonly kind: 'measured'; readonly measure: AtlasMeasure }
+    | { readonly kind: 'stopped' }
+    | { readonly kind: 'failed'; readonly reason: MeasureFailure }
 
 export interface MeasureListener {
     progress(update: MeasureUpdate): void

@@ -25,17 +25,17 @@ import { useMeasureBrowser } from '../../state/measureBrowser.ts'
 import { draftKey } from '../addMeasure/draftContext.ts'
 
 export type MeasurePhase =
-  | { readonly kind: 'ready' }
-  | { readonly kind: 'measuring'; readonly update: MeasureUpdate | null }
-  | { readonly kind: 'stopped' }
-  | { readonly kind: 'failed'; readonly reason: MeasureFailure }
-  | { readonly kind: 'finishing'; readonly measure: AtlasMeasure }
+    | { readonly kind: 'ready' }
+    | { readonly kind: 'measuring'; readonly update: MeasureUpdate | null }
+    | { readonly kind: 'stopped' }
+    | { readonly kind: 'failed'; readonly reason: MeasureFailure }
+    | { readonly kind: 'finishing'; readonly measure: AtlasMeasure }
 
 /** What the status line says while measuring. */
 export type MeasureProgress =
-  | { readonly kind: 'waiting' }
-  | { readonly kind: 'ready'; readonly mode: AnswerMode }
-  | { readonly kind: 'asking'; readonly done: number; readonly total: number; readonly eye: Eye | null }
+    | { readonly kind: 'waiting' }
+    | { readonly kind: 'ready'; readonly mode: AnswerMode }
+    | { readonly kind: 'asking'; readonly done: number; readonly total: number; readonly eye: Eye | null }
 
 export interface DirectionChoiceOption {
     readonly value: DirectionChoice

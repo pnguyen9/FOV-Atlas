@@ -134,8 +134,8 @@ export function outwardTurn(view: RenderedView): number {
 }
 
 export type RenderedReadResult =
-  | { readonly ok: true; readonly left: RenderedView; readonly right: RenderedView; readonly ceiling: Ceiling }
-  | { readonly ok: false; readonly error: 'views-missing' | 'projection-unreadable' | 'ceiling-out-of-range' }
+    | { readonly ok: true; readonly left: RenderedView; readonly right: RenderedView; readonly ceiling: Ceiling }
+    | { readonly ok: false; readonly error: 'views-missing' | 'projection-unreadable' | 'ceiling-out-of-range' }
 
 export interface ViewReading {
     readonly eye: string

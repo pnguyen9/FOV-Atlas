@@ -54,18 +54,18 @@ export interface MeasureFile {
 }
 
 export type MeasureFileError =
-  | 'too-long'
-  | 'not-json'
-  | 'not-a-measure'
-  | 'unsupported-version'
-  | 'shape-invalid'
-  | 'not-base64url'
-  | 'no-measure-in-link'
-  | SubmissionError
+    | 'too-long'
+    | 'not-json'
+    | 'not-a-measure'
+    | 'unsupported-version'
+    | 'shape-invalid'
+    | 'not-base64url'
+    | 'no-measure-in-link'
+    | SubmissionError
 
 export type MeasureFileResult =
-  | { readonly ok: true; readonly submission: KeptSubmission }
-  | { readonly ok: false; readonly error: MeasureFileError }
+    | { readonly ok: true; readonly submission: KeptSubmission }
+    | { readonly ok: false; readonly error: MeasureFileError }
 
 /** The file's text: readable JSON, so a saved file can be checked by eye. */
 export function encodeMeasureText(submission: KeptSubmission): string {

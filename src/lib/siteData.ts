@@ -65,21 +65,21 @@ export interface DataSource {
     readonly loadIndex: () => Promise<Loaded<DataIndex>>
     readonly loadAggregate: (tool: Tool, headset: string) => Promise<Loaded<Aggregate>>
     /**
-   * The figures of a headset with one tool: its aggregate, or an empty one, loaded from nowhere,
-   * when the index lists no published measure of it.
-   */
+     * The figures of a headset with one tool: its aggregate, or an empty one, loaded from nowhere,
+     * when the index lists no published measure of it.
+     */
     readonly loadFigures: (dataIndex: DataIndex, tool: Tool, headset: string) => Promise<Loaded<Aggregate>>
     /**
-   * A headset model's averaged rendered field of view (see `renderedAverage.ts`); null when the
-   * index lists none. A file pooling another number of measures than the index says is refused.
-   */
+     * A headset model's averaged rendered field of view (see `renderedAverage.ts`); null when the
+     * index lists none. A file pooling another number of measures than the index says is refused.
+     */
     readonly loadRenderedAverage: (index: DataIndex, headset: string) => Promise<Loaded<RenderedAverage | null>>
     readonly loadPage: (tool: Tool, headset: string, page: number) => Promise<Loaded<Page>>
     /**
-   * Every published measure of one GitHub login, newest first, read from the person's contributor
-   * file and the pages it names; empty when the person has none. A page that lacks a measure the
-   * file lists, or names someone else as its author, makes the whole answer invalid.
-   */
+     * Every published measure of one GitHub login, newest first, read from the person's contributor
+     * file and the pages it names; empty when the person has none. A page that lacks a measure the
+     * file lists, or names someone else as its author, makes the whole answer invalid.
+     */
     readonly loadContributorEntries: (login: string) => Promise<Loaded<ContributorEntry[]>>
 }
 

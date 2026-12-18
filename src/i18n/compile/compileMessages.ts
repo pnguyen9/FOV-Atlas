@@ -26,7 +26,7 @@ export const typeModuleName = 'messageTypes.ts'
 
 const sameKind = (source: ParameterKind, translated: ParameterKind): boolean =>
     source.kind === translated.kind &&
-  (source.kind !== 'choice' || translated.kind !== 'choice' || translated.cases.every((choice) => source.cases.includes(choice)))
+    (source.kind !== 'choice' || translated.kind !== 'choice' || translated.cases.every((choice) => source.cases.includes(choice)))
 
 /** A select, plural or ordinal part; `selectsIn` keeps the selects. */
 type ChoicePart = Extract<MessagePart, { readonly cases: readonly unknown[] }>

@@ -17,16 +17,16 @@ export interface MessageCase {
 }
 
 export type MessagePart =
-  | { readonly kind: 'text'; readonly text: string }
-  | { readonly kind: 'argument'; readonly name: string }
-  /** `#`, the number of the plural around it, or `{name, number}`. */
-  | { readonly kind: 'number'; readonly name: string }
-  | {
-      readonly kind: 'select' | 'plural' | 'ordinal'
-      readonly name: string
-      readonly cases: readonly MessageCase[]
-      readonly other: readonly MessagePart[]
-  }
+    | { readonly kind: 'text'; readonly text: string }
+    | { readonly kind: 'argument'; readonly name: string }
+    /** `#`, the number of the plural around it, or `{name, number}`. */
+    | { readonly kind: 'number'; readonly name: string }
+    | {
+        readonly kind: 'select' | 'plural' | 'ordinal'
+        readonly name: string
+        readonly cases: readonly MessageCase[]
+        readonly other: readonly MessagePart[]
+    }
 
 /**
  * What a message's caller passes for a parameter: words or a figure for a plain argument, a number

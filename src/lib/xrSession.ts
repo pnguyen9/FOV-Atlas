@@ -72,8 +72,8 @@ export interface MeasureEnvironment {
 }
 
 export type SessionOpening =
-  | { readonly ok: true; readonly session: XrSessionLike; readonly layer: XrLayerLike; readonly space: XrReferenceSpaceLike }
-  | { readonly ok: false }
+    | { readonly ok: true; readonly session: XrSessionLike; readonly layer: XrLayerLike; readonly space: XrReferenceSpaceLike }
+    | { readonly ok: false }
 
 /**
  * Asks the browser for a headset session and sets it up to draw on a layer of `environment.gl`,

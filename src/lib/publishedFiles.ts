@@ -61,9 +61,9 @@ async function fetchText(url: string, fetcher: Fetcher): Promise<Loaded<string>>
 
 export function createPublishedFiles({ fetcher, baseUrl }: FileServer): PublishedFiles {
     /**
-   * Each file's load, kept from its start for the rest of the visit, so that pages asking at once
-   * share one request. A failed load is dropped, so the next request tries again.
-   */
+     * Each file's load, kept from its start for the rest of the visit, so that pages asking at once
+     * share one request. A failed load is dropped, so the next request tries again.
+     */
     const loads = new Map<string, Promise<Loaded<string>>>()
 
     function load(path: string): Promise<Loaded<string>> {

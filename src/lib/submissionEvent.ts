@@ -15,15 +15,15 @@ export const recheckCommand = '/recheck'
 const maintainerAssociations: readonly unknown[] = ['OWNER', 'MEMBER', 'COLLABORATOR']
 
 export type ActionEvent =
-  | {
-      readonly kind: 'submission'
-      readonly issue: number
-      readonly author: string
-      readonly body: string
-      /** When the issue was opened (see `isIssueTimestamp`), or null when the event gives no valid timestamp. */
-      readonly created: string | null
-  }
-  | { readonly kind: 'withdraw'; readonly issue: number; readonly author: string }
+    | {
+        readonly kind: 'submission'
+        readonly issue: number
+        readonly author: string
+        readonly body: string
+        /** When the issue was opened (see `isIssueTimestamp`), or null when the event gives no valid timestamp. */
+        readonly created: string | null
+    }
+    | { readonly kind: 'withdraw'; readonly issue: number; readonly author: string }
 
 function loginOf(user: unknown): string | null {
     const login = ownField(user, 'login')

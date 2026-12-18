@@ -62,9 +62,9 @@ export interface FrameInput {
     readonly head: Quaternion
     readonly deltaSeconds: number
     /**
-   * One entry per trigger pull since the last frame, in the order they came: the rotation of the
-   * pulling controller's ray in the room, or null when its ray could not be read.
-   */
+     * One entry per trigger pull since the last frame, in the order they came: the rotation of the
+     * pulling controller's ray in the room, or null when its ray could not be read.
+     */
     readonly pulls: readonly (Quaternion | null)[]
 }
 

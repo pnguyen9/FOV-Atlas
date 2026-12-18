@@ -68,20 +68,20 @@ export interface VrhpMeasure {
 }
 
 export type VrhpDecodeResult =
-  | { readonly ok: true; readonly measure: VrhpMeasure }
-  | { readonly ok: false; readonly error: VrhpDecodeError }
+    | { readonly ok: true; readonly measure: VrhpMeasure }
+    | { readonly ok: false; readonly error: VrhpDecodeError }
 
 export type VrhpDecodeError =
-  | 'too-long'
-  | 'no-results-parameter'
-  | 'not-base64url'
-  | 'too-short'
-  | 'unsupported-version'
-  | 'angle-out-of-range'
-  | 'total-out-of-range'
-  | 'headset-name-invalid'
-  | 'headset-id-invalid'
-  | 'trailing-data'
+    | 'too-long'
+    | 'no-results-parameter'
+    | 'not-base64url'
+    | 'too-short'
+    | 'unsupported-version'
+    | 'angle-out-of-range'
+    | 'total-out-of-range'
+    | 'headset-name-invalid'
+    | 'headset-id-invalid'
+    | 'trailing-data'
 
 /** Where VR Headset Picker shows the results a share link carries. */
 export const vrhpResultsPage = 'https://vrheadsetpicker.com/measure-your-fov/results'

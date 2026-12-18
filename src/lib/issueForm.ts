@@ -85,32 +85,32 @@ const maximumMeasureLength = 4096
 const emptyResponse = '_No response_'
 
 export type IssueError =
-  | 'body-too-long'
-  | 'body-malformed'
-  | 'tool-invalid'
-  | 'measure-missing'
-  | 'measure-invalid'
-  | 'wimfov-link-wrong-tool'
-  | 'wimfov-page-unavailable'
-  | 'wimfov-mismatch'
-  | 'eye-depth-invalid'
-  | 'nose-bridge-invalid'
-  | 'modded-invalid'
-  | 'tuned-invalid'
-  | 'gaze-invalid'
-  | 'ipd-invalid'
-  | 'testhmd-out-of-range'
-  | `vrhp-${VrhpDecodeError}`
-  | WimfovError
-  | SubmissionError
+    | 'body-too-long'
+    | 'body-malformed'
+    | 'tool-invalid'
+    | 'measure-missing'
+    | 'measure-invalid'
+    | 'wimfov-link-wrong-tool'
+    | 'wimfov-page-unavailable'
+    | 'wimfov-mismatch'
+    | 'eye-depth-invalid'
+    | 'nose-bridge-invalid'
+    | 'modded-invalid'
+    | 'tuned-invalid'
+    | 'gaze-invalid'
+    | 'ipd-invalid'
+    | 'testhmd-out-of-range'
+    | `vrhp-${VrhpDecodeError}`
+    | WimfovError
+    | SubmissionError
 
 export type IssueParseResult =
-  | { readonly ok: true; readonly submission: Submission }
-  | { readonly ok: false; readonly error: IssueError }
+    | { readonly ok: true; readonly submission: Submission }
+    | { readonly ok: false; readonly error: IssueError }
 
 export type IssueFormResult =
-  | { readonly ok: true; readonly fields: IssueFields }
-  | { readonly ok: false; readonly error: 'body-too-long' | 'body-malformed' }
+    | { readonly ok: true; readonly fields: IssueFields }
+    | { readonly ok: false; readonly error: 'body-too-long' | 'body-malformed' }
 
 export interface ParseOptions {
     /** The fetched WIMFOV result page, when the issue gives a WIMFOV read-only link. */
@@ -419,12 +419,12 @@ export function atlasMeasureText(measures: EyeMeasures, ceiling: Ceiling, corner
  * or pasted points, TestHMD's two figures, or angles typed by hand.
  */
 export type IssueMeasure =
-  | { readonly kind: 'atlas'; readonly measure: { readonly measures: EyeMeasures; readonly ceiling: Ceiling; readonly cornerMask: CornerMask } }
-  | { readonly kind: 'vrhp'; readonly results: string }
-  | { readonly kind: 'wimfov-link'; readonly resultId: string }
-  | { readonly kind: 'wimfov-points'; readonly measures: EyeMeasures }
-  | ({ readonly kind: 'testhmd' } & TestHmdTotals)
-  | { readonly kind: 'typed'; readonly measures: EyeMeasures }
+    | { readonly kind: 'atlas'; readonly measure: { readonly measures: EyeMeasures; readonly ceiling: Ceiling; readonly cornerMask: CornerMask } }
+    | { readonly kind: 'vrhp'; readonly results: string }
+    | { readonly kind: 'wimfov-link'; readonly resultId: string }
+    | { readonly kind: 'wimfov-points'; readonly measures: EyeMeasures }
+    | ({ readonly kind: 'testhmd' } & TestHmdTotals)
+    | { readonly kind: 'typed'; readonly measures: EyeMeasures }
 
 /** The Measure and WIMFOV read-only link fields of an issue, as `submissionFromFields` reads them back. */
 export function measureFieldsOf(measure: IssueMeasure): Pick<IssueFields, 'measure' | 'wimfov-link'> {
@@ -449,8 +449,8 @@ export function measureFieldsOf(measure: IssueMeasure): Pick<IssueFields, 'measu
 }
 
 export type IssueUrlResult =
-  | { readonly ok: true; readonly url: string }
-  | { readonly ok: false; readonly error: 'url-too-long' }
+    | { readonly ok: true; readonly url: string }
+    | { readonly ok: false; readonly error: 'url-too-long' }
 
 /**
  * The prefilled "new issue" link for fields that were already checked. A WIMFOV read-only link

@@ -143,22 +143,22 @@ export const allSteps: readonly StepIndex[] = [0, 1, 2, 3, 4, 5]
 export const lastStep: StepIndex = 5
 
 export type Values =
-  | { readonly kind: 'atlas'; readonly measure: AtlasMeasure }
-  | { readonly kind: 'vrhp'; readonly measure: VrhpMeasure; readonly results: string }
-  | { readonly kind: 'wimfov-link'; readonly resultId: string }
-  | { readonly kind: 'wimfov-points'; readonly measures: EyeMeasures }
-  | { readonly kind: 'testhmd'; readonly measures: EyeMeasures; readonly horizontal: number; readonly vertical: number }
-  | { readonly kind: 'saved'; readonly submission: KeptSubmission }
+    | { readonly kind: 'atlas'; readonly measure: AtlasMeasure }
+    | { readonly kind: 'vrhp'; readonly measure: VrhpMeasure; readonly results: string }
+    | { readonly kind: 'wimfov-link'; readonly resultId: string }
+    | { readonly kind: 'wimfov-points'; readonly measures: EyeMeasures }
+    | { readonly kind: 'testhmd'; readonly measures: EyeMeasures; readonly horizontal: number; readonly vertical: number }
+    | { readonly kind: 'saved'; readonly submission: KeptSubmission }
 
 export type ValuesProblem =
-  | 'no-tool'
-  | 'empty'
-  | 'wimfov-edit-link'
-  | 'wimfov-not-a-link'
-  | 'testhmd-not-a-number'
-  | 'testhmd-out-of-range'
-  | `vrhp-${VrhpDecodeError}`
-  | WimfovError
+    | 'no-tool'
+    | 'empty'
+    | 'wimfov-edit-link'
+    | 'wimfov-not-a-link'
+    | 'testhmd-not-a-number'
+    | 'testhmd-out-of-range'
+    | `vrhp-${VrhpDecodeError}`
+    | WimfovError
 
 export type ValuesResult = { readonly ok: true; readonly values: Values } | { readonly ok: false; readonly problem: ValuesProblem }
 
@@ -255,9 +255,9 @@ export function headsetReady(draft: MeasureDraft): boolean {
 
 /** Why a typed text can't be sent as it is, with the limit a text too long goes past. */
 export type TextProblem =
-  | { readonly kind: 'too-long'; readonly maximumLength: number }
-  | { readonly kind: 'heading-line' }
-  | { readonly kind: 'not-plain-text' }
+    | { readonly kind: 'too-long'; readonly maximumLength: number }
+    | { readonly kind: 'heading-line' }
+    | { readonly kind: 'not-plain-text' }
 
 /** A one-line name has no heading line to find. */
 export type HeadsetNameProblem = Exclude<TextProblem, { readonly kind: 'heading-line' }>
@@ -351,8 +351,8 @@ export function savedIssueMeasure(saved: KeptSubmission): IssueMeasure {
 const issueMeasureOf = (values: Values): IssueMeasure => (values.kind === 'saved' ? savedIssueMeasure(values.submission) : values)
 
 type FieldsResult =
-  | { readonly ok: true; readonly fields: IssueFields; readonly values: Values }
-  | { readonly ok: false; readonly error: 'incomplete' }
+    | { readonly ok: true; readonly fields: IssueFields; readonly values: Values }
+    | { readonly ok: false; readonly error: 'incomplete' }
 
 function fieldsOf(draft: MeasureDraft): FieldsResult {
     const result = valuesOf(draft)
@@ -378,8 +378,8 @@ function fieldsOf(draft: MeasureDraft): FieldsResult {
 }
 
 export type IssueResult =
-  | { readonly ok: true; readonly url: string; readonly fields: IssueFields }
-  | { readonly ok: false; readonly error: 'incomplete' | 'url-too-long' | IssueError }
+    | { readonly ok: true; readonly url: string; readonly fields: IssueFields }
+    | { readonly ok: false; readonly error: 'incomplete' | 'url-too-long' | IssueError }
 
 /** Why the form can't open a GitHub issue yet. */
 export type IssueProblem = Extract<IssueResult, { readonly ok: false }>['error']
@@ -401,8 +401,8 @@ export function issueOf(draft: MeasureDraft): IssueResult {
 }
 
 export type KeptMeasureResult =
-  | { readonly ok: true; readonly submission: Submission }
-  | { readonly ok: false; readonly error: 'incomplete' | 'wimfov-link' | IssueError }
+    | { readonly ok: true; readonly submission: Submission }
+    | { readonly ok: false; readonly error: 'incomplete' | 'wimfov-link' | IssueError }
 
 /**
  * The measure as it would be published, to keep or compare with without publishing. A WIMFOV

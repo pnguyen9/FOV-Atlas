@@ -63,18 +63,18 @@ export type Eye = keyof EyeMeasures
  * typed values carry none.
  */
 export type Ceiling =
-  | {
-      readonly source: 'measured'
-      readonly left: EdgeAngles
-      readonly right: EdgeAngles
-      /**
-       * How far each eye's picture is turned away from the nose, in degrees. The edges already
-       * include it; the outline of each picture is drawn from both.
-       */
-      readonly canting: number
-  }
-  | { readonly source: 'link'; readonly totals: RenderedTotals }
-  | { readonly source: 'none' }
+    | {
+        readonly source: 'measured'
+        readonly left: EdgeAngles
+        readonly right: EdgeAngles
+        /**
+         * How far each eye's picture is turned away from the nose, in degrees. The edges already
+         * include it; the outline of each picture is drawn from both.
+         */
+        readonly canting: number
+    }
+    | { readonly source: 'link'; readonly totals: RenderedTotals }
+    | { readonly source: 'none' }
 
 /** Never asked: read from the browser while measuring with FOV Atlas, unknown otherwise. */
 export const cornerMaskStates = ['on', 'unknown'] as const
@@ -247,21 +247,21 @@ const allowedInputs: ReadonlyMap<Tool, readonly InputKind[]> = new Map([
 ])
 
 export type SubmissionError =
-  | 'unknown-tool'
-  | 'headset-invalid'
-  | 'headset-name-missing'
-  | 'headset-name-unexpected'
-  | 'missing-direction'
-  | 'unexpected-direction'
-  | 'angle-out-of-range'
-  | 'testhmd-not-symmetric'
-  | 'ceiling-not-allowed'
-  | 'ceiling-out-of-range'
-  | 'corner-mask-not-allowed'
-  | 'input-not-allowed'
-  | 'reported-headset-invalid'
-  | 'ipd-out-of-range'
-  | `${TextField}-${PlainTextProblem}`
+    | 'unknown-tool'
+    | 'headset-invalid'
+    | 'headset-name-missing'
+    | 'headset-name-unexpected'
+    | 'missing-direction'
+    | 'unexpected-direction'
+    | 'angle-out-of-range'
+    | 'testhmd-not-symmetric'
+    | 'ceiling-not-allowed'
+    | 'ceiling-out-of-range'
+    | 'corner-mask-not-allowed'
+    | 'input-not-allowed'
+    | 'reported-headset-invalid'
+    | 'ipd-out-of-range'
+    | `${TextField}-${PlainTextProblem}`
 
 export type TextField = 'headset-name' | 'tuning-details' | 'facial-interface' | 'note'
 
@@ -303,7 +303,7 @@ export function ipdProblem(text: string): 'ipd-invalid' | 'ipd-out-of-range' | n
 /** One eye's angles keyed by direction, each a finite number; ranges are left to the tool's rules. */
 export const isEyeShape = (value: unknown): value is EyeMeasure =>
     isPlainObject(value) &&
-  Object.entries(value).every(([direction, angle]) => (directions as readonly string[]).includes(direction) && isFiniteNumber(angle))
+    Object.entries(value).every(([direction, angle]) => (directions as readonly string[]).includes(direction) && isFiniteNumber(angle))
 
 /** Exactly the four principal edges, each a finite number. */
 export const isEdgesShape = matches({ left: isFiniteNumber, right: isFiniteNumber, up: isFiniteNumber, down: isFiniteNumber }) as (

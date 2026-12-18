@@ -27,15 +27,15 @@ export const searchTuning = {
 } as const
 
 export type SearchPhase =
-  /** Halving the window between `low` and `high`. */
-  | 'searching'
-  /** Asking at the furthest angle the headset draws, every answer so far having been "yes". */
-  | 'checking-limit'
-  /** Asking once more at `low`, the angle about to be kept. */
-  | 'checking-result'
-  | 'done'
-  /** Out of answers with nothing seen in the window: no edge can be told. */
-  | 'unsettled'
+    /** Halving the window between `low` and `high`. */
+    | 'searching'
+    /** Asking at the furthest angle the headset draws, every answer so far having been "yes". */
+    | 'checking-limit'
+    /** Asking once more at `low`, the angle about to be kept. */
+    | 'checking-result'
+    | 'done'
+    /** Out of answers with nothing seen in the window: no edge can be told. */
+    | 'unsettled'
 
 export interface EdgeSearch {
     readonly phase: SearchPhase

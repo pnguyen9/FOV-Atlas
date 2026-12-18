@@ -22,8 +22,8 @@ export const isLocalIssue = (issue: number): boolean => issue < 0
  * issue it was sent in.
  */
 export type MeasureNaming =
-  | { readonly local: true }
-  | { readonly local: false; readonly sender: string; readonly issue: number }
+    | { readonly local: true }
+    | { readonly local: false; readonly sender: string; readonly issue: number }
 
 export const measureNamingOf = ({ issue, entry: { author } }: ListedEntry): MeasureNaming =>
     isLocalIssue(issue) ? { local: true } : { local: false, sender: author, issue }
