@@ -30,7 +30,7 @@ export function freeSlot(taken: readonly SeriesPick[], firstSlot = 1): number | 
 }
 
 /** Ticks `key` into the lowest free slot from `firstSlot`; unchanged when every slot is taken. */
-export function withPick(picks: readonly SeriesPick[], key: string, firstSlot = 1): SeriesPick[] {
+function withPick(picks: readonly SeriesPick[], key: string, firstSlot = 1): SeriesPick[] {
     const slot = freeSlot(picks, firstSlot)
 
     return slot === undefined ? [...picks] : [...picks, { key, slot }]

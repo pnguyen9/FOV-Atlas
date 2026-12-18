@@ -9,7 +9,6 @@ import {
     slotOf,
     togglePick,
     useCompareState,
-    withPick,
     type CompareState,
 } from '../../src/state/compareState'
 import {
@@ -32,23 +31,23 @@ beforeEach(() => {
 
 describe('picks', () => {
     it('gives each pick the lowest free colour and keeps it', () => {
-        const picks = withPick(withPick(withPick([], 'first'), 'second'), 'third')
+        const picks = togglePick(togglePick(togglePick([], 'first'), 'second'), 'third')
         const withoutSecond = togglePick(picks, 'second')
 
         expect(slotOf(withoutSecond, 'third')).toBe(3)
-        expect(slotOf(withPick(withoutSecond, 'fourth'), 'fourth')).toBe(2)
+        expect(slotOf(togglePick(withoutSecond, 'fourth'), 'fourth')).toBe(2)
     })
     it('starts from the given slot and stops when every colour is taken', () => {
-        const fromTwo = withPick([], 'measure', 2)
+        const fromTwo = togglePick([], 'measure', 2)
 
         expect(slotOf(fromTwo, 'measure')).toBe(2)
         const full = Array.from({ length: seriesSlotCount }, (_, pickIndex) => `pick-${String(pickIndex)}`).reduce(
-            (picks, key) => withPick(picks, key),
-            withPick([], 'zero').slice(0, 0),
+            (picks, key) => togglePick(picks, key),
+            togglePick([], 'zero').slice(0, 0),
         )
 
         expect(full).toHaveLength(seriesSlotCount)
-        expect(withPick(full, 'one-more')).toEqual(full)
+        expect(togglePick(full, 'one-more')).toEqual(full)
     })
 })
 
