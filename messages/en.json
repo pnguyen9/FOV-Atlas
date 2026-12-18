@@ -969,6 +969,11 @@
   "howToolsMeasure.why.faceLead": "Face, fit and gaze.",
   "howToolsMeasure.why.face": "{lead} None of the tools measures how far your eyes sit from the lenses, and every result depends on it. Where you look matters too: WIMFOV keeps your eyes on a ring, while TestHMD locks the scene and leaves your eyes free.",
 
+  "@howToolsMeasure.choose": "Which tool to use: none is better than the others, it depends on what the reader wants the number for.",
+  "howToolsMeasure.choose.heading": "Which tool to use",
+  "howToolsMeasure.choose.uses": "None of these tools is better than the others. Each answers a slightly different question, so pick the one that suits what you want the number for and how you like to measure. VR Headset Picker runs in your browser and puts your measure next to other people's. WIMFOV maps the shape in up to 16 directions per eye. TestHMD gives a horizontal and a vertical in a few steps. FOV Atlas measures many directions and records where you looked and what the headset draws.",
+  "howToolsMeasure.choose.compare": "Whichever you pick, compare numbers from the same tool. A gap between two tools says more about the tools than about the headsets.",
+
   "@howToolsMeasure.coverage": "How WIMFOV's results site works out its “Full sphere coverage”, the name its own page gives the figure.",
   "howToolsMeasure.coverage.heading": "WIMFOV's “Full sphere coverage” is a share of the whole sphere",
   "@howToolsMeasure.coverage.how": "{setup} is the line from the results site's code, shown as code and never translated: coverage.setup.",

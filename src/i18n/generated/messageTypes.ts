@@ -1168,6 +1168,12 @@ export interface Messages {
             readonly faceLead: string
             readonly face: (parameters: { readonly lead: string | number }) => string
         }
+        /** Which tool to use: none is better than the others, it depends on what the reader wants the number for. */
+        readonly choose: {
+            readonly heading: string
+            readonly uses: string
+            readonly compare: string
+        }
         /** How WIMFOV's results site works out its “Full sphere coverage”, the name its own page gives the figure. */
         readonly coverage: {
             readonly heading: string

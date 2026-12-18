@@ -90,10 +90,11 @@ describe('HowItWorksPage', () => {
 describe('HowToolsMeasurePage', () => {
     const wrapper = mount(HowToolsMeasurePage, { global: withMessages })
 
-    it('explains each tool, then why their numbers differ', () => {
+    it('explains each tool, why their numbers differ, then which to use', () => {
         expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
             'How each tool works',
             'Why the same headset gets different numbers',
+            'Which tool to use',
             "WIMFOV's “Full sphere coverage” is a share of the whole sphere",
             'What was read',
         ])

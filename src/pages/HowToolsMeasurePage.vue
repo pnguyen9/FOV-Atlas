@@ -38,6 +38,14 @@ const styled = howToolsMeasureWords(words)
             </li>
         </ul>
 
+        <h2>{{ words.choose.heading }}</h2>
+        <p>
+            {{ words.choose.uses }}
+        </p>
+        <p>
+            {{ words.choose.compare }}
+        </p>
+
         <h2>{{ words.coverage.heading }}</h2>
         <p>
             <StyledMessage v-bind="styled.coverage" />

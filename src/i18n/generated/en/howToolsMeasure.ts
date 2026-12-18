@@ -41,6 +41,11 @@ export const howToolsMeasure: Messages['howToolsMeasure'] = {
         faceLead: "Face, fit and gaze.",
         face: (parameters) => String(parameters.lead) + " None of the tools measures how far your eyes sit from the lenses, and every result depends on it. Where you look matters too: WIMFOV keeps your eyes on a ring, while TestHMD locks the scene and leaves your eyes free.",
     },
+    choose: {
+        heading: "Which tool to use",
+        uses: "None of these tools is better than the others. Each answers a slightly different question, so pick the one that suits what you want the number for and how you like to measure. VR Headset Picker runs in your browser and puts your measure next to other people's. WIMFOV maps the shape in up to 16 directions per eye. TestHMD gives a horizontal and a vertical in a few steps. FOV Atlas measures many directions and records where you looked and what the headset draws.",
+        compare: "Whichever you pick, compare numbers from the same tool. A gap between two tools says more about the tools than about the headsets.",
+    },
     coverage: {
         heading: "WIMFOV's “Full sphere coverage” is a share of the whole sphere",
         how: (parameters) => "WIMFOV's results page draws the shape on a hidden canvas, 800 pixels across, set up as " + String(parameters.setup) + ". Its centre is straight ahead and its edge is 180° out, behind you, with each measured angle at its true distance from the centre. Each pixel is weighted by sin θ / θ, so it counts for the area it covers on a sphere. The page then divides the total by the same canvas filled solid, which is the whole sphere.",
