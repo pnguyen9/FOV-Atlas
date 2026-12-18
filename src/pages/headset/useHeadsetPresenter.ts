@@ -22,7 +22,7 @@ import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'
 import { headsetsOf, type Aggregate, type DataIndex, type ListedEntry } from '../../lib/storeSchema.ts'
 import { showsRenderedAverage, toolNameOf, tools, type Tool } from '../../lib/submission.ts'
-import { seriesSlotCount, togglePick, useCompareState, type SeriesPick } from '../../state/compareState.ts'
+import { freeSlot, togglePick, useCompareState, type SeriesPick } from '../../state/compareState.ts'
 import { useDataSource } from '../../state/dataSource.ts'
 import { useLocalMeasures } from '../../state/localMeasures.ts'
 
@@ -199,7 +199,7 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
 
     const shownEntries = computed(() => (list.value === null ? [] : (picking.shownEntries.value.get(list.value.headset) ?? [])))
     const slots = computed(() => slotsByIssue(picks.value))
-    const full = computed(() => picks.value.length > seriesSlotCount - firstMeasureSlot)
+    const full = computed(() => freeSlot(picks.value, firstMeasureSlot) === undefined)
 
     function togglePicked(issue: number): void {
         picks.value = togglePick(picks.value, String(issue), firstMeasureSlot)

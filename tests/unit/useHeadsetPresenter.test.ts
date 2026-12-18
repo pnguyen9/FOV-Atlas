@@ -189,6 +189,22 @@ describe('useHeadsetPresenter', () => {
         expect(presenter.full.value).toBe(false)
     })
 
+    it('is full once every measure colour is taken, and ticks no further measure', async () => {
+        visit.compareState.tool = 'vrhp'
+        const { presenter } = await startPresenter()
+        const furtherIssues = [12, 20, 21, 22, 23, 24]
+
+        for (const issue of furtherIssues) {
+            expect(presenter.full.value).toBe(false)
+            presenter.togglePicked(issue)
+        }
+        expect(presenter.full.value).toBe(true)
+        presenter.togglePicked(25)
+        expect(tickedIssues(presenter)).toEqual([3, ...furtherIssues])
+        presenter.togglePicked(20)
+        expect(presenter.full.value).toBe(false)
+    })
+
     it('says no measure matches when the filters let none through', async () => {
         visit.compareState.tool = 'vrhp'
         const { presenter } = await startPresenter()
