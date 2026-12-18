@@ -4,32 +4,13 @@
  * you see" view, where a generic scene is drawn in the chart's own projection and seen through one
  * series' shape. Pointing at a legend entry draws its line bolder on the chart.
  */
-import { computed, onBeforeUnmount, onScopeDispose, ref } from 'vue'
 import RadarChart from './RadarChart.vue'
 import SegmentedControl from '../SegmentedControl.vue'
-import {
-    chartCurvesOf,
-    chartOutlinesOf,
-    drawnSeriesOf,
-    outlinedSeriesOf,
-    renderedNotesOf,
-    sceneViewOf,
-    shapedSeriesOf,
-    showsOneEyeIn,
-    showsUnmeasuredIn,
-    throughSeriesOf,
-} from './radarDrawing.ts'
 import type { RadarSeries } from './radarSeries.ts'
-import { useCompareState } from '../../state/compareState.ts'
-import { usePageBrowser } from '../../state/pageBrowser.ts'
-import { wordsFor } from '../../i18n/messages.ts'
-import { aroundValue } from '../../i18n/sentences.ts'
+import { useRadarPanel } from './useRadarPanel.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { formatDegrees } from '../../lib/degrees.ts'
-import { eyeModeFor } from '../../lib/fovStats.ts'
 import { issueUrl } from '../../lib/issueForm.ts'
-import { sceneNames, type SceneName } from '../../lib/scene.ts'
-import { showsRenderedAverage, toolNameOf, type Tool } from '../../lib/submission.ts'
+import type { Tool } from '../../lib/submission.ts'
 
 const props = defineProps<{
     readonly series: readonly RadarSeries[]
@@ -38,92 +19,56 @@ const props = defineProps<{
     readonly emptyText: string
 }>()
 
-const compareState = useCompareState()
-const browser = usePageBrowser()
 const words = useMessages().radar
-
-const eyeMode = computed(() => eyeModeFor(props.tool, compareState.radar.eye))
-
-const withShapes = computed(() => shapedSeriesOf(props.series, compareState.radar.showMean))
-/** "What you see" is shown: chosen, and some shape drawn to look through. */
-const seeing = computed(() => compareState.radar.view === 'see' && withShapes.value.length > 0)
-const through = computed(() => throughSeriesOf(withShapes.value, compareState.radar.through))
-const throughGaze = computed(() => through.value?.gaze ?? 'mixed')
-
-const drawnSeries = computed(() => drawnSeriesOf(props.series, compareState.radar.showMean))
-const curves = computed(() => chartCurvesOf(drawnSeries.value, { eyeMode: eyeMode.value, seeing: seeing.value, through: through.value?.key }))
-const showsOutlines = computed(() => showsRenderedAverage(props.tool) && compareState.radar.showRendered)
-const outlined = computed(() => outlinedSeriesOf(props.series, drawnSeries.value, showsOutlines.value))
-const outlines = computed(() => chartOutlinesOf(outlined.value, eyeMode.value))
-
-const sceneProps = computed(() =>
-    sceneViewOf({ seeing: seeing.value, through: through.value, curves: curves.value, scene: compareState.radar.scene, eyeMode: eyeMode.value }),)
-
-const toolName = computed(() => toolNameOf(props.tool))
-const showsUnmeasured = computed(() => showsUnmeasuredIn(curves.value, sceneProps.value.bothEyes))
-const showsOneEye = computed(() => showsOneEyeIn(curves.value))
-
-const viewOptions = [
-    { value: 'shape', label: words.views.shape },
-    { value: 'see', label: words.views.see },
-] as const
-const sceneOptions = sceneNames.map((name: SceneName) => ({ value: name, label: wordsFor(words.sceneNames, name) }))
-const throughOptions = computed(() => withShapes.value.map((item) => ({ value: item.key, label: item.name })))
-
-/** Each outline's note, with its model's unit warning, when it has one, set apart for the warning colour. */
-const renderedNotes = computed(() =>
-    renderedNotesOf(outlined.value).map((note) => {
-        if (note.unitDifference === null) return { ...note, before: note.text, warning: null, after: '' }
-        const warning = words.unitWarning({ degrees: formatDegrees(note.unitDifference) })
-
-        return { ...note, ...aroundValue((value) => words.noteWithWarning({ note: note.text, warning: value })), warning }
-    }),)
-
-/** The key of the series pointed at in the legend or the outline notes, which the chart draws bolder. */
-const highlighted = ref<string | null>(null)
-const pointAt = (key: string): void => {
-    highlighted.value = key
-}
-const pointAway = (): void => {
-    highlighted.value = null
-}
-
-function closeOnEscape(event: KeyboardEvent): void {
-    if (event.key === 'Escape') compareState.radar.enlarged = false
-}
-// Page-wide: a click on the dimmed margin around the enlarged panel moves focus out of it.
-// Removed with the setup's scope, which also ends when a setup never mounts.
-onScopeDispose(browser.onKeyDown(closeOnEscape))
-onBeforeUnmount(() => {
-    compareState.radar.enlarged = false
-})
+const {
+    radar,
+    eyeMode,
+    seeing,
+    through,
+    throughGaze,
+    curves,
+    outlines,
+    sceneProps,
+    toolName,
+    showsUnmeasured,
+    showsOneEye,
+    viewOptions,
+    sceneOptions,
+    throughOptions,
+    renderedNotes,
+    highlighted,
+    pointAt,
+    pointAway,
+    lookThrough,
+    toggleEnlarged,
+} = useRadarPanel({ series: () => props.series, tool: () => props.tool })
 </script>
 
 <template>
     <section
         class="card radar-panel"
-        :class="{ enlarged: compareState.radar.enlarged }"
+        :class="{ enlarged: radar.enlarged }"
         :aria-label="words.panel"
     >
         <div class="view-bar">
             <SegmentedControl
-                v-model="compareState.radar.view"
+                v-model="radar.view"
                 :label="words.showAs"
                 :options="viewOptions"
             />
             <SegmentedControl
-                v-if="compareState.radar.view === 'see'"
-                v-model="compareState.radar.scene"
+                v-if="radar.view === 'see'"
+                v-model="radar.scene"
                 :label="words.scene"
                 :options="sceneOptions"
             />
             <button
                 type="button"
                 class="button ghost"
-                :title="compareState.radar.enlarged ? words.closeTitle : words.enlargeTitle"
-                @click="compareState.radar.enlarged = !compareState.radar.enlarged"
+                :title="radar.enlarged ? words.closeTitle : words.enlargeTitle"
+                @click="toggleEnlarged"
             >
-                {{ compareState.radar.enlarged ? words.close : words.enlarge }}
+                {{ radar.enlarged ? words.close : words.enlarge }}
             </button>
         </div>
         <div
@@ -137,7 +82,7 @@ onBeforeUnmount(() => {
                 :model-value="through?.key ?? ''"
                 :label="words.lookingThrough"
                 :options="throughOptions"
-                @update:model-value="(key) => (compareState.radar.through = key)"
+                @update:model-value="lookThrough"
             />
         </div>
         <template v-if="curves.length > 0 || outlines.length > 0">
@@ -186,7 +131,7 @@ onBeforeUnmount(() => {
                 </li>
             </ul>
             <p
-                v-if="compareState.radar.showMean"
+                v-if="radar.showMean"
                 class="small muted line-key"
             >
                 {{ renderedNotes.length > 0 ? words.lineKeyWithRendered : words.lineKey }}
