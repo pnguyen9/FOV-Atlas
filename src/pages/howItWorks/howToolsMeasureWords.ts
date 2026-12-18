@@ -41,7 +41,7 @@ export function howToolsMeasureWords(words: HowToolsMeasureMessages): HowToolsMe
             ],
             testhmd: [
                 naming(testhmd.app, 'testhmd', linkTo(toolSites.testhmd, { inBold: true })),
-                plain(testhmd.poles),
+                plain(testhmd.markers),
                 styledMessage(testhmd.calibration, { devlog: link(testhmd.devlog, toolSources.testhmdDevlog) }),
             ],
             atlas: [naming(tools.atlas, 'atlas', bold)],

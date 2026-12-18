@@ -1146,7 +1146,7 @@ export interface Messages {
             }
             readonly testhmd: {
                 readonly app: (parameters: { readonly tool: string | number }) => string
-                readonly poles: string
+                readonly markers: string
                 /** {devlog} is the link worded by tools.testhmd.devlog, to the tool's calibration devlog; the quotes are the author's own words. */
                 readonly calibration: (parameters: { readonly devlog: string | number }) => string
                 readonly devlog: string
