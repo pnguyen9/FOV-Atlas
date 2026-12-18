@@ -1,6 +1,6 @@
 /** The How it works page's sentences that put a name in bold, as code or as a link, cut around it. */
 
-import { styledMessage, type StyledMessage, type StyledValue, type ValueLook } from '../../components/styledMessage.ts'
+import { bold, link, styledMessage, type StyledMessage, type StyledValue, type ValueLook } from '../../components/styledMessage.ts'
 import type { Messages } from '../../i18n/messages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { withdrawCommand } from '../../lib/issueForm.ts'
@@ -18,8 +18,6 @@ const sites = {
     ccBySa: 'https://creativecommons.org/licenses/by-sa/4.0/',
 } as const
 
-const bold: ValueLook = { tag: 'b' }
-const link = (href: string): ValueLook => ({ link: { href, newTab: true } })
 const boldLink = (href: string): ValueLook => ({ ...bold, ...link(href) })
 
 type LeadMessage = (values: { readonly lead: string }) => string

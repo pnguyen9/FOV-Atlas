@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { messages } from '../../src/i18n/generated/en'
-import { answerModeChoicesWords, howItGoesWords } from '../../src/pages/measure/measurePageWords'
+import { answerModeChoicesWords, createAccountWords, howItGoesWords } from '../../src/pages/measure/measurePageWords'
 
 const words = messages.measure
 
@@ -8,7 +8,10 @@ describe('howItGoesWords', () => {
     const steps = howItGoesWords(words)
 
     it('cuts the first step around the start button’s label', () => {
-        expect(steps.choose).toEqual({ before: 'Choose how you answer, then press ', after: '.' })
+        expect(steps.choose).toEqual({
+            runs: [{ before: 'Choose how you answer, then press ', value: 'Start in the headset', look: { tag: 'b' } }],
+            after: '.',
+        })
     })
 
     it('cuts putting the headset on around the start target and the answer modes, in the message’s order', () => {
@@ -21,6 +24,15 @@ describe('howItGoesWords', () => {
     it('cuts answering around both answers and the answer modes', () => {
         expect(steps.answer.runs.map((run) => run.value)).toEqual(['Yes', 'No', 'Head', 'Controller'])
         expect(steps.answer.after).toBe(', point at one and pull the trigger.')
+    })
+})
+
+describe('createAccountWords', () => {
+    it('links GitHub’s sign-up in a new tab', () => {
+        const [run] = createAccountWords(words).runs
+
+        expect(run?.value).toBe(words.finish.createAccountLink)
+        expect(run?.look).toEqual({ link: { href: 'https://github.com/signup', newTab: true } })
     })
 })
 

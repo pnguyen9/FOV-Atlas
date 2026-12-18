@@ -14,6 +14,11 @@ export interface ValueLook {
     readonly link?: ValueLink
 }
 
+export const bold: ValueLook = { tag: 'b' }
+
+/** A link to another site, opened in a new tab. */
+export const link = (href: string): ValueLook => ({ link: { href, newTab: true } })
+
 /** A value's words and how they are shown. */
 export interface StyledValue {
     readonly words: string

@@ -12,8 +12,7 @@ import { routeHref } from '../lib/hashRoute.ts'
 import { finishSteps } from '../lib/measureDraft.ts'
 import KeepMeasureButtons from './addMeasure/KeepMeasureButtons.vue'
 import StepWizard from './addMeasure/StepWizard.vue'
-import { githubSignupUrl } from './externalSites.ts'
-import { answerModeChoicesWords, howItGoesWords } from './measure/measurePageWords.ts'
+import { answerModeChoicesWords, createAccountWords, howItGoesWords } from './measure/measurePageWords.ts'
 import { useMeasureRun } from './measure/useMeasureRun.ts'
 
 const words = useMessages().measure
@@ -45,7 +44,7 @@ const progressWords = computed(() => {
 })
 
 const howItGoes = howItGoesWords(words)
-const createAccount = aroundValue((link) => words.finish.createAccount({ link }))
+const createAccount = createAccountWords(words)
 const cornerMaskLine = aroundValue((state) => words.results.cornerMask({ state }))
 const otherTool = aroundValue((link) => words.otherTool({ link }))
 const answerModeChoices = answerModeChoicesWords(words)
@@ -69,11 +68,7 @@ const answerModeChoices = answerModeChoicesWords(words)
             </p>
             <div class="note">
                 {{ words.finish.account }}
-                {{ createAccount.before }}<a
-                    :href="githubSignupUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >{{ words.finish.createAccountLink }}</a>{{ createAccount.after }}
+                <StyledMessage v-bind="createAccount" />
             </div>
             <section
                 v-if="keptNow !== null"
@@ -147,7 +142,9 @@ const answerModeChoices = answerModeChoicesWords(words)
                     <h2>{{ words.howItGoes.heading }}</h2>
                     <ol>
                         <li>{{ words.howItGoes.where }}</li>
-                        <li>{{ howItGoes.choose.before }}<b>{{ words.start.button }}</b>{{ howItGoes.choose.after }}</li>
+                        <li>
+                            <StyledMessage v-bind="howItGoes.choose" />
+                        </li>
                         <li>
                             <StyledMessage v-bind="howItGoes.putOn" />
                         </li>
