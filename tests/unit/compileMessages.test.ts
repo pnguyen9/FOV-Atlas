@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plural, select } from '../../src/i18n/messageFormat'
-import { compileMessages, typeModuleName, type GeneratedModule, type MessageSource } from '../../src/i18n/compile/compileMessages'
+import { compileMessages, type MessageSource } from '../../src/i18n/compile/compileMessages'
+import { typeModuleName, type GeneratedModule } from '../../src/i18n/compile/emitMessages'
 
 const english = {
     '@area': 'An area.',

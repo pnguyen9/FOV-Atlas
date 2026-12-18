@@ -9,16 +9,14 @@ export const messagesKey: InjectionKey<Messages> = Symbol('messages')
 /** Loads the message sections a page reads, for the app root to wait on before showing the page. */
 export const loadPageMessagesKey: InjectionKey<PageMessages['loadFor']> = Symbol('loadPageMessages')
 
-export function useMessages(): Messages {
-    const messages = inject(messagesKey)
+/** What the app root provided under `key`; `what` names it in the error when nothing was. */
+function provided<Value>(key: InjectionKey<Value>, what: string): Value {
+    const value = inject(key)
 
-    if (messages === undefined) throw new Error('No messages provided: the app root provides it')
-    return messages
+    if (value === undefined) throw new Error(`No ${what} provided: the app root provides it`)
+    return value
 }
 
-export function useLoadPageMessages(): PageMessages['loadFor'] {
-    const loadFor = inject(loadPageMessagesKey)
+export const useMessages = (): Messages => provided(messagesKey, 'messages')
 
-    if (loadFor === undefined) throw new Error('No message loader provided: the app root provides it')
-    return loadFor
-}
+export const useLoadPageMessages = (): PageMessages['loadFor'] => provided(loadPageMessagesKey, 'message loader')

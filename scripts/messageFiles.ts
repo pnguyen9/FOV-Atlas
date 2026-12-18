@@ -5,7 +5,8 @@
 
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { GeneratedModule, MessageSource } from '../src/i18n/compile/compileMessages.ts'
+import type { MessageSource } from '../src/i18n/compile/compileMessages.ts'
+import type { GeneratedModule } from '../src/i18n/compile/emitMessages.ts'
 
 /** The language whose file sets the keys, the parameters and the `Messages` type. */
 export const sourceLanguage = 'en'

@@ -14,7 +14,15 @@ export const sourceFiles = (folder: string): string[] =>
 const staticImport = /from\s*'(\.[^']*)'/g
 const anyImport = /(?:from|import\()\s*'(\.[^']*)'/g
 
-export const sourceOf = (file: string): string => readFileSync(file, 'utf8')
+const sources = new Map<string, string>()
+
+/** The text of `file`, read once per test file. */
+export function sourceOf(file: string): string {
+    const source = sources.get(file) ?? readFileSync(file, 'utf8')
+
+    sources.set(file, source)
+    return source
+}
 
 /** The files `file` imports by relative path; with `staticOnly`, leaving out `import()`. */
 export function importsOf(file: string, { staticOnly = false } = {}): string[] {
@@ -26,3 +34,16 @@ export function importsOf(file: string, { staticOnly = false } = {}): string[] {
     })
 }
 /* eslint-enable security/detect-non-literal-fs-filename */
+
+/** Every file `entry` loads outside the generated messages, following `import()` too unless `staticOnly`. */
+export function filesLoadedBy(entry: string, { staticOnly = false } = {}): Set<string> {
+    const loaded = new Set<string>()
+    const pending = [entry]
+
+    for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
+        if (loaded.has(file) || file.includes('i18n/generated')) continue
+        loaded.add(file)
+        pending.push(...importsOf(file, { staticOnly }))
+    }
+    return loaded
+}

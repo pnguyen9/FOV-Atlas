@@ -6,7 +6,7 @@
  * site itself only imports the generated modules.
  */
 
-import { languageModule, sectionModules, typeModule, typeModuleName, type GeneratedModule } from './emitMessages.ts'
+import { languageModules, topGroupsOf, typeModule, typeModuleName, type GeneratedModule } from './emitMessages.ts'
 import { readMessageFile, type Checked, type MessageFile } from './messageFile.ts'
 import { parseMessage, pluralCategoriesOf, type MessagePart, type ParameterKind, type ParsedMessage } from './messageSyntax.ts'
 
@@ -15,8 +15,6 @@ export interface MessageSource {
     readonly path: string
     readonly text: string
 }
-
-export { typeModuleName, type GeneratedModule }
 
 const sameKind = (source: ParameterKind, translated: ParameterKind): boolean =>
     source.kind === translated.kind &&
@@ -135,12 +133,12 @@ export function compileMessages(sources: readonly MessageSource[], sourceLanguag
     }
 
     const source = parsedMessages(sourceFile, problems)
-    const groups = new Set([...source.keys()].flatMap((key) => (key.includes('.') ? key.split('.').slice(0, 1) : [])))
+    const groups = topGroupsOf(source)
 
     for (const section of pageSections) {
-        if (!groups.has(section)) problems.push(`${sourceFile.path} has no group "${section}" for a page to load`)
+        if (!groups.includes(section)) problems.push(`${sourceFile.path} has no group "${section}" for a page to load`)
     }
-    const sectionsInFileOrder = [...groups].filter((group) => pageSections.includes(group))
+    const sectionsInFileOrder = groups.filter((group) => pageSections.includes(group))
     const modules: GeneratedModule[] = [
         { fileName: typeModuleName, content: typeModule(sourceFile.path, source, sourceFile.descriptions, sectionsInFileOrder) },
     ]
@@ -155,10 +153,7 @@ export function compileMessages(sources: readonly MessageSource[], sourceLanguag
             return message === undefined ? [] : [[key, message] as const]
         }))
 
-        modules.push(
-            { fileName: `${file.language}.ts`, content: languageModule(file.path, file.language, ordered, pageSections) },
-            ...sectionModules(file.path, file.language, ordered, pageSections),
-        )
+        modules.push(...languageModules(file.path, file.language, ordered, sectionsInFileOrder))
     }
     return problems.length > 0 ? { ok: false, problems } : { ok: true, value: modules }
 }

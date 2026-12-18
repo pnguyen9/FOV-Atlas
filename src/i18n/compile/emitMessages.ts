@@ -181,16 +181,30 @@ interface ValueCode {
 
 /** Where a module sits and what it declares besides its messages. */
 interface ModuleSetting {
-    /** How many folders below `src/i18n`, which is where `messageFormat.ts` sits. */
-    readonly levels: number
-    /** The types it imports from the type module. */
+    /** The path it imports `messageFormat.ts` by. */
+    readonly runtimePath: string
+    /** The path it imports the type module by, and the types it imports from it. */
+    readonly typesPath: string
     readonly typeNames: readonly string[]
     /** Whether it declares `formatCount`, which writes numbers even when no message does. */
     readonly formatsCounts: boolean
 }
 
+const languageSetting: ModuleSetting = {
+    runtimePath: '../messageFormat.ts',
+    typesPath: `./${typeModuleName}`,
+    typeNames: ['PageSectionLoaders', 'SharedMessages'],
+    formatsCounts: true,
+}
+const sectionSetting: ModuleSetting = {
+    runtimePath: '../../messageFormat.ts',
+    typesPath: `../${typeModuleName}`,
+    typeNames: ['Messages'],
+    formatsCounts: false,
+}
+
 /** The code wording the messages of `group` (keys below `path`) in `language`, for a module set up as `setting` says. */
-function valueCodeOf(group: Group, path: string, language: string, { levels, typeNames, formatsCounts }: ModuleSetting): ValueCode {
+function valueCodeOf(group: Group, path: string, language: string, { runtimePath, typesPath, typeNames, formatsCounts }: ModuleSetting): ValueCode {
     const needs: Needs = { numbers: formatsCounts, cardinal: false, ordinal: false, select: false }
     const leaf = (message: ParsedMessage): string =>
         message.parameters.size === 0 ? expressionOf(message.parts, needs) : `(parameters) => ${expressionOf(message.parts, needs)}`
@@ -199,8 +213,8 @@ function valueCodeOf(group: Group, path: string, language: string, { levels, typ
     const runtime = [needs.cardinal || needs.ordinal ? 'plural' : null, needs.select ? 'select' : null].filter((name) => name !== null)
     const locale = JSON.stringify(language)
     const imports = [
-        ...(runtime.length > 0 ? [`import { ${runtime.join(', ')} } from '${'../'.repeat(levels)}messageFormat.ts'`] : []),
-        `import type { ${typeNames.join(', ')} } from '${levels === 1 ? './' : '../'.repeat(levels - 1)}${typeModuleName}'`,
+        ...(runtime.length > 0 ? [`import { ${runtime.join(', ')} } from '${runtimePath}'`] : []),
+        `import type { ${typeNames.join(', ')} } from '${typesPath}'`,
     ]
     const formatters = [
         ...(needs.cardinal ? [`const cardinal = new Intl.PluralRules(${locale})`] : []),
@@ -217,20 +231,28 @@ function valueCodeOf(group: Group, path: string, language: string, { levels, typ
 export const sectionModuleName = (language: string, section: string): string => `${language}/${section}.ts`
 
 /**
- * The module of one language, exporting the `messages` that load with the site and a loader for
- * each of `pageSections`, which compile to modules of their own (`sectionModules`) so a page loads
- * them when it first opens. `messages` are in the source language's key order.
+ * The modules of one language: its own, exporting the `messages` that load with the site and a
+ * loader for each of `pageSections`, and one per page section, exporting the section under its own
+ * name, so a page loads it when it first opens. `messages` are in the source language's key order.
  */
-export function languageModule(path: string, language: string, messages: ReadonlyMap<string, ParsedMessage>, pageSections: readonly string[]): string {
-    const root = groupOf(messages)
-    const shared: Group = { entries: new Map([...root.entries].filter(([segment]) => !pageSections.includes(segment))) }
-    const { preamble, lines } = valueCodeOf(shared, '', language, { levels: 1, typeNames: ['PageSectionLoaders', 'SharedMessages'], formatsCounts: true })
-    const loaders = [...root.entries.keys()]
-        .filter((segment) => pageSections.includes(segment))
-        .map((section) => `${indentOf(1)}${section}: async () => (await import('./${sectionModuleName(language, section)}')).${section},`)
-    const formatCount = `${indentOf(1)}formatCount: (count) => numbers.format(count),`
+export function languageModules(
+    path: string,
+    language: string,
+    messages: ReadonlyMap<string, ParsedMessage>,
+    pageSections: readonly string[],
+): GeneratedModule[] {
+    const shared: Group = { entries: new Map() }
+    const sections: [string, Group][] = []
 
-    return [
+    for (const [segment, entry] of groupOf(messages).entries) {
+        if (pageSections.includes(segment) && isGroup(entry)) sections.push([segment, entry])
+        else shared.entries.set(segment, entry)
+    }
+
+    const { preamble, lines } = valueCodeOf(shared, '', language, languageSetting)
+    const loaders = sections.map(([section]) => `${indentOf(1)}${section}: async () => (await import('./${sectionModuleName(language, section)}')).${section},`)
+    const formatCount = `${indentOf(1)}formatCount: (count) => numbers.format(count),`
+    const content = [
         header(path),
         preamble,
         '',
@@ -239,28 +261,24 @@ export function languageModule(path: string, language: string, messages: Readonl
         `export const pageSectionLoaders: PageSectionLoaders = {${loaders.length > 0 ? `\n${loaders.join('\n')}\n` : ''}}`,
         '',
     ].join('\n')
+
+    return [{ fileName: `${language}.ts`, content }, ...sections.map(([section, group]) => sectionModule(path, language, section, group))]
 }
 
-/** The module of each of `pageSections` in one language, exporting the section under its own name. */
-export function sectionModules(
-    path: string,
-    language: string,
-    messages: ReadonlyMap<string, ParsedMessage>,
-    pageSections: readonly string[],
-): GeneratedModule[] {
-    const root = groupOf(messages)
+/** The module of one page section in one language. */
+function sectionModule(path: string, language: string, section: string, group: Group): GeneratedModule {
+    const { preamble, lines } = valueCodeOf(group, section, language, sectionSetting)
+    const content = [
+        header(path),
+        preamble,
+        '',
+        `export const ${section}: Messages['${section}'] = {\n${lines.join('\n')}\n}`,
+        '',
+    ].join('\n')
 
-    return [...root.entries].flatMap(([section, entry]) => {
-        if (!pageSections.includes(section) || !isGroup(entry)) return []
-        const { preamble, lines } = valueCodeOf(entry, section, language, { levels: 2, typeNames: ['Messages'], formatsCounts: false })
-        const content = [
-            header(path),
-            preamble,
-            '',
-            `export const ${section}: Messages['${section}'] = {\n${lines.join('\n')}\n}`,
-            '',
-        ].join('\n')
-
-        return [{ fileName: sectionModuleName(language, section), content }]
-    })
+    return { fileName: sectionModuleName(language, section), content }
 }
+
+/** The top-level groups of `messages`, in the order their first key is written. */
+export const topGroupsOf = (messages: ReadonlyMap<string, ParsedMessage>): string[] =>
+    [...groupOf(messages).entries].flatMap(([segment, entry]) => (isGroup(entry) ? [segment] : []))
