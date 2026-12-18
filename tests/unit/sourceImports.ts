@@ -14,15 +14,7 @@ export const sourceFiles = (folder: string): string[] =>
 const staticImport = /from\s*'(\.[^']*)'/g
 const anyImport = /(?:from|import\()\s*'(\.[^']*)'/g
 
-const sources = new Map<string, string>()
-
-/** The text of `file`, read once per test file. */
-export function sourceOf(file: string): string {
-    const source = sources.get(file) ?? readFileSync(file, 'utf8')
-
-    sources.set(file, source)
-    return source
-}
+export const sourceOf = (file: string): string => readFileSync(file, 'utf8')
 
 /** The files `file` imports by relative path; with `staticOnly`, leaving out `import()`. */
 export function importsOf(file: string, { staticOnly = false } = {}): string[] {

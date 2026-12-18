@@ -15,7 +15,7 @@ export const pageSections = {
     submit: ['addMeasure'],
     compare: ['compare', 'radar', 'measureList'],
     headset: ['compare', 'radar', 'measureList', 'headsetPage', 'renderedAverage'],
-    contributor: ['measureList'],
+    contributor: ['measureList', 'addMeasure'],
     method: ['howItWorks'],
     tools: ['howToolsMeasure'],
 } as const satisfies Partial<Record<Route['page'], readonly (keyof Messages)[]>>

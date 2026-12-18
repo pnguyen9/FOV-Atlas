@@ -29,11 +29,23 @@ export function createPageMessages(shared: SharedMessages, loaders: PageSectionL
     // Every page section is defined just above, as a getter, so the object holds all of Messages.
     const messages = Object.defineProperties({ ...shared }, sectionGetters) as Messages
 
-    /** Starts loading `section` unless it has started already; a page opened twice in a row waits on the same load. */
+    /**
+     * Starts loading `section` unless it has started already; a page opened twice in a row waits on
+     * the same load. A load that fails is forgotten, so opening the page again tries once more.
+     */
     function load(section: PageSection): Promise<void> {
-        const started = loading.get(section) ?? (loaderOf.get(section)?.() ?? Promise.resolve()).then((words) => {
-            loaded.set(section, words)
-        })
+        const loader = loaderOf.get(section)
+
+        if (loader === undefined) throw new Error(`No loader for the "${section}" messages: run npm run messages`)
+        const started = loading.get(section) ?? loader().then(
+            (words) => {
+                loaded.set(section, words)
+            },
+            (error: unknown) => {
+                loading.delete(section)
+                throw error
+            },
+        )
 
         loading.set(section, started)
         return started

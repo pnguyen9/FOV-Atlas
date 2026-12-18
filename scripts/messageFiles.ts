@@ -4,7 +4,7 @@
  */
 
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import type { MessageSource } from '../src/i18n/compile/compileMessages.ts'
 import type { GeneratedModule } from '../src/i18n/compile/emitMessages.ts'
 
@@ -36,7 +36,7 @@ export function readMessageSources(root: string): MessageSource[] {
 const generatedFileNames = (directory: string): string[] =>
     readdirSync(directory, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
-        .map((entry) => join(entry.parentPath, entry.name).slice(directory.length + 1))
+        .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join('/'))
 
 export function readGeneratedModules(root: string): GeneratedModule[] {
     const directory = join(root, generatedDirectory)

@@ -36,4 +36,26 @@ describe('createPageMessages', () => {
         expect(Object.fromEntries(calls)).toEqual({ compare: 1, radar: 1, measureList: 1, headsetPage: 1, renderedAverage: 1 })
         expect(messages.headsetPage).toBe(await pageSectionLoaders.headsetPage())
     })
+
+    it('loads a section again when the page opens after a failed load', async () => {
+        let failing = true
+        const loaders: PageSectionLoaders = {
+            ...pageSectionLoaders,
+            howToolsMeasure: () => (failing ? Promise.reject(new Error('offline')) : pageSectionLoaders.howToolsMeasure()),
+        }
+        const { messages, loadFor } = createPageMessages(sharedMessages, loaders)
+
+        await expect(loadFor('tools')).rejects.toThrow('offline')
+        failing = false
+        await loadFor('tools')
+        expect(messages.howToolsMeasure.intro).toBeTypeOf('string')
+    })
+
+    it('refuses a page section it has no loader for', async () => {
+        // Generated loaders older than pageSections.ts, which lack a section it lists.
+        const staleLoaders = Object.fromEntries(Object.entries(pageSectionLoaders).filter(([section]) => section !== 'compare'))
+        const { loadFor } = createPageMessages(sharedMessages, staleLoaders as unknown as PageSectionLoaders)
+
+        await expect(loadFor('compare')).rejects.toThrow('No loader for the "compare" messages: run npm run messages')
+    })
 })
