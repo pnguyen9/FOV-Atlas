@@ -20,16 +20,6 @@ describe('howToolsMeasureWords', () => {
         expect(words.tools.vrhp[1]).toEqual({ runs: [], after: messages.howToolsMeasure.tools.vrhp.answers })
     })
 
-    it('shows the quoted code as code', () => {
-        expect(words.coverage.runs).toEqual([
-            {
-                before: "WIMFOV's results page draws the shape on a hidden canvas, 800 pixels across, set up as ",
-                value: 'new FovRenderer(canvasArea, 800, 0, 16, 180)',
-                look: { tag: 'code' },
-            },
-        ])
-    })
-
     it('starts each reason with its name in bold', () => {
         expect(Object.values(words.why).map((reason) => reason.runs[0]?.value)).toEqual([
             'Long line or short line.',
@@ -38,16 +28,5 @@ describe('howToolsMeasureWords', () => {
             'Steps and rounding.',
             'Face, fit and gaze.',
         ])
-    })
-
-    it('links each source it read, in the message’s order', () => {
-        expect(words.read.wimfov.runs.map((run) => [run.value, run.look.link?.href])).toEqual([
-            ['WIMFOV', undefined],
-            ['app', 'https://boll.itch.io/wimfov'],
-            ['results site', 'https://andreasaronsson.com/!apps/wimfov/'],
-            ['fovrenderer.js', 'https://andreasaronsson.com/!apps/wimfov/embed/fovrenderer.js'],
-            ['fovutils.js', 'https://andreasaronsson.com/!apps/wimfov/embed/fovutils.js'],
-        ])
-        expect(words.read.testhmd.runs.at(-1)?.look.link?.href).toBe('https://knob2001.itch.io/testhmd/devlog/203127/new-calibrated-version')
     })
 })

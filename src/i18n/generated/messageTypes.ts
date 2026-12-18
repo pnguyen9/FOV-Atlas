@@ -1123,7 +1123,7 @@ export interface Messages {
             readonly hmdq: (parameters: { readonly hmdq: string | number }) => string
         }
     }
-    /** The page on how each measuring tool works, from reading its code, opened from How it works. Each key is one heading, paragraph or list item. A {tool} value is a measuring tool's name, shown in bold, and a {lead} value the words shown in bold at the start of the item. */
+    /** The page on how each measuring tool works, in plain words, opened from How it works. Each key is one heading, paragraph or list item. A {tool} value is a measuring tool's name, shown in bold, and a {lead} value the words shown in bold at the start of the item. */
     readonly howToolsMeasure: {
         readonly heading: string
         readonly intro: string
@@ -1133,9 +1133,7 @@ export interface Messages {
             readonly vrhp: {
                 readonly marker: (parameters: { readonly tool: string | number }) => string
                 readonly answers: string
-                /** {formula} is the formula from the tool's code, shown as code and never translated: howToolsMeasure.tools.vrhp.formula. */
-                readonly angles: (parameters: { readonly formula: string | number }) => string
-                readonly formula: string
+                readonly angles: string
                 readonly eyes: string
                 readonly table: string
             }
@@ -1147,7 +1145,7 @@ export interface Messages {
             readonly testhmd: {
                 readonly app: (parameters: { readonly tool: string | number }) => string
                 readonly markers: string
-                /** {devlog} is the link worded by tools.testhmd.devlog, to the tool's calibration devlog; the quotes are the author's own words. */
+                /** {devlog} is the link worded by tools.testhmd.devlog, to the tool's devlog; the quote is the author's own words. */
                 readonly calibration: (parameters: { readonly devlog: string | number }) => string
                 readonly devlog: string
             }
@@ -1177,32 +1175,8 @@ export interface Messages {
         /** How WIMFOV's results site works out its “Full sphere coverage”, the name its own page gives the figure. */
         readonly coverage: {
             readonly heading: string
-            /** {setup} is the line from the results site's code, shown as code and never translated: coverage.setup. */
-            readonly how: (parameters: { readonly setup: string | number }) => string
-            readonly setup: string
+            readonly how: string
             readonly share: string
-        }
-        /** What was read to write this page; each item's {tool} is the tool's name in bold, and every other value is a link worded by the key of the same name. */
-        readonly read: {
-            readonly heading: string
-            readonly intro: string
-            readonly vrhp: (parameters: { readonly tool: string | number; readonly measurePage: string | number; readonly headsets: string | number; readonly verified: string | number }) => string
-            readonly measurePage: string
-            /** A path on VR Headset Picker's site, never translated. */
-            readonly headsets: string
-            /** A path on VR Headset Picker's site, never translated. */
-            readonly verified: string
-            readonly wimfov: (parameters: { readonly tool: string | number; readonly app: string | number; readonly results: string | number; readonly renderer: string | number; readonly utils: string | number }) => string
-            readonly app: string
-            readonly results: string
-            /** A file name on WIMFOV's results site, never translated. */
-            readonly renderer: string
-            /** A file name on WIMFOV's results site, never translated. */
-            readonly utils: string
-            readonly testhmd: (parameters: { readonly tool: string | number; readonly page: string | number; readonly devlog: string | number }) => string
-            readonly page: string
-            readonly devlog: string
-            readonly unconfirmed: string
         }
     }
 }

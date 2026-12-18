@@ -74,7 +74,7 @@ describe('HowItWorksPage', () => {
         expect(addMeasure?.attributes('target')).toBeUndefined()
         const toolsPage = links.find((link) => link.attributes('href') === '#method/tools')
 
-        expect(toolsPage?.text()).toBe('Read how each tool measures, from its code')
+        expect(toolsPage?.text()).toBe('Read how each tool measures')
         expect(toolsPage?.attributes('target')).toBeUndefined()
         expect(links.filter((link) => link.attributes('href')?.startsWith('https://')).map((link) => link.attributes('target'))).toEqual(Array(10).fill('_blank'))
     })
@@ -96,15 +96,14 @@ describe('HowToolsMeasurePage', () => {
             'Why the same headset gets different numbers',
             'Which tool to use',
             "WIMFOV's “Full sphere coverage” is a share of the whole sphere",
-            'What was read',
         ])
     })
 
-    it('links every source it read in a new tab', () => {
+    it('links each tool and TestHMD’s devlog in a new tab', () => {
         const external = wrapper.findAll('a').filter((link) => link.attributes('href')?.startsWith('https://'))
 
-        expect(external.map((link) => link.attributes('target'))).toEqual(Array(13).fill('_blank'))
-        expect(external.map((link) => link.attributes('href'))).toContain('https://vrheadsetpicker.com/headset-data/headsets.json')
+        expect(external.map((link) => link.attributes('target'))).toEqual(Array(4).fill('_blank'))
+        expect(external.map((link) => link.attributes('href'))).toContain('https://knob2001.itch.io/testhmd/devlog/203127/new-calibrated-version')
     })
 })
 

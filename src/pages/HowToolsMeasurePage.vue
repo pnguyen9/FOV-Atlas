@@ -48,26 +48,10 @@ const styled = howToolsMeasureWords(words)
 
         <h2>{{ words.coverage.heading }}</h2>
         <p>
-            <StyledMessage v-bind="styled.coverage" />
+            {{ words.coverage.how }}
         </p>
         <p>
             {{ words.coverage.share }}
-        </p>
-
-        <h2>{{ words.read.heading }}</h2>
-        <p>
-            {{ words.read.intro }}
-        </p>
-        <ul>
-            <li
-                v-for="(message, tool) in styled.read"
-                :key="tool"
-            >
-                <StyledMessage v-bind="message" />
-            </li>
-        </ul>
-        <p>
-            {{ words.read.unconfirmed }}
         </p>
     </article>
 </template>

@@ -31,7 +31,7 @@ export const howItWorks: Messages['howItWorks'] = {
         wimfov: (parameters) => String(parameters.tool) + " lets you push the marker out yourself, as far as you like, though its instructions say to submit the moment you no longer see it. It measures sixteen directions per eye, which gives the most detailed shape.",
         testhmd: (parameters) => String(parameters.tool) + " measures the horizontal and the vertical separately, both eyes together, one degree per side at a time. For the horizontal, it moves a pair of tall bars out to both sides until you can't see them. Seeing any part of a bar counts, so like VR Headset Picker's long line, it finds the widest point along the bar, a little above and below eye level. For the vertical, it moves a small dot straight up and down, so it only finds how far you see straight up: a view that reaches further toward the corners gains nothing there. It's a rough measure: its horizontal is twice one side and its vertical twice the upper edge, so both go in steps of 2°.",
         why: (parameters) => "So on the same headset, each tool gives its own number. The marker's shape matters most: a long line finds the farthest point you see anywhere along a side, and a short line finds how far you see straight out. The tools also join the two eyes in different ways and round in different steps. " + String(parameters.more) + ".",
-        more: "Read how each tool measures, from its code",
+        more: "Read how each tool measures",
     },
     gaze: {
         heading: "Staring ahead or looking around",

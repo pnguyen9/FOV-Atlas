@@ -143,7 +143,6 @@ const cutMessages: readonly (readonly [key: string, parameter: string])[] = [
     ['howItWorks.credits.cockpit', 'licence'],
     ['howItWorks.credits.hmdq', 'hmdq'],
     ['howToolsMeasure.tools.vrhp.marker', 'tool'],
-    ['howToolsMeasure.tools.vrhp.angles', 'formula'],
     ['howToolsMeasure.tools.wimfov.marker', 'tool'],
     ['howToolsMeasure.tools.testhmd.app', 'tool'],
     ['howToolsMeasure.tools.testhmd.calibration', 'devlog'],
@@ -153,19 +152,6 @@ const cutMessages: readonly (readonly [key: string, parameter: string])[] = [
     ['howToolsMeasure.why.eyes', 'lead'],
     ['howToolsMeasure.why.steps', 'lead'],
     ['howToolsMeasure.why.face', 'lead'],
-    ['howToolsMeasure.coverage.how', 'setup'],
-    ['howToolsMeasure.read.vrhp', 'tool'],
-    ['howToolsMeasure.read.vrhp', 'measurePage'],
-    ['howToolsMeasure.read.vrhp', 'headsets'],
-    ['howToolsMeasure.read.vrhp', 'verified'],
-    ['howToolsMeasure.read.wimfov', 'tool'],
-    ['howToolsMeasure.read.wimfov', 'app'],
-    ['howToolsMeasure.read.wimfov', 'results'],
-    ['howToolsMeasure.read.wimfov', 'renderer'],
-    ['howToolsMeasure.read.wimfov', 'utils'],
-    ['howToolsMeasure.read.testhmd', 'tool'],
-    ['howToolsMeasure.read.testhmd', 'page'],
-    ['howToolsMeasure.read.testhmd', 'devlog'],
 ]
 
 /** How many times `name` is worded along each path through the selects and plurals of `parts`. */
