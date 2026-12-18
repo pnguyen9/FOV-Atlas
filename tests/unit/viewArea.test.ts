@@ -1,16 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { directions, principalDirections } from '../../src/lib/submission'
-import { bothEyesShape, halfSphereShare, solidAngleOf, viewAreasOf } from '../../src/lib/viewArea'
+import { bothEyesShapes, halfSphereShare, solidAngleOf, viewAreasOf } from '../../src/lib/viewArea'
 
 const everyDirection = (degrees: number) => Object.fromEntries(directions.map((direction) => [direction, degrees]))
 const everyPrincipal = (degrees: number) => Object.fromEntries(principalDirections.map((direction) => [direction, degrees]))
 
-describe('bothEyesShape', () => {
-    it('takes the farther or the nearer of the eyes, in directions both eyes have only', () => {
+describe('bothEyesShapes', () => {
+    it('takes the farther or the nearer of the eyes in directions both eyes have, and sets the others apart', () => {
         const measures = { left: { left: 60, right: 40, up: 45 }, right: { left: 40, right: 60, down: 50 } }
 
-        expect(bothEyesShape(measures, 'union')).toEqual({ left: 60, right: 60 })
-        expect(bothEyesShape(measures, 'overlap')).toEqual({ left: 40, right: 40 })
+        expect(bothEyesShapes(measures)).toEqual({
+            union: { left: 60, right: 60 },
+            overlap: { left: 40, right: 40 },
+            oneEye: [
+                { eye: 'left', direction: 'up', degrees: 45 },
+                { eye: 'right', direction: 'down', degrees: 50 },
+            ],
+        })
     })
 })
 

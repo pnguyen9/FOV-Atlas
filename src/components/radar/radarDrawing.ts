@@ -5,7 +5,8 @@
  */
 
 import { pictureOutline, type OutlinePoint } from '../../lib/flatPicture.ts'
-import { eyeView, type EyeMode, type OneEyeValue } from '../../lib/fovStats.ts'
+import { eyeView, type EyeMode } from '../../lib/fovStats.ts'
+import type { OneEyeValue } from '../../lib/viewArea.ts'
 import { hasUnmeasured } from '../../lib/radarGeometry.ts'
 import type { SceneName } from '../../lib/scene.ts'
 import type { Eye, EyeMeasure, EyeMeasures } from '../../lib/submission.ts'

@@ -9,7 +9,6 @@ import {
     directions,
     measuresBothEyesAtOnce,
     type Direction,
-    type Eye,
     type EyeDepth,
     type EyeMeasure,
     type EyeMeasures,
@@ -21,7 +20,7 @@ import {
 import { cellKey, cellKeyParts, type Aggregate, type CellStats, type Leaders, type Stat, type Tuning } from './storeSchema.ts'
 import { figuresOf, type FigureName } from './figures.ts'
 import { firstLeader } from './storeAggregation.ts'
-import { bothEyesShape } from './viewArea.ts'
+import { bothEyesShapes, type OneEyeValue } from './viewArea.ts'
 
 /** The soft filters: an empty list accepts any value, several values accept any of them. */
 export interface FilterChoices {
@@ -194,13 +193,6 @@ export function eyeModeFor(tool: Tool, choice: EyeChoice): EyeMode {
     return measuresBothEyesAtOnce(tool) ? 'together' : choice
 }
 
-/** An angle measured on one eye only, which either eye and both eyes leave out of their shape. */
-export interface OneEyeValue {
-    readonly eye: Eye
-    readonly direction: Direction
-    readonly degrees: number
-}
-
 /** What an eye mode shows: the shape, and the angles beside it that only one eye has. */
 export interface EyeView {
     readonly shape: EyeMeasure
@@ -218,22 +210,14 @@ export function eyeView(measures: EyeMeasures, mode: EyeMode): EyeView {
     if (mode === 'left') return { shape: measures.left, oneEye: [] }
 
     if (mode === 'right') return { shape: measures.right, oneEye: [] }
-    const leftAngles = new Map(Object.entries(measures.left))
-    const rightAngles = new Map(Object.entries(measures.right))
-    const oneEye = directions.flatMap((direction): OneEyeValue[] => {
-        const leftDegrees = leftAngles.get(direction)
-        const rightDegrees = rightAngles.get(direction)
+    const { union, overlap, oneEye } = bothEyesShapes(measures)
 
-        if (leftDegrees !== undefined && rightDegrees !== undefined) return []
+    if (mode === 'union') return { shape: union, oneEye }
 
-        if (leftDegrees !== undefined) return [{ eye: 'left', direction, degrees: leftDegrees }]
-        return rightDegrees === undefined ? [] : [{ eye: 'right', direction, degrees: rightDegrees }]
-    })
-
-    if (mode !== 'together') return { shape: bothEyesShape(measures, mode), oneEye }
+    if (mode === 'overlap') return { shape: overlap, oneEye }
     const oneEyeShape = Object.fromEntries(oneEye.map(({ direction, degrees }) => [direction, degrees]))
 
-    return { shape: { ...bothEyesShape(measures, 'union'), ...oneEyeShape }, oneEye: [] }
+    return { shape: { ...union, ...oneEyeShape }, oneEye: [] }
 }
 
 export interface Figures {

@@ -15,37 +15,47 @@
  */
 
 import { radians } from './degrees.ts'
-import { directions, turnAt, type EyeMeasure, type EyeMeasures } from './submission.ts'
+import { directions, turnAt, type Direction, type Eye, type EyeMeasure, type EyeMeasures } from './submission.ts'
 
-type BothEyes = 'union' | 'overlap'
+/** An angle measured on one eye only, which either eye and both eyes leave out of their shape. */
+export interface OneEyeValue {
+    readonly eye: Eye
+    readonly direction: Direction
+    readonly degrees: number
+}
+
+export interface BothEyesShapes {
+    readonly union: EyeMeasure
+    readonly overlap: EyeMeasure
+    readonly oneEye: readonly OneEyeValue[]
+}
 
 /**
  * The shapes either eye (union: the farther of the two) and both eyes at once (overlap: the
  * nearer) see, from the directions measured on both eyes only: an angle one eye alone has says
- * nothing about the other eye.
+ * nothing about the other eye, so it is set apart in `oneEye`.
  */
-function bothEyesShapes({ left, right }: EyeMeasures): Readonly<Record<BothEyes, EyeMeasure>> {
+export function bothEyesShapes({ left, right }: EyeMeasures): BothEyesShapes {
     const leftAngles = new Map(Object.entries(left))
     const rightAngles = new Map(Object.entries(right))
     const union: [string, number][] = []
     const overlap: [string, number][] = []
+    const oneEye: OneEyeValue[] = []
 
     for (const direction of directions) {
         const leftDegrees = leftAngles.get(direction)
         const rightDegrees = rightAngles.get(direction)
 
-        if (leftDegrees === undefined || rightDegrees === undefined) continue
-        union.push([direction, Math.max(leftDegrees, rightDegrees)])
-        overlap.push([direction, Math.min(leftDegrees, rightDegrees)])
+        if (leftDegrees !== undefined && rightDegrees !== undefined) {
+            union.push([direction, Math.max(leftDegrees, rightDegrees)])
+            overlap.push([direction, Math.min(leftDegrees, rightDegrees)])
+        } else if (leftDegrees !== undefined) {
+            oneEye.push({ eye: 'left', direction, degrees: leftDegrees })
+        } else if (rightDegrees !== undefined) {
+            oneEye.push({ eye: 'right', direction, degrees: rightDegrees })
+        }
     }
-    return { union: Object.fromEntries(union), overlap: Object.fromEntries(overlap) }
-}
-
-/** The union or the overlap shape (see `bothEyesShapes`). */
-export function bothEyesShape(measures: EyeMeasures, combine: BothEyes): EyeMeasure {
-    const { union, overlap } = bothEyesShapes(measures)
-
-    return combine === 'union' ? union : overlap
+    return { union: Object.fromEntries(union), overlap: Object.fromEntries(overlap), oneEye }
 }
 
 /** ∫ (1 − cos r) dφ over a turn `span` while r goes in a straight line from `from` to `to`, in radians. */
