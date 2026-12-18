@@ -224,7 +224,7 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
         })
     })
 
-    const shapeFigures = useShapeFigures({ tool: () => tool.value, series: () => radarSeries.value })
+    const shapeFigures = useShapeFigures({ tool, series: radarSeries })
 
     const emptyRadarText = computed(() => (combined.value?.count === 0 ? words.radarNoMatch : words.radarEmpty))
 

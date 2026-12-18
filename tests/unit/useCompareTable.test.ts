@@ -22,7 +22,7 @@ async function startTable(tool: Tool): Promise<CompareTable> {
     const { result } = runInVisit(visit, () => {
         const presenter = useComparePresenter({ index, view: () => 'table' })
 
-        return useCompareTable({ tool: () => tool, rows: () => presenter.rows.value, measureRows: () => presenter.measureRows.value })
+        return useCompareTable({ tool, rows: presenter.rows, measureRows: presenter.measureRows })
     })
 
     visit.compareState.chooseTool(tool)

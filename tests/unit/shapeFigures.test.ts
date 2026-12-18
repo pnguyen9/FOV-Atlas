@@ -116,7 +116,7 @@ describe('useShapeFigures', () => {
         const tool = ref<'vrhp' | null>(null)
         const group = groupOf('bigscreen-beyond-2', 'Bigscreen Beyond 2', 3, combinedOf([vrhpBeyond, vrhpBeyondThird]))
         const series = ref<RadarSeries[]>([group])
-        const { result: shapeFigures, scope } = runInVisit(visit, () => useShapeFigures({ tool: () => tool.value, series: () => series.value }))
+        const { result: shapeFigures, scope } = runInVisit(visit, () => useShapeFigures({ tool, series }))
 
         expect(shapeFigures.value).toEqual([])
         tool.value = 'vrhp'

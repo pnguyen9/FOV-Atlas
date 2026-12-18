@@ -32,10 +32,10 @@ function startList(): Started {
     const toggled: number[] = []
     const { result } = runInVisit(visit, () =>
         useSubmissionList({
-            tool: () => 'vrhp',
-            entries: () => entries,
-            slots: () => slots.value,
-            full: () => full.value,
+            tool: 'vrhp',
+            entries,
+            slots,
+            full,
             toggle: (issue) => {
                 toggled.push(issue)
             },

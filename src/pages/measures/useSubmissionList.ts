@@ -4,7 +4,7 @@
  * or unticks every row at once.
  */
 
-import { computed, type ComputedRef } from 'vue'
+import { computed, toRef, toValue, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
 import { sortAfterClick, sortRowsBy, type ListSort } from '../../lib/listSort.ts'
 import type { ListedEntry } from '../../lib/storeSchema.ts'
 import type { Tool } from '../../lib/submission.ts'
@@ -14,12 +14,12 @@ import type { MeasureNaming } from '../../state/localMeasures.ts'
 import { createSubmissionRows, submissionColumnsFor, type SubmissionColumn, type SubmissionRow } from './submissionColumns.ts'
 
 export interface SubmissionListOptions {
-    readonly tool: () => Tool
-    readonly entries: () => readonly ListedEntry[]
+    readonly tool: MaybeRefOrGetter<Tool>
+    readonly entries: MaybeRefOrGetter<readonly ListedEntry[]>
     /** The colour slot of each ticked measure, by issue. */
-    readonly slots: () => ReadonlyMap<number, number>
+    readonly slots: MaybeRefOrGetter<ReadonlyMap<number, number>>
     /** Whether every measure colour is taken. */
-    readonly full: () => boolean
+    readonly full: MaybeRefOrGetter<boolean>
     readonly toggle: (issue: number) => void
 }
 
@@ -33,7 +33,7 @@ export interface TickAll {
 
 export interface SubmissionList {
     readonly headerColumns: ComputedRef<SubmissionColumn[]>
-    readonly sort: ComputedRef<ListSort>
+    readonly sort: Readonly<Ref<ListSort>>
     readonly sortedRows: ComputedRef<readonly SubmissionRow[]>
     readonly sortBy: (column: SubmissionColumn) => void
     readonly tickAll: ComputedRef<TickAll>
@@ -49,23 +49,23 @@ export function useSubmissionList({ tool, entries, slots, full, toggle }: Submis
     const words = messages.measureList
 
     const rowsOf = createSubmissionRows()
-    const rows = computed(() => rowsOf(entries()))
-    const headerColumns = computed(() => submissionColumnsFor(tool(), messages))
-    const sort = computed(() => compareState.measureSort)
-    const sortedRows = computed(() => sortRowsBy(rows.value, headerColumns.value, compareState.measureSort))
+    const rows = computed(() => rowsOf(toValue(entries)))
+    const headerColumns = computed(() => submissionColumnsFor(toValue(tool), messages))
+    const sort = toRef(() => compareState.measureSort)
+    const sortedRows = computed(() => sortRowsBy(rows.value, headerColumns.value, sort.value))
 
     function sortBy(column: SubmissionColumn): void {
-        compareState.measureSort = sortAfterClick(compareState.measureSort, column)
+        compareState.measureSort = sortAfterClick(sort.value, column)
     }
 
-    const tickedRows = computed(() => sortedRows.value.filter((row) => slots().has(row.issue)))
+    const tickedRows = computed(() => sortedRows.value.filter((row) => toValue(slots).has(row.issue)))
     const tickAll = computed(() => {
         const ticked = tickedRows.value.length
 
         return {
             checked: ticked > 0 && ticked === rows.value.length,
             indeterminate: ticked > 0 && ticked < rows.value.length,
-            disabled: ticked === 0 && full(),
+            disabled: ticked === 0 && toValue(full),
             label: ticked > 0 ? words.untickAll : words.tickAll,
         }
     })

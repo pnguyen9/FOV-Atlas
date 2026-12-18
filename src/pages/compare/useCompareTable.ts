@@ -4,7 +4,7 @@
  * among themselves. Sorting and showing columns write the compare state, so they outlast the page.
  */
 
-import { computed, type ComputedRef } from 'vue'
+import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { columnsFor, sortColumnOf, sortRows, toggledColumns, unitWarningsOf, type Column, type CompareRow, type MeasureRow } from '../columns.ts'
 import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
 import { formatDegrees } from '../../lib/degrees.ts'
@@ -15,9 +15,9 @@ import { useMessages } from '../../i18n/useMessages.ts'
 import { slotOf, useCompareState } from '../../state/compareState.ts'
 
 export interface CompareTableOptions {
-    readonly tool: () => Tool
-    readonly rows: () => readonly CompareRow[]
-    readonly measureRows: () => readonly MeasureRow[]
+    readonly tool: MaybeRefOrGetter<Tool>
+    readonly rows: MaybeRefOrGetter<readonly CompareRow[]>
+    readonly measureRows: MaybeRefOrGetter<readonly MeasureRow[]>
 }
 
 export interface HeadsetTableRow {
@@ -63,14 +63,14 @@ export function useCompareTable({ tool, rows, measureRows }: CompareTableOptions
     const messages = useMessages()
     const words = messages.compare.table
 
-    const columns = computed(() => columnsFor(tool(), messages.compare))
-    const shownIds = computed(() => compareState.columns[tool()])
+    const columns = computed(() => columnsFor(toValue(tool), messages.compare))
+    const shownIds = computed(() => compareState.columns[toValue(tool)])
     const shownColumns = computed(() => columns.value.filter((column) => shownIds.value.includes(column.id)))
     const columnChips = computed(() => columns.value.map((column) => ({ column, shown: shownIds.value.includes(column.id) })))
     const sortColumn = computed(() => sortColumnOf(shownColumns.value, compareState.sort.column))
     const sorted = <Row extends CompareRow>(unsorted: readonly Row[]): Row[] =>
         sortColumn.value === undefined ? [...unsorted] : sortRows(unsorted, sortColumn.value, compareState.sort.descending)
-    const sortedRows = computed(() => sorted(rows()))
+    const sortedRows = computed(() => sorted(toValue(rows)))
     const shownSort = computed(() => ({ column: sortColumn.value?.id ?? null, descending: compareState.sort.descending }))
 
     const measureHeaderOf = ({ naming }: MeasureRow): AroundValue =>
@@ -79,7 +79,7 @@ export function useCompareTable({ tool, rows, measureRows }: CompareTableOptions
     const stopComparingOf = ({ naming }: MeasureRow): string =>
         naming.local ? words.stopComparingYours : words.stopComparing({ sender: naming.sender, issue: naming.issue })
     const pickedRows = computed(() =>
-        sorted(measureRows()).map((row) => ({ row, header: measureHeaderOf(row), stopComparing: stopComparingOf(row) })))
+        sorted(toValue(measureRows)).map((row) => ({ row, header: measureHeaderOf(row), stopComparing: stopComparingOf(row) })))
 
     const headsetRows = computed(() => sortedRows.value.map((row) => ({ row, slot: slotOf(compareState.picks, row.headset) })))
 
@@ -101,7 +101,7 @@ export function useCompareTable({ tool, rows, measureRows }: CompareTableOptions
             id,
         )
 
-        if (toggled !== shownIds.value) compareState.columns[tool()] = toggled
+        if (toggled !== shownIds.value) compareState.columns[toValue(tool)] = toggled
     }
 
     return { shownColumns, columnChips, shownSort, headsetRows, pickedRows, unitWarnings, sortBy, toggleColumn }

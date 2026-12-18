@@ -75,7 +75,7 @@ export function useComparePresenter({ index, view }: ComparePresenterOptions): C
             })
     })
 
-    const shapeFigures = useShapeFigures({ tool: () => compareState.tool, series: () => radarSeries.value })
+    const shapeFigures = useShapeFigures({ tool: () => compareState.tool, series: radarSeries })
 
     const headsetChoices = computed(() =>
         figures.rows.value
