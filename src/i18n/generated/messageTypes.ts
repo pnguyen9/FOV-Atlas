@@ -75,6 +75,8 @@ export interface Messages {
         readonly any: string
         /** How many measures pass the filters; {matching} is shown in bold, {tool} is a measuring tool's name. */
         readonly matchCount: (parameters: { readonly matching: string | number; readonly total: number; readonly tool: string | number }) => string
+        /** The matching count shown in bold within matchCount, written as a number of the language. */
+        readonly matchingCount: (parameters: { readonly matching: number }) => string
         readonly pickTool: string
         readonly reset: string
     }

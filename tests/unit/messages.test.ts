@@ -106,6 +106,7 @@ describe('the English messages', () => {
         expect(messages.radar.series.mean({ name: 'Everyone', count: 1200 })).toBe('Everyone · mean (n=1,200)')
         expect(messages.compare.table.slotLimit({ count: 8 })).toBe('The radar shows up to 8 headsets and measures at once.')
         expect(messages.filters.matchCount({ matching: '3', total: 1200, tool: 'WIMFOV' })).toBe('3 of 1,200 WIMFOV measures match')
+        expect(messages.filters.matchingCount({ matching: 1200 })).toBe('1,200')
     })
 
     it('words the highest button’s hint', () => {

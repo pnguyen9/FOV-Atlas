@@ -70,6 +70,7 @@ export const messages: Messages = {
         hint: "Shows the measures that match one of the ticked choices in every group.",
         any: "Any",
         matchCount: (parameters) => String(parameters.matching) + " of " + numbers.format(parameters.total) + " " + String(parameters.tool) + " " + plural(cardinal, parameters.total, [["one", "measure matches"]], "measures match"),
+        matchingCount: (parameters) => numbers.format(parameters.matching),
         pickTool: "Pick a tool to see how many measures match.",
         reset: "Reset to “Any”",
     },

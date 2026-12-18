@@ -7,6 +7,7 @@
  */
 import { computed } from 'vue'
 import { useMessages } from '../i18n/useMessages.ts'
+import { formatDegrees } from '../lib/degrees.ts'
 import { largestAngle } from '../lib/fovStats.ts'
 import { radialScale, ringsOf, shapePoints } from '../lib/radarGeometry.ts'
 import { bothEyeFiguresOf } from '../lib/figures.ts'
@@ -88,7 +89,7 @@ const figures = computed(() => {
                 :key="figure.label"
             >
                 <dt>{{ figure.label }}</dt>
-                <dd>{{ figure.value }}°</dd>
+                <dd>{{ formatDegrees(figure.value) }}</dd>
             </div>
         </dl>
     </figure>

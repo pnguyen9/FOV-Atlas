@@ -16,7 +16,9 @@ const cut = computed(() => {
     const counts = props.counts
 
     if (counts === null) return null
-    return { ...aroundValue((matching) => words.matchCount({ matching, total: counts.total, tool: counts.toolName })), matching: counts.matching }
+    const matching = words.matchingCount({ matching: counts.matching })
+
+    return { ...aroundValue((value) => words.matchCount({ matching: value, total: counts.total, tool: counts.toolName })), matching }
 })
 </script>
 

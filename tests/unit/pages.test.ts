@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import FaceFitDrawing from '../../src/components/FaceFitDrawing.vue'
+import MatchCount from '../../src/components/MatchCount.vue'
 import MeasurePreview from '../../src/components/MeasurePreview.vue'
 import HomePage from '../../src/pages/HomePage.vue'
 import HowItWorksPage from '../../src/pages/HowItWorksPage.vue'
@@ -116,7 +117,7 @@ describe('MeasurePreview', () => {
         // Up comes first, straight above the centre: 38° on a 90° scale.
         expect(left?.split(' ')[0]).toBe('0.0,-38.0')
         expect(right).not.toBe(left)
-        expect(wrapper.findAll('dd').map((value) => value.text())).toEqual(['99°', '89°', '81°'])
+        expect(wrapper.findAll('dd').map((value) => value.text())).toEqual(['99.0°', '89.0°', '81.0°'])
         expect(wrapper.findAll('circle')).toHaveLength(3)
     })
 
@@ -127,5 +128,14 @@ describe('MeasurePreview', () => {
         expect(wrapper.findAll('circle')).toHaveLength(4)
         expect(wrapper.findAll('polygon')[0]?.attributes('points')?.split(' ')).toHaveLength(3)
         expect(wrapper.findAll('dt').map((label) => label.text())).toEqual(['Horizontal', 'Vertical'])
+    })
+})
+
+describe('MatchCount', () => {
+    it('writes both counts as numbers of the language, the matching one in bold', () => {
+        const wrapper = mount(MatchCount, { global: withMessages, props: { counts: { matching: 1234, total: 1234, toolName: 'WIMFOV' } } })
+
+        expect(wrapper.find('strong').text()).toBe('1,234')
+        expect(wrapper.text()).toBe('1,234 of 1,234 WIMFOV measures match')
     })
 })
