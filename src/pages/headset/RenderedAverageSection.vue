@@ -3,8 +3,9 @@
 import { computed } from 'vue'
 import { formatDegrees } from '../../lib/degrees.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { renderedSummaries, unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
+import { unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
+import { renderedAverageRowsOf } from './statsRows.ts'
 
 const props = defineProps<{
     /** Null while loading; a loaded null when the model has no average. */
@@ -14,18 +15,7 @@ const props = defineProps<{
 const words = useMessages().renderedAverage
 const loadedAverage = computed(() => loadedValue(props.average))
 
-const rows = computed(() =>
-    loadedAverage.value === null
-        ? []
-        : renderedSummaries(loadedAverage.value).map(({ name, summary }) => ({
-            name,
-            meanAndSpread: words.meanAndSpread({ mean: formatDegrees(summary.mean), spread: formatDegrees(summary.sigma) }),
-            count: summary.count,
-            range:
-                summary.min === summary.max
-                    ? formatDegrees(summary.min)
-                    : words.range({ lowest: formatDegrees(summary.min), highest: formatDegrees(summary.max) }),
-        })),)
+const rows = computed(() => (loadedAverage.value === null ? [] : renderedAverageRowsOf(loadedAverage.value, words)))
 
 const warning = computed(() => {
     const difference = loadedAverage.value === null ? null : unitDifference(loadedAverage.value)

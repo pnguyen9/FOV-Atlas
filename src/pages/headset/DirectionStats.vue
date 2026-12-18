@@ -1,12 +1,9 @@
 <script setup lang="ts">
 /** Mean, spread, highest and count per direction and eye, and for the tool's figures. */
 import { computed } from 'vue'
-import { formatDegrees } from '../../lib/degrees.ts'
-import { summarize, type Summary } from '../../lib/fovStats.ts'
-import { directions } from '../../lib/submission.ts'
 import type { CellStats } from '../../lib/storeSchema.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { listedFigures } from './listedFigures.ts'
+import { directionRowsOf, figureRowsOf } from './statsRows.ts'
 
 const props = defineProps<{ readonly stats: CellStats }>()
 
@@ -14,39 +11,8 @@ const messages = useMessages()
 const words = messages.directionStats
 const directionNames = messages.directions.short
 
-const directionRows = computed(() => {
-    const leftStats = new Map(Object.entries(props.stats.left))
-    const rightStats = new Map(Object.entries(props.stats.right))
-
-    return directions.flatMap((direction) => {
-        const left = leftStats.get(direction)
-        const right = rightStats.get(direction)
-
-        if (left === undefined && right === undefined) return []
-        return [
-            {
-                direction,
-                left: left === undefined ? undefined : summarize(left),
-                right: right === undefined ? undefined : summarize(right),
-            },
-        ]
-    })
-})
-
-const figureRows = computed(() => {
-    const stats = new Map(Object.entries(props.stats.figures))
-
-    return listedFigures.flatMap((figure) => {
-        const stat = stats.get(figure)
-
-        return stat === undefined ? [] : [{ figure, summary: summarize(stat) }]
-    })
-})
-
-const cells = (summary: Summary | undefined): string[] =>
-    summary === undefined
-        ? ['—', '—', '—', '—']
-        : [formatDegrees(summary.mean), formatDegrees(summary.sigma), formatDegrees(summary.highest), String(summary.count)]
+const directionRows = computed(() => directionRowsOf(props.stats))
+const figureRows = computed(() => figureRowsOf(props.stats))
 </script>
 
 <template>
@@ -86,7 +52,7 @@ const cells = (summary: Summary | undefined): string[] =>
                         {{ words.figureNames[row.figure] }}
                     </th>
                     <td
-                        v-for="(cell, cellIndex) in cells(row.summary)"
+                        v-for="(cell, cellIndex) in row.cells"
                         :key="cellIndex"
                     >
                         {{ cell }}
@@ -154,7 +120,7 @@ const cells = (summary: Summary | undefined): string[] =>
                         {{ directionNames[row.direction] }}
                     </th>
                     <td
-                        v-for="(cell, cellIndex) in [...cells(row.left), ...cells(row.right)]"
+                        v-for="(cell, cellIndex) in row.cells"
                         :key="cellIndex"
                     >
                         {{ cell }}
