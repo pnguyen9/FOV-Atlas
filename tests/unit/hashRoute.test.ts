@@ -16,6 +16,7 @@ describe('parseRoute', () => {
         ['method', { page: 'method', section: null }],
         ['#method/credits', { page: 'method', section: 'credits' }],
         ['#method/highest', { page: 'method', section: 'highest' }],
+        ['#method/tools', { page: 'tools' }],
         ['#headset/bigscreen-beyond-2', { page: 'headset', headset: 'bigscreen-beyond-2' }],
         ['#headset/bigscreen-beyond-2/wimfov/12', { page: 'headset', headset: 'bigscreen-beyond-2', measure: { tool: 'wimfov', issue: 12 } }],
         ['#contributor/Lens-Fox', { page: 'contributor', login: 'Lens-Fox' }],
@@ -31,6 +32,8 @@ describe('parseRoute', () => {
         ['a page with a section it does not have', '#submit/credits'],
         ['the measure page with an argument', '#measure/start'],
         ['an unknown section', '#method/history'],
+        ['the page on the tools with a path after it', '#method/tools/vrhp'],
+        ['the page on the tools outside How it works', '#tools'],
         ['a compare query without a measure', '#compare?other=1'],
         ['a legacy measure link with a second parameter', '#compare?measure=abc&x=1'],
         ['a compare query with a second parameter', '#submit?measure=abc&x=1'],
@@ -62,6 +65,7 @@ describe('routeHref', () => {
         [{ page: 'submit', measure: null }, '#submit'],
         [{ page: 'method', section: null }, '#method'],
         [{ page: 'method', section: 'credits' }, '#method/credits'],
+        [{ page: 'tools' }, '#method/tools'],
         [{ page: 'compare', view: 'table' }, '#compare'],
         [{ page: 'compare', view: 'radar' }, '#compare/radar'],
         [{ page: 'submit', measure: 'abc-_' }, '#submit?measure=abc-_'],
@@ -80,14 +84,16 @@ describe('routeHref', () => {
         { page: 'submit', measure: 'eyJ2IjoxfQ' },
         { page: 'compare', view: 'radar' },
         { page: 'method', section: 'credits' },
+        { page: 'tools' },
     ])('round-trips %j through parseRoute', (route) => {
         expect(parseRoute(routeHref(route))).toEqual(route)
     })
 })
 
 describe('navigationPageOf', () => {
-    it('marks Compare for headset and contributor pages and nothing for a missing page', () => {
+    it('marks Compare for headset and contributor pages, How it works for the page on the tools and nothing for a missing page', () => {
         expect(navigationPageOf({ page: 'headset', headset: 'htc-vive' })).toBe('compare')
+        expect(navigationPageOf({ page: 'tools' })).toBe('method')
         expect(navigationPageOf({ page: 'contributor', login: 'lens-fox' })).toBe('compare')
         expect(navigationPageOf({ page: 'not-found' })).toBeNull()
         expect(navigationPageOf({ page: 'submit', measure: null })).toBe('submit')

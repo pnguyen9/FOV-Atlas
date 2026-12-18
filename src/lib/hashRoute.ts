@@ -3,10 +3,10 @@
  *
  * The hash comes from the address bar and from links anyone can share, so it is parsed strictly:
  * a known page name, for a headset page a well-formed headset id with an optional tool and issue
- * to tick, for a contributor a well-formed GitHub login, for How it works a known section, for
- * Compare the radar, and for "Add a measure" an optional kept measure (see `measureFile.ts`),
- * carried as given and checked by the page that reads it. Anything else is a page that doesn't exist, never a guess at
- * the closest one.
+ * to tick, for a contributor a well-formed GitHub login, for How it works a known section or its
+ * page on how the measuring tools work, for Compare the radar, and for "Add a measure" an optional
+ * kept measure (see `measureFile.ts`), carried as given and checked by the page that reads it.
+ * Anything else is a page that doesn't exist, never a guess at the closest one.
  */
 
 import { oneOf } from './json.ts'
@@ -31,6 +31,7 @@ export type Route =
     | { readonly page: 'submit'; readonly measure: string | null }
     | { readonly page: 'compare'; readonly view: CompareView }
     | { readonly page: 'method'; readonly section: MethodSection | null }
+    | { readonly page: 'tools' }
     | { readonly page: 'headset'; readonly headset: string; readonly measure?: LinkedMeasure }
     | { readonly page: 'contributor'; readonly login: string }
     | { readonly page: 'not-found' }
@@ -47,6 +48,9 @@ export const navigation: readonly { readonly page: PageName; readonly route: Rou
 const maximumHashLength = maximumEncodedLength + 64
 const notFound: Route = { page: 'not-found' }
 const isMethodSection = oneOf(methodSections)
+
+/** How it works' page on how each measuring tool works, after `method/`. */
+const toolsPagePath = 'tools'
 const isTool = oneOf(tools)
 
 export function parseRoute(hash: string): Route {
@@ -83,6 +87,8 @@ export function parseRoute(hash: string): Route {
 
     if (name === 'method') {
         if (argument === undefined) return { page: 'method', section: null }
+
+        if (argument === toolsPagePath) return { page: 'tools' }
         return isMethodSection(argument) ? { page: 'method', section: argument } : notFound
     }
     return notFound
@@ -110,6 +116,8 @@ export function routeHref(route: Route): string {
             return route.measure === null ? '#submit' : `#${measureRoute}?${measureParameter}=${encodeURIComponent(route.measure)}`
         case 'method':
             return route.section === null ? '#method' : `#method/${route.section}`
+        case 'tools':
+            return `#method/${toolsPagePath}`
         case 'not-found':
             return '#home'
         default:
@@ -117,9 +125,14 @@ export function routeHref(route: Route): string {
     }
 }
 
-/** The navigation entry shown as current: headset and contributor pages belong to Compare. */
+/**
+ * The navigation entry shown as current: headset and contributor pages belong to Compare, the
+ * page on how the tools work to How it works.
+ */
 export function navigationPageOf(route: Route): PageName | null {
     if (route.page === 'headset' || route.page === 'contributor') return 'compare'
+
+    if (route.page === 'tools') return 'method'
     return route.page === 'not-found' ? null : route.page
 }
 

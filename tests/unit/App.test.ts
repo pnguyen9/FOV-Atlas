@@ -61,6 +61,7 @@ describe('App', () => {
         ['#submit', 'Add a measure', 'Add a measure'],
         ['#measure', 'Measure my field of view', 'Measure'],
         ['#method', 'How it works', 'How it works'],
+        ['#method/tools', 'How the measuring tools work', 'How it works'],
         ['#headset/htc-vive', 'HTC Vive', 'Compare'],
         ['#headset/htc-vive/wimfov/3', 'HTC Vive', 'Compare'],
         ['#contributor/lens-fox', 'lens-fox', 'Compare'],

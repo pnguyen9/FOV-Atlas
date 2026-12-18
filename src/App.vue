@@ -11,11 +11,13 @@ import { createLocalMeasures, provideLocalMeasures } from './state/localMeasures
 import { usePageBrowser } from './state/pageBrowser.ts'
 import { hashNavigate, provideNavigate, useHashRoute } from './state/route.ts'
 
-// The pages that measure, add or compare load when first opened, so the home page doesn't wait for them.
+// The pages that measure, add or compare, and the long read on how the tools measure, load when
+// first opened, so the home page doesn't wait for them.
 const AddMeasurePage = defineAsyncComponent(() => import('./pages/AddMeasurePage.vue'))
 const ComparePage = defineAsyncComponent(() => import('./pages/ComparePage.vue'))
 const ContributorPage = defineAsyncComponent(() => import('./pages/ContributorPage.vue'))
 const HeadsetPage = defineAsyncComponent(() => import('./pages/HeadsetPage.vue'))
+const HowToolsMeasurePage = defineAsyncComponent(() => import('./pages/HowToolsMeasurePage.vue'))
 const MeasurePage = defineAsyncComponent(() => import('./pages/MeasurePage.vue'))
 
 const messages = useMessages()
@@ -38,6 +40,7 @@ const pages = {
     compare: ComparePage,
     submit: AddMeasurePage,
     method: HowItWorksPage,
+    tools: HowToolsMeasurePage,
     headset: HeadsetPage,
     contributor: ContributorPage,
     'not-found': NotFoundPage,

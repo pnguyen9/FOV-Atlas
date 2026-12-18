@@ -19,21 +19,22 @@ const sites = {
 } as const
 
 /** Words shown as a link to `href`, as `options` say. */
-const linkTo = (href: string, options: LinkOptions = {}) => (words: string): StyledValue => link(words, href, options)
+export const linkTo = (href: string, options: LinkOptions = {}) => (words: string): StyledValue => link(words, href, options)
 
 type LeadMessage = (values: { readonly lead: string }) => string
 type ToolMessage = (values: { readonly tool: string }) => string
 
 /** An item whose first words, `lead`, are shown in bold. */
-const withLead = (message: LeadMessage, lead: string): StyledMessage => styledMessage(message, { lead: bold(lead) })
+export const withLead = (message: LeadMessage, lead: string): StyledMessage => styledMessage(message, { lead: bold(lead) })
 
 /** A sentence naming a measuring tool, the name shown as `styled` makes it. */
-const naming = (message: ToolMessage, tool: Tool, styled: (words: string) => StyledValue): StyledMessage =>
+export const naming = (message: ToolMessage, tool: Tool, styled: (words: string) => StyledValue): StyledMessage =>
     styledMessage(message, { tool: styled(toolNameOf(tool)) })
 
 export interface HowItWorksWords {
     readonly why: Readonly<Record<'ceiling' | 'tools' | 'faces', StyledMessage>>
     readonly oneTool: Readonly<Record<Tool, StyledMessage>>
+    readonly oneToolWhy: StyledMessage
     readonly numbers: Readonly<Record<'horizontal' | 'vertical' | 'overlap' | 'eyeSize', StyledMessage>>
     readonly rendered: Readonly<Record<'atlas' | 'vrhp' | 'others', StyledMessage>>
     readonly publishingAccount: StyledMessage
@@ -56,6 +57,7 @@ export function howItWorksWords(words: HowItWorksMessages): HowItWorksWords {
             wimfov: naming(oneTool.wimfov, 'wimfov', linkTo(sites.wimfov, { inBold: true })),
             testhmd: naming(oneTool.testhmd, 'testhmd', linkTo(sites.testhmd, { inBold: true })),
         },
+        oneToolWhy: styledMessage(oneTool.why, { more: link(oneTool.more, routeHref({ page: 'tools' }), { newTab: false }) }),
         numbers: {
             horizontal: withLead(numbers.horizontal, numbers.horizontalLead),
             vertical: withLead(numbers.vertical, numbers.verticalLead),

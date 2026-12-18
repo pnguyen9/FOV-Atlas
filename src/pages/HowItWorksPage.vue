@@ -72,6 +72,9 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
                 <StyledMessage v-bind="message" />
             </li>
         </ul>
+        <p>
+            <StyledMessage v-bind="styled.oneToolWhy" />
+        </p>
 
         <h2>{{ words.gaze.heading }}</h2>
         <p>
