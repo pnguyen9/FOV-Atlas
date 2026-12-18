@@ -4,7 +4,8 @@
  * prefilled issue; "Compare only" adds the measure to this tab's tables and radar (see
  * `localMeasures.ts`), then asks where to look at it.
  */
-import { aroundValue } from '../../i18n/sentences.ts'
+import StyledMessage from '../../components/StyledMessage.vue'
+import { code, styledMessage } from '../../components/styledMessage.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { withdrawCommand } from '../../lib/issueForm.ts'
@@ -13,7 +14,7 @@ import { useDraft } from './draftContext.ts'
 import { useReview } from './useReview.ts'
 
 const words = useMessages().addMeasure.review
-const withdraw = aroundValue((command) => words.withdraw({ command }))
+const withdraw = styledMessage(words.withdraw, { command: code(withdrawCommand) })
 const { summary, issue, issueProblem, issueBody, publishIntro, kept, listedHeadset, added, compareOnly, showAdded, startOver } = useReview(useDraft())
 </script>
 
@@ -36,7 +37,7 @@ const { summary, issue, issueProblem, issueBody, publishIntro, kept, listedHeads
             </p>
             <ul class="small">
                 <li>{{ words.public }}</li>
-                <li>{{ withdraw.before }}<code>{{ withdrawCommand }}</code>{{ withdraw.after }}</li>
+                <li><StyledMessage v-bind="withdraw" /></li>
                 <li>{{ words.edit }}</li>
             </ul>
             <p>

@@ -1,6 +1,6 @@
 /** The How it works page's sentences that put a name in bold, as code or as a link, cut around it. */
 
-import { bold, link, styledMessage, type StyledMessage, type StyledValue, type ValueLook } from '../../components/styledMessage.ts'
+import { bold, code, link, styledMessage, type LinkOptions, type StyledMessage, type StyledValue } from '../../components/styledMessage.ts'
 import type { Messages } from '../../i18n/messages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import { withdrawCommand } from '../../lib/issueForm.ts'
@@ -18,17 +18,18 @@ const sites = {
     ccBySa: 'https://creativecommons.org/licenses/by-sa/4.0/',
 } as const
 
-const boldLink = (href: string): ValueLook => ({ ...bold, ...link(href) })
+/** Words shown as a link to `href`, as `options` say. */
+const linkTo = (href: string, options: LinkOptions = {}) => (words: string): StyledValue => link(words, href, options)
 
 type LeadMessage = (values: { readonly lead: string }) => string
 type ToolMessage = (values: { readonly tool: string }) => string
 
 /** An item whose first words, `lead`, are shown in bold. */
-const withLead = (message: LeadMessage, lead: string): StyledMessage => styledMessage(message, { lead: { words: lead, look: bold } })
+const withLead = (message: LeadMessage, lead: string): StyledMessage => styledMessage(message, { lead: bold(lead) })
 
-/** A sentence naming a measuring tool, the name shown as `look` says. */
-const naming = (message: ToolMessage, tool: Tool, look: ValueLook): StyledMessage =>
-    styledMessage(message, { tool: { words: toolNameOf(tool), look } })
+/** A sentence naming a measuring tool, the name shown as `styled` makes it. */
+const naming = (message: ToolMessage, tool: Tool, styled: (words: string) => StyledValue): StyledMessage =>
+    styledMessage(message, { tool: styled(toolNameOf(tool)) })
 
 export interface HowItWorksWords {
     readonly why: Readonly<Record<'ceiling' | 'tools' | 'faces', StyledMessage>>
@@ -40,20 +41,20 @@ export interface HowItWorksWords {
 }
 
 export function howItWorksWords(words: HowItWorksMessages): HowItWorksWords {
-    const hmdq: StyledValue = { words: words.hmdq, look: link(sites.hmdq) }
+    const hmdq = link(words.hmdq, sites.hmdq)
     const { why, numbers, rendered, oneTool, credits } = words
 
     return {
         why: {
-            ceiling: styledMessage(why.ceiling, { lead: { words: why.ceilingLead, look: bold }, hmdq }),
+            ceiling: styledMessage(why.ceiling, { lead: bold(why.ceilingLead), hmdq }),
             tools: withLead(why.tools, why.toolsLead),
             faces: withLead(why.faces, why.facesLead),
         },
         oneTool: {
             atlas: naming(oneTool.atlas, 'atlas', bold),
-            vrhp: naming(oneTool.vrhp, 'vrhp', boldLink(sites.vrhp)),
-            wimfov: naming(oneTool.wimfov, 'wimfov', boldLink(sites.wimfov)),
-            testhmd: naming(oneTool.testhmd, 'testhmd', boldLink(sites.testhmd)),
+            vrhp: naming(oneTool.vrhp, 'vrhp', linkTo(sites.vrhp, { inBold: true })),
+            wimfov: naming(oneTool.wimfov, 'wimfov', linkTo(sites.wimfov, { inBold: true })),
+            testhmd: naming(oneTool.testhmd, 'testhmd', linkTo(sites.testhmd, { inBold: true })),
         },
         numbers: {
             horizontal: withLead(numbers.horizontal, numbers.horizontalLead),
@@ -67,16 +68,16 @@ export function howItWorksWords(words: HowItWorksMessages): HowItWorksWords {
             others: withLead(rendered.others, rendered.othersLead),
         },
         publishingAccount: styledMessage(words.publishing.account, {
-            account: { words: words.publishing.accountLink, look: link(sites.githubSignup) },
-            command: { words: withdrawCommand, look: { tag: 'code' } },
-            addMeasure: { words: words.publishing.addMeasure, look: { link: { href: routeHref({ page: 'submit', measure: null }), newTab: false } } },
+            account: link(words.publishing.accountLink, sites.githubSignup),
+            command: code(withdrawCommand),
+            addMeasure: link(words.publishing.addMeasure, routeHref({ page: 'submit', measure: null }), { newTab: false }),
         }),
         credits: {
-            vrhp: naming(credits.vrhp, 'vrhp', link(sites.vrhp)),
-            wimfov: naming(credits.wimfov, 'wimfov', link(sites.wimfov)),
+            vrhp: naming(credits.vrhp, 'vrhp', linkTo(sites.vrhp)),
+            wimfov: naming(credits.wimfov, 'wimfov', linkTo(sites.wimfov)),
             cockpit: styledMessage(credits.cockpit, {
-                photo: { words: credits.photoLink, look: link(sites.cockpitPhoto) },
-                licence: { words: credits.licenceLink, look: link(sites.ccBySa) },
+                photo: link(credits.photoLink, sites.cockpitPhoto),
+                licence: link(credits.licenceLink, sites.ccBySa),
             }),
             hmdq: styledMessage(credits.hmdq, { hmdq }),
         },

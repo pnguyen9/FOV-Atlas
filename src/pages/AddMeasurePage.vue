@@ -5,21 +5,20 @@
  */
 import { provide } from 'vue'
 import StyledMessage from '../components/StyledMessage.vue'
-import { link, styledMessage } from '../components/styledMessage.ts'
-import { aroundValue } from '../i18n/sentences.ts'
+import { code, styledMessage } from '../components/styledMessage.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import { withdrawCommand } from '../lib/issueForm.ts'
 import SavedMeasureCard from './addMeasure/SavedMeasureCard.vue'
 import StepWizard from './addMeasure/StepWizard.vue'
-import { githubSignupUrl } from './externalSites.ts'
+import { createAccountWords } from './externalSites.ts'
 import { draftKey, startOverKey } from './addMeasure/draftContext.ts'
 import { useAddMeasureFlow } from './addMeasure/useAddMeasureFlow.ts'
 
 withDefaults(defineProps<{ readonly measure?: string | null }>(), { measure: null })
 
 const words = useMessages().addMeasure.page
-const account = aroundValue((command) => words.account({ command }))
-const createAccount = styledMessage(words.createAccount, { link: { words: words.createAccountLink, look: link(githubSignupUrl) } })
+const account = styledMessage(words.account, { command: code(withdrawCommand) })
+const createAccount = createAccountWords(words.createAccount, words.createAccountLink)
 const { draft, stepIndices, wizardKey, startOver, openSaved } = useAddMeasureFlow()
 
 provide(draftKey, draft)
@@ -33,8 +32,7 @@ provide(startOverKey, startOver)
             {{ words.intro }}
         </p>
         <div class="note">
-            {{ account.before }}<code>{{ withdrawCommand }}</code>{{ account.after }}
-            <StyledMessage v-bind="createAccount" />
+            <StyledMessage v-bind="account" /> <StyledMessage v-bind="createAccount" />
             {{ words.noAccount }}
         </div>
         <SavedMeasureCard

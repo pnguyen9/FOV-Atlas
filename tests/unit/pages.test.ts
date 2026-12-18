@@ -135,7 +135,7 @@ describe('MatchCount', () => {
     it('writes both counts as numbers of the language, the matching one in bold', () => {
         const wrapper = mount(MatchCount, { global: withMessages, props: { counts: { matching: 1234, total: 1234, toolName: 'WIMFOV' } } })
 
-        expect(wrapper.find('strong').text()).toBe('1,234')
+        expect(wrapper.find('b').text()).toBe('1,234')
         expect(wrapper.text()).toBe('1,234 of 1,234 WIMFOV measures match')
     })
 })

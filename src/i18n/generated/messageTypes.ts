@@ -2,6 +2,8 @@
 
 /** The site's words, in the shape every language's messages share. */
 export interface Messages {
+    /** A count, such as how many measures match, written the way the language writes numbers. */
+    readonly formatCount: (count: number) => string
     /** The main navigation's entries. */
     readonly navigation: {
         readonly home: string
@@ -75,8 +77,6 @@ export interface Messages {
         readonly any: string
         /** How many measures pass the filters; {matching} is shown in bold, {tool} is a measuring tool's name. */
         readonly matchCount: (parameters: { readonly matching: string | number; readonly total: number; readonly tool: string | number }) => string
-        /** The matching count shown in bold within matchCount, written as a number of the language. */
-        readonly matchingCount: (parameters: { readonly matching: number }) => string
         readonly pickTool: string
         readonly reset: string
     }

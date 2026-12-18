@@ -11,8 +11,8 @@ const messages = useMessages()
 const words = messages.directionStats
 const directionNames = messages.directions.short
 
-const directionRows = computed(() => directionRowsOf(props.stats))
-const figureRows = computed(() => figureRowsOf(props.stats))
+const directionRows = computed(() => directionRowsOf(props.stats, messages.formatCount))
+const figureRows = computed(() => figureRowsOf(props.stats, messages.formatCount))
 </script>
 
 <template>

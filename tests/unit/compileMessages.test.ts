@@ -115,7 +115,17 @@ describe('compileMessages', () => {
         const [, plain] = compiled([source('messages/en.json', { 'area.title': 'Files', 'area.named': 'For {name}' })])
 
         expect(plain?.content).not.toContain('messageFormat')
-        expect(plain?.content).not.toContain('Intl')
+        expect(plain?.content).not.toContain('PluralRules')
+    })
+
+    it('gives every language a count formatter, declared in the Messages type', () => {
+        const [types, englishModule, frenchModule] = compiled([source('messages/en.json', english), source('messages/fr.json', french)])
+        const formatCountOf = (module: GeneratedModule | undefined): ((count: number) => string) =>
+            (loadedMessages(module?.content ?? '') as { formatCount: (count: number) => string }).formatCount
+
+        expect(types?.content).toContain('    readonly formatCount: (count: number) => string')
+        expect(formatCountOf(englishModule)(1200)).toBe('1,200')
+        expect(formatCountOf(frenchModule)(1200)).toBe(new Intl.NumberFormat('fr').format(1200))
     })
 
     it.each([

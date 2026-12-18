@@ -12,10 +12,11 @@ const props = defineProps<{
     readonly average: Loaded<RenderedAverage | null> | null
 }>()
 
-const words = useMessages().renderedAverage
+const messages = useMessages()
+const words = messages.renderedAverage
 const loadedAverage = computed(() => loadedValue(props.average))
 
-const rows = computed(() => (loadedAverage.value === null ? [] : renderedAverageRowsOf(loadedAverage.value, words)))
+const rows = computed(() => (loadedAverage.value === null ? [] : renderedAverageRowsOf(loadedAverage.value, messages)))
 
 const warning = computed(() => {
     const difference = loadedAverage.value === null ? null : unitDifference(loadedAverage.value)

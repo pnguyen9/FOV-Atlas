@@ -26,18 +26,23 @@ export interface FigureRow {
 export interface RenderedAverageRow {
     readonly name: RenderedValueName
     readonly meanAndSpread: string
-    readonly count: number
+    readonly count: string
     /** The lowest to highest unit; one figure when they agree. */
     readonly range: string
 }
 
-const statCells = (summary: Summary | undefined): string[] =>
-    summary === undefined
-        ? ['—', '—', '—', '—']
-        : [formatDegrees(summary.mean), formatDegrees(summary.sigma), formatDegrees(summary.highest), String(summary.count)]
+type FormatCount = Messages['formatCount']
+
+/** A cell without a figure shows what `formatDegrees` writes for a missing angle, the count's included. */
+const statCells = (summary: Summary | undefined, formatCount: FormatCount): string[] => [
+    formatDegrees(summary?.mean),
+    formatDegrees(summary?.sigma),
+    formatDegrees(summary?.highest),
+    summary === undefined ? formatDegrees(undefined) : formatCount(summary.count),
+]
 
 /** One row per direction either eye has figures for, in the usual order of directions. */
-export function directionRowsOf(stats: CellStats): DirectionRow[] {
+export function directionRowsOf(stats: CellStats, formatCount: FormatCount): DirectionRow[] {
     const leftStats = new Map(Object.entries(stats.left))
     const rightStats = new Map(Object.entries(stats.right))
 
@@ -50,8 +55,8 @@ export function directionRowsOf(stats: CellStats): DirectionRow[] {
             {
                 direction,
                 cells: [
-                    ...statCells(left === undefined ? undefined : summarize(left)),
-                    ...statCells(right === undefined ? undefined : summarize(right)),
+                    ...statCells(left === undefined ? undefined : summarize(left), formatCount),
+                    ...statCells(right === undefined ? undefined : summarize(right), formatCount),
                 ],
             },
         ]
@@ -59,21 +64,23 @@ export function directionRowsOf(stats: CellStats): DirectionRow[] {
 }
 
 /** One row per listed figure the stats carry, in the listed order. */
-export function figureRowsOf(stats: CellStats): FigureRow[] {
+export function figureRowsOf(stats: CellStats, formatCount: FormatCount): FigureRow[] {
     const byFigure = new Map(Object.entries(stats.figures))
 
     return listedFigures.flatMap((figure) => {
         const stat = byFigure.get(figure)
 
-        return stat === undefined ? [] : [{ figure, cells: statCells(summarize(stat)) }]
+        return stat === undefined ? [] : [{ figure, cells: statCells(summarize(stat), formatCount) }]
     })
 }
 
-export function renderedAverageRowsOf(average: RenderedAverage, words: Messages['renderedAverage']): RenderedAverageRow[] {
+export function renderedAverageRowsOf(average: RenderedAverage, messages: Messages): RenderedAverageRow[] {
+    const words = messages.renderedAverage
+
     return renderedSummaries(average).map(({ name, summary }) => ({
         name,
         meanAndSpread: words.meanAndSpread({ mean: formatDegrees(summary.mean), spread: formatDegrees(summary.sigma) }),
-        count: summary.count,
+        count: messages.formatCount(summary.count),
         range:
             summary.min === summary.max
                 ? formatDegrees(summary.min)

@@ -12,7 +12,8 @@ import { routeHref } from '../lib/hashRoute.ts'
 import { finishSteps } from '../lib/measureDraft.ts'
 import KeepMeasureButtons from './addMeasure/KeepMeasureButtons.vue'
 import StepWizard from './addMeasure/StepWizard.vue'
-import { answerModeChoicesWords, createAccountWords, howItGoesWords } from './measure/measurePageWords.ts'
+import { createAccountWords } from './externalSites.ts'
+import { answerModeChoicesWords, howItGoesWords } from './measure/measurePageWords.ts'
 import { useMeasureRun } from './measure/useMeasureRun.ts'
 
 const words = useMessages().measure
@@ -44,7 +45,7 @@ const progressWords = computed(() => {
 })
 
 const howItGoes = howItGoesWords(words)
-const createAccount = createAccountWords(words)
+const createAccount = createAccountWords(words.finish.createAccount, words.finish.createAccountLink)
 const cornerMaskLine = aroundValue((state) => words.results.cornerMask({ state }))
 const otherTool = aroundValue((link) => words.otherTool({ link }))
 const answerModeChoices = answerModeChoicesWords(words)

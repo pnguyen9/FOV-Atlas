@@ -17,7 +17,7 @@ const stats: CellStats = {
 
 describe('directionRowsOf', () => {
     it('gives each direction either eye has, in order, with a dash for the eye without it', () => {
-        expect(directionRowsOf(stats)).toEqual([
+        expect(directionRowsOf(stats, messages.formatCount)).toEqual([
             { direction: 'up', cells: ['40.0°', '0.0°', '40.0°', '1', '—', '—', '—', '—'] },
             { direction: 'left', cells: ['52.0°', '2.0°', '54.0°', '2', '40.0°', '0.0°', '40.0°', '1'] },
         ])
@@ -26,9 +26,17 @@ describe('directionRowsOf', () => {
 
 describe('figureRowsOf', () => {
     it('gives the figures the stats carry, in the listed order', () => {
-        expect(figureRowsOf(stats)).toEqual([
+        expect(figureRowsOf(stats, messages.formatCount)).toEqual([
             { figure: 'horizontal', cells: ['52.0°', '2.0°', '54.0°', '2'] },
             { figure: 'overlap', cells: ['40.0°', '0.0°', '40.0°', '1'] },
+        ])
+    })
+
+    it('writes the count as a number of the language', () => {
+        const manyMeasures = { count: 1200, sum: 1200 * 40, sumsq: 1200 * 1600, max: 40 }
+
+        expect(figureRowsOf({ ...stats, figures: { overlap: manyMeasures } }, messages.formatCount)).toEqual([
+            { figure: 'overlap', cells: ['40.0°', '0.0°', '40.0°', '1,200'] },
         ])
     })
 })
@@ -45,9 +53,9 @@ describe('renderedAverageRowsOf', () => {
             },
         }
 
-        expect(renderedAverageRowsOf(average, messages.renderedAverage)).toEqual([
-            { name: 'horizontal', meanAndSpread: '110.0° ± 2.0°', count: 2, range: '108.0° to 112.0°' },
-            { name: 'overlap', meanAndSpread: '90.0° ± 0.0°', count: 2, range: '90.0°' },
+        expect(renderedAverageRowsOf(average, messages)).toEqual([
+            { name: 'horizontal', meanAndSpread: '110.0° ± 2.0°', count: '2', range: '108.0° to 112.0°' },
+            { name: 'overlap', meanAndSpread: '90.0° ± 0.0°', count: '2', range: '90.0°' },
         ])
     })
 })

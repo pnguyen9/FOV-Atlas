@@ -4,30 +4,33 @@
  * pick a tool while there is nothing to count.
  */
 import { computed } from 'vue'
-import { aroundValue } from '../i18n/sentences.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import type { FilterCounts } from '../lib/fovStats.ts'
+import StyledMessage from './StyledMessage.vue'
+import { bold, styledMessage } from './styledMessage.ts'
 
 const props = defineProps<{ readonly counts: FilterCounts | null }>()
 
-const words = useMessages().filters
+const messages = useMessages()
+const words = messages.filters
 
-const cut = computed(() => {
+const styled = computed(() => {
     const counts = props.counts
 
     if (counts === null) return null
-    const matching = words.matchingCount({ matching: counts.matching })
-
-    return { ...aroundValue((value) => words.matchCount({ matching: value, total: counts.total, tool: counts.toolName })), matching }
+    return styledMessage(
+        ({ matching }) => words.matchCount({ matching, total: counts.total, tool: counts.toolName }),
+        { matching: bold(messages.formatCount(counts.matching)) },
+    )
 })
 </script>
 
 <template>
     <p
-        v-if="cut !== null"
+        v-if="styled !== null"
         class="small match-count"
     >
-        {{ cut.before }}<strong>{{ cut.matching }}</strong>{{ cut.after }}
+        <StyledMessage v-bind="styled" />
     </p>
     <p
         v-else

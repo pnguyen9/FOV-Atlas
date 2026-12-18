@@ -14,16 +14,26 @@ export interface ValueLook {
     readonly link?: ValueLink
 }
 
-export const bold: ValueLook = { tag: 'b' }
-
-/** A link to another site, opened in a new tab. */
-export const link = (href: string): ValueLook => ({ link: { href, newTab: true } })
-
 /** A value's words and how they are shown. */
 export interface StyledValue {
     readonly words: string
     readonly look: ValueLook
 }
+
+export const bold = (words: string): StyledValue => ({ words, look: { tag: 'b' } })
+
+export const code = (words: string): StyledValue => ({ words, look: { tag: 'code' } })
+
+/** How a link is shown: by default it leads to another site, opened in a new tab, in the text's own weight. */
+export interface LinkOptions {
+    readonly newTab?: boolean
+    readonly inBold?: boolean
+}
+
+export const link = (words: string, href: string, { newTab = true, inBold = false }: LinkOptions = {}): StyledValue => ({
+    words,
+    look: { ...(inBold ? { tag: 'b' } : {}), link: { href, newTab } },
+})
 
 /** One value of a styled message, with the message's words just before it. */
 export interface StyledRun {

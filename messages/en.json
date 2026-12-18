@@ -51,8 +51,6 @@
   "filters.any": "Any",
   "@filters.matchCount": "How many measures pass the filters; {matching} is shown in bold, {tool} is a measuring tool's name.",
   "filters.matchCount": "{matching} of {total, number} {tool} {total, plural, one {measure matches} other {measures match}}",
-  "@filters.matchingCount": "The matching count shown in bold within matchCount, written as a number of the language.",
-  "filters.matchingCount": "{matching, number}",
   "filters.pickTool": "Pick a tool to see how many measures match.",
   "filters.reset": "Reset to “Any”",
 
