@@ -5,5 +5,5 @@ import { isFramed, type WindowFrameView } from './lib/framing.ts'
 
 /** Inside a frame only the notice is mounted, so nothing the app adds later can run there. */
 export function rootComponent(currentWindow: WindowFrameView): Component {
-  return isFramed(currentWindow) ? FramedNotice : App
+    return isFramed(currentWindow) ? FramedNotice : App
 }

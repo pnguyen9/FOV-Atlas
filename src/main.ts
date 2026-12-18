@@ -16,9 +16,9 @@ const publishedFiles = createPublishedFiles({ fetcher: (url, init) => fetch(url,
 // with its first use, on the Measure page.
 const browserXrModule = () => import('./platform/browserXr.ts')
 const measureBrowser: MeasureBrowser = {
-  xr: async () => (await browserXrModule()).browserXr(window),
-  environmentOn: async (canvas) => (await browserXrModule()).browserMeasureEnvironment(window, canvas),
-  answerModeStorage: () => browserStorage(window),
+    xr: async () => (await browserXrModule()).browserXr(window),
+    environmentOn: async (canvas) => (await browserXrModule()).browserMeasureEnvironment(window, canvas),
+    answerModeStorage: () => browserStorage(window),
 }
 
 // The one place the site reaches the page's address, the clipboard, downloads and page-wide key presses.
@@ -26,8 +26,8 @@ const pageBrowser: PageBrowser = browserPage(window)
 
 // The one place the site chooses the visitor's language: every page and component reads these messages.
 createApp(rootComponent(window))
-  .provide(messagesKey, messages)
-  .provide(publishedFilesKey, publishedFiles)
-  .provide(measureBrowserKey, measureBrowser)
-  .provide(pageBrowserKey, pageBrowser)
-  .mount('#app')
+    .provide(messagesKey, messages)
+    .provide(publishedFilesKey, publishedFiles)
+    .provide(measureBrowserKey, measureBrowser)
+    .provide(pageBrowserKey, pageBrowser)
+    .mount('#app')
