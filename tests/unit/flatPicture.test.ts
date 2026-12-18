@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isFlatPicture, pictureOutline, type OutlinePoint } from '../../src/lib/flatPicture'
+import { isFlatPicture, pictureEdges, pictureOutline, pictureVertical, type OutlinePoint } from '../../src/lib/flatPicture'
 
 const quarterTurn = Math.PI / 2
 
@@ -65,5 +65,17 @@ describe('isFlatPicture', () => {
         ['an inner edge pushed past it by the turn', { ...edges, right: 70 }, 25, 'left'],
     ] as const)('refuses %s', (_description, angles, turn, eye) => {
         expect(isFlatPicture(angles, turn, eye)).toBe(false)
+    })
+})
+
+describe('pictureEdges', () => {
+    it('turns head angles back to each picture’s own, mirrored between eyes', () => {
+        const edges = { left: 60, right: 40, up: 45, down: 45 }
+
+        expect(pictureEdges(edges, 10, 'left')).toMatchObject({ left: 50, right: 50 })
+        expect(pictureEdges(edges, 10, 'right')).toMatchObject({ left: 70, right: 30 })
+        expect(pictureEdges(edges, 10, 'left').up).toBeCloseTo(pictureVertical(45, 10))
+        expect(pictureVertical(45, 0)).toBeCloseTo(45)
+        expect(pictureVertical(45, 10)).toBeGreaterThan(45)
     })
 })

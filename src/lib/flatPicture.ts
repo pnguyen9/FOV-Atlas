@@ -41,6 +41,17 @@ function sideExtents(edges: EdgeAngles, turn: number, eye: 'left' | 'right'): { 
 }
 
 /**
+ * The edges of each eye's picture across the picture itself, as VR Headset Picker gives its
+ * angles: the turn taken off the outer edge and added to the inner one, heights turned back.
+ */
+export function pictureEdges(edges: EdgeAngles, turn: number, eye: 'left' | 'right'): EdgeAngles {
+    const { outer, inner } = sideExtents(edges, turn, eye)
+    const [left, right] = eye === 'left' ? [outer, inner] : [inner, outer]
+
+    return { left, right, up: pictureVertical(edges.up, turn), down: pictureVertical(edges.down, turn) }
+}
+
+/**
  * Whether the edges, read from straight ahead of the head with the picture turned outward by
  * `turn`, can bound a flat picture: each edge less than a quarter turn from the picture's centre.
  */
@@ -60,12 +71,11 @@ export function isFlatPicture(edges: EdgeAngles, turn: number, eye: 'left' | 'ri
 export function pictureOutline(edges: EdgeAngles, turn: number, eye: 'left' | 'right'): OutlinePoint[] | null {
     if (!isFlatPicture(edges, turn, eye)) return null
     const turned = radians(turn)
-    const { outer: outerExtent, inner: innerExtent } = sideExtents(edges, turn, eye)
-    const top = Math.tan(radians(pictureVertical(edges.up, turn)))
-    const bottom = -Math.tan(radians(pictureVertical(edges.down, turn)))
-    const outerSide = Math.tan(radians(outerExtent))
-    const innerSide = Math.tan(radians(innerExtent))
-    const [leftSide, rightSide] = eye === 'left' ? [-outerSide, innerSide] : [-innerSide, outerSide]
+    const picture = pictureEdges(edges, turn, eye)
+    const top = Math.tan(radians(picture.up))
+    const bottom = -Math.tan(radians(picture.down))
+    const leftSide = -Math.tan(radians(picture.left))
+    const rightSide = Math.tan(radians(picture.right))
 
     if (leftSide >= rightSide || bottom >= top) return null
 

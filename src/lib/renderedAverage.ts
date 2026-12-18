@@ -22,7 +22,7 @@
 
 import type { RenderedFrame } from './ceiling.ts'
 import { roundCenti, maximumTotalDegrees } from './degrees.ts'
-import { pictureVertical, type EdgeAngles } from './flatPicture.ts'
+import { pictureEdges, type EdgeAngles } from './flatPicture.ts'
 import { summarize } from './fovStats.ts'
 import { isPlainObject, isPositiveCount, parseJson } from './json.ts'
 import { accumulate, statOf, type Accumulator } from './storeAggregation.ts'
@@ -66,19 +66,6 @@ export interface RenderedAverage {
     readonly values: Readonly<Partial<Record<RenderedValueName, RenderedStat>>>
 }
 
-/**
- * The edges of each eye's picture across the picture itself, as VR Headset Picker gives its
- * angles: the turn taken off the outer edge and added to the inner one, heights turned back.
- */
-export function pictureEdges(edges: EdgeAngles, turn: number, eye: 'left' | 'right'): EdgeAngles {
-    return {
-        left: eye === 'left' ? edges.left - turn : edges.left + turn,
-        right: eye === 'right' ? edges.right - turn : edges.right + turn,
-        up: pictureVertical(edges.up, turn),
-        down: pictureVertical(edges.down, turn),
-    }
-}
-
 /** Whether the measure may enter its model's average: driver tuning may change what is drawn. */
 export const entersAverage = (submission: Submission): boolean => !submission.tuning.driverTuned
 
@@ -91,13 +78,17 @@ export function renderedValuesOf(submission: Submission): RenderedValues {
 
     if (!entersAverage(submission) || ceiling.source !== 'measured') return {}
     const { left, right, canting: turn } = ceiling
-    const heightOf = (edges: EdgeAngles): number => roundCenti(pictureVertical(edges.up, turn) + pictureVertical(edges.down, turn))
+    const heightOf = (edges: EdgeAngles, eye: 'left' | 'right'): number => {
+        const { up, down } = pictureEdges(edges, turn, eye)
+
+        return roundCenti(up + down)
+    }
 
     return {
         leftWidth: roundCenti(left.left + left.right),
-        leftHeight: heightOf(left),
+        leftHeight: heightOf(left, 'left'),
         rightWidth: roundCenti(right.left + right.right),
-        rightHeight: heightOf(right),
+        rightHeight: heightOf(right, 'right'),
         horizontal: roundCenti(left.left + right.right),
         overlap: roundCenti(left.right + right.left),
         leftEyeLeft: left.left,

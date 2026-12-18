@@ -5,7 +5,6 @@ import {
     differsFromAverageDegrees,
     entersAverage,
     parseRenderedAverage,
-    pictureEdges,
     renderedAverageOf,
     renderedDifferences,
     renderedMean,
@@ -85,18 +84,6 @@ describe('renderedValuesOf', () => {
 
         expect(entersAverage(modded)).toBe(true)
         expect(entersAverage({ ...modded, tuning: { ...modded.tuning, driverTuned: true } })).toBe(false)
-    })
-})
-
-describe('pictureEdges', () => {
-    it('turns head angles back to each picture’s own, mirrored between eyes', () => {
-        const edges = { left: 60, right: 40, up: 45, down: 45 }
-
-        expect(pictureEdges(edges, 10, 'left')).toMatchObject({ left: 50, right: 50 })
-        expect(pictureEdges(edges, 10, 'right')).toMatchObject({ left: 70, right: 30 })
-        expect(pictureEdges(edges, 10, 'left').up).toBeCloseTo(pictureVertical(45, 10))
-        expect(pictureVertical(45, 0)).toBeCloseTo(45)
-        expect(pictureVertical(45, 10)).toBeGreaterThan(45)
     })
 })
 
