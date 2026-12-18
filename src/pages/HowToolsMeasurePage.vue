@@ -65,10 +65,6 @@ const styled = howToolsMeasureWords(words)
 </template>
 
 <style scoped>
-.prose p,
-.prose li {
-  max-width: 72ch;
-}
 .tool + .tool {
   margin-top: 1.5em;
 }

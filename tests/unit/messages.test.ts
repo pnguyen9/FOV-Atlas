@@ -79,7 +79,7 @@ describe('the English messages', () => {
             .toBe("Headsets of this model differ by up to 10.0°: they don't all draw the same picture.")
     })
 
-    it('puts the limits into the form’s sentences', () => {
+    it("puts the limits into the form's sentences", () => {
         expect(messages.addMeasure.headsetName.tooLong({ maximumLength: 80 })).toBe('Keep the name to 80 characters at most.')
         expect(messages.addMeasure.setup.tooLong({ maximumLength: 200 })).toBe('Keep it to 200 characters at most.')
         expect(messages.addMeasure.setup.ipdOutOfRange({ minimum: 45, maximum: 85 }))
@@ -97,7 +97,7 @@ describe('the English messages', () => {
         expect(messages.filters.matchCount({ matching: 0, total: 2, tool: 'WIMFOV' })).toBe('0 of 2 WIMFOV measures match')
     })
 
-    it('counts the measures behind a model’s average outline, in the singular for one', () => {
+    it("counts the measures behind a model's average outline, in the singular for one", () => {
         expect(messages.radar.series.modelAverage({ name: 'Valve Index', count: 1 })).toBe('Valve Index: model average over 1 FOV Atlas measure')
         expect(messages.radar.series.modelAverage({ name: 'Valve Index', count: 3 })).toBe('Valve Index: model average over 3 FOV Atlas measures')
     })
@@ -109,7 +109,7 @@ describe('the English messages', () => {
         expect(messages.formatCount(1200)).toBe('1,200')
     })
 
-    it('words the highest button’s hint', () => {
+    it("words the highest button's hint", () => {
         expect(messages.measureList.highest.hint({ kind: 'largest', basis: 'area' }))
             .toBe('Ticks only the largest measure, judged by the area either eye sees.')
         expect(messages.measureList.highest.hint({ kind: 'widest', basis: 'pictureWidth' }))
@@ -121,8 +121,16 @@ describe('the English messages', () => {
     })
 })
 
+describe('the written English', () => {
+    const texts = import.meta.glob<string>(['../../messages/*.json', '../../src/lib/actionComments.ts'], { query: '?raw', import: 'default', eager: true })
+
+    it.each(Object.entries(texts))('writes apostrophes straight in %s', (_file, text) => {
+        expect(text).not.toContain('\u2019')
+    })
+})
+
 describe('wordsFor', () => {
-    it('reads a record’s own words, never the prototype’s', () => {
+    it("reads a record's own words, never the prototype's", () => {
         expect(wordsFor(messages.radar.sceneNames, 'room')).toBe('Living room')
         expect(wordsFor<string>({ room: 'Living room' }, 'toString')).toBe('toString')
     })

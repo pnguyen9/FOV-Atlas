@@ -1,6 +1,7 @@
 /** A message cut around its values, with how a template shows each value. */
 
 import { aroundValues } from '../i18n/sentences.ts'
+import { toolNameOf, type Tool } from '../lib/submission.ts'
 
 /** A link a value is shown as; one to another site opens in a new tab. */
 export interface ValueLink {
@@ -62,3 +63,22 @@ export function styledMessage<Name extends string>(
 
     return { runs: runs.map(({ before, name, value }) => ({ before, value, look: looks.get(name) ?? {} })), after }
 }
+
+/** A paragraph with no value in it, as a styled message so every paragraph renders the same way. */
+export const unstyled = (words: string): StyledMessage => ({ runs: [], after: words })
+
+/** Words shown as a link to `href`, as `options` say. */
+export const linkTo = (href: string, options: LinkOptions = {}) => (words: string): StyledValue => link(words, href, options)
+
+/** A measuring tool's name, shown as `styled` makes it, in bold by default. */
+export const toolName = (tool: Tool, styled: (words: string) => StyledValue = bold): StyledValue => styled(toolNameOf(tool))
+
+type LeadMessage = (values: { readonly lead: string }) => string
+export type ToolMessage = (values: { readonly tool: string }) => string
+
+/** An item whose first words, `lead`, are shown in bold. */
+export const withLead = (message: LeadMessage, lead: string): StyledMessage => styledMessage(message, { lead: bold(lead) })
+
+/** A sentence naming a measuring tool, the name shown as `styled` makes it, in bold by default. */
+export const naming = (message: ToolMessage, tool: Tool, styled: (words: string) => StyledValue = bold): StyledMessage =>
+    styledMessage(message, { tool: toolName(tool, styled) })

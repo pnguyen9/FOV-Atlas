@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { navigationPageOf, pageKeyOf, parseRoute, routeHref, type Route } from '../../src/lib/hashRoute'
+import { methodSections, navigationPageOf, pageKeyOf, parseRoute, routeHref, type Route } from '../../src/lib/hashRoute'
 
 describe('parseRoute', () => {
     it.each([
@@ -87,6 +87,12 @@ describe('routeHref', () => {
         { page: 'tools' },
     ])('round-trips %j through parseRoute', (route) => {
         expect(parseRoute(routeHref(route))).toEqual(route)
+    })
+
+    it("keeps every How it works section apart from the tools page's path, which shares `#method/`", () => {
+        const sections = methodSections.map((section) => ({ page: 'method', section }) as const)
+
+        expect(sections.map((route) => parseRoute(routeHref(route)))).toEqual(sections)
     })
 })
 

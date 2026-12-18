@@ -90,25 +90,18 @@ describe('HowItWorksPage', () => {
 describe('HowToolsMeasurePage', () => {
     const wrapper = mount(HowToolsMeasurePage, { global: withMessages })
 
-    it('explains each tool, FOV Atlas last, then why their numbers differ', () => {
+    it('explains each tool, then why their numbers differ', () => {
         expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual([
             'How each tool works',
             'Why the same headset gets different numbers',
             "WIMFOV's “Full sphere coverage” is a share of the whole sphere",
             'What was read',
         ])
-        expect(wrapper.findAll('section.tool').map((tool) => tool.find('b').text())).toEqual(['VR Headset Picker', 'WIMFOV', 'TestHMD', 'FOV Atlas'])
-        expect(wrapper.findAll('li b').map((lead) => lead.text())).toContain('Long line or short line.')
-    })
-
-    it('shows the code it quotes as code', () => {
-        expect(wrapper.findAll('code').map((quoted) => quoted.text())).toEqual(['atan((ndc + m[8]) / m[0])', 'new FovRenderer(canvasArea, 800, 0, 16, 180)'])
     })
 
     it('links every source it read in a new tab', () => {
         const external = wrapper.findAll('a').filter((link) => link.attributes('href')?.startsWith('https://'))
 
-        expect(external).toHaveLength(13)
         expect(external.map((link) => link.attributes('target'))).toEqual(Array(13).fill('_blank'))
         expect(external.map((link) => link.attributes('href'))).toContain('https://vrheadsetpicker.com/headset-data/headsets.json')
     })

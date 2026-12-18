@@ -14,7 +14,7 @@ import { isMeasureRoutePath, maximumEncodedLength, measureParameter, measurePara
 import { isHeadsetId, issueNumberPattern, loginPattern, tools, type Tool } from './submission.ts'
 
 export type PageName = 'home' | 'measure' | 'compare' | 'submit' | 'method'
-const methodSections = ['credits', 'highest'] as const
+export const methodSections = ['credits', 'highest'] as const
 
 export type MethodSection = (typeof methodSections)[number]
 

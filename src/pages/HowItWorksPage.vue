@@ -167,10 +167,6 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
 </template>
 
 <style scoped>
-.prose p,
-.prose li {
-  max-width: 72ch;
-}
 .face-fit {
   list-style: none;
   padding: 0;

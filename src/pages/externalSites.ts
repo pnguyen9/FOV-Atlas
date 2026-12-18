@@ -1,6 +1,7 @@
 /** The other sites the pages link to, and the sentences linking to them that several pages share. */
 
-import { link, styledMessage, type StyledMessage } from '../components/styledMessage.ts'
+import { link, linkTo, naming, styledMessage, type StyledMessage, type ToolMessage } from '../components/styledMessage.ts'
+import { wordsFor } from '../i18n/messages.ts'
 import type { ImportTool } from '../lib/measureDraft.ts'
 
 /** The home page of each measuring tool whose results can be imported. */
@@ -10,16 +11,9 @@ export const toolSites: Readonly<Record<ImportTool, string>> = {
     testhmd: 'https://knob2001.itch.io/testhmd',
 }
 
-/** What was read of each tool to explain how it measures: its pages, data and code. */
-export const toolSources = {
-    vrhpMeasurePage: 'https://vrheadsetpicker.com/measure-your-fov/',
-    vrhpHeadsets: 'https://vrheadsetpicker.com/headset-data/headsets.json',
-    vrhpVerified: 'https://vrheadsetpicker.com/api/fov/verified',
-    wimfovResults: 'https://andreasaronsson.com/!apps/wimfov/',
-    wimfovRenderer: 'https://andreasaronsson.com/!apps/wimfov/embed/fovrenderer.js',
-    wimfovUtils: 'https://andreasaronsson.com/!apps/wimfov/embed/fovutils.js',
-    testhmdDevlog: 'https://knob2001.itch.io/testhmd/devlog/203127/new-calibrated-version',
-} as const
+/** A sentence naming a measuring tool other than FOV Atlas, its name in bold and linking to the tool's site. */
+export const namingWithSite = (message: ToolMessage, tool: ImportTool): StyledMessage =>
+    naming(message, tool, linkTo(wordsFor(toolSites, tool), { inBold: true }))
 
 export const githubSignupUrl = 'https://github.com/signup'
 

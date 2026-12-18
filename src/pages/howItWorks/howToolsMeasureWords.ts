@@ -1,17 +1,22 @@
 /** The words of the page on how each measuring tool works, cut around the names, code and links they show. */
 
-import { bold, code, link, styledMessage, type StyledMessage } from '../../components/styledMessage.ts'
+import { code, link, naming, styledMessage, toolName, unstyled, withLead, type StyledMessage } from '../../components/styledMessage.ts'
 import type { Messages } from '../../i18n/messages.ts'
-import { toolNameOf, type Tool } from '../../lib/submission.ts'
-import { toolSites, toolSources } from '../externalSites.ts'
-import { linkTo, naming, withLead } from './howItWorksWords.ts'
+import type { Tool } from '../../lib/submission.ts'
+import { namingWithSite, toolSites } from '../externalSites.ts'
 
 type HowToolsMeasureMessages = Messages['howToolsMeasure']
 
-/** A paragraph with no value in it, as a styled message so every paragraph renders the same way. */
-const plain = (words: string): StyledMessage => ({ runs: [], after: words })
-
-const toolInBold = (tool: Tool) => bold(toolNameOf(tool))
+/** What was read of each tool to explain how it measures: its pages, data and code. */
+const toolSources = {
+    vrhpMeasurePage: 'https://vrheadsetpicker.com/measure-your-fov/',
+    vrhpHeadsets: 'https://vrheadsetpicker.com/headset-data/headsets.json',
+    vrhpVerified: 'https://vrheadsetpicker.com/api/fov/verified',
+    wimfovResults: 'https://andreasaronsson.com/!apps/wimfov/',
+    wimfovRenderer: 'https://andreasaronsson.com/!apps/wimfov/embed/fovrenderer.js',
+    wimfovUtils: 'https://andreasaronsson.com/!apps/wimfov/embed/fovutils.js',
+    testhmdDevlog: 'https://knob2001.itch.io/testhmd/devlog/203127/new-calibrated-version',
+} as const
 
 export interface HowToolsMeasureWords {
     /** Each tool's paragraphs, the three other tools first and FOV Atlas last, for comparison. */
@@ -28,23 +33,23 @@ export function howToolsMeasureWords(words: HowToolsMeasureMessages): HowToolsMe
     return {
         tools: {
             vrhp: [
-                naming(vrhp.marker, 'vrhp', linkTo(toolSites.vrhp, { inBold: true })),
-                plain(vrhp.answers),
+                namingWithSite(vrhp.marker, 'vrhp'),
+                unstyled(vrhp.answers),
                 styledMessage(vrhp.angles, { formula: code(vrhp.formula) }),
-                plain(vrhp.eyes),
-                plain(vrhp.table),
+                unstyled(vrhp.eyes),
+                unstyled(vrhp.table),
             ],
             wimfov: [
-                naming(wimfov.marker, 'wimfov', linkTo(toolSites.wimfov, { inBold: true })),
-                plain(wimfov.angles),
-                plain(wimfov.results),
+                namingWithSite(wimfov.marker, 'wimfov'),
+                unstyled(wimfov.angles),
+                unstyled(wimfov.results),
             ],
             testhmd: [
-                naming(testhmd.app, 'testhmd', linkTo(toolSites.testhmd, { inBold: true })),
-                plain(testhmd.markers),
+                namingWithSite(testhmd.app, 'testhmd'),
+                unstyled(testhmd.markers),
                 styledMessage(testhmd.calibration, { devlog: link(testhmd.devlog, toolSources.testhmdDevlog) }),
             ],
-            atlas: [naming(tools.atlas, 'atlas', bold)],
+            atlas: [naming(tools.atlas, 'atlas')],
         },
         why: {
             line: withLead(why.line, why.lineLead),
@@ -56,20 +61,20 @@ export function howToolsMeasureWords(words: HowToolsMeasureMessages): HowToolsMe
         coverage: styledMessage(words.coverage.how, { setup: code(words.coverage.setup) }),
         read: {
             vrhp: styledMessage(read.vrhp, {
-                tool: toolInBold('vrhp'),
+                tool: toolName('vrhp'),
                 measurePage: link(read.measurePage, toolSources.vrhpMeasurePage),
                 headsets: link(read.headsets, toolSources.vrhpHeadsets),
                 verified: link(read.verified, toolSources.vrhpVerified),
             }),
             wimfov: styledMessage(read.wimfov, {
-                tool: toolInBold('wimfov'),
+                tool: toolName('wimfov'),
                 app: link(read.app, toolSites.wimfov),
                 results: link(read.results, toolSources.wimfovResults),
                 renderer: link(read.renderer, toolSources.wimfovRenderer),
                 utils: link(read.utils, toolSources.wimfovUtils),
             }),
             testhmd: styledMessage(read.testhmd, {
-                tool: toolInBold('testhmd'),
+                tool: toolName('testhmd'),
                 page: link(read.page, toolSites.testhmd),
                 devlog: link(read.devlog, toolSources.testhmdDevlog),
             }),
