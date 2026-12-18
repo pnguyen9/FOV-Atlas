@@ -5,18 +5,16 @@
  * among themselves.
  */
 import { computed } from 'vue'
-import { columnsFor, formatCell, sortColumnOf, sortRows, toggledColumns, unitWarningsOf, type CompareRow, type MeasureRow } from '../columns.ts'
-import type { CompareColumnId } from '../../lib/compareColumnIds.ts'
+import { formatCell, type CompareRow, type MeasureRow } from '../columns.ts'
+import { useCompareTable } from './useCompareTable.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
-import { nextSort } from '../../lib/listSort.ts'
-import { formatDegrees } from '../../lib/degrees.ts'
 import { angleOriginOf, hasViewArea, readsOwnEdges, showsRenderedAverage, type Tool } from '../../lib/submission.ts'
-import { seriesSlotCount, slotOf, useCompareState } from '../../state/compareState.ts'
+import { seriesSlotCount, useCompareState } from '../../state/compareState.ts'
 import LinkInMessage from '../../components/LinkInMessage.vue'
 import SortableHeader from '../../components/SortableHeader.vue'
 import { colourClass, swatchClassOf } from '../../components/seriesColour.ts'
 import { useNavigate } from '../../state/route.ts'
-import { aroundValue, type AroundValue } from '../../i18n/sentences.ts'
+import { aroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 
 const props = defineProps<{
@@ -27,61 +25,16 @@ const props = defineProps<{
     readonly full: boolean
 }>()
 
-const compareState = useCompareState()
+const { toggleHeadset, toggleMeasure } = useCompareState()
 const navigate = useNavigate()
-const messages = useMessages()
-const words = messages.compare.table
+const words = useMessages().compare.table
 const highestByArea = aroundValue((link) => words.highestByArea({ link }))
-const { toggleHeadset, toggleMeasure } = compareState
-
-const columns = computed(() => columnsFor(props.tool, messages.compare))
-const shownIds = computed(() => compareState.columns[props.tool])
-const shownColumns = computed(() => columns.value.filter((column) => shownIds.value.includes(column.id)))
-const sortColumn = computed(() => sortColumnOf(shownColumns.value, compareState.sort.column))
-const sortedRows = computed(() =>
-    sortColumn.value === undefined ? [...props.rows] : sortRows(props.rows, sortColumn.value, compareState.sort.descending),)
-
-/** A picked measure's row header, cut around its headset's name, which links to the headset's page. */
-const measureHeaderOf = ({ naming }: MeasureRow): AroundValue =>
-    aroundValue((headset) =>
-        naming.local ? words.measureRowYours({ headset }) : words.measureRow({ headset, sender: naming.sender, issue: naming.issue }),)
-/** A picked measure's tick box, naming the measure it takes off. */
-const stopComparingOf = ({ naming }: MeasureRow): string =>
-    naming.local ? words.stopComparingYours : words.stopComparing({ sender: naming.sender, issue: naming.issue })
-const pickedRows = computed(() =>
-    (sortColumn.value === undefined ? props.measureRows : sortRows(props.measureRows, sortColumn.value, compareState.sort.descending)).map((row) => ({
-        row,
-        header: measureHeaderOf(row),
-        stopComparing: stopComparingOf(row),
-    })),)
+const { shownColumns, columnChips, shownSort, headsetRows, pickedRows, unitWarnings, sortBy, toggleColumn } = useCompareTable({
+    tool: () => props.tool,
+    rows: () => props.rows,
+    measureRows: () => props.measureRows,
+})
 const groupSpan = computed(() => shownColumns.value.length + 2)
-
-/** The sort the table shows: a column the tool lacks gives way to the first shown one. */
-const shownSort = computed(() => ({ column: sortColumn.value?.id ?? null, descending: compareState.sort.descending }))
-
-function sortBy(id: CompareColumnId): void {
-    compareState.sort = nextSort(shownSort.value, id, true)
-}
-
-/** Writes the compare state only when the shown columns change: the last shown column can't be hidden. */
-function toggleColumn(id: CompareColumnId): void {
-    const toggled = toggledColumns(
-        columns.value.map((column) => column.id),
-        shownIds.value,
-        id,
-    )
-
-    if (toggled !== shownIds.value) compareState.columns[props.tool] = toggled
-}
-
-const unitWarnings = computed(() =>
-    unitWarningsOf(sortedRows.value, shownColumns.value).map(({ headset, name, degrees }) => ({
-        headset,
-        text: words.unitWarning({ name, degrees: formatDegrees(degrees) }),
-    })),)
-
-/** Each headset row with its colour slot, undefined while the headset is not ticked. */
-const headsetRows = computed(() => sortedRows.value.map((row) => ({ row, slot: slotOf(compareState.picks, row.headset) })))
 
 function openHeadset(headset: string): void {
     navigate({ page: 'headset', headset })
@@ -229,12 +182,12 @@ function openHeadset(headset: string): void {
         :aria-label="words.columns"
     >
         <button
-            v-for="column in columns"
+            v-for="{ column, shown } in columnChips"
             :key="column.id"
             type="button"
             class="chip"
-            :class="{ on: shownIds.includes(column.id) }"
-            :aria-pressed="shownIds.includes(column.id)"
+            :class="{ on: shown }"
+            :aria-pressed="shown"
             :title="column.title"
             @click="toggleColumn(column.id)"
         >
