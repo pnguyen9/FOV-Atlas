@@ -118,7 +118,7 @@ describe('HeadsetPage', () => {
         expect(authors(wrapper)).toEqual(['nova-wren', 'quiet-owl', 'lens-fox'])
         expect(wrapper.find('a[title="GitHub issue #5"]').attributes('href')).toBe('https://github.com/pnguyen9/FOV-Atlas/issues/5')
         expect(wrapper.find('.load-older').exists()).toBe(false)
-        expect(wrapper.text()).toContain('From the tool’s link')
+        expect(wrapper.text()).toContain("From the tool's link")
         expect(wrapper.text()).toContain('Physically modded')
     })
 

@@ -154,7 +154,7 @@ export interface Messages {
             readonly "testhmd-not-a-number": string
             readonly "testhmd-out-of-range": string
         }
-        /** The name typed for a model missing from the catalog. */
+        /** The name typed for a model missing from the catalogue. */
         readonly headsetName: {
             readonly tooLong: (parameters: { readonly maximumLength: number }) => string
             readonly notPlainText: string
@@ -277,7 +277,7 @@ export interface Messages {
                 readonly vertical: string
             }
         }
-        /** The headset step: a model from the catalog, or a typed name for one it lacks. */
+        /** The headset step: a model from the catalogue, or a typed name for one it lacks. */
         readonly headsetStep: {
             readonly heading: string
             readonly intro: string
@@ -329,7 +329,7 @@ export interface Messages {
             readonly no: string
             /** The lens IPD answered, in millimetres. */
             readonly ipd: (parameters: { readonly ipd: string | number }) => string
-            /** {headset} is the name typed for a model the catalog lacks. */
+            /** {headset} is the name typed for a model the catalogue lacks. */
             readonly unlistedHeadset: (parameters: { readonly headset: string | number }) => string
             readonly publishHeading: string
             readonly publishIntro: string
@@ -786,7 +786,7 @@ export interface Messages {
             }
         }
     }
-    /** A headset model's page: its figures per measuring tool, its radar, its measures and its catalog entry. */
+    /** A headset model's page: its figures per measuring tool, its radar, its measures and its catalogue entry. */
     readonly headsetPage: {
         readonly unknown: string
         readonly notListed: string
@@ -814,7 +814,7 @@ export interface Messages {
             readonly see: (parameters: { readonly sender: string | number; readonly issue: string | number }) => string
             readonly yoursSee: string
         }
-        /** The model as the catalog lists it. */
+        /** The model as the catalogue lists it. */
         readonly catalog: {
             readonly heading: string
             readonly brand: string

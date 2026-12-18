@@ -55,7 +55,7 @@ describe('Compare columns', () => {
         expect(columnsFor('atlas', messages.compare).find((column) => column.id === 'renderedHorizontal')?.label).toBe('Rendered horizontal')
         const vrhpHorizontal = columnsFor('vrhp', messages.compare).find((column) => column.id === 'highestHorizontal')
 
-        expect(vrhpHorizontal?.title).toContain('the real horizontal is wider by twice that angle')
+        expect(vrhpHorizontal?.title).toContain('the real horizontal is wider by twice that turn')
         expect(cellsOf(index, 'vrhp').highestHorizontal).toBe('116.0°')
         expect(columnsFor('vrhp', messages.compare).map((column) => column.id)).not.toContain('highestOverlap')
         expect(cellsOf(index, 'vrhp').widthGap).toBe('—')
@@ -173,7 +173,7 @@ describe('measure list columns', () => {
             ['Height L / R', 'Height of the left eye / the right eye', ['96.9°', '96.7°']],
             [
                 'Gap L / R',
-                'Rendered width of each eye’s picture, as the link gives it, minus the width measured; left eye / right eye',
+                "Rendered width of each eye's picture, as the link gives it, minus the measured width; left eye / right eye",
                 ['0.0°', '0.9°'],
             ],
         ])

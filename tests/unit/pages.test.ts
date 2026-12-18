@@ -49,7 +49,7 @@ describe('HowItWorksPage', () => {
         expect(scrollIntoView).toHaveBeenCalledTimes(1)
         expect(scrollIntoView.mock.contexts[0]).toBe(wrapper.find('section').element)
         await wrapper.setProps({ section: 'highest' })
-        expect((scrollIntoView.mock.contexts[1] as HTMLElement | undefined)?.textContent).toContain('their highest is the measure in which both eyes see')
+        expect((scrollIntoView.mock.contexts[1] as HTMLElement | undefined)?.textContent).toContain('their highest is the measure in which either eye sees')
     })
 
     it('keeps every tool apart', () => {

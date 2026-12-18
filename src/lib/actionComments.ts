@@ -15,7 +15,7 @@ const textFields: ReadonlySet<string> = new Set<TextField>(['headset-name', 'tun
 const textProblemSentences: readonly (readonly [PlainTextProblem, string])[] = [
     ['too-long', 'is too long'],
     ['control-character', 'contains control or text-direction characters'],
-    ['markup', 'contains `<` or `>`; plain text only'],
+    ['markup', 'contains `<` or `>`: use plain text only'],
     ['heading-line', 'has a line starting with `#`'],
 ]
 
@@ -25,15 +25,15 @@ const errorMessages: Readonly<Record<FixedError, string>> = {
     'body-too-long': 'The issue body is far longer than any submission.',
     'body-malformed': 'The issue body does not match the submission form: every section of the form must be there, once, with its heading unchanged.',
     'tool-invalid': '“Measuring tool” must be one of `atlas`, `vrhp`, `wimfov` or `testhmd`.',
-    'headset-invalid': '“Headset model” must be the id of a model in the FOV Atlas catalog, such as `bigscreen-beyond-2`, or `other`.',
-    'headset-name-missing': '“Headset model” is `other`, so “Headset name, if not listed” must give the model’s name.',
-    'headset-name-unexpected': '“Headset name, if not listed” must be empty when “Headset model” is a catalog id.',
+    'headset-invalid': '“Headset model” must be the id of a model in the FOV Atlas catalogue, such as `bigscreen-beyond-2`, or `other`.',
+    'headset-name-missing': "“Headset model” is `other`, so “Headset name, if not listed” must give the model's name.",
+    'headset-name-unexpected': '“Headset name, if not listed” must be empty when “Headset model” is a catalogue id.',
     'measure-missing': '“Measure” is empty.',
     'measure-invalid': '“Measure” is not in the format this tool expects.',
     'wimfov-link-wrong-tool': 'A WIMFOV link was given, but the measuring tool is not `wimfov`.',
     'wimfov-page-unavailable': 'The WIMFOV result page could not be read. Check the link, or paste the `points` value instead.',
-    'wimfov-mismatch': 'The pasted WIMFOV points differ from the result behind the WIMFOV link. Keep only one of them.',
-    'wimfov-points-invalid': 'The WIMFOV points must be `left|right`, with 16 comma-separated values per eye.',
+    'wimfov-mismatch': 'The pasted WIMFOV points differ from the result behind the WIMFOV link. Keep only one of the two.',
+    'wimfov-points-invalid': 'The WIMFOV points must be written as `left|right`, with 16 comma-separated values for each eye.',
     'wimfov-angle-out-of-range': 'A WIMFOV value is above 180°.',
     'wimfov-link-not-read-only':
     'Only the WIMFOV read-only link (`https://andreasaronsson.com/!apps/wimfov/?id=…`) is accepted. Never post your WIMFOV edit link in public: anyone with it can change or delete your result. If you posted it here, remove it from the issue.',
@@ -46,7 +46,7 @@ const errorMessages: Readonly<Record<FixedError, string>> = {
     'tuned-invalid': '“Driver tuned” must be `yes` or `no`.',
     'gaze-invalid': '“Gaze while measuring” must be `fixed` or `free`.',
     'ipd-invalid': '“Lens IPD (mm)” must be a number of millimetres such as `63` or `63.5`.',
-    'testhmd-out-of-range': 'The TestHMD figures must be above 0° and at most 360°, with at most one decimal.',
+    'testhmd-out-of-range': 'The TestHMD figures must be above 0° and at most 360°, with at most one decimal place.',
     'vrhp-too-long': 'The VR Headset Picker link is too long.',
     'vrhp-no-results-parameter': 'The VR Headset Picker link has no results in it. Copy the share link from your results page.',
     'vrhp-not-base64url': 'The VR Headset Picker link is damaged. Copy the share link again.',
@@ -60,12 +60,12 @@ const errorMessages: Readonly<Record<FixedError, string>> = {
     'unknown-tool': '“Measuring tool” is not a known tool.',
     'missing-direction': 'A required direction is missing from the measure.',
     'unexpected-direction': 'The measure has a direction this tool does not measure.',
-    'angle-out-of-range': 'An angle is negative, above 180°, or has more than two decimals.',
+    'angle-out-of-range': 'An angle is negative, above 180°, or has more than two decimal places.',
     'testhmd-not-symmetric': 'The TestHMD values must split evenly over both sides.',
-    'ceiling-not-allowed': 'Measures from this tool can’t include a rendered field of view of that kind.',
+    'ceiling-not-allowed': "Measures from this tool can't include a rendered field of view of that kind.",
     'ceiling-out-of-range': 'The rendered field of view is out of range.',
     'corner-mask-not-allowed': 'The corner-mask state does not fit this measure.',
-    'input-not-allowed': 'This tool cannot be entered that way.',
+    'input-not-allowed': "Measures from this tool can't be entered that way.",
     'reported-headset-invalid': 'The headset name reported by the tool is not plain text or is too long.',
     'ipd-out-of-range': `“Lens IPD (mm)” must be between ${String(ipdRange.minimum)} and ${String(ipdRange.maximum)} mm.`,
 }
@@ -97,7 +97,7 @@ const commentValueLabels: Readonly<Record<RenderedValueName, string>> = {
     rightEyeRight: 'right eye, right edge',
     rightEyeUp: 'right eye, top edge',
     rightEyeDown: 'right eye, bottom edge',
-    turn: 'outward angle of each eye’s picture',
+    turn: "outward angle of each eye's picture",
 }
 const commentValueLabelsByName: ReadonlyMap<string, string> = new Map(Object.entries(commentValueLabels))
 
@@ -138,7 +138,7 @@ export function invalidComment(error: IssueError, keepsAccepted: boolean): strin
 
 export function newHeadsetComment(keepsAccepted: boolean): string {
     return "Thanks! Everything else is valid, but this headset isn't in the FOV Atlas list yet." +
-        " A maintainer will check the model and add it to the list; until then this issue stays open and the measure isn't published." +
+        " A maintainer will check the model and add it to the list. Until then, this issue stays open and the measure isn't published." +
         keptNote(keepsAccepted)
 }
 

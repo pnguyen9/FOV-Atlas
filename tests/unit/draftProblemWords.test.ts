@@ -32,7 +32,7 @@ describe('setupProblemsWords', () => {
         [{ kind: 'too-long', maximumLength: 200 }, '200 characters'],
         [{ kind: 'not-plain-text' }, 'plain text'],
         [{ kind: 'heading-line' }, 'can\'t start with #'],
-        [{ kind: 'ipd-out-of-range', minimum: 45, maximum: 85 }, 'Between 45 and 85'],
+        [{ kind: 'ipd-out-of-range', minimum: 45, maximum: 85 }, 'Enter a value between 45 and 85'],
     ])('words %j', (problem, expected) => {
         expect(setupProblemsWords(words, { note: problem }).note).toContain(expected)
     })
@@ -50,7 +50,7 @@ describe('issueProblemWords', () => {
 
     it('names a check the measure fails by its code', () => {
         expect(issueProblemWords(words, 'ipd-out-of-range')).toBe(
-            "This measure doesn't pass the checks every measure goes through (ipd-out-of-range). Go back and check the values.",
+            "This measure fails one of the checks every measure goes through (ipd-out-of-range). Go back and look over the values.",
         )
     })
 })

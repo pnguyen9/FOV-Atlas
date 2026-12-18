@@ -16,8 +16,8 @@ describe('howItGoesWords', () => {
 
     it('cuts putting the headset on around the start target and the answer modes, in the message’s order', () => {
         expect(steps.putOn.runs.map((run) => run.value)).toEqual(['Start', 'Head', 'Controller'])
-        expect(steps.putOn.runs.at(0)?.before).toBe('Put the headset on. Below the dot in the middle is a ')
-        expect(steps.putOn.after).toBe(', point at it and pull the trigger. The questions start only then.')
+        expect(steps.putOn.runs.at(0)?.before).toBe('Put the headset on. Below the dot in the middle is a triangle-shaped ')
+        expect(steps.putOn.after).toBe(', point at it and pull the trigger. Only then do the questions start.')
         expect(steps.putOn.runs.every((run) => run.look.tag === 'b')).toBe(true)
     })
 

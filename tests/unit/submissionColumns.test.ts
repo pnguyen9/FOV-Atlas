@@ -110,7 +110,7 @@ describe('submissionColumnsFor', () => {
         ])
         expect([columnOf('ipd').value(beyond), columnOf('rendered').value(beyond), columnOf('facialInterface').value(beyond)]).toEqual([
             65,
-            'From the tool’s link',
+            "From the tool's link",
             'Studioform 3 mm cushion',
         ])
     })

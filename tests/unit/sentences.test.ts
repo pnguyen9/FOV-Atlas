@@ -21,7 +21,7 @@ describe('leftOutSentence', () => {
         ] as const
 
         expect(leftOutSentence(messages.measure, unsettled)).toBe(
-            'Left out of the measure, because the answers there kept changing: left eye, up-left; right eye, down-down-right. Those directions are optional.',
+            "These directions were left out of the measure because your answers there kept changing: left eye, up-left; right eye, down-down-right. They're optional.",
         )
     })
 })
@@ -67,7 +67,7 @@ describe('aroundValues', () => {
         expect(cut.runs).toEqual([
             { before: 'Can you see the line? Answer ', name: 'yes', value: 'Y' },
             { before: ' (the tick) or ', name: 'no', value: 'N' },
-            { before: ' (the cross); the small arrow further down goes back one answer. With ', name: 'head', value: 'H' },
+            { before: ' (the cross); the small arrow further down undoes your last answer. With ', name: 'head', value: 'H' },
             { before: ', turn your head a little toward one and hold until its ring fills. With a ', name: 'controller', value: 'C' },
         ])
         expect(cut.after).toBe(', point at one and pull the trigger.')

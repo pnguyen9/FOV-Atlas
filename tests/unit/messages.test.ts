@@ -83,7 +83,7 @@ describe('the English messages', () => {
         expect(messages.addMeasure.headsetName.tooLong({ maximumLength: 80 })).toBe('Keep the name to 80 characters at most.')
         expect(messages.addMeasure.setup.tooLong({ maximumLength: 200 })).toBe('Keep it to 200 characters at most.')
         expect(messages.addMeasure.setup.ipdOutOfRange({ minimum: 45, maximum: 85 }))
-            .toBe('Between 45 and 85 mm, with one decimal place at most, or leave it empty.')
+            .toBe('Enter a value between 45 and 85 mm, with one decimal place at most, or leave it empty.')
     })
 
     it('counts the directions measured, with the eye being measured once there is one', () => {
@@ -110,7 +110,8 @@ describe('the English messages', () => {
     })
 
     it('words the highest button’s hint', () => {
-        expect(messages.measureList.highest.hint({ kind: 'largest', basis: 'area' })).toBe('Ticks only the largest measure, judged by the area both eyes see.')
+        expect(messages.measureList.highest.hint({ kind: 'largest', basis: 'area' }))
+            .toBe('Ticks only the largest measure, judged by the area either eye sees.')
         expect(messages.measureList.highest.hint({ kind: 'widest', basis: 'pictureWidth' }))
             .toBe('Ticks only the widest measure, judged by the width of one eye.')
     })

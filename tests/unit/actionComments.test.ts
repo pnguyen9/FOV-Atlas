@@ -20,7 +20,7 @@ describe('messageFor', () => {
         ['note-heading-line', '“Note” has a line starting with `#`.'],
         ['facial-interface-too-long', '“Facial interface and cushion” is too long.'],
         ['headset-name-markup', '“Headset name, if not listed” contains `<` or `>`'],
-        ['headset-name-missing', 'must give the model’s name'],
+        ['headset-name-missing', "must give the model's name"],
         ['unknown', 'The submission is invalid.'],
     ])('explains %s', (error, expected) => {
         expect(messageFor(error as IssueError)).toContain(expected)

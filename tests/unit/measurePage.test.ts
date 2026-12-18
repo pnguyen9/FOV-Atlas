@@ -54,10 +54,10 @@ describe('MeasurePage', () => {
         expect(startButton(wrapper)).toBeUndefined()
     })
 
-    it('explains that no headset answered', async () => {
+    it('explains that no headset responded', async () => {
         const wrapper = await mounted(null, false)
 
-        expect(wrapper.text()).toContain('no headset answered')
+        expect(wrapper.text()).toContain('no headset responded')
         expect(startButton(wrapper)).toBeUndefined()
     })
 
@@ -200,13 +200,13 @@ describe('MeasurePage', () => {
         expect(steps[1]?.text()).toBe('Choose how you answer, then press Start in the headset.')
         expect(steps[1]?.find('b').text()).toBe('Start in the headset')
         expect(steps[2]?.findAll('b').map((bold) => bold.text())).toEqual(['Start', 'Head', 'Controller'])
-        expect(steps[2]?.text()).toContain('Below the dot in the middle is a Start button, a triangle. With Head, look at it')
+        expect(steps[2]?.text()).toContain('Below the dot in the middle is a triangle-shaped Start button. With Head, look at it')
         expect(steps[4]?.findAll('b').map((bold) => bold.text())).toEqual(['Yes', 'No', 'Head', 'Controller'])
         expect(steps[4]?.text()).toContain('Answer Yes (the tick) or No (the cross);')
         const choices = wrapper.findAll('label.choice-line').slice(0, 2)
 
         expect(choices.map((choice) => choice.find('b').text())).toEqual(['Head', 'Controller'])
-        expect(choices[1]?.text()).toBe('Controller: point at Yes or No and pull the trigger. The small arrow below them goes back one answer.')
+        expect(choices[1]?.text()).toBe('Controller: point at Yes or No and pull the trigger. The small arrow below them undoes your last answer.')
         const other = wrapper.findAll('p').at(-1)
 
         expect(other?.text()).toBe('Measured with another tool? Add a measure brings its result here.')

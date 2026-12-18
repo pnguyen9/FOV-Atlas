@@ -65,8 +65,8 @@ describe('AddMeasurePage', () => {
         const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
 
         expect(wrapper.find('.note').text()).toBe(
-            'Publishing a measure needs a free GitHub account: measures are published as GitHub issues, ' +
-            'and a /withdraw comment on the issue removes yours later. ' +
+            'To publish a measure, you need a free GitHub account: measures are published as GitHub issues, ' +
+            'and commenting /withdraw on the issue removes yours later. ' +
             "Create an account before you start if you don't have one. " +
             'No account? Choose “Compare only” at the last step: your measure shows next to the others until you leave or reload the page.',
         )
@@ -172,7 +172,7 @@ describe('ValuesStep', () => {
     it('refuses a WIMFOV edit link with the reason', () => {
         const { wrapper } = mountStep(ValuesStep, { tool: 'wimfov', wimfovLink: 'https://andreasaronsson.com/!apps/wimfov/?edit=12ab' })
 
-        expect(wrapper.find('.problem').text()).toContain('anyone with it can change or delete')
+        expect(wrapper.find('.problem').text()).toContain('anyone with that link can change or delete')
     })
 
     it('previews pasted WIMFOV points', async () => {
@@ -354,7 +354,7 @@ describe('ReviewStep', () => {
     it('keeps nothing before the form is complete', () => {
         const { wrapper } = mountStep(ReviewStep, { tool: null })
 
-        expect(wrapper.text()).toContain('Complete the steps above to compare only')
+        expect(wrapper.text()).toContain('Finish the steps above to compare it without publishing')
     })
 })
 
@@ -400,7 +400,7 @@ describe('ReviewStep compare only', () => {
     it('needs a headset from the list, though the measure can still be saved', () => {
         const { wrapper } = mountStep(ReviewStep, { ...listed, brand: 'other', headset: 'other', otherHeadsetName: 'Boba 3' })
 
-        expect(wrapper.text()).toContain('Compare only needs a headset from the list')
+        expect(wrapper.text()).toContain('“Compare only” needs a headset from the list')
         expect(wrapper.find('a[download]').exists()).toBe(true)
     })
 })

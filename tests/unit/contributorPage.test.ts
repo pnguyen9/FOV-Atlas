@@ -88,7 +88,7 @@ describe('ContributorPage', () => {
         expect(headers.slice(0, 6)).toEqual(['Headset', 'Eyes vs brow', 'Nose bridge', 'Tuning', 'Gaze', 'IPD'])
         expect(headers.slice(-3)).toEqual(['Rendered', 'Sent', 'Issue'])
         expect(rowsOf(wrapper, 'FOV Atlas')[1]?.slice(1, 6)).toEqual(['Almost flush', 'In between', 'Driver tuned', 'Stared ahead', '65 mm'])
-        expect(sectionOf(wrapper, 'FOV Atlas').find('tbody td[title]').attributes('title')).toBe('Eyes and brow almost level')
+        expect(sectionOf(wrapper, 'FOV Atlas').find('tbody td[title]').attributes('title')).toBe('Eyes and brow are almost level')
         expect(rowsOf(wrapper, 'FOV Atlas')[1]?.at(-3)).toBe('Read while measuringcorner mask detected')
     })
 

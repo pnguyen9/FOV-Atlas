@@ -41,7 +41,7 @@ describe('headsetRadarSeries', () => {
     it('draws everyone’s mean in the first colour, even before the figures load', () => {
         const series = headsetRadarSeries(options({}))
 
-        expect(series.map((drawn) => [drawn.key, drawn.colour, drawn.seeText])).toEqual([['everyone', 1, 'the mean of everyone who matches the filters']])
+        expect(series.map((drawn) => [drawn.key, drawn.colour, drawn.seeText])).toEqual([['everyone', 1, 'the mean of every measure that matches the filters']])
     })
 
     it('adds each ticked measure in its colour, in the order ticked', () => {
@@ -60,7 +60,7 @@ describe('headsetRadarSeries', () => {
         )
 
         expect(series.map((drawn) => [drawn.key, drawn.label, drawn.name, drawn.colour, drawn.dashed, drawn.seeText])).toEqual([
-            ['everyone', 'Everyone · mean (n=2)', 'Everyone', 1, undefined, 'the mean of everyone who matches the filters'],
+            ['everyone', 'Everyone · mean (n=2)', 'Everyone', 1, undefined, 'the mean of every measure that matches the filters'],
             ['3', 'jade-fox · issue #3', 'jade-fox #3', 3, false, 'the measure jade-fox sent in issue #3'],
             ['1', 'amber-kite · issue #1', 'amber-kite #1', 2, false, 'the measure amber-kite sent in issue #1'],
         ])

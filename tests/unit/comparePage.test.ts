@@ -487,7 +487,7 @@ describe('ComparePage picked measures', () => {
         expect(tabSection(wrapper).exists()).toBe(false)
         await tickHeadset(wrapper, 'Bigscreen Beyond 2')
         await flushPromises()
-        expect(tabSection(wrapper).text()).toContain('Tick the measures that stand for each headset')
+        expect(tabSection(wrapper).text()).toContain('Tick the measures that represent each headset')
         expect(tabAuthors(wrapper)).toEqual(['nova-wren', 'quiet-owl', 'lens-fox'])
         expect(tickedAuthors(wrapper)).toEqual(['lens-fox'])
         expect(tabSection(wrapper).find('input[aria-label="Show the measure sent by lens-fox in issue 3 on the radar"]').exists()).toBe(true)

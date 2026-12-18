@@ -26,7 +26,7 @@ body:
     attributes:
       label: Headset model
       description: |
-        The model id in the FOV Atlas catalog, such as `bigscreen-beyond-2`, or `other` when the
+        The model id in the FOV Atlas catalogue, such as `bigscreen-beyond-2`, or `other` when the
         model is not listed.
     validations:
       required: true
@@ -35,8 +35,8 @@ body:
     attributes:
       label: Headset name, if not listed
       description: |
-        Only when the headset model is `other`: its brand and name, plain text, up to 80
-        characters. A maintainer checks it by hand and adds it to the catalog before your measure
+        Only when the headset model is `other`: its brand and model name, in plain text, up to 80
+        characters. A maintainer checks it by hand and adds it to the catalogue before your measure
         is published.
   - type: textarea
     id: measure
@@ -45,7 +45,7 @@ body:
       description: |
         VR Headset Picker: your share link. WIMFOV: the `points` value of your result page, or leave
         this empty and give the read-only link below. TestHMD: `{"horizontal":…,"vertical":…}`.
-        FOV Atlas, or values typed by hand: the JSON the site produced.
+        FOV Atlas, or values typed in on the site: the JSON the site produced.
   - type: input
     id: wimfov-link
     attributes:
