@@ -2,15 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { reactive } from 'vue'
 import { allSteps, emptyDraft, finishSteps, steps, type MeasureDraft, type StepIndex } from '../../src/lib/measureDraft'
 import { useStepWizard } from '../../src/pages/addMeasure/useStepWizard'
-import { encodeVrhpPayload, testHmdSubmission } from './fixtures'
+import { encodeVrhpPayload, testHmdSubmission, vrhpShareLink } from './fixtures'
 import { freshVisitState, runInVisit } from './visitState'
-
-const vrhpLink = `https://vrheadsetpicker.com/measure-your-fov/results?results=${encodeVrhpPayload()}`
 
 function wizardOf(changes: Partial<MeasureDraft>, stepIndices: readonly StepIndex[] = allSteps) {
     const draft = reactive({ ...emptyDraft(), ...changes })
 
-    return { draft, wizard: runInVisit(freshVisitState(), () => useStepWizard(draft, () => stepIndices)).result }
+    return { draft, wizard: runInVisit(freshVisitState(), () => useStepWizard(draft, stepIndices)).result }
 }
 
 describe('useStepWizard', () => {
@@ -52,7 +50,7 @@ describe('useStepWizard', () => {
     })
 
     it('preselects the VR Headset Picker link’s headset on leaving the values step only', () => {
-        const { draft, wizard } = wizardOf({ tool: 'vrhp', vrhpLink })
+        const { draft, wizard } = wizardOf({ tool: 'vrhp', vrhpLink: vrhpShareLink() })
 
         wizard.goTo(steps.values)
         wizard.goTo(steps.tool)

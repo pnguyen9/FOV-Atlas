@@ -1,10 +1,10 @@
 /**
  * The steps of the measure form: the one shown, the furthest the draft reaches, and the moves
- * between them. Leaving the values step preselects the headset a VR Headset Picker link names.
+ * between them. Each move applies the changes `draftOnLeaving` makes on the way.
  */
 
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
-import { furthestStep, stepReady, steps, vrhpPrefill, type MeasureDraft, type StepIndex } from '../../lib/measureDraft.ts'
+import { computed, ref, toValue, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
+import { draftOnLeaving, furthestStep, stepReady, steps, type MeasureDraft, type StepIndex } from '../../lib/measureDraft.ts'
 
 export interface StepWizard {
     readonly current: Readonly<Ref<StepIndex>>
@@ -20,17 +20,17 @@ export interface StepWizard {
 }
 
 /** `stepIndices` lists the steps shown, in order: all of them to add a measure, fewer to finish one whose tool and values are known. */
-export function useStepWizard(draft: MeasureDraft, stepIndices: () => readonly StepIndex[]): StepWizard {
+export function useStepWizard(draft: MeasureDraft, stepIndices: MaybeRefOrGetter<readonly StepIndex[]>): StepWizard {
     const furthest = computed(() => furthestStep(draft))
-    const listed = stepIndices()
+    const listed = toValue(stepIndices)
     // The furthest step the draft reaches: the first for an empty form, the review for a saved measure that answers everything.
     const current = ref<StepIndex>([...listed].reverse().find((step) => step <= furthest.value) ?? listed[0] ?? steps.tool)
-    const position = computed(() => stepIndices().indexOf(current.value))
+    const position = computed(() => toValue(stepIndices).indexOf(current.value))
 
     function goTo(step: StepIndex | undefined): boolean {
         if (step === undefined || step > furthest.value) return false
 
-        if (current.value === steps.values && step > steps.values) Object.assign(draft, vrhpPrefill(draft))
+        Object.assign(draft, draftOnLeaving(draft, current.value, step))
         current.value = step
         return true
     }
@@ -40,8 +40,8 @@ export function useStepWizard(draft: MeasureDraft, stepIndices: () => readonly S
         position,
         furthest,
         currentReady: computed(() => stepReady(draft, current.value)),
-        previous: computed(() => stepIndices()[position.value - 1]),
-        next: computed(() => stepIndices()[position.value + 1]),
+        previous: computed(() => toValue(stepIndices)[position.value - 1]),
+        next: computed(() => toValue(stepIndices)[position.value + 1]),
         goTo,
     }
 }

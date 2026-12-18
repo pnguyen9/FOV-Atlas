@@ -1,6 +1,6 @@
 /** The ways to keep a measure without publishing it: a link, its text, or a .json file (see `measureFile.ts`). */
 
-import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type Ref } from 'vue'
 import { encodeMeasureText, measureLink } from '../../lib/measureFile.ts'
 import type { KeptSubmission } from '../../lib/submission.ts'
 import { usePageBrowser } from '../../state/pageBrowser.ts'
@@ -18,10 +18,10 @@ export interface KeepMeasure {
     readonly copy: (what: CopyWhat) => Promise<void>
 }
 
-export function useKeepMeasure(submission: () => KeptSubmission): KeepMeasure {
+export function useKeepMeasure(submission: MaybeRefOrGetter<KeptSubmission>): KeepMeasure {
     const browser = usePageBrowser()
-    const keptText = computed(() => encodeMeasureText(submission()))
-    const keptLink = computed(() => measureLink(submission(), browser.pageUrl()))
+    const keptText = computed(() => encodeMeasureText(toValue(submission)))
+    const keptLink = computed(() => measureLink(toValue(submission), browser.pageUrl()))
     const fileUrl = ref('')
     const copyState = ref<CopyState>({ kind: 'idle' })
 
@@ -54,7 +54,7 @@ export function useKeepMeasure(submission: () => KeptSubmission): KeepMeasure {
     return {
         fileUrl,
         fileName: computed(() => {
-            const { headset, tool } = submission()
+            const { headset, tool } = toValue(submission)
 
             return `fov-atlas-${headset === '' ? 'measure' : headset}-${tool}.json`
         }),

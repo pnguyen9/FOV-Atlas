@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { readIssueForm, renderIssueBody, submissionFromFields } from '../../src/lib/issueForm'
 import {
+    allSteps,
+    draftOnLeaving,
+    draftOutcome,
     emptyDraft,
+    finishSteps,
     furthestStep,
     headsetChoiceOfVrhpLink,
     issueOf,
@@ -10,6 +14,7 @@ import {
     savedDraft,
     setupProblems,
     stepReady,
+    steps,
     isShownValuesProblem,
     valuesOf,
     vrhpPrefill,
@@ -21,10 +26,7 @@ import {
 } from '../../src/lib/measureDraft'
 import { decodeVrhpLink, type VrhpMeasure } from '../../src/lib/vrhpLink'
 import { wimfovResultLink } from '../../src/lib/wimfov'
-import { atlasSubmission, encodeVrhpPayload, testHmdSubmission, wimfovPage, wimfovPoints, wimfovResultId } from './fixtures'
-
-const vrhpLink = (parts = {}): string =>
-    `https://vrheadsetpicker.com/measure-your-fov/results?results=${encodeVrhpPayload(parts)}`
+import { atlasSubmission, encodeVrhpPayload, testHmdSubmission, vrhpShareLink, wimfovPage, wimfovPoints, wimfovResultId } from './fixtures'
 
 const draftWith = (changes: Partial<MeasureDraft>): MeasureDraft => ({ ...emptyDraft(), ...changes })
 
@@ -45,7 +47,7 @@ describe('valuesOf', () => {
     })
 
     it('decodes a VR Headset Picker link, keeping its results value', () => {
-        const result = valuesOf(draftWith({ tool: 'vrhp', vrhpLink: ` ${vrhpLink()} ` }))
+        const result = valuesOf(draftWith({ tool: 'vrhp', vrhpLink: ` ${vrhpShareLink()} ` }))
 
         expect(result.ok && result.values.kind === 'vrhp' && result.values.results).toBe(encodeVrhpPayload())
     })
@@ -97,7 +99,7 @@ describe('isShownValuesProblem', () => {
 
 describe('vrhpPrefill', () => {
     it('preselects the catalog headset of a new link', () => {
-        const draft = draftWith({ tool: 'vrhp', vrhpLink: vrhpLink() })
+        const draft = draftWith({ tool: 'vrhp', vrhpLink: vrhpShareLink() })
 
         expect(vrhpPrefill(draft)).toEqual({
             prefilledFrom: encodeVrhpPayload(),
@@ -108,19 +110,19 @@ describe('vrhpPrefill', () => {
     })
 
     it('preselects "other" with the link’s name for a model the catalog lacks', () => {
-        const draft = draftWith({ tool: 'vrhp', vrhpLink: vrhpLink({ name: 'Boba 3', id: null }) })
+        const draft = draftWith({ tool: 'vrhp', vrhpLink: vrhpShareLink({ name: 'Boba 3', id: null }) })
 
         expect(vrhpPrefill(draft)).toMatchObject({ brand: 'other', headset: 'other', otherHeadsetName: 'Boba 3' })
     })
 
     it('only remembers a link that names no usable headset', () => {
-        const draft = draftWith({ tool: 'vrhp', vrhpLink: vrhpLink({ name: null, id: null }) })
+        const draft = draftWith({ tool: 'vrhp', vrhpLink: vrhpShareLink({ name: null, id: null }) })
 
         expect(vrhpPrefill(draft)).toEqual({ prefilledFrom: encodeVrhpPayload({ name: null, id: null }) })
     })
 
     it('keeps a choice made after the same link', () => {
-        const draft = draftWith({ tool: 'vrhp', vrhpLink: vrhpLink(), prefilledFrom: encodeVrhpPayload(), headset: 'htc-vive' })
+        const draft = draftWith({ tool: 'vrhp', vrhpLink: vrhpShareLink(), prefilledFrom: encodeVrhpPayload(), headset: 'htc-vive' })
 
         expect(vrhpPrefill(draft)).toBeNull()
     })
@@ -128,6 +130,29 @@ describe('vrhpPrefill', () => {
     it('does nothing for other tools or unreadable links', () => {
         expect(vrhpPrefill(draftWith({ tool: 'testhmd', testHmdHorizontal: '100', testHmdVertical: '90' }))).toBeNull()
         expect(vrhpPrefill(draftWith({ tool: 'vrhp', vrhpLink: 'nothing' }))).toBeNull()
+    })
+})
+
+describe('draftOnLeaving', () => {
+    const draft = draftWith({ tool: 'vrhp', vrhpLink: vrhpShareLink() })
+
+    it('preselects the link’s headset going on from the values step', () => {
+        expect(draftOnLeaving(draft, steps.values, steps.headset)).toEqual(vrhpPrefill(draft))
+        expect(draftOnLeaving(draft, steps.values, steps.review)).toMatchObject({ headset: 'bigscreen-beyond-2' })
+    })
+
+    it('changes nothing on going back from the values step or leaving any other step', () => {
+        expect(draftOnLeaving(draft, steps.values, steps.tool)).toBeNull()
+        expect(draftOnLeaving(draft, steps.tool, steps.values)).toBeNull()
+        expect(draftOnLeaving(draft, steps.headset, steps.faceFit)).toBeNull()
+    })
+})
+
+describe('steps', () => {
+    it('lists every step in order, the finish steps from the headset on', () => {
+        expect(allSteps).toEqual([0, 1, 2, 3, 4, 5])
+        expect(finishSteps).toEqual([steps.headset, steps.faceFit, steps.setup, steps.review])
+        expect(lastStep).toBe(steps.review)
     })
 })
 
@@ -148,20 +173,16 @@ describe('headset step', () => {
     })
 
     it('waits for a model of a brand with several', () => {
-        const chosen = withBrand(draftWith({ brand: 'HTC', headset: 'htc-vive', gaze: 'free' }), 'Meta')
-
-        expect([chosen.brand, chosen.headset, chosen.gaze]).toEqual(['Meta', '', 'free'])
+        expect(withBrand('Meta')).toEqual({ brand: 'Meta', headset: '', otherHeadsetName: '' })
     })
 
     it('picks the only model of a brand at once', () => {
-        expect(withBrand(emptyDraft(), 'Apple').headset).toBe('apple-vision-pro')
+        expect(withBrand('Apple').headset).toBe('apple-vision-pro')
     })
 
     it('takes a model the catalog lacks, its name typed afresh', () => {
-        const chosen = withBrand(draftWith({ brand: 'other', headset: 'other', otherHeadsetName: 'Boba 3' }), 'other')
-
-        expect([chosen.headset, chosen.otherHeadsetName]).toEqual(['other', ''])
-        expect(withBrand(draftWith({ headset: 'other', otherHeadsetName: 'Boba 3' }), 'HTC').otherHeadsetName).toBe('')
+        expect(withBrand('other')).toEqual({ brand: 'other', headset: 'other', otherHeadsetName: '' })
+        expect(withBrand('HTC').otherHeadsetName).toBe('')
     })
 })
 
@@ -196,10 +217,10 @@ describe('furthestStep', () => {
     it('stops at the first incomplete step', () => {
         expect(furthestStep(emptyDraft())).toBe(0)
         expect(furthestStep(draftWith({ tool: 'vrhp' }))).toBe(1)
-        expect(furthestStep(draftWith({ tool: 'vrhp', vrhpLink: vrhpLink() }))).toBe(2)
-        expect(furthestStep(completeDraft({ tool: 'vrhp', vrhpLink: vrhpLink(), noseBridge: null }))).toBe(3)
-        expect(furthestStep(completeDraft({ tool: 'vrhp', vrhpLink: vrhpLink(), gaze: null }))).toBe(4)
-        expect(furthestStep(completeDraft({ tool: 'vrhp', vrhpLink: vrhpLink() }))).toBe(lastStep)
+        expect(furthestStep(draftWith({ tool: 'vrhp', vrhpLink: vrhpShareLink() }))).toBe(2)
+        expect(furthestStep(completeDraft({ tool: 'vrhp', vrhpLink: vrhpShareLink(), noseBridge: null }))).toBe(3)
+        expect(furthestStep(completeDraft({ tool: 'vrhp', vrhpLink: vrhpShareLink(), gaze: null }))).toBe(4)
+        expect(furthestStep(completeDraft({ tool: 'vrhp', vrhpLink: vrhpShareLink() }))).toBe(lastStep)
         expect(stepReady(emptyDraft(), lastStep)).toBe(true)
     })
 })
@@ -208,13 +229,13 @@ describe('issueOf', () => {
     const fieldsOfUrl = (url: string): ReadonlyMap<string, string> => new Map(new URL(url).searchParams)
 
     it('refuses an incomplete form', () => {
-        expect(issueOf(draftWith({ tool: 'vrhp', vrhpLink: vrhpLink() }))).toEqual({ ok: false, error: 'incomplete' })
+        expect(issueOf(draftWith({ tool: 'vrhp', vrhpLink: vrhpShareLink() }))).toEqual({ ok: false, error: 'incomplete' })
     })
 
     it('opens an issue the Action accepts for a VR Headset Picker link', () => {
         const draft = completeDraft({
             tool: 'vrhp',
-            vrhpLink: vrhpLink(),
+            vrhpLink: vrhpShareLink(),
             physicallyModded: true,
             tuningDetails: ' Large FOV ',
             ipd: '63.5',
@@ -226,7 +247,7 @@ describe('issueOf', () => {
         if (!issue.ok) throw new Error(issue.error)
         const parameters = fieldsOfUrl(issue.url)
 
-        expect(parameters.get('measure')).toBe(`https://vrheadsetpicker.com/measure-your-fov/results?results=${encodeVrhpPayload()}`)
+        expect(parameters.get('measure')).toBe(vrhpShareLink())
         expect(parameters.get('modded')).toBe('yes')
         expect(parameters.get('tuned')).toBe('no')
         expect(parameters.get('tuning-details')).toBe('Large FOV')
@@ -295,6 +316,20 @@ describe('keptMeasureOf', () => {
             ok: false,
             error: 'wimfov-link',
         })
+    })
+})
+
+describe('draftOutcome', () => {
+    it('gives the same issue and kept measure as issueOf and keptMeasureOf', () => {
+        const drafts = [
+            emptyDraft(),
+            completeDraft({ tool: 'testhmd', testHmdHorizontal: '102.5', testHmdVertical: '96' }),
+            completeDraft({ tool: 'wimfov', wimfovLink: wimfovResultLink(wimfovResultId) }),
+        ]
+
+        for (const draft of drafts) {
+            expect(draftOutcome(draft)).toEqual({ issue: issueOf(draft), kept: keptMeasureOf(draft) })
+        }
     })
 })
 

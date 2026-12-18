@@ -132,9 +132,9 @@ export function savedDraft(saved: KeptSubmission): MeasureDraft {
 export const steps = { tool: 0, values: 1, headset: 2, faceFit: 3, setup: 4, review: 5 } as const
 
 export type StepIndex = (typeof steps)[keyof typeof steps]
-export const allSteps: readonly StepIndex[] = [steps.tool, steps.values, steps.headset, steps.faceFit, steps.setup, steps.review]
+export const allSteps: readonly StepIndex[] = Object.values(steps)
 /** The steps left once the values are known: a FOV Atlas measure just taken, or a saved measure. */
-export const finishSteps: readonly StepIndex[] = [steps.headset, steps.faceFit, steps.setup, steps.review]
+export const finishSteps: readonly StepIndex[] = allSteps.slice(steps.headset)
 export const lastStep: StepIndex = steps.review
 
 export type Values =
@@ -259,14 +259,22 @@ export function vrhpPrefill(draft: MeasureDraft): Partial<MeasureDraft> | null {
 }
 
 /**
- * The draft with `brand` chosen: the headset of a model the catalog lacks, the only model of a
- * brand that has one, or no model yet; any name typed for another model is cleared.
+ * The changes moving from step `from` to step `to` makes to the draft, or null for none: going on
+ * from the values step preselects the headset a VR Headset Picker link names.
  */
-export function withBrand(draft: MeasureDraft, brand: string): MeasureDraft {
+export function draftOnLeaving(draft: MeasureDraft, from: StepIndex, to: StepIndex): Partial<MeasureDraft> | null {
+    return from === steps.values && to > steps.values ? vrhpPrefill(draft) : null
+}
+
+/**
+ * The answers that change when `brand` is chosen: the headset of a model the catalog lacks, the
+ * only model of a brand that has one, or no model yet; any name typed for another model is cleared.
+ */
+export function withBrand(brand: string): Pick<MeasureDraft, 'brand' | 'headset' | 'otherHeadsetName'> {
     const brandModels = brand === otherHeadset ? [] : modelsOf(brand)
     const onlyModel = brandModels.length === 1 ? (brandModels[0]?.id ?? '') : ''
 
-    return { ...draft, brand, otherHeadsetName: '', headset: brand === otherHeadset ? otherHeadset : onlyModel }
+    return { brand, otherHeadsetName: '', headset: brand === otherHeadset ? otherHeadset : onlyModel }
 }
 
 function headsetReady(draft: MeasureDraft): boolean {
@@ -344,9 +352,7 @@ export function stepReady(draft: MeasureDraft, step: StepIndex): boolean {
 
 /** The furthest step reachable: every step before it is complete. */
 export function furthestStep(draft: MeasureDraft): StepIndex {
-    const incomplete = ([steps.tool, steps.values, steps.headset, steps.faceFit, steps.setup] as const).find((step) => !stepReady(draft, step))
-
-    return incomplete ?? lastStep
+    return allSteps.find((step) => step !== lastStep && !stepReady(draft, step)) ?? lastStep
 }
 
 /**
@@ -405,20 +411,7 @@ export type IssueResult =
 export type IssueProblem = Extract<IssueResult, { readonly ok: false }>['error']
 
 /** The prefilled GitHub issue, once every step is complete and the whole form passes the checks. */
-export function issueOf(draft: MeasureDraft): IssueResult {
-    const result = fieldsOf(draft)
-
-    if (!result.ok) return result
-
-    if (result.fields['wimfov-link'] === '') {
-        const parsed = submissionFromFields(result.fields)
-
-        if (!parsed.ok) return parsed
-    }
-    const url = issueUrlOfFields(result.fields)
-
-    return url.ok ? { ok: true, url: url.url, fields: result.fields } : url
-}
+export const issueOf = (draft: MeasureDraft): IssueResult => draftOutcome(draft).issue
 
 export type KeptMeasureResult =
     | { readonly ok: true; readonly submission: Submission }
@@ -431,10 +424,38 @@ export type KeptMeasureResult =
 export function keptMeasureOf(draft: MeasureDraft): KeptMeasureResult {
     const result = fieldsOf(draft)
 
-    if (!result.ok) return result
+    return result.ok ? keptOfFields(result.fields) : result
+}
 
-    if (result.fields['wimfov-link'] !== '') return { ok: false, error: 'wimfov-link' }
-    return submissionFromFields(result.fields)
+function keptOfFields(fields: IssueFields): KeptMeasureResult {
+    return fields['wimfov-link'] === '' ? submissionFromFields(fields) : { ok: false, error: 'wimfov-link' }
+}
+
+function issueOfFields(fields: IssueFields): IssueResult {
+    const url = issueUrlOfFields(fields)
+
+    return url.ok ? { ok: true, url: url.url, fields } : url
+}
+
+export interface DraftOutcome {
+    readonly issue: IssueResult
+    readonly kept: KeptMeasureResult
+}
+
+/**
+ * The issue and the kept measure from one reading of the draft's fields. The Action reads a
+ * WIMFOV read-only link's values, so its issue opens with the checks it can't run here left to it.
+ */
+export function draftOutcome(draft: MeasureDraft): DraftOutcome {
+    const result = fieldsOf(draft)
+
+    if (!result.ok) return { issue: result, kept: result }
+    const { fields } = result
+
+    if (fields['wimfov-link'] !== '') return { issue: issueOfFields(fields), kept: keptOfFields(fields) }
+    const kept = submissionFromFields(fields)
+
+    return { issue: kept.ok ? issueOfFields(fields) : kept, kept }
 }
 
 /**

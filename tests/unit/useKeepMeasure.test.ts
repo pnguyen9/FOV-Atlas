@@ -24,7 +24,7 @@ beforeEach(() => {
 function keepOf(submission: KeptSubmission) {
     const kept = ref(submission)
     const visit = withProvided(freshVisitState(), providedPageBrowser({ fileUrlOf, releaseFileUrl, copyText }))
-    const { result, scope } = runInVisit(visit, () => useKeepMeasure(() => kept.value))
+    const { result, scope } = runInVisit(visit, () => useKeepMeasure(kept))
 
     return { keep: result, kept, scope }
 }

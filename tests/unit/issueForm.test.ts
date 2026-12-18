@@ -24,6 +24,7 @@ import {
     encodeVrhpPayload,
     issueFieldsOf,
     testHmdSubmission,
+    vrhpShareLink,
     wimfovPage,
     wimfovPoints,
     wimfovResultId,
@@ -31,7 +32,6 @@ import {
 
 const atlasFields = issueFieldsOf(atlasSubmission)
 const fieldsWith = (changes: Partial<IssueFields>): IssueFields => ({ ...atlasFields, ...changes })
-const vrhpShareLink = `https://vrheadsetpicker.example/measure-your-fov/results?results=${encodeVrhpPayload()}`
 const typedEyes = JSON.stringify({
     left: { 'left': 55, 'right': 42, 'up': 43, 'down': 53.9, 'down-left': 59 },
     right: { 'left': 41.5, 'right': 54.3, 'up': 44.2, 'down': 52.5, 'up-right': 52 },
@@ -84,7 +84,7 @@ describe('readIssueForm', () => {
 })
 
 describe('round trips through the issue body', () => {
-    const vrhpFromLink = parsed(fieldsWith({ tool: 'vrhp', measure: vrhpShareLink }))
+    const vrhpFromLink = parsed(fieldsWith({ tool: 'vrhp', measure: vrhpShareLink() }))
     const wimfovPasted = parsed(fieldsWith({ tool: 'wimfov', measure: wimfovPoints }))
     const wimfovLinked = parsed(
         fieldsWith({ tool: 'wimfov', measure: '', 'wimfov-link': wimfovResultLink(wimfovResultId) }),
@@ -194,7 +194,7 @@ describe('submissionFromFields', () => {
         ['testhmd-out-of-range', { tool: 'testhmd', measure: '{"horizontal":104,"vertical":361}' }],
         ['vrhp-too-short', { tool: 'vrhp', measure: 'AAAA' }],
         ['vrhp-angle-out-of-range', { tool: 'vrhp', measure: encodeVrhpPayload({ angles: [90, ...beyondAngles.slice(1)] }) }],
-        ['wimfov-link-wrong-tool', { tool: 'vrhp', measure: vrhpShareLink, 'wimfov-link': wimfovLink }],
+        ['wimfov-link-wrong-tool', { tool: 'vrhp', measure: vrhpShareLink(), 'wimfov-link': wimfovLink }],
         ['wimfov-link-not-read-only', { tool: 'wimfov', 'wimfov-link': `${wimfovLink}&edit=1` }],
         ['wimfov-page-unavailable', { tool: 'wimfov', 'wimfov-link': wimfovLink }],
         ['wimfov-points-invalid', { tool: 'wimfov', measure: '1,2,3' }],

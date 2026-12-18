@@ -4,6 +4,7 @@ import type { IssueFields } from '../../src/lib/issueForm'
 import { measureFieldsOf } from '../../src/lib/issueMeasure'
 import type { Submission } from '../../src/lib/submission'
 import { savedIssueMeasure } from '../../src/lib/measureDraft'
+import { vrhpResultsPage } from '../../src/lib/vrhpLink'
 
 export interface PayloadParts {
     version?: number
@@ -57,6 +58,9 @@ export function encodeVrhpPayload({
 
     return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
+
+/** A VR Headset Picker share link carrying `encodeVrhpPayload(parts)`. */
+export const vrhpShareLink = (parts: PayloadParts = {}): string => `${vrhpResultsPage}?results=${encodeVrhpPayload(parts)}`
 
 /** The first 16 values of a WIMFOV eye, in WIMFOV's raw order. */
 export const wimfovLeftRaw = [38, 50, 50, 40, 44, 51, 46, 36, 41, 47, 51, 51, 48, 43, 38, 37]

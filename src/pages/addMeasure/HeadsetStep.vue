@@ -16,7 +16,7 @@ const message = computed(() => headsetNameProblemWords(messages.addMeasure, head
 const prefilled = computed(() => draft.tool === 'vrhp' && draft.prefilledFrom !== '' && draft.headset !== '')
 
 function onBrandChange(event: Event): void {
-    Object.assign(draft, withBrand(draft, (event.target as HTMLSelectElement).value))
+    Object.assign(draft, withBrand((event.target as HTMLSelectElement).value))
 }
 </script>
 

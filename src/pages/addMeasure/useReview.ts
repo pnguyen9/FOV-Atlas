@@ -8,7 +8,7 @@ import { computed, inject, ref, type ComputedRef, type Ref } from 'vue'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { otherHeadset } from '../../lib/headsets.ts'
 import { renderIssueBody } from '../../lib/issueForm.ts'
-import { issueOf, keptMeasureOf, type IssueResult, type KeptMeasureResult, type MeasureDraft } from '../../lib/measureDraft.ts'
+import { draftOutcome, type IssueResult, type KeptMeasureResult, type MeasureDraft } from '../../lib/measureDraft.ts'
 import { useLocalMeasures } from '../../state/localMeasures.ts'
 import { startOverKey } from './draftContext.ts'
 import { issueProblemWords } from './draftProblemWords.ts'
@@ -36,8 +36,9 @@ export interface Review {
 export function useReview(draft: MeasureDraft): Review {
     const messages = useMessages()
     const words = messages.addMeasure.review
-    const issue = computed(() => issueOf(draft))
-    const kept = computed(() => keptMeasureOf(draft))
+    const outcome = computed(() => draftOutcome(draft))
+    const issue = computed(() => outcome.value.issue)
+    const kept = computed(() => outcome.value.kept)
     const { addLocalMeasure, compareLocalMeasure } = useLocalMeasures()
     const added = ref<number | null>(null)
     const readsWimfovLater = computed(() => issue.value.ok && issue.value.fields['wimfov-link'] !== '')
