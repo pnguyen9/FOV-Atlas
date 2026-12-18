@@ -26,9 +26,14 @@ const platformBan = layerBan(
     'platform',
     'Reach the browser with `useMeasureBrowser()` or `usePageBrowser()` from src/state; only src/main.ts binds src/platform.',
 )
+// The headset catalogue is read through src/lib, and by the pages that show it.
+const dataBan = layerBan('data', 'Read the headset catalogue through src/lib; only src/lib and the pages import src/data.')
+const libBan = layerBan('lib', 'src/data is plain data and imports nothing.')
+// The message compiler and its parser run at build time, in scripts/; the app reads the messages it writes to src/i18n/generated.
+const compileBan = layerBan('compile', 'The message compiler runs at build time; import the generated messages from src/i18n/generated.')
+const frameworkBan = (message) => ({ pattern: { group: ['vue', '@vue/*'], message }, source: '^(vue|@vue[/].*)$', message })
 // The library is plain TypeScript; reactivity and lifecycle hooks belong in src/state or a presenter.
-const vueMessage = 'src/lib is framework free; put reactive code in src/state or a presenter.'
-const vueBan = { pattern: { group: ['vue', '@vue/*'], message: vueMessage }, source: '^(vue|@vue[/].*)$', message: vueMessage }
+const vueBan = frameworkBan('src/lib is framework free; put reactive code in src/state or a presenter.')
 
 // Components and pages read data through the injected `useDataSource()`, so tests can serve it from memory.
 const dataSourceImport = {
@@ -98,6 +103,9 @@ const libClockProperties = [
 const libClockSyntax = [{ selector: "NewExpression[callee.name='Date'][arguments.length=0]", message: libClockMessage }]
 const browserGlobals = (message) => browserGlobalNames.map((name) => ({ name, message }))
 const libGlobals = browserGlobals('src/lib is pure; take the browser object as a parameter and bind it in src/main.ts.')
+// The state and the messages reach the browser through seams src/main.ts binds, so tests can fake them.
+const seamGlobals = browserGlobals('Take the browser object as a parameter or through an injected seam, and bind it in src/main.ts.')
+const dataGlobals = browserGlobals('src/data is plain data.')
 // Views reach the browser through seams the app roots bind, so tests can fake every side effect.
 const viewGlobals = browserGlobals(
     'Reach the browser through `useNavigate()`, `usePageBrowser()` or `useMeasureBrowser()` from src/state, which the app roots bind; a template ref covers focus, measuring and scrolling.',
@@ -105,7 +113,7 @@ const viewGlobals = browserGlobals(
 
 /** The rules of a view folder: its layer bans, and data and the browser reached only through what the app roots provide. */
 const viewRules = (bans) => ({
-    ...importRules(bans, { extraPatterns: [dataSourceImport] }),
+    ...importRules([...bans, compileBan], { extraPatterns: [dataSourceImport] }),
     'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals],
 })
 
@@ -197,8 +205,15 @@ export default defineConfigWithVueTs(
         },
     },
     {
-        // Dependencies point inward: pages → components → state → lib. src/i18n sits beside state and
-        // src/platform beside the app root, the one place that binds it.
+        // Dependencies point inward: pages → components → state → lib → data. src/i18n sits beside
+        // state and src/platform beside the app root, the one place that binds it.
+        files: ['src/data/**'],
+        rules: {
+            ...importRules([pagesBan, componentsBan, stateBan, i18nBan, platformBan, libBan, frameworkBan('src/data is plain data.')]),
+            'no-restricted-globals': ['error', fetchGlobal, ...dataGlobals],
+        },
+    },
+    {
         files: ['src/lib/**'],
         rules: {
             ...importRules([pagesBan, componentsBan, stateBan, i18nBan, platformBan, vueBan], { extraSyntax: libClockSyntax }),
@@ -208,12 +223,15 @@ export default defineConfigWithVueTs(
     },
     {
         files: ['src/state/**'],
-        rules: importRules([pagesBan, componentsBan, i18nBan, platformBan]),
+        rules: {
+            ...importRules([pagesBan, componentsBan, i18nBan, platformBan, dataBan]),
+            'no-restricted-globals': ['error', fetchGlobal, ...seamGlobals],
+        },
     },
     {
         files: ['src/platform/**'],
         rules: {
-            ...importRules([pagesBan, componentsBan, stateBan, i18nBan]),
+            ...importRules([pagesBan, componentsBan, stateBan, i18nBan, dataBan]),
             // The adapters implement interfaces src/lib declares and call none of its code, so domain logic never hides in an adapter.
             '@typescript-eslint/no-restricted-imports': [
                 'error',
@@ -223,11 +241,22 @@ export default defineConfigWithVueTs(
     },
     {
         files: ['src/i18n/**'],
-        rules: importRules([pagesBan, componentsBan, stateBan, platformBan]),
+        ignores: ['src/i18n/compile/**'],
+        rules: {
+            ...importRules([pagesBan, componentsBan, stateBan, platformBan, dataBan, compileBan]),
+            'no-restricted-globals': ['error', fetchGlobal, ...seamGlobals],
+        },
+    },
+    {
+        files: ['src/i18n/compile/**'],
+        rules: {
+            ...importRules([pagesBan, componentsBan, stateBan, platformBan, dataBan]),
+            'no-restricted-globals': ['error', fetchGlobal, ...seamGlobals],
+        },
     },
     {
         files: ['src/components/**'],
-        rules: viewRules([pagesBan, platformBan]),
+        rules: viewRules([pagesBan, platformBan, dataBan]),
     },
     {
         files: ['src/pages/**'],
