@@ -21,7 +21,7 @@ const measureBrowser: MeasureBrowser = {
     answerModeStorage: () => browserStorage(window),
 }
 
-// The one place the site reaches the page's address, scrolling, the clipboard, downloads and page-wide key presses.
+// The one place the site reaches the page's address and hash, scrolling, the clipboard, downloads and page-wide key presses.
 const pageBrowser: PageBrowser = browserPage(window)
 
 // The one place the site chooses the visitor's language: every page and component reads these messages.

@@ -2,22 +2,12 @@
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
-import { hashNavigate, useHashRoute, type HashSource } from '../../src/state/route'
+import { hashNavigate, useHashRoute } from '../../src/state/route'
+import { fakeAddressBar } from './visitState'
 
 describe('useHashRoute', () => {
-    function fakeSource(hash: string): HashSource & { listeners: Set<() => void>; location: { hash: string } } {
-        const listeners = new Set<() => void>()
-
-        return {
-            location: { hash },
-            listeners,
-            addEventListener: (_type, listener) => listeners.add(listener),
-            removeEventListener: (_type, listener) => listeners.delete(listener),
-        }
-    }
-
     it('follows the hash until the component unmounts', async () => {
-        const source = fakeSource('#method')
+        const source = fakeAddressBar('#method')
         const Probe = defineComponent({
             setup() {
                 const route = useHashRoute(source)
@@ -28,19 +18,17 @@ describe('useHashRoute', () => {
         const wrapper = mount(Probe)
 
         expect(wrapper.text()).toBe('method')
-        source.location.hash = '#compare'
-
-        for (const listener of source.listeners) listener()
+        source.setHash('#compare')
         await nextTick()
         expect(wrapper.text()).toBe('compare')
         wrapper.unmount()
-        expect(source.listeners.size).toBe(0)
+        expect(source.listenerCount()).toBe(0)
     })
 
     it('navigates by writing the route into the hash', () => {
-        const source = fakeSource('#home')
+        const source = fakeAddressBar('#home')
 
         hashNavigate(source)({ page: 'headset', headset: 'valve-index' })
-        expect(source.location.hash).toBe('#headset/valve-index')
+        expect(source.hash()).toBe('#headset/valve-index')
     })
 })

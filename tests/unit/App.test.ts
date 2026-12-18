@@ -7,7 +7,7 @@ import { testHmdSubmission } from './fixtures'
 import { providedFiles, serveSite, type ServedSite } from './serveSite'
 import { siteFiles } from './siteFixtures'
 import { buttonNamed } from './pageQueries'
-import { providedMeasureBrowser, providedMessages, providedPageBrowser } from './visitState'
+import { fakeAddressBar, providedMeasureBrowser, providedMessages, providedPageBrowser } from './visitState'
 
 /** Waits for the page to load: some pages are loaded only when first opened. */
 async function settled(): Promise<void> {
@@ -16,28 +16,34 @@ async function settled(): Promise<void> {
     await flushPromises()
 }
 
-async function goTo(hash: string): Promise<void> {
-    window.location.hash = hash
-    window.dispatchEvent(new HashChangeEvent('hashchange'))
-    await settled()
-}
-
 describe('App', () => {
     let scrollToTop = vi.fn()
+    let addressBar = fakeAddressBar()
     let site: ServedSite
 
     beforeEach(() => {
-        window.location.hash = ''
         scrollToTop = vi.fn()
+        addressBar = fakeAddressBar()
         site = serveSite()
     })
+
+    /** Opens the page `hash` names, as following a link to it would. */
+    async function goTo(hash: string): Promise<void> {
+        addressBar.setHash(hash)
+        await settled()
+    }
     afterEach(() => {
         vi.restoreAllMocks()
     })
 
     /** Mounts the app as `main.ts` does, with the site's files served by `site`. */
     function mountApp(options: { attachTo?: HTMLElement } = {}): VueWrapper {
-        const provide = { ...providedMessages, ...providedFiles(site.publishedFiles), ...providedMeasureBrowser(), ...providedPageBrowser({ scrollToTop }) }
+        const provide = {
+            ...providedMessages,
+            ...providedFiles(site.publishedFiles),
+            ...providedMeasureBrowser(),
+            ...providedPageBrowser({ scrollToTop, ...addressBar }),
+        }
 
         return mount(App, { ...options, global: { provide } })
     }
@@ -79,7 +85,7 @@ describe('App', () => {
         ;(radar.element as HTMLButtonElement).focus()
         await radar.trigger('click')
         await settled()
-        expect(window.location.hash).toBe('#compare/radar')
+        expect(addressBar.hash()).toBe('#compare/radar')
         expect(scrollToTop).not.toHaveBeenCalled()
         expect(document.activeElement).toBe(radar.element)
         wrapper.unmount()

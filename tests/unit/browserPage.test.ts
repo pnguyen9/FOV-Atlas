@@ -2,16 +2,20 @@
 import { describe, expect, it, vi } from 'vitest'
 import { browserPage, type PageWindow } from '../../src/platform/browserPage'
 
-/** A window with `clipboard`, whose object URLs are watched (jsdom has none) and whose keys `press` presses. */
+/** A window with `clipboard`, whose object URLs are watched (jsdom has none) and whose keys `press` presses; its hash never changes. */
 function fakeWindow(clipboard?: PageWindow['navigator']['clipboard']) {
     const keyListeners = new Set<(event: KeyboardEvent) => void>()
 
     return {
-        location: { href: 'https://example.org/FOV-Atlas/#submit' },
+        location: { href: 'https://example.org/FOV-Atlas/#submit', hash: '#submit' },
         navigator: clipboard === undefined ? {} : { clipboard },
         URL: { createObjectURL: vi.fn<(blob: Blob) => string>(() => 'blob:file'), revokeObjectURL: vi.fn<(url: string) => void>() },
-        addEventListener: (_type: 'keydown', listener: (event: KeyboardEvent) => void) => keyListeners.add(listener),
-        removeEventListener: (_type: 'keydown', listener: (event: KeyboardEvent) => void) => keyListeners.delete(listener),
+        addEventListener: (type: 'keydown' | 'hashchange', listener: (event: KeyboardEvent) => void) => {
+            if (type === 'keydown') keyListeners.add(listener)
+        },
+        removeEventListener: (type: 'keydown' | 'hashchange', listener: (event: KeyboardEvent) => void) => {
+            if (type === 'keydown') keyListeners.delete(listener)
+        },
         scrollTo: vi.fn<(left: number, top: number) => void>(),
         press: (key: string) => {
             for (const listener of keyListeners) listener(new KeyboardEvent('keydown', { key }))
@@ -23,6 +27,20 @@ describe('browserPage', () => {
     it("reads the page's address from the window", () => {
         expect(browserPage(window).pageUrl()).toBe(window.location.href)
         expect(browserPage(fakeWindow()).pageUrl()).toBe('https://example.org/FOV-Atlas/#submit')
+    })
+
+    it("follows the window's hash until told to stop", async () => {
+        const page = browserPage(window)
+        const changed = new Promise<string>((resolve) => {
+            const stop = page.onHashChange(() => {
+                stop()
+                resolve(page.hash())
+            })
+        })
+
+        page.setHash('#compare')
+        expect(await changed).toBe('#compare')
+        expect(window.location.hash).toBe('#compare')
     })
 
     it('copies to the clipboard, failing as it does', async () => {

@@ -26,9 +26,9 @@ provideCompareState(compareState)
 provideLocalMeasures(createLocalMeasures(compareState))
 provideContributorState(createContributorState())
 
-const route = useHashRoute(window)
+const route = useHashRoute(pageBrowser)
 
-provideNavigate(hashNavigate(window))
+provideNavigate(hashNavigate(pageBrowser))
 const currentNavigation = computed(() => navigationPageOf(route.value))
 const main = useTemplateRef<HTMLElement>('main')
 

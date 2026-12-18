@@ -9,7 +9,7 @@ import { contributorStateKey, createContributorState, type ContributorChoices } 
 import { createLocalMeasures, localMeasuresKey, type LocalMeasures } from '../../src/state/localMeasures'
 import { measureBrowserKey, type MeasureBrowser } from '../../src/state/measureBrowser'
 import { pageBrowserKey, type PageBrowser } from '../../src/state/pageBrowser'
-import { navigateKey, type Navigate } from '../../src/state/route'
+import { navigateKey, type HashSource, type Navigate } from '../../src/state/route'
 import { providedFiles } from './serveSite'
 
 /** The messages `main.ts` provides to the app, for `mount`'s `global.provide`. */
@@ -95,10 +95,31 @@ export const providedMeasureBrowser = (browser: Partial<MeasureBrowser> = {}): R
     } satisfies MeasureBrowser,
 })
 
+/** An address bar showing `hash`, which tells its listeners when `setHash` changes it, as a browser does. */
+export function fakeAddressBar(hash = ''): HashSource & { readonly listenerCount: () => number } {
+    let current = hash
+    const listeners = new Set<() => void>()
+
+    return {
+        hash: () => current,
+        setHash: (next) => {
+            if (next === current) return
+            current = next
+
+            for (const listener of [...listeners]) listener()
+        },
+        onHashChange: (listener) => {
+            listeners.add(listener)
+            return () => listeners.delete(listener)
+        },
+        listenerCount: () => listeners.size,
+    }
+}
+
 /**
  * What the pages reach in the browser, for `mount`'s `global.provide`: by default a page at
  * `https://example.org/FOV-Atlas/#submit` whose clipboard takes any text, whose files are all at
- * `blob:measure`, and where no key is ever pressed.
+ * `blob:measure`, where no key is ever pressed, and whose address bar `fakeAddressBar` keeps.
  */
 export const providedPageBrowser = (browser: Partial<PageBrowser> = {}): Record<symbol, unknown> => ({
     [pageBrowserKey as symbol]: {
@@ -108,6 +129,7 @@ export const providedPageBrowser = (browser: Partial<PageBrowser> = {}): Record<
         releaseFileUrl: () => undefined,
         onKeyDown: () => () => undefined,
         scrollToTop: () => undefined,
+        ...fakeAddressBar(),
         ...browser,
     } satisfies PageBrowser,
 })

@@ -42,7 +42,7 @@ its line names; `eslint.config.js` holds the exact bans and messages, dynamic `i
   measuring and scrolling.
 - **Composition roots:** `src/main.ts` binds `fetch`, WebXR and storage (`platform/browserXr` as a
   lazy chunk), the page browser and the messages; `src/App.vue` creates and provides the per-visit
-  state and navigation over `window`'s hash.
+  state and navigation over the page browser's hash.
 - **Tests** build the roots' state with `tests/unit/visitState.ts` (`freshVisitState` and its
   `navigated`, `runInVisit` for a presenter, `providedMessages`, `providedMeasureBrowser`,
   `providedPageBrowser`) and serve files with `serveSite`; never a stubbed `fetch` or `vi.mock`.
