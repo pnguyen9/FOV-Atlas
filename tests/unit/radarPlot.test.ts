@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import type { ChartCurve, ChartOutline } from '../../src/components/radar/radarDrawing'
 import {
     chartReachOf,

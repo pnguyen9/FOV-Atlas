@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import type { SetupProblem } from '../../src/lib/measureDraft'
 import { headsetNameProblemWords, issueProblemWords, setupProblemsWords, valuesProblemWords } from '../../src/pages/addMeasure/draftProblemWords'
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { useMessages } from '../../src/i18n/useMessages'
 import { emptyIndex } from '../../src/lib/storeSchema'
 import { useCompareState } from '../../src/state/compareState'

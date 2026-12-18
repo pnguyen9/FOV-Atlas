@@ -1,7 +1,8 @@
 import { createApp } from 'vue'
 import { rootComponent } from './rootComponent.ts'
-import { messages } from './i18n/generated/en.ts'
-import { messagesKey } from './i18n/useMessages.ts'
+import { messages, pageSectionLoaders } from './i18n/generated/en.ts'
+import { createPageMessages } from './i18n/pageMessages.ts'
+import { loadPageMessagesKey, messagesKey } from './i18n/useMessages.ts'
 import { browserPage } from './platform/browserPage.ts'
 import { browserStorage } from './platform/browserStorage.ts'
 import { createPublishedFiles } from './lib/publishedFiles.ts'
@@ -24,9 +25,13 @@ const measureBrowser: MeasureBrowser = {
 // The one place the site reaches the page's address and hash, scrolling, the clipboard, downloads and page-wide key presses.
 const pageBrowser: PageBrowser = browserPage(window)
 
-// The one place the site chooses the visitor's language: every page and component reads these messages.
+// The one place the site chooses the visitor's language: every page and component reads these
+// messages, and the larger sections load with the pages that read them.
+const pageMessages = createPageMessages(messages, pageSectionLoaders)
+
 createApp(rootComponent(window))
-    .provide(messagesKey, messages)
+    .provide(messagesKey, pageMessages.messages)
+    .provide(loadPageMessagesKey, pageMessages.loadFor)
     .provide(publishedFilesKey, publishedFiles)
     .provide(measureBrowserKey, measureBrowser)
     .provide(pageBrowserKey, pageBrowser)

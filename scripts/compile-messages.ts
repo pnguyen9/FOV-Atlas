@@ -6,10 +6,11 @@
  */
 
 import { compileMessages } from '../src/i18n/compile/compileMessages.ts'
+import { sectionsLoadedByPages } from '../src/i18n/pageSections.ts'
 import { readMessageSources, sourceLanguage, writeGeneratedModules } from './messageFiles.ts'
 
 const root = process.cwd()
-const compiled = compileMessages(readMessageSources(root), sourceLanguage)
+const compiled = compileMessages(readMessageSources(root), sourceLanguage, sectionsLoadedByPages)
 
 if (compiled.ok) {
     writeGeneratedModules(root, compiled.value)

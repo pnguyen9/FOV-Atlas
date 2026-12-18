@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { emptyDraft } from '../../src/lib/measureDraft'
 import { summaryRows } from '../../src/pages/addMeasure/reviewSummary'
 

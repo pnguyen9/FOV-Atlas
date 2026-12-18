@@ -1200,3 +1200,12 @@ export interface Messages {
         }
     }
 }
+
+/** The sections that load with the pages that read them, as src/i18n/pageSections.ts lists them. */
+export type PageSection = 'addMeasure' | 'renderedAverage' | 'radar' | 'measureList' | 'compare' | 'headsetPage' | 'measure' | 'howItWorks' | 'howToolsMeasure'
+
+/** The messages that load with the site. */
+export type SharedMessages = Omit<Messages, PageSection>
+
+/** Loads each page section, from the module it compiles to. */
+export type PageSectionLoaders = { readonly [Section in PageSection]: () => Promise<Messages[Section]> }

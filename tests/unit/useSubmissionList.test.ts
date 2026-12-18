@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { shallowRef } from 'vue'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { useSubmissionList, type SubmissionList } from '../../src/pages/measures/useSubmissionList'
 import type { ListedEntry } from '../../src/lib/storeSchema'
 import { vrhpBeyond, vrhpBeyondDeepSet, vrhpBeyondThird } from './siteFixtures'

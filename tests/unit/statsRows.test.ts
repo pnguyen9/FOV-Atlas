@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { directionRowsOf, figureRowsOf, renderedAverageRowsOf } from '../../src/pages/headset/statsRows'
 import type { RenderedAverage } from '../../src/lib/renderedAverage'
 import { formatVersion, type CellStats } from '../../src/lib/storeSchema'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 
 /** Two measures of 50° and 54°: mean 52°, spread 2°. */
 const twoMeasures = { count: 2, sum: 104, sumsq: 50 * 50 + 54 * 54, max: 54 }

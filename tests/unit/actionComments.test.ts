@@ -10,7 +10,7 @@ import {
     withdrawnComment,
 } from '../../src/lib/actionComments'
 import { renderedValueNames, type RenderedDifference, type RenderedValueName } from '../../src/lib/renderedAverage'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { wordsFor } from '../../src/i18n/messages'
 import { atlasSubmission } from './fixtures'
 

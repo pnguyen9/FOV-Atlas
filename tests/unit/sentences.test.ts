@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readMessageFile } from '../../src/i18n/compile/messageFile'
 import { parseMessage, pluralCategoriesOf, type MessagePart } from '../../src/i18n/compile/messageSyntax'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { aroundValue, aroundValues, dotLabel, headsetLines, leftOutSentence } from '../../src/i18n/sentences'
 import { readMessageSources } from '../../scripts/messageFiles'
 

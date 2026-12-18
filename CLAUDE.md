@@ -57,6 +57,9 @@ its line names; `eslint.config.js` holds the exact bans and messages, dynamic `i
   through `LinkInMessage.vue`, or with `styledMessage` (each value bold, code or a link) through
   `StyledMessage.vue`, and add the message and parameter to `cutMessages` in
   `tests/unit/sentences.test.ts`.
+  The larger sections load with the pages that read them: `src/i18n/pageSections.ts` lists them
+  per page, App.vue waits for them before showing the page, and `tests/unit/pageSections.test.ts`
+  walks the imports to keep the lists exact. Tests read every section from `tests/unit/allMessages.ts`.
 
 ## Rules
 

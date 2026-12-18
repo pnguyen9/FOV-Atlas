@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, expectTypeOf, it } from 'vitest'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { wordsFor, type Messages } from '../../src/i18n/messages'
 import type { AnswerMode } from '../../src/lib/answerTargets'
 import type { CornerMaskReport } from '../../src/lib/ceiling'

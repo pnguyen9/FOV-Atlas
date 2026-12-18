@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { sortAfterClick, sortRowsBy, unsorted } from '../../src/lib/listSort'
 import type { ListedEntry } from '../../src/lib/storeSchema'
 import type { Submission } from '../../src/lib/submission'

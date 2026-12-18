@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue'
-import { useMessages } from './i18n/useMessages.ts'
+import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch, type Component } from 'vue'
+import type { PageWithSections } from './i18n/pageSections.ts'
+import { useLoadPageMessages, useMessages } from './i18n/useMessages.ts'
 import { navigation, navigationPageOf, pageKeyOf, routeHref } from './lib/hashRoute.ts'
 import HomePage from './pages/HomePage.vue'
-import HowItWorksPage from './pages/HowItWorksPage.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
 import { createCompareState, provideCompareState } from './state/compareState.ts'
 import { createContributorState, provideContributorState } from './state/contributorState.ts'
@@ -11,16 +11,24 @@ import { createLocalMeasures, provideLocalMeasures } from './state/localMeasures
 import { usePageBrowser } from './state/pageBrowser.ts'
 import { hashNavigate, provideNavigate, useHashRoute } from './state/route.ts'
 
-// The pages that measure, add or compare, and the long read on how the tools measure, load when
-// first opened, so the home page doesn't wait for them.
-const AddMeasurePage = defineAsyncComponent(() => import('./pages/AddMeasurePage.vue'))
-const ComparePage = defineAsyncComponent(() => import('./pages/ComparePage.vue'))
-const ContributorPage = defineAsyncComponent(() => import('./pages/ContributorPage.vue'))
-const HeadsetPage = defineAsyncComponent(() => import('./pages/HeadsetPage.vue'))
-const HowToolsMeasurePage = defineAsyncComponent(() => import('./pages/HowToolsMeasurePage.vue'))
-const MeasurePage = defineAsyncComponent(() => import('./pages/MeasurePage.vue'))
-
 const messages = useMessages()
+const loadPageMessages = useLoadPageMessages()
+
+/** A page that loads when first opened, together with its message sections, so the home page doesn't wait for it. */
+const loadedWhenOpened = (page: PageWithSections, loadComponent: () => Promise<{ default: Component }>) =>
+    defineAsyncComponent(async () => {
+        const [module] = await Promise.all([loadComponent(), loadPageMessages(page)])
+
+        return module
+    })
+
+const AddMeasurePage = loadedWhenOpened('submit', () => import('./pages/AddMeasurePage.vue'))
+const ComparePage = loadedWhenOpened('compare', () => import('./pages/ComparePage.vue'))
+const ContributorPage = loadedWhenOpened('contributor', () => import('./pages/ContributorPage.vue'))
+const HeadsetPage = loadedWhenOpened('headset', () => import('./pages/HeadsetPage.vue'))
+const HowItWorksPage = loadedWhenOpened('method', () => import('./pages/HowItWorksPage.vue'))
+const HowToolsMeasurePage = loadedWhenOpened('tools', () => import('./pages/HowToolsMeasurePage.vue'))
+const MeasurePage = loadedWhenOpened('measure', () => import('./pages/MeasurePage.vue'))
 const pageBrowser = usePageBrowser()
 const compareState = createCompareState()
 

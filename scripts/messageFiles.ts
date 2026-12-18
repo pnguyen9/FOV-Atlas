@@ -3,8 +3,8 @@
  * shared by `npm run messages` and the test that checks the committed modules are up to date.
  */
 
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import type { GeneratedModule, MessageSource } from '../src/i18n/compile/compileMessages.ts'
 
 /** The language whose file sets the keys, the parameters and the `Messages` type. */
@@ -31,10 +31,16 @@ export function readMessageSources(root: string): MessageSource[] {
         })
 }
 
+/** The generated files' paths inside `directory`, those in a language's folder included. */
+const generatedFileNames = (directory: string): string[] =>
+    readdirSync(directory, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => join(entry.parentPath, entry.name).slice(directory.length + 1))
+
 export function readGeneratedModules(root: string): GeneratedModule[] {
     const directory = join(root, generatedDirectory)
 
-    return readdirSync(directory)
+    return generatedFileNames(directory)
         .map((fileName) => ({ fileName, content: readFileSync(join(directory, fileName), 'utf8') }))
         .sort(byFileName)
 }
@@ -44,10 +50,13 @@ export function writeGeneratedModules(root: string, modules: readonly GeneratedM
     const directory = join(root, generatedDirectory)
     const written = new Set(modules.map((module) => module.fileName))
 
-    for (const fileName of readdirSync(directory)) {
+    for (const fileName of generatedFileNames(directory)) {
         if (!written.has(fileName)) rmSync(join(directory, fileName))
     }
 
-    for (const { fileName, content } of modules) writeFileSync(join(directory, fileName), content)
+    for (const { fileName, content } of modules) {
+        mkdirSync(dirname(join(directory, fileName)), { recursive: true })
+        writeFileSync(join(directory, fileName), content)
+    }
 }
 /* eslint-enable security/detect-non-literal-fs-filename */

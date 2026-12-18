@@ -6,7 +6,7 @@
  * site itself only imports the generated modules.
  */
 
-import { languageModule, typeModule } from './emitMessages.ts'
+import { languageModule, sectionModules, typeModule, typeModuleName, type GeneratedModule } from './emitMessages.ts'
 import { readMessageFile, type Checked, type MessageFile } from './messageFile.ts'
 import { parseMessage, pluralCategoriesOf, type MessagePart, type ParameterKind, type ParsedMessage } from './messageSyntax.ts'
 
@@ -16,13 +16,7 @@ export interface MessageSource {
     readonly text: string
 }
 
-export interface GeneratedModule {
-    /** The file name inside the generated directory, such as `en.ts`. */
-    readonly fileName: string
-    readonly content: string
-}
-
-export const typeModuleName = 'messageTypes.ts'
+export { typeModuleName, type GeneratedModule }
 
 const sameKind = (source: ParameterKind, translated: ParameterKind): boolean =>
     source.kind === translated.kind &&
@@ -114,8 +108,12 @@ function translationProblems(file: MessageFile, translated: ReadonlyMap<string, 
     return problems
 }
 
-/** The generated modules for `sources`, the file of `sourceLanguage` among them, or every problem found. */
-export function compileMessages(sources: readonly MessageSource[], sourceLanguage: string): Checked<GeneratedModule[]> {
+/**
+ * The generated modules for `sources`, the file of `sourceLanguage` among them, or every problem
+ * found. Each of `pageSections`, a top-level group of the source language, compiles to a module
+ * of its own per language.
+ */
+export function compileMessages(sources: readonly MessageSource[], sourceLanguage: string, pageSections: readonly string[]): Checked<GeneratedModule[]> {
     const problems: string[] = []
     const files: MessageFile[] = []
 
@@ -137,7 +135,15 @@ export function compileMessages(sources: readonly MessageSource[], sourceLanguag
     }
 
     const source = parsedMessages(sourceFile, problems)
-    const modules: GeneratedModule[] = [{ fileName: typeModuleName, content: typeModule(sourceFile.path, source, sourceFile.descriptions) }]
+    const groups = new Set([...source.keys()].flatMap((key) => (key.includes('.') ? key.split('.').slice(0, 1) : [])))
+
+    for (const section of pageSections) {
+        if (!groups.has(section)) problems.push(`${sourceFile.path} has no group "${section}" for a page to load`)
+    }
+    const sectionsInFileOrder = [...groups].filter((group) => pageSections.includes(group))
+    const modules: GeneratedModule[] = [
+        { fileName: typeModuleName, content: typeModule(sourceFile.path, source, sourceFile.descriptions, sectionsInFileOrder) },
+    ]
 
     for (const file of files) {
         const translated = file === sourceFile ? source : parsedMessages(file, problems)
@@ -149,7 +155,10 @@ export function compileMessages(sources: readonly MessageSource[], sourceLanguag
             return message === undefined ? [] : [[key, message] as const]
         }))
 
-        modules.push({ fileName: `${file.language}.ts`, content: languageModule(file.path, file.language, ordered) })
+        modules.push(
+            { fileName: `${file.language}.ts`, content: languageModule(file.path, file.language, ordered, pageSections) },
+            ...sectionModules(file.path, file.language, ordered, pageSections),
+        )
     }
     return problems.length > 0 ? { ok: false, problems } : { ok: true, value: modules }
 }

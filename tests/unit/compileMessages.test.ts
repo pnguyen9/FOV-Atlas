@@ -24,27 +24,29 @@ const french = {
 }
 const source = (path: string, messages: object): MessageSource => ({ path, text: JSON.stringify(messages) })
 
-const compiled = (sources: readonly MessageSource[]): GeneratedModule[] => {
-    const result = compileMessages(sources, 'en')
+const compiled = (sources: readonly MessageSource[], pageSections: readonly string[] = []): GeneratedModule[] => {
+    const result = compileMessages(sources, 'en', pageSections)
 
     if (!result.ok) throw new Error(result.problems.join('\n'))
     return result.value
 }
-const problemsOf = (sources: readonly MessageSource[]): readonly string[] => {
-    const result = compileMessages(sources, 'en')
+const problemsOf = (sources: readonly MessageSource[], pageSections: readonly string[] = []): readonly string[] => {
+    const result = compileMessages(sources, 'en', pageSections)
 
     return result.ok ? [] : result.problems
 }
 
-/** Runs a generated language module, which is plain JavaScript once its imports and its one type annotation are gone. */
-function loadedMessages(content: string): Record<string, unknown> {
+/**
+ * Runs a generated language or section module, which is plain JavaScript once its imports and
+ * type annotations are gone, and returns what it exports under `name`.
+ */
+function loadedMessages(content: string, name = 'messages'): Record<string, unknown> {
     const body = content
         .replace(/^import .*$/gm, '')
-        .replace(/: Messages = /, ' = ')
-        .replace('export const messages', 'const messages')
+        .replace(/^export const (\w+): [^=]+ = /gm, 'const $1 = ')
 
     // eslint-disable-next-line @typescript-eslint/no-implied-eval -- runs the generated test module, never site input
-    return new Function('select', 'plural', `${body}\nreturn messages`)(select, plural) as Record<string, unknown>
+    return new Function('select', 'plural', `${body}\nreturn ${name}`)(select, plural) as Record<string, unknown>
 }
 
 describe('compileMessages', () => {
@@ -109,6 +111,34 @@ describe('compileMessages', () => {
 
         expect(frenchWords.area.eye({ eye: 'right' })).toBe('Œil droit')
         expect(frenchWords.area.count({ count: 1, place: 'Boîte' })).toBe('1 fichier dans Boîte')
+    })
+
+    it('compiles each page section to a module of its own, which the language module loads on demand', () => {
+        const pageSource = { ...english, 'notes.title': 'Notes' }
+        const modules = compiled([source('messages/en.json', pageSource), source('messages/fr.json', { ...french, 'notes.title': 'Notes' })], ['area'])
+
+        expect(modules.map((module) => module.fileName)).toEqual([typeModuleName, 'en.ts', 'en/area.ts', 'fr.ts', 'fr/area.ts'])
+        const [types, englishModule, englishArea] = modules
+
+        expect(types?.content).toContain("export type PageSection = 'area'")
+        expect(types?.content).toContain('export type SharedMessages = Omit<Messages, PageSection>')
+        expect(englishModule?.content).toContain("    area: async () => (await import('./en/area.ts')).area,")
+        expect(loadedMessages(englishModule?.content ?? '')).not.toHaveProperty('area')
+        expect(loadedMessages(englishModule?.content ?? '')).toHaveProperty('notes', { title: 'Notes' })
+        expect(englishArea?.content).toContain("import { plural, select } from '../../messageFormat.ts'")
+        expect(englishArea?.content).toContain("import type { Messages } from '../messageTypes.ts'")
+        expect(loadedMessages(englishArea?.content ?? '', 'area')).toHaveProperty('title', 'Files')
+    })
+
+    it('declares no page section when none is listed', () => {
+        const [types, englishModule] = compiled([source('messages/en.json', english)])
+
+        expect(types?.content).toContain('export type PageSection = never')
+        expect(englishModule?.content).toContain('export const pageSectionLoaders: PageSectionLoaders = {}')
+    })
+
+    it('refuses a page section the source language has no group for', () => {
+        expect(problemsOf([source('messages/en.json', english)], ['nothing'])).toEqual(['messages/en.json has no group "nothing" for a page to load'])
     })
 
     it('imports only the runtime a language uses', () => {

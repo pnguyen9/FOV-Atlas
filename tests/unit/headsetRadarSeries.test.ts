@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { headsetRadarSeries, type HeadsetRadarSeriesOptions } from '../../src/pages/headset/headsetRadarSeries'
 import { combineCells, type Combined, type Filters } from '../../src/lib/fovStats'
 import { renderedAverageOf } from '../../src/lib/renderedAverage'

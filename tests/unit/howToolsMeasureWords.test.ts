@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { howToolsMeasureWords } from '../../src/pages/howItWorks/howToolsMeasureWords'
 
 const words = howToolsMeasureWords(messages.howToolsMeasure)

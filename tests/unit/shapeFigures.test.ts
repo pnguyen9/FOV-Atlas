@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { aggregateSeries, measureSeries, type RadarSeries } from '../../src/components/radar/radarSeries'
 import { shapeFigureLines, type ShapeFigureLine, type ShapeFigureOptions } from '../../src/pages/radar/shapeFigures'
 import { useShapeFigures } from '../../src/pages/radar/useShapeFigures'

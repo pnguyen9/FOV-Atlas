@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { compareRadarSeries, type CompareRadarSeriesOptions } from '../../src/pages/compare/compareRadarSeries'
 import type { ChosenMeasure } from '../../src/pages/compare/useTickedMeasureLists'
 import { combineCells, type Combined, type Filters } from '../../src/lib/fovStats'

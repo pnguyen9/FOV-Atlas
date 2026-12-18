@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { contributorColumnsFor, contributorGroupsOf } from '../../src/pages/contributor/contributorGroups'
 import type { ContributorEntry } from '../../src/lib/siteData'
 import { tools, type Submission } from '../../src/lib/submission'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ref, type EffectScope } from 'vue'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { measureSeries, type RadarSeries } from '../../src/components/radar/radarSeries'
 import { useRadarPanel, type RadarPanel } from '../../src/components/radar/useRadarPanel'
 import type { Tool } from '../../src/lib/submission'

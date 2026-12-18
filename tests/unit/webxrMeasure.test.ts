@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { readRenderedViews } from '../../src/lib/renderedViews'
 import { measureAvailability, reportsCornerMask, runMeasure, selectingSource } from '../../src/lib/webxrMeasure'
 import type { XrSystemLike } from '../../src/lib/xrSession'
-import { messages } from '../../src/i18n/generated/en'
+import { messages } from './allMessages'
 import { headsetLines } from '../../src/i18n/sentences'
 import type { MeasureOptions } from '../../src/lib/webxrMeasure'
 import {

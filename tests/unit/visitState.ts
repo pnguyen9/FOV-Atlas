@@ -1,7 +1,6 @@
 import { onTestFinished } from 'vitest'
 import { createApp, effectScope, type App, type EffectScope } from 'vue'
-import { messages } from '../../src/i18n/generated/en'
-import { messagesKey } from '../../src/i18n/useMessages'
+import { loadPageMessagesKey, messagesKey } from '../../src/i18n/useMessages'
 import type { Route } from '../../src/lib/hashRoute'
 import type { PublishedFiles } from '../../src/lib/publishedFiles'
 import { compareStateKey, createCompareState, type CompareState } from '../../src/state/compareState'
@@ -10,10 +9,11 @@ import { createLocalMeasures, localMeasuresKey, type LocalMeasures } from '../..
 import { measureBrowserKey, type MeasureBrowser } from '../../src/state/measureBrowser'
 import { pageBrowserKey, type PageBrowser } from '../../src/state/pageBrowser'
 import { navigateKey, type HashSource, type Navigate } from '../../src/state/route'
+import { messages, pageMessages } from './allMessages'
 import { providedFiles } from './serveSite'
 
 /** The messages `main.ts` provides to the app, for `mount`'s `global.provide`. */
-export const providedMessages: Record<symbol, unknown> = { [messagesKey as symbol]: messages }
+export const providedMessages: Record<symbol, unknown> = { [messagesKey as symbol]: messages, [loadPageMessagesKey as symbol]: pageMessages.loadFor }
 
 /** The state the app root provides, fresh for one test. */
 export interface VisitState {
