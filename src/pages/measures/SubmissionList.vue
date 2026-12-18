@@ -7,7 +7,6 @@
  * visitor's own compare-only measures (see `localMeasures.ts`) say "you" and can be removed. Each
  * header sorts the list by its column, and the header tick box ticks or unticks every row at once.
  */
-import { computed } from 'vue'
 import { swatchClassOf } from '../../components/seriesColour.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import type { Tool } from '../../lib/submission.ts'
@@ -17,13 +16,10 @@ import AttributeCells from './AttributeCells.vue'
 import FigureCells from './FigureCells.vue'
 import IssueLink from './IssueLink.vue'
 import RenderedCell from './RenderedCell.vue'
-import { sortAfterClick, sortRowsBy } from '../../lib/listSort.ts'
 import SortableHeader from '../../components/SortableHeader.vue'
-import { useCompareState } from '../../state/compareState.ts'
 import { useLocalMeasures } from '../../state/localMeasures.ts'
-import { createSubmissionRows, submissionColumnsFor, type SubmissionColumn } from './submissionColumns.ts'
-import type { MeasureNaming } from '../../state/localMeasures.ts'
 import ToolResultLink from './ToolResultLink.vue'
+import { useSubmissionList } from './useSubmissionList.ts'
 
 const props = defineProps<{
     readonly tool: Tool
@@ -34,29 +30,17 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ toggle: [issue: number] }>()
 
-const compareState = useCompareState()
-const messages = useMessages()
-const words = messages.measureList
+const words = useMessages().measureList
 const { removeLocalMeasure } = useLocalMeasures()
-
-const rowsOf = createSubmissionRows()
-const rows = computed(() => rowsOf(props.entries))
-
-const headerColumns = computed(() => submissionColumnsFor(props.tool, messages))
-const sortedRows = computed(() => sortRowsBy(rows.value, headerColumns.value, compareState.measureSort))
-
-function sortBy(column: SubmissionColumn): void {
-    compareState.measureSort = sortAfterClick(compareState.measureSort, column)
-}
-
-const tickedRows = computed(() => sortedRows.value.filter((row) => props.slots.has(row.issue)))
-const tickAllLabel = computed(() => (tickedRows.value.length > 0 ? words.untickAll : words.tickAll))
-const showLabelOf = (naming: MeasureNaming): string => (naming.local ? words.showYours : words.show(naming))
-
-/** Unticks every ticked row, or with none ticked, ticks them from the top until no colour is left. */
-function toggleAll(): void {
-    for (const row of tickedRows.value.length > 0 ? tickedRows.value : sortedRows.value) emit('toggle', row.issue)
-}
+const { headerColumns, sort, sortedRows, sortBy, tickAll, toggleAll, showLabelOf } = useSubmissionList({
+    tool: () => props.tool,
+    entries: () => props.entries,
+    slots: () => props.slots,
+    full: () => props.full,
+    toggle: (issue) => {
+        emit('toggle', issue)
+    },
+})
 </script>
 
 <template>
@@ -71,11 +55,11 @@ function toggleAll(): void {
                         <span class="visually-hidden">{{ words.onRadar }}</span>
                         <input
                             type="checkbox"
-                            :checked="tickedRows.length > 0 && tickedRows.length === rows.length"
-                            :indeterminate="tickedRows.length > 0 && tickedRows.length < rows.length"
-                            :disabled="tickedRows.length === 0 && full"
-                            :aria-label="tickAllLabel"
-                            :title="tickAllLabel"
+                            :checked="tickAll.checked"
+                            :indeterminate="tickAll.indeterminate"
+                            :disabled="tickAll.disabled"
+                            :aria-label="tickAll.label"
+                            :title="tickAll.label"
                             @change="toggleAll"
                         >
                     </th>
@@ -83,7 +67,7 @@ function toggleAll(): void {
                         v-for="column in headerColumns"
                         :key="column.id"
                         :column="column"
-                        :sort="compareState.measureSort"
+                        :sort="sort"
                         @sort="sortBy(column)"
                     />
                 </tr>
