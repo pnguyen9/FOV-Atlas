@@ -14,6 +14,7 @@ import {
     valuesOf,
     vrhpPrefill,
     headsetNameProblem,
+    withBrand,
     type MeasureDraft,
     type SetupProblem,
     type ValuesProblem,
@@ -144,6 +145,23 @@ describe('headset step', () => {
         expect(headsetNameProblem(draftWith({ headset: 'htc-vive', otherHeadsetName: '<b>' }))).toBeNull()
         expect(headsetNameProblem(draftWith({ headset: 'other', otherHeadsetName: '<b>' }))).toEqual({ kind: 'not-plain-text' })
         expect(headsetNameProblem(draftWith({ headset: 'other', otherHeadsetName: 'x'.repeat(81) }))).toEqual({ kind: 'too-long', maximumLength: 80 })
+    })
+
+    it('waits for a model of a brand with several', () => {
+        const chosen = withBrand(draftWith({ brand: 'HTC', headset: 'htc-vive', gaze: 'free' }), 'Meta')
+
+        expect([chosen.brand, chosen.headset, chosen.gaze]).toEqual(['Meta', '', 'free'])
+    })
+
+    it('picks the only model of a brand at once', () => {
+        expect(withBrand(emptyDraft(), 'Apple').headset).toBe('apple-vision-pro')
+    })
+
+    it('takes a model the catalog lacks, its name typed afresh', () => {
+        const chosen = withBrand(draftWith({ brand: 'other', headset: 'other', otherHeadsetName: 'Boba 3' }), 'other')
+
+        expect([chosen.headset, chosen.otherHeadsetName]).toEqual(['other', ''])
+        expect(withBrand(draftWith({ headset: 'other', otherHeadsetName: 'Boba 3' }), 'HTC').otherHeadsetName).toBe('')
     })
 })
 

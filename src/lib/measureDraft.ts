@@ -9,7 +9,7 @@
  * to fetch, so only the Action reads it.
  */
 
-import { brandOf, catalogHeadset, otherHeadset } from './headsets.ts'
+import { brandOf, catalogHeadset, modelsOf, otherHeadset } from './headsets.ts'
 import { issueUrlOfFields, submissionFromFields, type IssueError, type IssueFields } from './issueForm.ts'
 import { measureFieldsOf, type IssueMeasure } from './issueMeasure.ts'
 import type { AtlasMeasure } from './measureSession.ts'
@@ -127,13 +127,14 @@ export function savedDraft(saved: KeptSubmission): MeasureDraft {
     }
 }
 
-/** The steps left once the values are known: a FOV Atlas measure just taken, or a saved measure. */
-export const finishSteps: readonly StepIndex[] = [2, 3, 4, 5]
+/** Each step of the form by name, as its index among all the steps. */
+export const steps = { tool: 0, values: 1, headset: 2, faceFit: 3, setup: 4, review: 5 } as const
 
-export type StepIndex = 0 | 1 | 2 | 3 | 4 | 5
-/** Tool, Values, Headset, Face fit, Setup and Review. */
-export const allSteps: readonly StepIndex[] = [0, 1, 2, 3, 4, 5]
-export const lastStep: StepIndex = 5
+export type StepIndex = (typeof steps)[keyof typeof steps]
+export const allSteps: readonly StepIndex[] = [steps.tool, steps.values, steps.headset, steps.faceFit, steps.setup, steps.review]
+/** The steps left once the values are known: a FOV Atlas measure just taken, or a saved measure. */
+export const finishSteps: readonly StepIndex[] = [steps.headset, steps.faceFit, steps.setup, steps.review]
+export const lastStep: StepIndex = steps.review
 
 export type Values =
     | { readonly kind: 'atlas'; readonly measure: AtlasMeasure }
@@ -255,6 +256,17 @@ export function vrhpPrefill(draft: MeasureDraft): Partial<MeasureDraft> | null {
     return { prefilledFrom, brand: brandOf(choice.headset), headset: choice.headset, otherHeadsetName: choice.otherHeadsetName }
 }
 
+/**
+ * The draft with `brand` chosen: the headset of a model the catalog lacks, the only model of a
+ * brand that has one, or no model yet; any name typed for another model is cleared.
+ */
+export function withBrand(draft: MeasureDraft, brand: string): MeasureDraft {
+    const brandModels = brand === otherHeadset ? [] : modelsOf(brand)
+    const onlyModel = brandModels.length === 1 ? (brandModels[0]?.id ?? '') : ''
+
+    return { ...draft, brand, otherHeadsetName: '', headset: brand === otherHeadset ? otherHeadset : onlyModel }
+}
+
 function headsetReady(draft: MeasureDraft): boolean {
     return draft.headset !== '' && headsetProblem(draft.headset, draft.otherHeadsetName) === null
 }
@@ -313,24 +325,24 @@ const setupReady = (draft: MeasureDraft): boolean =>
 /** Whether each step is complete; Review has nothing to fill in. */
 export function stepReady(draft: MeasureDraft, step: StepIndex): boolean {
     switch (step) {
-        case 0:
+        case steps.tool:
             return draft.tool !== null
-        case 1:
+        case steps.values:
             return valuesOf(draft).ok
-        case 2:
+        case steps.headset:
             return headsetReady(draft)
-        case 3:
+        case steps.faceFit:
             return faceReady(draft)
-        case 4:
+        case steps.setup:
             return setupReady(draft)
-        case 5:
+        case steps.review:
             return true
     }
 }
 
 /** The furthest step reachable: every step before it is complete. */
 export function furthestStep(draft: MeasureDraft): StepIndex {
-    const incomplete = ([0, 1, 2, 3, 4] as const).find((step) => !stepReady(draft, step))
+    const incomplete = ([steps.tool, steps.values, steps.headset, steps.faceFit, steps.setup] as const).find((step) => !stepReady(draft, step))
 
     return incomplete ?? lastStep
 }

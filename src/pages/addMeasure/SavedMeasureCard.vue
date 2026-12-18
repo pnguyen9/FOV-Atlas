@@ -4,12 +4,11 @@
  * opened the page, its pasted text, or its .json file. It is read in this browser only. While one
  * is open, the card names it and offers to start over.
  */
-import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { savedMeasureProblem, type SavedMeasureError } from './savedMeasureWords.ts'
-import { maximumMeasureTextLength, parseMeasureInput, parseMeasureParameter, type MeasureFileResult } from '../../lib/measureFile.ts'
-import { headsetName } from '../../lib/headsets.ts'
-import { toolNameOf, type KeptSubmission } from '../../lib/submission.ts'
+import { maximumMeasureTextLength } from '../../lib/measureFile.ts'
+import type { KeptSubmission } from '../../lib/submission.ts'
+import { savedMeasureProblem } from './savedMeasureWords.ts'
+import { useSavedMeasure } from './useSavedMeasure.ts'
 
 const props = defineProps<{
     /** The `measure` value of the address, when the page was opened from a saved measure's link. */
@@ -19,61 +18,20 @@ const props = defineProps<{
 const emit = defineEmits<{ open: [saved: KeptSubmission]; startOver: [] }>()
 
 const words = useMessages().addMeasure.saved
-/** Names the measure open in the form: its tool, and its headset when it has one. */
-const openedText = computed(() => {
-    const opened = props.opened
-
-    if (opened === null) return ''
-    const tool = toolNameOf(opened.tool)
-
-    return opened.headset === '' ? words.opened({ tool }) : words.openedOnHeadset({ tool, headset: headsetName(opened) })
+const { pasted, canOpenPasted, problem, openedText, openPasted, openFile } = useSavedMeasure({
+    fromLink: () => props.fromLink,
+    opened: () => props.opened,
+    onOpen: (saved) => {
+        emit('open', saved)
+    },
 })
 
-const pasted = ref('')
-const problem = ref<SavedMeasureError | null>(null)
-
-function open(result: MeasureFileResult): void {
-    if (result.ok) {
-        problem.value = null
-        pasted.value = ''
-        emit('open', result.submission)
-    } else {
-        problem.value = result.error
-    }
-}
-
-/** The link last opened, so coming back to the page keeps the form as it was left. */
-let openedLink: string | null = null
-
-watch(
-    () => props.fromLink,
-    (measure) => {
-        if (measure === null || measure === openedLink) return
-        openedLink = measure
-        open(parseMeasureParameter(measure))
-    },
-    { immediate: true },
-)
-
-async function openFile(event: Event): Promise<void> {
+async function onFileChange(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement
     const file = input.files?.[0]
 
     input.value = ''
-
-    if (file === undefined) return
-
-    // A file of any size can be picked; reading only small ones keeps a huge one from stalling the page.
-    if (file.size > maximumMeasureTextLength) {
-        problem.value = 'file-too-large'
-        return
-    }
-
-    try {
-        open(parseMeasureInput(await file.text()))
-    } catch {
-        problem.value = 'file-unreadable'
-    }
+    await openFile(file)
 }
 </script>
 
@@ -119,8 +77,8 @@ async function openFile(event: Event): Promise<void> {
                 <button
                     type="button"
                     class="button"
-                    :disabled="pasted.trim() === ''"
-                    @click="open(parseMeasureInput(pasted))"
+                    :disabled="!canOpenPasted"
+                    @click="openPasted"
                 >
                     {{ words.open }}
                 </button>
@@ -129,7 +87,7 @@ async function openFile(event: Event): Promise<void> {
                     <input
                         type="file"
                         accept=".json,application/json"
-                        @change="openFile"
+                        @change="onFileChange"
                     >
                 </label>
             </div>

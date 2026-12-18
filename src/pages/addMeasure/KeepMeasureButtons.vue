@@ -1,49 +1,13 @@
 <script setup lang="ts">
 /** The ways to keep a measure without publishing it: a link, its text, or a .json file (see `measureFile.ts`). */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { encodeMeasureText, measureLink } from '../../lib/measureFile.ts'
 import type { KeptSubmission } from '../../lib/submission.ts'
-import { usePageBrowser } from '../../state/pageBrowser.ts'
+import { useKeepMeasure } from './useKeepMeasure.ts'
 
 const { submission } = defineProps<{ submission: KeptSubmission }>()
 
 const words = useMessages().addMeasure.keep
-const browser = usePageBrowser()
-const keptText = computed(() => encodeMeasureText(submission))
-const keptLink = computed(() => measureLink(submission, browser.pageUrl()))
-const fileName = computed(() => `fov-atlas-${submission.headset === '' ? 'measure' : submission.headset}-${submission.tool}.json`)
-
-/** The file behind "Save as a file", replaced whenever the measure changes. */
-const fileUrl = ref('')
-
-function releaseFile(): void {
-    if (fileUrl.value !== '') browser.releaseFileUrl(fileUrl.value)
-    fileUrl.value = ''
-}
-watch(
-    keptText,
-    (text) => {
-        releaseFile()
-        fileUrl.value = browser.fileUrlOf(text, 'application/json')
-    },
-    { immediate: true },
-)
-onBeforeUnmount(releaseFile)
-
-type CopyWhat = 'link' | 'text'
-type CopyState = { readonly kind: 'idle' } | { readonly kind: 'copied'; readonly what: CopyWhat } | { readonly kind: 'manual'; readonly text: string }
-const copyState = ref<CopyState>({ kind: 'idle' })
-
-/** The clipboard can be refused (an insecure page, a denied permission): the text is then shown to copy by hand. */
-async function copy(text: string, what: CopyWhat): Promise<void> {
-    try {
-        await browser.copyText(text)
-        copyState.value = { kind: 'copied', what }
-    } catch {
-        copyState.value = { kind: 'manual', text }
-    }
-}
+const { fileUrl, fileName, copyState, copy } = useKeepMeasure(() => submission)
 </script>
 
 <template>
@@ -52,14 +16,14 @@ async function copy(text: string, what: CopyWhat): Promise<void> {
             <button
                 type="button"
                 class="button ghost"
-                @click="copy(keptLink, 'link')"
+                @click="copy('link')"
             >
                 {{ words.copyLink }}
             </button>
             <button
                 type="button"
                 class="button ghost"
-                @click="copy(keptText, 'text')"
+                @click="copy('text')"
             >
                 {{ words.copyText }}
             </button>

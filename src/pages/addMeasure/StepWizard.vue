@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { nextTick, useTemplateRef } from 'vue'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { furthestStep, stepReady, vrhpPrefill, type StepIndex } from '../../lib/measureDraft.ts'
+import type { StepIndex } from '../../lib/measureDraft.ts'
 import FaceFitStep from './FaceFitStep.vue'
 import HeadsetStep from './HeadsetStep.vue'
 import ReviewStep from './ReviewStep.vue'
@@ -9,26 +9,19 @@ import SetupStep from './SetupStep.vue'
 import ToolStep from './ToolStep.vue'
 import ValuesStep from './ValuesStep.vue'
 import { useDraft } from './draftContext.ts'
+import { useStepWizard } from './useStepWizard.ts'
 
 /** The steps shown, in order: all of them to add a measure, fewer to finish one whose tool and values are known. */
 const { stepIndices } = defineProps<{ stepIndices: readonly StepIndex[] }>()
 
-const draft = useDraft()
 const words = useMessages().addMeasure
 const stepNames = words.stepNames
 const stepComponents = [ToolStep, ValuesStep, HeadsetStep, FaceFitStep, SetupStep, ReviewStep] as const
-const furthest = computed(() => furthestStep(draft))
-/** The furthest step the draft reaches: the first for an empty form, the review for a saved measure that answers everything. */
-const current = ref<StepIndex>([...stepIndices].reverse().find((step) => step <= furthest.value) ?? stepIndices[0] ?? 0)
-const position = computed(() => stepIndices.indexOf(current.value))
-const currentReady = computed(() => stepReady(draft, current.value))
+const { current, position, furthest, currentReady, previous, next, goTo } = useStepWizard(useDraft(), () => stepIndices)
 const panel = useTemplateRef<HTMLElement>('panel')
 
-async function goTo(step: StepIndex | undefined): Promise<void> {
-    if (step === undefined || step > furthest.value) return
-
-    if (current.value === 1 && step > 1) Object.assign(draft, vrhpPrefill(draft))
-    current.value = step
+async function show(step: StepIndex | undefined): Promise<void> {
+    if (!goTo(step)) return
     // Keyboard and screen reader users land on the new step, not on the button they pressed.
     await nextTick()
     panel.value?.focus()
@@ -51,7 +44,7 @@ async function goTo(step: StepIndex | undefined): Promise<void> {
                         :class="{ current: stepIndex === current, done: order < position }"
                         :aria-current="stepIndex === current ? 'step' : undefined"
                         :disabled="stepIndex > furthest"
-                        @click="goTo(stepIndex)"
+                        @click="show(stepIndex)"
                     >
                         {{ words.wizard.stepButton({ number: order + 1, step: stepNames[stepIndex] }) }}
                     </button>
@@ -69,17 +62,17 @@ async function goTo(step: StepIndex | undefined): Promise<void> {
                 <button
                     type="button"
                     class="button ghost"
-                    :disabled="position === 0"
-                    @click="goTo(stepIndices[position - 1])"
+                    :disabled="previous === undefined"
+                    @click="show(previous)"
                 >
                     {{ words.wizard.back }}
                 </button>
                 <button
-                    v-if="position < stepIndices.length - 1"
+                    v-if="next !== undefined"
                     type="button"
                     class="button"
                     :disabled="!currentReady"
-                    @click="goTo(stepIndices[position + 1])"
+                    @click="show(next)"
                 >
                     {{ words.wizard.next }}
                 </button>

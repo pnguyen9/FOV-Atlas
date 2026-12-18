@@ -4,46 +4,17 @@
  * prefilled issue; "Compare only" adds the measure to this tab's tables and radar (see
  * `localMeasures.ts`), then asks where to look at it.
  */
-import { computed, inject, ref } from 'vue'
 import { aroundValue } from '../../i18n/sentences.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
-import { otherHeadset } from '../../lib/headsets.ts'
-import { renderIssueBody, withdrawCommand } from '../../lib/issueForm.ts'
-import { issueOf, keptMeasureOf } from '../../lib/measureDraft.ts'
+import { withdrawCommand } from '../../lib/issueForm.ts'
 import KeepMeasureButtons from './KeepMeasureButtons.vue'
-import { startOverKey, useDraft } from './draftContext.ts'
-import { issueProblemWords } from './draftProblemWords.ts'
-import { summaryRows } from './reviewSummary.ts'
-import { useLocalMeasures } from '../../state/localMeasures.ts'
+import { useDraft } from './draftContext.ts'
+import { useReview } from './useReview.ts'
 
-const draft = useDraft()
-const messages = useMessages()
-const words = messages.addMeasure.review
+const words = useMessages().addMeasure.review
 const withdraw = aroundValue((command) => words.withdraw({ command }))
-const issue = computed(() => issueOf(draft))
-const issueProblem = computed(() => (issue.value.ok ? '' : issueProblemWords(messages.addMeasure, issue.value.error)))
-const issueBody = computed(() => (issue.value.ok ? renderIssueBody(issue.value.fields) : ''))
-const readsWimfovLater = computed(() => issue.value.ok && issue.value.fields['wimfov-link'] !== '')
-const publishIntro = computed(() => (readsWimfovLater.value ? words.publishIntroWimfov : words.publishIntro))
-
-const kept = computed(() => keptMeasureOf(draft))
-/** A model the catalog lacks has no headset page or Compare row to show the measure in. */
-const listedHeadset = computed(() => draft.headset !== otherHeadset)
-const startOver = inject(startOverKey, null)
-const { addLocalMeasure, compareLocalMeasure } = useLocalMeasures()
-
-/** The number the measure was added under, once added. */
-const added = ref<number | null>(null)
-
-function compareOnly(): void {
-    if (kept.value.ok) added.value = addLocalMeasure(kept.value.submission)
-}
-function showAdded(): void {
-    if (added.value !== null) compareLocalMeasure(added.value)
-}
-
-const summary = computed(() => summaryRows(messages, draft))
+const { summary, issue, issueProblem, issueBody, publishIntro, kept, listedHeadset, added, compareOnly, showAdded, startOver } = useReview(useDraft())
 </script>
 
 <template>

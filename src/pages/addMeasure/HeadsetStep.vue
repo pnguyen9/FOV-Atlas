@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { brands, modelsOf, otherHeadset } from '../../lib/headsets.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
-import { headsetNameProblem } from '../../lib/measureDraft.ts'
+import { headsetNameProblem, withBrand } from '../../lib/measureDraft.ts'
 import { textLimits } from '../../lib/submission.ts'
 import { useDraft } from './draftContext.ts'
 import { headsetNameProblemWords } from './draftProblemWords.ts'
@@ -15,22 +15,8 @@ const models = computed(() => (draft.brand === '' || draft.brand === otherHeadse
 const message = computed(() => headsetNameProblemWords(messages.addMeasure, headsetNameProblem(draft)))
 const prefilled = computed(() => draft.tool === 'vrhp' && draft.prefilledFrom !== '' && draft.headset !== '')
 
-function selectBrand(brand: string): void {
-    draft.brand = brand
-    draft.otherHeadsetName = ''
-
-    if (brand === otherHeadset) {
-        draft.headset = otherHeadset
-        return
-    }
-    // A brand with a single model needs no second choice.
-    const brandModels = modelsOf(brand)
-
-    draft.headset = brandModels.length === 1 ? (brandModels[0]?.id ?? '') : ''
-}
-
 function onBrandChange(event: Event): void {
-    selectBrand((event.target as HTMLSelectElement).value)
+    Object.assign(draft, withBrand(draft, (event.target as HTMLSelectElement).value))
 }
 </script>
 
