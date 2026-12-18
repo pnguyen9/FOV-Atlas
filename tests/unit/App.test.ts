@@ -23,23 +23,21 @@ async function goTo(hash: string): Promise<void> {
 }
 
 describe('App', () => {
-    let scrollTo = vi.fn()
+    let scrollToTop = vi.fn()
     let site: ServedSite
 
     beforeEach(() => {
         window.location.hash = ''
-        scrollTo = vi.fn()
-        vi.stubGlobal('scrollTo', scrollTo)
+        scrollToTop = vi.fn()
         site = serveSite()
     })
     afterEach(() => {
         vi.restoreAllMocks()
-        vi.unstubAllGlobals()
     })
 
     /** Mounts the app as `main.ts` does, with the site's files served by `site`. */
     function mountApp(options: { attachTo?: HTMLElement } = {}): VueWrapper {
-        const provide = { ...providedMessages, ...providedFiles(site.publishedFiles), ...providedMeasureBrowser(), ...providedPageBrowser() }
+        const provide = { ...providedMessages, ...providedFiles(site.publishedFiles), ...providedMeasureBrowser(), ...providedPageBrowser({ scrollToTop }) }
 
         return mount(App, { ...options, global: { provide } })
     }
@@ -66,8 +64,24 @@ describe('App', () => {
         await goTo(hash)
         expect(wrapper.find('h1').text()).toBe(heading)
         expect(wrapper.find('nav a[aria-current="page"]').text()).toBe(current)
-        expect(scrollTo).toHaveBeenCalledWith(0, 0)
+        expect(scrollToTop).toHaveBeenCalled()
         expect(document.activeElement).toBe(wrapper.find('main').element)
+        wrapper.unmount()
+    })
+
+    it("keeps focus on the pressed button and the scroll when Compare's view changes", async () => {
+        const wrapper = mountApp({ attachTo: document.body })
+
+        await goTo('#compare')
+        scrollToTop.mockClear()
+        const radar = buttonNamed(wrapper, 'Radar', '.segmented button')
+
+        ;(radar.element as HTMLButtonElement).focus()
+        await radar.trigger('click')
+        await settled()
+        expect(window.location.hash).toBe('#compare/radar')
+        expect(scrollToTop).not.toHaveBeenCalled()
+        expect(document.activeElement).toBe(radar.element)
         wrapper.unmount()
     })
 

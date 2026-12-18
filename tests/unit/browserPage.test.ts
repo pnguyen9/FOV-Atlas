@@ -12,6 +12,7 @@ function fakeWindow(clipboard?: PageWindow['navigator']['clipboard']) {
         URL: { createObjectURL: vi.fn<(blob: Blob) => string>(() => 'blob:file'), revokeObjectURL: vi.fn<(url: string) => void>() },
         addEventListener: (_type: 'keydown', listener: (event: KeyboardEvent) => void) => keyListeners.add(listener),
         removeEventListener: (_type: 'keydown', listener: (event: KeyboardEvent) => void) => keyListeners.delete(listener),
+        scrollTo: vi.fn<(left: number, top: number) => void>(),
         press: (key: string) => {
             for (const listener of keyListeners) listener(new KeyboardEvent('keydown', { key }))
         },
@@ -60,5 +61,11 @@ describe('browserPage', () => {
         stop()
         currentWindow.press('a')
         expect(keys).toEqual(['Escape'])
+    })
+    it('scrolls the page to its top', () => {
+        const currentWindow = fakeWindow()
+
+        browserPage(currentWindow).scrollToTop()
+        expect(currentWindow.scrollTo).toHaveBeenCalledWith(0, 0)
     })
 })

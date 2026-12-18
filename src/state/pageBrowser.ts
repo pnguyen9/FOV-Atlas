@@ -1,7 +1,7 @@
 /**
  * What the pages reach in the browser besides the address bar and the measure: the page's own
- * address, the clipboard, addresses for files to download, and the keys pressed anywhere on the
- * page. The app root binds them to the browser once, so the pages can be tested with a fake one.
+ * address, the clipboard, addresses for files to download, the keys pressed anywhere on the page,
+ * and its scrolling. The app root binds them to the browser once, so the pages can be tested with a fake one.
  */
 
 import type { InjectionKey } from 'vue'
@@ -17,6 +17,8 @@ export interface PageBrowser {
     readonly releaseFileUrl: (url: string) => void
     /** Calls `listener` for each key pressed while the page has focus, wherever it is, until the returned function is called. */
     readonly onKeyDown: (listener: (event: KeyboardEvent) => void) => () => void
+    /** Scrolls the page back to its top left corner. */
+    readonly scrollToTop: () => void
 }
 
 export const pageBrowserKey: InjectionKey<PageBrowser> = Symbol('page browser')

@@ -122,3 +122,11 @@ export function navigationPageOf(route: Route): PageName | null {
     if (route.page === 'headset' || route.page === 'contributor') return 'compare'
     return route.page === 'not-found' ? null : route.page
 }
+
+/**
+ * The page a route opens, leaving out state kept inside it such as Compare's view: two routes
+ * with the same key show the same page.
+ */
+export function pageKeyOf(route: Route): string {
+    return route.page === 'compare' || route.page === 'not-found' ? route.page : routeHref(route)
+}

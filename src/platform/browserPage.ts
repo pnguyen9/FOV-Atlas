@@ -1,4 +1,4 @@
-/** The page's address, the clipboard, file addresses and key presses of a browser window, for the pages' `PageBrowser`. */
+/** The page's address, the clipboard, file addresses, key presses and scrolling of a browser window, for the pages' `PageBrowser`. */
 
 /** The parts of the browser's window this module uses. */
 export interface PageWindow {
@@ -8,6 +8,7 @@ export interface PageWindow {
     readonly URL: { createObjectURL(blob: Blob): string; revokeObjectURL(url: string): void }
     addEventListener(type: 'keydown', listener: (event: KeyboardEvent) => void): void
     removeEventListener(type: 'keydown', listener: (event: KeyboardEvent) => void): void
+    scrollTo(left: number, top: number): void
 }
 
 export function browserPage(currentWindow: PageWindow) {
@@ -28,6 +29,9 @@ export function browserPage(currentWindow: PageWindow) {
             return () => {
                 currentWindow.removeEventListener('keydown', listener)
             }
+        },
+        scrollToTop: (): void => {
+            currentWindow.scrollTo(0, 0)
         },
     }
 }

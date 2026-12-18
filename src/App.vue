@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, useTemplateRef, watch } from 'vue'
 import { useMessages } from './i18n/useMessages.ts'
-import { navigation, navigationPageOf, routeHref } from './lib/hashRoute.ts'
+import { navigation, navigationPageOf, pageKeyOf, routeHref } from './lib/hashRoute.ts'
 import HomePage from './pages/HomePage.vue'
 import HowItWorksPage from './pages/HowItWorksPage.vue'
 import NotFoundPage from './pages/NotFoundPage.vue'
 import { createCompareState, provideCompareState } from './state/compareState.ts'
 import { createContributorState, provideContributorState } from './state/contributorState.ts'
 import { createLocalMeasures, provideLocalMeasures } from './state/localMeasures.ts'
+import { usePageBrowser } from './state/pageBrowser.ts'
 import { hashNavigate, provideNavigate, useHashRoute } from './state/route.ts'
 
 // The pages that measure, add or compare load when first opened, so the home page doesn't wait for them.
@@ -18,6 +19,7 @@ const HeadsetPage = defineAsyncComponent(() => import('./pages/HeadsetPage.vue')
 const MeasurePage = defineAsyncComponent(() => import('./pages/MeasurePage.vue'))
 
 const messages = useMessages()
+const pageBrowser = usePageBrowser()
 const compareState = createCompareState()
 
 provideCompareState(compareState)
@@ -54,9 +56,10 @@ const pageProps = computed(() => {
     return current.page === 'method' ? { section: current.section } : {}
 })
 
-// A new page starts at its top, with focus on it, as after following a link to another page.
-watch(route, async () => {
-    window.scrollTo(0, 0)
+// A new page starts at its top, with focus on it, as after following a link to another page. A
+// change within the page, such as Compare's view, leaves both where the visitor has them.
+watch(() => pageKeyOf(route.value), async () => {
+    pageBrowser.scrollToTop()
     await nextTick()
     main.value?.focus({ preventScroll: true })
 })

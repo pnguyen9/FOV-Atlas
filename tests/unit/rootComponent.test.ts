@@ -2,10 +2,11 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { rootComponent } from '../../src/rootComponent'
-import { providedMessages } from './visitState'
+import { providedMessages, providedPageBrowser } from './visitState'
 
-/** Mounted with the messages `main.ts` provides to either root. */
-const mountedText = (root: ReturnType<typeof rootComponent>): string => mount(root, { global: { provide: providedMessages } }).text()
+/** Mounted with the messages and page browser `main.ts` provides to either root. */
+const mountedText = (root: ReturnType<typeof rootComponent>): string =>
+    mount(root, { global: { provide: { ...providedMessages, ...providedPageBrowser() } } }).text()
 
 describe('rootComponent', () => {
     it('mounts the app in its own tab', () => {

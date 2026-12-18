@@ -99,6 +99,7 @@ export const providedPageBrowser = (browser: Partial<PageBrowser> = {}): Record<
         fileUrlOf: () => 'blob:measure',
         releaseFileUrl: () => undefined,
         onKeyDown: () => () => undefined,
+        scrollToTop: () => undefined,
         ...browser,
     } satisfies PageBrowser,
 })

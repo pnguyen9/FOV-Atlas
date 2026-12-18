@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { navigationPageOf, parseRoute, routeHref, type Route } from '../../src/lib/hashRoute'
+import { navigationPageOf, pageKeyOf, parseRoute, routeHref, type Route } from '../../src/lib/hashRoute'
 
 describe('parseRoute', () => {
     it.each([
@@ -91,5 +91,14 @@ describe('navigationPageOf', () => {
         expect(navigationPageOf({ page: 'contributor', login: 'lens-fox' })).toBe('compare')
         expect(navigationPageOf({ page: 'not-found' })).toBeNull()
         expect(navigationPageOf({ page: 'submit', measure: null })).toBe('submit')
+    })
+})
+
+describe('pageKeyOf', () => {
+    it("leaves out Compare's view and keeps what tells pages apart", () => {
+        expect(pageKeyOf({ page: 'compare', view: 'radar' })).toBe(pageKeyOf({ page: 'compare', view: 'table' }))
+        expect(pageKeyOf({ page: 'headset', headset: 'htc-vive' })).not.toBe(pageKeyOf({ page: 'headset', headset: 'valve-index' }))
+        expect(pageKeyOf({ page: 'method', section: null })).not.toBe(pageKeyOf({ page: 'method', section: 'credits' }))
+        expect(pageKeyOf({ page: 'not-found' })).not.toBe(pageKeyOf({ page: 'home' }))
     })
 })
