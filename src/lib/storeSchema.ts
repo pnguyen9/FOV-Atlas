@@ -290,7 +290,7 @@ export function parseIndex(json: string): DataIndex | null {
 
     if (
         rendered !== undefined &&
-    !(isPlainObject(rendered) && Object.entries(rendered).every(([headset, count]) => isHeadsetId(headset) && isPositiveCount(count)))
+        !(isPlainObject(rendered) && Object.entries(rendered).every(([headset, count]) => isHeadsetId(headset) && isPositiveCount(count)))
     ) {
         return null
     }

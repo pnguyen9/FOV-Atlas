@@ -62,10 +62,10 @@ export function cellMatches(key: string, filters: Filters): boolean {
 
     return (
         parts !== null &&
-    allows(filters.eyeDepth, parts.eyeDepth) &&
-    allows(filters.noseBridge, parts.noseBridge) &&
-    allows(filters.tuning, parts.tuning) &&
-    allows(filters.gaze, parts.gaze)
+        allows(filters.eyeDepth, parts.eyeDepth) &&
+        allows(filters.noseBridge, parts.noseBridge) &&
+        allows(filters.tuning, parts.tuning) &&
+        allows(filters.gaze, parts.gaze)
     )
 }
 

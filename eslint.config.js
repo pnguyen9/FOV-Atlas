@@ -170,6 +170,7 @@ export default defineConfigWithVueTs(
         plugins: { '@stylistic': stylistic },
         rules: {
             '@stylistic/indent': ['error', 4, { SwitchCase: 1 }],
+            '@stylistic/indent-binary-ops': ['error', 4],
             'vue/html-indent': ['error', 4],
             // Parameters or arguments broken over lines go one per line, the parentheses on lines of their own.
             '@stylistic/function-paren-newline': ['error', 'multiline-arguments'],

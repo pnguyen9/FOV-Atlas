@@ -33,9 +33,9 @@ describe('one record per line', () => {
 
         expect(serializeLookup(lookup)).toBe(
             '{"version":1,"lookup":2,"issues":{\n' +
-        '"2000":{"tool":"atlas","headset":"valve-index","page":4},\n' +
-        '"2001":{"tool":"atlas","headset":"valve-index","page":4}\n' +
-        '}}\n',
+            '"2000":{"tool":"atlas","headset":"valve-index","page":4},\n' +
+            '"2001":{"tool":"atlas","headset":"valve-index","page":4}\n' +
+            '}}\n',
         )
     })
 

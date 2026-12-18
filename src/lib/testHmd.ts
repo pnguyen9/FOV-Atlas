@@ -20,10 +20,10 @@ export type TestHmdResult =
 function isTotal(value: unknown): value is number {
     return (
         typeof value === 'number' &&
-    Number.isFinite(value) &&
-    value > 0 &&
-    value <= maximumTotalDegrees &&
-    hasAtMostDecimals(value, 1)
+        Number.isFinite(value) &&
+        value > 0 &&
+        value <= maximumTotalDegrees &&
+        hasAtMostDecimals(value, 1)
     )
 }
 

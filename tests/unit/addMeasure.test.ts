@@ -69,8 +69,8 @@ describe('AddMeasurePage', () => {
         expect(wrapper.find('.note').text()).toBe(
             'Publishing a measure needs a free GitHub account: measures are published as GitHub issues, ' +
             'and a /withdraw comment on the issue removes yours later. ' +
-        "Create an account before you start if you don't have one. " +
-        'No account? Choose “Compare only” at the last step: your measure shows next to the others until you leave or reload the page.',
+            "Create an account before you start if you don't have one. " +
+            'No account? Choose “Compare only” at the last step: your measure shows next to the others until you leave or reload the page.',
         )
         expect(wrapper.find('.note code').text()).toBe('/withdraw')
         expect(wrapper.find('.note a[href="https://github.com/signup"]').text()).toBe('Create an account')
@@ -82,7 +82,7 @@ describe('AddMeasurePage', () => {
 
         expect(howTo?.text()).toBe(
             "Haven't measured yet? Each tool explains how on its own site: VR Headset Picker, WIMFOV, TestHMD. " +
-        'Or measure right here with FOV Atlas, which asks the same questions when you finish.',
+            'Or measure right here with FOV Atlas, which asks the same questions when you finish.',
         )
         expect(howTo?.findAll('a').map((link) => link.attributes('href'))).toEqual([
             'https://vrheadsetpicker.com/',

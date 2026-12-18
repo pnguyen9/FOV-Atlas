@@ -317,10 +317,10 @@ export const isMeasuredCeilingShape = matches(measuredCeilingShape)
 export function isHeadsetId(value: string): boolean {
     return (
         value.length <= textLimits.headset &&
-    headsetPattern.test(value) &&
-    !value.startsWith('-') &&
-    !value.endsWith('-') &&
-    !value.includes('--')
+        headsetPattern.test(value) &&
+        !value.startsWith('-') &&
+        !value.endsWith('-') &&
+        !value.includes('--')
     )
 }
 
@@ -413,7 +413,7 @@ function measureProblem(submission: KeptSubmission, headsetLeftOut: boolean): Su
     }
     return (
         (submission.tuning === null ? null : textProblem('tuning-details', submission.tuning.details, textLimits.tuningDetails)) ??
-    textProblem('facial-interface', submission.facialInterface, textLimits.facialInterface) ??
-    textProblem('note', submission.note, textLimits.note, true)
+        textProblem('facial-interface', submission.facialInterface, textLimits.facialInterface) ??
+        textProblem('note', submission.note, textLimits.note, true)
     )
 }

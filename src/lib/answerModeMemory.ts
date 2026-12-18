@@ -27,6 +27,6 @@ export function rememberAnswerMode(storage: AnswerModeStorage | null, mode: Answ
     try {
         storage?.setItem(answerModeKey, mode)
     } catch {
-    // Nothing remembered: the next visit starts with the default again.
+        // Nothing remembered: the next visit starts with the default again.
     }
 }

@@ -164,15 +164,15 @@ function isStat(value: unknown, signed: boolean): value is Stat {
     if (!isPositiveCount(count)) return false
     return (
         isDegrees(max, maximumStatDegrees, signed) &&
-    isDegrees(sum, maximumStatDegrees * count, signed) &&
-    isDegrees(sumsq, maximumStatDegrees * maximumStatDegrees * count)
+        isDegrees(sum, maximumStatDegrees * count, signed) &&
+        isDegrees(sumsq, maximumStatDegrees * maximumStatDegrees * count)
     )
 }
 
 function isStatGroup(value: unknown, keys: readonly string[], signedKeys: readonly string[] = []): boolean {
     return (
         isPlainObject(value) &&
-    Object.entries(value).every(([key, stat]) => keys.includes(key) && isStat(stat, signedKeys.includes(key)))
+        Object.entries(value).every(([key, stat]) => keys.includes(key) && isStat(stat, signedKeys.includes(key)))
     )
 }
 
@@ -196,18 +196,18 @@ function isLeader(value: unknown, carriesAngles: boolean): value is Leader {
 
     return (
         Object.keys(rest).length === 0 &&
-    isPositiveCount(issue) &&
-    typeof author === 'string' &&
-    loginPattern.test(author) &&
-    Array.isArray(rank) &&
-    rank.length <= 4 &&
-    rank.every(isRankValue) &&
-    isPlainObject(figures) &&
-    Object.entries(figures).every(
-        ([figure, degrees]) => figureNames.includes(figure as FigureName)
-            && isDegrees(degrees, maximumStatDegrees, signedFigures.includes(figure as FigureName)),
-    ) &&
-    anglesValid
+        isPositiveCount(issue) &&
+        typeof author === 'string' &&
+        loginPattern.test(author) &&
+        Array.isArray(rank) &&
+        rank.length <= 4 &&
+        rank.every(isRankValue) &&
+        isPlainObject(figures) &&
+        Object.entries(figures).every(
+            ([figure, degrees]) => figureNames.includes(figure as FigureName)
+                && isDegrees(degrees, maximumStatDegrees, signedFigures.includes(figure as FigureName)),
+        ) &&
+        anglesValid
     )
 }
 
@@ -218,7 +218,7 @@ function isLeaders(value: unknown, tool: Tool): boolean {
 
     return (
         Object.keys(value).length === rankings.length &&
-    Object.entries(value).every(([pair, leader]) => rankings.includes(pair) && isLeader(leader, pair === 'highest'))
+        Object.entries(value).every(([pair, leader]) => rankings.includes(pair) && isLeader(leader, pair === 'highest'))
     )
 }
 
@@ -226,9 +226,9 @@ function isCell(value: unknown, tool: Tool): value is CellStats {
     if (!isPlainObject(value) || Object.keys(value).length !== cellGroups.length) return false
     return (
         isStatGroup(value.left, directions) &&
-    isStatGroup(value.right, directions) &&
-    isStatGroup(value.figures, figureNames, signedFigures) &&
-    isLeaders(value.leaders, tool)
+        isStatGroup(value.right, directions) &&
+        isStatGroup(value.figures, figureNames, signedFigures) &&
+        isLeaders(value.leaders, tool)
     )
 }
 

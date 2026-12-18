@@ -258,12 +258,12 @@ function isRenderedStat(value: unknown, name: RenderedValueName): value is Rende
 
     return (
         typeof sum === 'number' &&
-    sum >= count * min - slack &&
-    sum <= count * max + slack &&
-    typeof sumsq === 'number' &&
-    Number.isFinite(sumsq) &&
-    sumsq >= 0 &&
-    sumsq <= count * Math.max(min * min, max * max) + slack * maximumDegrees
+        sum >= count * min - slack &&
+        sum <= count * max + slack &&
+        typeof sumsq === 'number' &&
+        Number.isFinite(sumsq) &&
+        sumsq >= 0 &&
+        sumsq <= count * Math.max(min * min, max * max) + slack * maximumDegrees
     )
 }
 
@@ -283,10 +283,10 @@ export function parseRenderedAverage(json: string, headset: string): RenderedAve
     // Every measure averaged reads every value.
     const valuesValid =
         Object.keys(values).length === renderedValueNames.length &&
-    Object.entries(values).every(
-        ([name, stat]) =>
-            (renderedValueNames as readonly string[]).includes(name) && isRenderedStat(stat, name as RenderedValueName) && stat.count === count,
-    )
+        Object.entries(values).every(
+            ([name, stat]) =>
+                (renderedValueNames as readonly string[]).includes(name) && isRenderedStat(stat, name as RenderedValueName) && stat.count === count,
+        )
 
     return valuesValid && Object.keys(average).length === 4 ? (average as unknown as RenderedAverage) : null
 }
