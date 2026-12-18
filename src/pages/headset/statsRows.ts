@@ -3,7 +3,7 @@
  * and eye, per listed figure, and per value of the model's averaged rendered field of view.
  */
 
-import { formatDegrees } from '../../lib/degrees.ts'
+import { formatDegrees, missingValue } from '../../lib/degrees.ts'
 import { summarize, type Summary } from '../../lib/fovStats.ts'
 import { renderedSummaries, type RenderedAverage, type RenderedValueName } from '../../lib/renderedAverage.ts'
 import type { CellStats } from '../../lib/storeSchema.ts'
@@ -33,12 +33,11 @@ export interface RenderedAverageRow {
 
 type FormatCount = Messages['formatCount']
 
-/** A cell without a figure shows what `formatDegrees` writes for a missing angle, the count's included. */
 const statCells = (summary: Summary | undefined, formatCount: FormatCount): string[] => [
     formatDegrees(summary?.mean),
     formatDegrees(summary?.sigma),
     formatDegrees(summary?.highest),
-    summary === undefined ? formatDegrees(undefined) : formatCount(summary.count),
+    summary === undefined ? missingValue : formatCount(summary.count),
 ]
 
 /** One row per direction either eye has figures for, in the usual order of directions. */

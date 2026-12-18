@@ -7,7 +7,7 @@
  * (`renderedAverage.ts`) as a reference, in each tool's own terms; WIMFOV has its own standard.
  */
 
-import { formatDegrees } from '../lib/degrees.ts'
+import { formatDegrees, missingValue } from '../lib/degrees.ts'
 import { sortByValue, type SortableColumn } from '../lib/listSort.ts'
 import { figuresOfMeasure, type Figures, type Summary } from '../lib/fovStats.ts'
 import { eyePairFigures, leadingFigureOf, type EyePair } from '../lib/measureRanking.ts'
@@ -122,7 +122,7 @@ function eyePairColumn(id: CompareColumnId, left: FigureColumn['value'], right: 
         display: (row) => {
             const [leftValue, rightValue] = [left(row), right(row)]
 
-            return leftValue === undefined && rightValue === undefined ? '—' : `${formatDegrees(leftValue)} / ${formatDegrees(rightValue)}`
+            return leftValue === undefined && rightValue === undefined ? missingValue : `${formatDegrees(leftValue)} / ${formatDegrees(rightValue)}`
         },
         pair: [left, right],
     }
@@ -346,7 +346,7 @@ export function formatCell(column: FigureColumn, row: CompareRow): string {
     if (column.display !== undefined) return column.display(row)
     const value = column.value(row)
 
-    if (value === undefined) return '—'
+    if (value === undefined) return missingValue
     return column.unit === '' ? String(value) : formatDegrees(value, column.unit === '%' ? ' %' : '°')
 }
 

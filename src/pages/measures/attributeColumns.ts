@@ -6,6 +6,7 @@
  */
 
 import { wordsFor, type Messages } from '../../i18n/messages.ts'
+import { missingValue } from '../../lib/degrees.ts'
 import { tuningOf } from '../../lib/storeSchema.ts'
 import { eyeDepths, noseBridges, type Submission } from '../../lib/submission.ts'
 import type { SortValue } from '../../lib/listSort.ts'
@@ -76,7 +77,7 @@ const attributeColumns = {
         label: ({ measureList }) => measureList.columns.ipd,
         words: false,
         sortValue: ({ ipd }) => ipd ?? undefined,
-        cell: ({ ipd }, { measureList }) => ({ text: ipd === null ? '—' : measureList.ipd({ ipd }) }),
+        cell: ({ ipd }, { measureList }) => ({ text: ipd === null ? missingValue : measureList.ipd({ ipd }) }),
     },
 } as const satisfies Record<string, AttributeColumn>
 

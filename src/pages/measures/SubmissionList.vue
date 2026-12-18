@@ -8,6 +8,7 @@
  * header sorts the list by its column, and the header tick box ticks or unticks every row at once.
  */
 import { swatchClassOf } from '../../components/seriesColour.ts'
+import { missingValue } from '../../lib/degrees.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import type { Tool } from '../../lib/submission.ts'
 import type { ListedEntry } from '../../lib/storeSchema.ts'
@@ -138,7 +139,7 @@ const { headerColumns, sort, sortedRows, sortBy, tickAll, toggleAll, showLabelOf
                         class="text-cell long-text"
                         :title="entry.submission.note || undefined"
                     >
-                        {{ entry.submission.facialInterface || '—' }}
+                        {{ entry.submission.facialInterface || missingValue }}
                     </td>
                 </tr>
             </tbody>

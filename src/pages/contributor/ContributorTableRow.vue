@@ -11,6 +11,7 @@ import IssueLink from '../measures/IssueLink.vue'
 import RenderedCell from '../measures/RenderedCell.vue'
 import ToolResultLink from '../measures/ToolResultLink.vue'
 import { useMessages } from '../../i18n/useMessages.ts'
+import { missingValue } from '../../lib/degrees.ts'
 import type { Tool } from '../../lib/submission.ts'
 
 defineProps<{
@@ -68,7 +69,7 @@ const detailsIdOf = (issue: number): string => `measure-details-${String(issue)}
         />
         <FigureCells :figures="row.figures" />
         <RenderedCell :submission="row.submission" />
-        <td>{{ row.created ?? '—' }}</td>
+        <td>{{ row.created ?? missingValue }}</td>
         <td>
             <IssueLink :issue="row.issue" />
             <ToolResultLink
