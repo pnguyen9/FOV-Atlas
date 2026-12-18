@@ -1,6 +1,7 @@
 /** Test data shared by the submission pipeline tests. */
 
-import { measureFieldsOf, type IssueFields } from '../../src/lib/issueForm'
+import type { IssueFields } from '../../src/lib/issueForm'
+import { measureFieldsOf } from '../../src/lib/issueMeasure'
 import type { Submission } from '../../src/lib/submission'
 import { savedIssueMeasure } from '../../src/lib/measureDraft'
 

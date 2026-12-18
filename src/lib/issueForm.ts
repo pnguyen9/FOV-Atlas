@@ -8,42 +8,27 @@
  * `.github/ISSUE_TEMPLATE/submission.yml`.
  *
  * The tool's raw data travels as the tool gave it (a VR Headset Picker share link, WIMFOV's
- * points or read-only link, TestHMD's two figures) and is decoded again here, so an edited issue
- * goes through the same checks as a fresh one.
+ * points or read-only link, TestHMD's two figures) and is decoded again (`issueMeasure.ts`), so an
+ * edited issue goes through the same checks as a fresh one.
  */
 
-import { catalogHeadset, otherHeadset } from './headsets.ts'
-import { isPlainObject, matches, oneOf, parseJson } from './json.ts'
+import { isBase64Url } from './base64url.ts'
+import { otherHeadset } from './headsets.ts'
+import { decodeMeasure, type MeasureError } from './issueMeasure.ts'
+import { oneOf } from './json.ts'
 import {
-    cornerMaskStates,
     eyeDepths,
     gazes,
     headsetProblem,
     ipdProblem,
-    isMeasuredCeilingShape,
-    isEyeShape,
     noseBridges,
     submissionProblem,
     tools,
-    type Ceiling,
-    type CornerMask,
-    type EyeMeasures,
-    type Provenance,
     type Submission,
     type SubmissionError,
-    type Tool,
 } from './submission.ts'
-import { isBase64Url } from './base64url.ts'
-import { testHmdMeasures, type TestHmdTotals } from './testHmd.ts'
-import { decodeVrhpLink, extractResultsParameter, vrhpResultsLink, type VrhpDecodeError, type VrhpMeasure } from './vrhpLink.ts'
-import {
-    formatWimfovPoints,
-    parseWimfovLink,
-    parseWimfovPage,
-    parseWimfovPoints,
-    wimfovResultLink,
-    type WimfovError,
-} from './wimfov.ts'
+import { vrhpResultsLink } from './vrhpLink.ts'
+import { parseWimfovLink } from './wimfov.ts'
 
 export const issueFields = [
     { id: 'tool', label: 'Measuring tool' },
@@ -83,27 +68,19 @@ const maximumUrlLength = 8000
 
 /** Far above any valid body; caps the work done on hostile input. */
 export const maximumBodyLength = 20_000
-const maximumMeasureLength = 4096
 const emptyResponse = '_No response_'
 
 export type IssueError =
     | 'body-too-long'
     | 'body-malformed'
     | 'tool-invalid'
-    | 'measure-missing'
-    | 'measure-invalid'
-    | 'wimfov-link-wrong-tool'
-    | 'wimfov-page-unavailable'
-    | 'wimfov-mismatch'
     | 'eye-depth-invalid'
     | 'nose-bridge-invalid'
     | 'modded-invalid'
     | 'tuned-invalid'
     | 'gaze-invalid'
     | 'ipd-invalid'
-    | 'testhmd-out-of-range'
-    | `vrhp-${VrhpDecodeError}`
-    | WimfovError
+    | MeasureError
     | SubmissionError
 
 export type IssueParseResult =
@@ -163,156 +140,6 @@ export function renderIssueBody(fields: IssueFields): string {
     return issueFields.map(({ id, label }) => `### ${label}\n\n${values.get(id) || emptyResponse}\n`).join('\n')
 }
 
-/** A typed measure: each eye's angles by direction. */
-const isTypedShape = matches({ left: isEyeShape, right: isEyeShape })
-
-/** The rendered field of view a FOV Atlas measure read, or null when it read none. */
-const isAtlasCeilingShape = (value: unknown): boolean => value === null || isMeasuredCeilingShape(value)
-
-const isAtlasShape = matches({ left: isEyeShape, right: isEyeShape, ceiling: isAtlasCeilingShape, cornerMask: oneOf(cornerMaskStates) })
-
-/** TestHMD's two figures; their ranges are `testHmdMeasures`' to check. */
-const anyValue = (): boolean => true
-const isTestHmdShape = matches({ horizontal: anyValue, vertical: anyValue })
-
-interface DecodedMeasure {
-    readonly measures: EyeMeasures
-    readonly ceiling: Ceiling
-    readonly cornerMask: CornerMask
-    readonly provenance: Provenance
-    readonly reportedHeadset: string
-}
-type MeasureResult = { readonly ok: true; readonly decoded: DecodedMeasure } | { readonly ok: false; readonly error: IssueError }
-
-const failure = (error: IssueError): MeasureResult => ({ ok: false, error })
-const noCeiling = { ceiling: { source: 'none' }, cornerMask: 'unknown', reportedHeadset: '' } as const
-
-function typedMeasure(parsed: unknown): MeasureResult {
-    if (!isTypedShape(parsed)) return failure('measure-invalid')
-    const { left, right } = parsed as EyeMeasures
-
-    return { ok: true, decoded: { measures: { left, right }, ...noCeiling, provenance: { input: 'typed', linkData: null } } }
-}
-
-interface AtlasMeasureShape extends EyeMeasures {
-    readonly ceiling: Omit<Extract<Ceiling, { source: 'measured' }>, 'source'> | null
-    readonly cornerMask: CornerMask
-}
-
-function atlasMeasure(text: string): MeasureResult {
-    const parsed = parseJson(text)
-
-    if (!isAtlasShape(parsed)) return failure('measure-invalid')
-    const { left, right, ceiling: read, cornerMask } = parsed as AtlasMeasureShape
-    const ceiling: Ceiling = read === null ? { source: 'none' } : { source: 'measured', ...read }
-    const input = ceiling.source === 'measured' ? 'measured' : 'typed'
-
-    return {
-        ok: true,
-        decoded: { measures: { left, right }, ceiling, cornerMask, provenance: { input, linkData: null }, reportedHeadset: '' },
-    }
-}
-
-function vrhpMeasure(text: string): MeasureResult {
-    if (text.startsWith('{')) return typedMeasure(parseJson(text))
-    const result = decodeVrhpLink(text)
-
-    if (!result.ok) return failure(`vrhp-${result.error}`)
-    const { left, right, rendered, headsetName } = result.measure
-    // Head frame: the left eye's temporal edge is on the left, the right eye's on the right.
-    const measures = {
-        left: { left: left.temporal, right: left.nasal, up: left.up, down: left.down, 'down-left': left.diagonal },
-        right: { left: right.nasal, right: right.temporal, up: right.up, down: right.down, 'up-right': right.diagonal },
-    }
-
-    return {
-        ok: true,
-        decoded: {
-            measures,
-            ceiling: rendered === null ? { source: 'none' } : { source: 'link', totals: rendered },
-            cornerMask: 'unknown',
-            provenance: { input: 'link', linkData: extractResultsParameter(text) },
-            reportedHeadset: headsetName,
-        },
-    }
-}
-
-/** Pasted points, typed angles, or nothing; the pasted form keeps WIMFOV's own text layout. */
-function wimfovPastedMeasure(text: string): MeasureResult {
-    const parsed = text.startsWith('{') ? parseJson(text) : undefined
-
-    if (isPlainObject(parsed) && !Object.hasOwn(parsed, 'points')) return typedMeasure(parsed)
-    const pasted = parseWimfovPoints(text)
-
-    if (!pasted.ok) return failure(pasted.error)
-    return { ok: true, decoded: { measures: pasted.measures, ...noCeiling, provenance: { input: 'paste', linkData: null } } }
-}
-
-function sameMeasures(first: EyeMeasures, second: EyeMeasures): boolean {
-    const canonical = ({ left, right }: EyeMeasures): string =>
-        JSON.stringify([left, right].map((eye) => Object.entries(eye).sort(([one], [other]) => one.localeCompare(other))))
-
-    return canonical(first) === canonical(second)
-}
-
-function wimfovMeasure(text: string, linkText: string, page: string | undefined): MeasureResult {
-    if (linkText === '') return text === '' ? failure('measure-missing') : wimfovPastedMeasure(text)
-    const link = parseWimfovLink(linkText)
-
-    if (!link.ok) return failure(link.error)
-
-    if (page === undefined) return failure('wimfov-page-unavailable')
-    const fetched = parseWimfovPage(page, link.resultId)
-
-    if (!fetched.ok) return failure(fetched.error)
-
-    if (text !== '') {
-        // Both given: they must be the same result, or one of them was pasted by mistake.
-        const pasted = wimfovPastedMeasure(text)
-
-        if (!pasted.ok) return pasted
-
-        if (!sameMeasures(pasted.decoded.measures, fetched.measures)) return failure('wimfov-mismatch')
-    }
-    return {
-        ok: true,
-        decoded: {
-            measures: fetched.measures,
-            ...noCeiling,
-            provenance: { input: 'link', linkData: link.resultId },
-            reportedHeadset: fetched.model,
-        },
-    }
-}
-
-function testHmdMeasure(text: string): MeasureResult {
-    const parsed = parseJson(text)
-
-    if (!isTestHmdShape(parsed)) return failure('measure-invalid')
-    const { horizontal, vertical } = parsed as Readonly<Record<keyof TestHmdTotals, unknown>>
-    const result = testHmdMeasures(horizontal, vertical)
-
-    if (!result.ok) return failure(result.error)
-    return { ok: true, decoded: { measures: result.measures, ...noCeiling, provenance: { input: 'typed', linkData: null } } }
-}
-
-function decodeMeasure(tool: Tool, fields: IssueFields, options: ParseOptions): MeasureResult {
-    const text = fields.measure
-
-    if (text.length > maximumMeasureLength) return failure('measure-invalid')
-
-    if (tool !== 'wimfov' && fields['wimfov-link'] !== '') return failure('wimfov-link-wrong-tool')
-
-    if (tool === 'wimfov') return wimfovMeasure(text, fields['wimfov-link'], options.wimfovPage)
-
-    if (text === '') return failure('measure-missing')
-
-    if (tool === 'atlas') return atlasMeasure(text)
-
-    if (tool === 'vrhp') return vrhpMeasure(text)
-    return testHmdMeasure(text)
-}
-
 function choiceOf<Choice extends string>(value: string, choices: readonly Choice[]): Choice | null {
     return oneOf(choices)(value) ? value : null
 }
@@ -346,7 +173,7 @@ export function submissionFromFields(fields: IssueFields, options: ParseOptions 
     // A number out of range is left to the submission rules, which report it once the measure is read.
     if (ipdProblem(fields.ipd) === 'ipd-invalid') return reject('ipd-invalid')
 
-    const measure = decodeMeasure(tool, fields, options)
+    const measure = decodeMeasure(tool, fields, options.wimfovPage)
 
     if (!measure.ok) return measure
     const submission: Submission = {
@@ -404,51 +231,6 @@ export function wimfovResultToFetch(markdown: string): string | null {
     return link.ok ? link.resultId : null
 }
 
-/** The Measure field of a FOV Atlas issue: the values, the rendered field of view read with them, and the corner mask. */
-function atlasMeasureText(measures: EyeMeasures, ceiling: Ceiling, cornerMask: CornerMask): string {
-    return JSON.stringify({
-        left: measures.left,
-        right: measures.right,
-        ceiling: ceiling.source === 'measured' ? { left: ceiling.left, right: ceiling.right, canting: ceiling.canting } : null,
-        cornerMask,
-    })
-}
-
-/**
- * What the Measure and WIMFOV read-only link fields carry, per way a tool's values arrive: a FOV
- * Atlas measure, a VR Headset Picker link's `results` value (written as the full share link), a WIMFOV read-only link's result id
- * or pasted points, TestHMD's two figures, or angles typed by hand.
- */
-export type IssueMeasure =
-    | { readonly kind: 'atlas'; readonly measure: { readonly measures: EyeMeasures; readonly ceiling: Ceiling; readonly cornerMask: CornerMask } }
-    | { readonly kind: 'vrhp'; readonly results: string }
-    | { readonly kind: 'wimfov-link'; readonly resultId: string }
-    | { readonly kind: 'wimfov-points'; readonly measures: EyeMeasures }
-    | ({ readonly kind: 'testhmd' } & TestHmdTotals)
-    | { readonly kind: 'typed'; readonly measures: EyeMeasures }
-
-/** The Measure and WIMFOV read-only link fields of an issue, as `submissionFromFields` reads them back. */
-export function measureFieldsOf(measure: IssueMeasure): Pick<IssueFields, 'measure' | 'wimfov-link'> {
-    switch (measure.kind) {
-        case 'atlas': {
-            const { measures, ceiling, cornerMask } = measure.measure
-
-            return { measure: atlasMeasureText(measures, ceiling, cornerMask), 'wimfov-link': '' }
-        }
-        // The full share link, which GitHub shows as a link; a value no link can carry stays bare and fails the checks.
-        case 'vrhp':
-            return { measure: vrhpResultsLink(measure.results) ?? measure.results, 'wimfov-link': '' }
-        case 'wimfov-link':
-            return { measure: '', 'wimfov-link': wimfovResultLink(measure.resultId) }
-        case 'wimfov-points':
-            return { measure: formatWimfovPoints(measure.measures), 'wimfov-link': '' }
-        case 'testhmd':
-            return { measure: JSON.stringify({ horizontal: measure.horizontal, vertical: measure.vertical }), 'wimfov-link': '' }
-        case 'typed':
-            return { measure: JSON.stringify({ left: measure.measures.left, right: measure.measures.right }), 'wimfov-link': '' }
-    }
-}
-
 export type IssueUrlResult =
     | { readonly ok: true; readonly url: string }
     | { readonly ok: false; readonly error: 'url-too-long' }
@@ -469,19 +251,4 @@ export function issueUrlOfFields(fields: IssueFields): IssueUrlResult {
     const url = `${newIssueUrl}?${query}`
 
     return url.length > maximumUrlLength ? { ok: false, error: 'url-too-long' } : { ok: true, url }
-}
-
-export interface HeadsetChoice {
-    readonly headset: string
-    /** The name to type in when `headset` is `other`, else empty. */
-    readonly otherHeadsetName: string
-}
-
-/**
- * The headset a VR Headset Picker link preselects: its id when the catalog has it, else `other`
- * with the link's name, or nothing when the link names no headset this form would accept.
- */
-export function headsetChoiceOfVrhpLink({ headsetId, headsetName }: VrhpMeasure): HeadsetChoice | null {
-    if (catalogHeadset(headsetId) !== undefined) return { headset: headsetId, otherHeadsetName: '' }
-    return headsetProblem(otherHeadset, headsetName) === null ? { headset: otherHeadset, otherHeadsetName: headsetName } : null
 }

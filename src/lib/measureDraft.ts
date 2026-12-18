@@ -9,16 +9,9 @@
  * to fetch, so only the Action reads it.
  */
 
-import { brandOf, otherHeadset } from './headsets.ts'
-import {
-    headsetChoiceOfVrhpLink,
-    issueUrlOfFields,
-    measureFieldsOf,
-    submissionFromFields,
-    type IssueError,
-    type IssueFields,
-    type IssueMeasure,
-} from './issueForm.ts'
+import { brandOf, catalogHeadset, otherHeadset } from './headsets.ts'
+import { issueUrlOfFields, submissionFromFields, type IssueError, type IssueFields } from './issueForm.ts'
+import { measureFieldsOf, type IssueMeasure } from './issueMeasure.ts'
 import type { AtlasMeasure } from './measureSession.ts'
 import { plainTextProblem } from './plainText.ts'
 import {
@@ -231,6 +224,21 @@ export type ShownValuesProblem = Exclude<ValuesProblem, (typeof quietValuesProbl
 
 export const isShownValuesProblem = (problem: ValuesProblem): problem is ShownValuesProblem =>
     !quietValuesProblems.some((quiet) => quiet === problem)
+
+export interface HeadsetChoice {
+    readonly headset: string
+    /** The name to type in when `headset` is `other`, else empty. */
+    readonly otherHeadsetName: string
+}
+
+/**
+ * The headset a VR Headset Picker link preselects: its id when the catalog has it, else `other`
+ * with the link's name, or nothing when the link names no headset this form would accept.
+ */
+export function headsetChoiceOfVrhpLink({ headsetId, headsetName }: VrhpMeasure): HeadsetChoice | null {
+    if (catalogHeadset(headsetId) !== undefined) return { headset: headsetId, otherHeadsetName: '' }
+    return headsetProblem(otherHeadset, headsetName) === null ? { headset: otherHeadset, otherHeadsetName: headsetName } : null
+}
 
 /**
  * The headset a newly pasted VR Headset Picker link names, preselected once per link so a choice

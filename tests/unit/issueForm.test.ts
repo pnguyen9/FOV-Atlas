@@ -1,11 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-    headsetChoiceOfVrhpLink,
     issueFields,
     issueUrlOfFields,
     maximumBodyLength,
-    measureFieldsOf,
     issueUrl,
     newIssueUrl,
     parseIssueBody,
@@ -16,8 +14,9 @@ import {
     wimfovResultToFetch,
     type IssueFields,
 } from '../../src/lib/issueForm'
+import { measureFieldsOf } from '../../src/lib/issueMeasure'
 import type { Submission } from '../../src/lib/submission'
-import { decodeVrhpLink, vrhpResultsPage, type VrhpMeasure } from '../../src/lib/vrhpLink'
+import { vrhpResultsPage } from '../../src/lib/vrhpLink'
 import { wimfovResultLink } from '../../src/lib/wimfov'
 import {
     atlasSubmission,
@@ -238,19 +237,7 @@ describe('wimfovResultToFetch', () => {
     })
 })
 
-describe('measureFieldsOf', () => {
-    const measures = atlasSubmission.measures
-
-    it.each([
-        ['a VR Headset Picker link', { kind: 'vrhp', results: 'BAeG' }, { measure: `${vrhpResultsPage}?results=BAeG`, 'wimfov-link': '' }],
-        ['a value no VR Headset Picker link carries', { kind: 'vrhp', results: 'BA+G' }, { measure: 'BA+G', 'wimfov-link': '' }],
-        ['a WIMFOV read-only link', { kind: 'wimfov-link', resultId: wimfovResultId }, { measure: '', 'wimfov-link': wimfovResultLink(wimfovResultId) }],
-        ['TestHMD’s two figures', { kind: 'testhmd', horizontal: 104, vertical: 95.5 }, { measure: '{"horizontal":104,"vertical":95.5}', 'wimfov-link': '' }],
-        ['typed angles', { kind: 'typed', measures }, { measure: JSON.stringify({ left: measures.left, right: measures.right }), 'wimfov-link': '' }],
-    ] as const)('carries %s', (_description, measure, expected) => {
-        expect(measureFieldsOf(measure)).toEqual(expected)
-    })
-
+describe('measure fields read back', () => {
     it('carries a VR Headset Picker link that reads back as the bare value does', () => {
         const results = encodeVrhpPayload()
         const fromLink = parsed(fieldsWith({ tool: 'vrhp', ...measureFieldsOf({ kind: 'vrhp', results }) }))
@@ -355,25 +342,6 @@ describe('issueUrlOfFields', () => {
         expect(parameters.get('wimfov-link')).toBe(wimfovResultLink(wimfovResultId))
         expect(parameters.has('measure')).toBe(false)
         expect(parameters.get('title')).toBe(`Measure: ${atlasFields.headset} (wimfov)`)
-    })
-})
-
-describe('headsetChoiceOfVrhpLink', () => {
-    const measureOf = (payload: string): VrhpMeasure => {
-        const result = decodeVrhpLink(payload)
-
-        if (!result.ok) throw new Error(result.error)
-        return result.measure
-    }
-
-    it.each([
-        ['the catalog model the link was made for', {}, { headset: 'bigscreen-beyond-2', otherHeadsetName: '' }],
-        ['other with the link’s name for an unknown id', { name: 'Boba 3', id: 'meta-boba-3' }, { headset: 'other', otherHeadsetName: 'Boba 3' }],
-        ['other with the link’s name for a typed-in headset', { name: 'Boba 3', id: null }, { headset: 'other', otherHeadsetName: 'Boba 3' }],
-        ['nothing without a name or a known id', { name: null, id: null }, null],
-        ['nothing when the name is too long for the form', { name: 'x'.repeat(81), id: null }, null],
-    ])('picks %s', (_description, parts, expected) => {
-        expect(headsetChoiceOfVrhpLink(measureOf(encodeVrhpPayload(parts)))).toEqual(expected)
     })
 })
 

@@ -3,6 +3,7 @@ import { readIssueForm, renderIssueBody, submissionFromFields } from '../../src/
 import {
     emptyDraft,
     furthestStep,
+    headsetChoiceOfVrhpLink,
     issueOf,
     keptMeasureOf,
     lastStep,
@@ -17,6 +18,7 @@ import {
     type SetupProblem,
     type ValuesProblem,
 } from '../../src/lib/measureDraft'
+import { decodeVrhpLink, type VrhpMeasure } from '../../src/lib/vrhpLink'
 import { wimfovResultLink } from '../../src/lib/wimfov'
 import { atlasSubmission, encodeVrhpPayload, testHmdSubmission, wimfovPage, wimfovPoints, wimfovResultId } from './fixtures'
 
@@ -316,5 +318,24 @@ describe('savedDraft', () => {
             ok: false,
             error: 'wimfov-link',
         })
+    })
+})
+
+describe('headsetChoiceOfVrhpLink', () => {
+    const measureOf = (payload: string): VrhpMeasure => {
+        const result = decodeVrhpLink(payload)
+
+        if (!result.ok) throw new Error(result.error)
+        return result.measure
+    }
+
+    it.each([
+        ['the catalog model the link was made for', {}, { headset: 'bigscreen-beyond-2', otherHeadsetName: '' }],
+        ['other with the link’s name for an unknown id', { name: 'Boba 3', id: 'meta-boba-3' }, { headset: 'other', otherHeadsetName: 'Boba 3' }],
+        ['other with the link’s name for a typed-in headset', { name: 'Boba 3', id: null }, { headset: 'other', otherHeadsetName: 'Boba 3' }],
+        ['nothing without a name or a known id', { name: null, id: null }, null],
+        ['nothing when the name is too long for the form', { name: 'x'.repeat(81), id: null }, null],
+    ])('picks %s', (_description, parts, expected) => {
+        expect(headsetChoiceOfVrhpLink(measureOf(encodeVrhpPayload(parts)))).toEqual(expected)
     })
 })
