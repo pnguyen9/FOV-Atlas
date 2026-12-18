@@ -12,14 +12,13 @@
  */
 
 import { base64UrlToBytes, bytesToBase64Url } from './base64url.ts'
-import { maximumTotalDegrees } from './degrees.ts'
 import { isBoolean, isFiniteNumber, isPlainObject, isString, matches, oneOf, parseJson } from './json.ts'
 import {
     cornerMaskStates,
     eyeDepths,
     gazes,
     inputKinds,
-    isEdgesShape,
+    measuredCeilingShape,
     isEyeShape,
     noseBridges,
     keptSubmissionProblem,
@@ -89,20 +88,22 @@ export function measureLink(submission: KeptSubmission, siteUrl: string): string
     return `${page}#${measureRoute}?${measureParameter}=${encodeMeasureParameter(submission)}`
 }
 
-/** Rendered totals are not range-checked by the submission rules, so they are checked here. */
-const isTotal = (value: unknown): boolean => isFiniteNumber(value) && value >= 0 && value <= maximumTotalDegrees
-const isTotals = matches(Object.fromEntries(totalNames.map((name) => [name, isTotal])))
+/** Every rendered total, each a finite number; their ranges are left to the submission rules. */
+const isTotals = matches(Object.fromEntries(totalNames.map((name) => [name, isFiniteNumber])))
+const isNoCeiling = matches({ source: isString })
+const isLinkCeiling = matches({ source: isString, totals: isTotals })
+const isMeasuredCeiling = matches({ source: isString, ...measuredCeilingShape })
 
 function isCeiling(value: unknown): boolean {
     if (!isPlainObject(value)) return false
 
     switch (value.source) {
         case 'none':
-            return matches({ source: isString })(value)
+            return isNoCeiling(value)
         case 'link':
-            return matches({ source: isString, totals: isTotals })(value)
+            return isLinkCeiling(value)
         case 'measured':
-            return matches({ source: isString, left: isEdgesShape, right: isEdgesShape, canting: isFiniteNumber })(value)
+            return isMeasuredCeiling(value)
         default:
             return false
     }

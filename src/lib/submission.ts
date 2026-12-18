@@ -6,10 +6,10 @@
  * and its own convention; nothing here converts one tool's figures into another's.
  */
 
-import { maximumRadialDegrees, projectedLimitDegrees } from './degrees.ts'
+import { maximumRadialDegrees, maximumTotalDegrees, projectedLimitDegrees } from './degrees.ts'
 import { isFlatPicture, type EdgeAngles } from './flatPicture.ts'
 import { catalogHeadset, otherHeadset } from './headsets.ts'
-import { isFiniteNumber, isPlainObject, matches } from './json.ts'
+import { isFiniteNumber, isPlainObject, matches, type Shape } from './json.ts'
 import { plainTextProblem, type PlainTextProblem } from './plainText.ts'
 import type { RenderedTotals } from './vrhpLink.ts'
 
@@ -310,6 +310,10 @@ export const isEdgesShape = matches({ left: isFiniteNumber, right: isFiniteNumbe
     value: unknown,
 ) => value is EdgeAngles
 
+/** A rendered field of view read while measuring: each eye's edges and the canting, each finite; ranges are `ceilingProblem`'s. */
+export const measuredCeilingShape: Shape = { left: isEdgesShape, right: isEdgesShape, canting: isFiniteNumber }
+export const isMeasuredCeilingShape = matches(measuredCeilingShape)
+
 export function isHeadsetId(value: string): boolean {
     return (
         value.length <= textLimits.headset &&
@@ -345,8 +349,15 @@ function testHmdSymmetric({ left, right }: EyeMeasures): boolean {
     return left.left === right.right && left.up === right.up && left.down === right.down && left.up === left.down
 }
 
-/** Whether a rendered field of view read while measuring can bound each eye's flat picture. */
+const isTotal = (value: number): boolean => Number.isFinite(value) && value >= 0 && value <= maximumTotalDegrees
+
+/**
+ * Whether a link's rendered totals are each within range, and whether a rendered field of view
+ * read while measuring can bound each eye's flat picture.
+ */
 export function ceilingProblem(ceiling: Ceiling): SubmissionError | null {
+    if (ceiling.source === 'link') return Object.values(ceiling.totals).every(isTotal) ? null : 'ceiling-out-of-range'
+
     if (ceiling.source !== 'measured') return null
     const edgesValid = [ceiling.left, ceiling.right].every((edges) =>
         Object.values(edges).every((angle) => isAngle(angle, 'radial')),)

@@ -72,7 +72,7 @@ describe('measure text', () => {
         [
             'link totals out of range',
             fileOf({ ...vrhpSubmission, ceiling: { source: 'link', totals: { ...totalsOf(vrhpSubmission), binocularDiagonal: 400 } } }),
-            'shape-invalid',
+            'ceiling-out-of-range',
         ],
         ['link totals missing one', fileOf({ ...vrhpSubmission, ceiling: { source: 'link', totals: { leftHorizontal: 90 } } }), 'shape-invalid'],
         ['an unknown corner mask state', fileOf(changed({ cornerMask: 'off' })), 'shape-invalid'],

@@ -13,14 +13,14 @@
  */
 
 import { catalogHeadset, otherHeadset } from './headsets.ts'
-import { isFiniteNumber, isPlainObject, matches, oneOf, parseJson } from './json.ts'
+import { isPlainObject, matches, oneOf, parseJson } from './json.ts'
 import {
     cornerMaskStates,
     eyeDepths,
     gazes,
     headsetProblem,
     ipdProblem,
-    isEdgesShape,
+    isMeasuredCeilingShape,
     isEyeShape,
     noseBridges,
     submissionProblem,
@@ -167,8 +167,7 @@ export function renderIssueBody(fields: IssueFields): string {
 const isTypedShape = matches({ left: isEyeShape, right: isEyeShape })
 
 /** The rendered field of view a FOV Atlas measure read, or null when it read none. */
-const isAtlasCeilingShape = (value: unknown): boolean =>
-    value === null || matches({ left: isEdgesShape, right: isEdgesShape, canting: isFiniteNumber })(value)
+const isAtlasCeilingShape = (value: unknown): boolean => value === null || isMeasuredCeilingShape(value)
 
 const isAtlasShape = matches({ left: isEyeShape, right: isEyeShape, ceiling: isAtlasCeilingShape, cornerMask: oneOf(cornerMaskStates) })
 

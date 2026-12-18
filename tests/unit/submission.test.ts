@@ -142,6 +142,9 @@ describe('submissionProblem', () => {
         ['ceiling-out-of-range', withAtlas({
             ceiling: { source: 'measured', left: { left: 55, right: 70, up: 44, down: 54 }, right: { left: 42, right: 55, up: 44, down: 54 }, canting: 25 },
         })],
+        ['ceiling-out-of-range', { ...vrhpLinked, ceiling: { source: 'link', totals: { ...totals, binocularDiagonal: 360.01 } } }],
+        ['ceiling-out-of-range', { ...vrhpLinked, ceiling: { source: 'link', totals: { ...totals, leftVertical: -1 } } }],
+        ['ceiling-out-of-range', { ...vrhpLinked, ceiling: { source: 'link', totals: { ...totals, leftHorizontal: Number.NaN } } }],
         ['corner-mask-not-allowed', { ...testHmdSubmission, cornerMask: 'on' }],
         ['corner-mask-not-allowed', { ...vrhpLinked, cornerMask: 'on' }],
         ['input-not-allowed', { ...testHmdSubmission, provenance: { input: 'link', linkData: 'abc' } }],
