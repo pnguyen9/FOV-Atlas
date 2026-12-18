@@ -11,7 +11,8 @@ import { formatCell, headlineColumnsFor, type CompareRow } from '../columns.ts'
 import { useKeyedLoad } from '../keyedLoad.ts'
 import { listedEntry, loadOlder, openMeasureList, type MeasureList } from '../measures/measureList.ts'
 import { slotsByIssue, useMeasurePicks } from '../measures/useMeasurePicks.ts'
-import { shapeFigureLines, type ShapeFigureLine } from '../radar/shapeFigures.ts'
+import type { ShapeFigureLine } from '../radar/shapeFigures.ts'
+import { useShapeFigures } from '../radar/useShapeFigures.ts'
 import { compareRowOf, filterCountsOf, filteredAggregate } from '../toolFigures.ts'
 import type { RadarSeries } from '../../components/radar/radarSeries.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
@@ -219,13 +220,7 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
         })
     })
 
-    const shapeFigures = computed(() =>
-        shapeFigureLines({
-            tool: tool.value,
-            series: radarSeries.value,
-            showMean: compareState.radar.showMean,
-            labels: messages.radar.shapeFigures.labels,
-        }))
+    const shapeFigures = useShapeFigures({ tool: () => tool.value, series: () => radarSeries.value })
 
     const emptyRadarText = computed(() => (combined.value?.count === 0 ? words.radarNoMatch : words.radarEmpty))
 

@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import { ref } from 'vue'
 import { messages } from '../../src/i18n/generated/en'
 import { aggregateSeries, measureSeries, type RadarSeries } from '../../src/components/radar/radarSeries'
 import { shapeFigureLines, type ShapeFigureLine, type ShapeFigureOptions } from '../../src/pages/radar/shapeFigures'
+import { useShapeFigures } from '../../src/pages/radar/useShapeFigures'
 import { combineCells, type Combined } from '../../src/lib/fovStats'
 import { aggregatePages } from '../../src/lib/storeAggregation'
 import { emptyPage } from '../../src/lib/storeSchema'
 import { withEntry } from '../../src/lib/storeUpdates'
 import type { Submission } from '../../src/lib/submission'
 import { atlasBeyond, testHmdQuest, vrhpBeyond, vrhpBeyondThird, vrhpIndex } from './siteFixtures'
+import { freshVisitState, runInVisit } from './visitState'
 
 const words = messages.radar.series
 
@@ -104,5 +107,24 @@ describe('shapeFigureLines', () => {
         expect(textOf(linesOf({ tool: 'testhmd', series: [measureOf('5', 'Meta Quest 2', 1, halfMeasured)] }))).toEqual([
             ['Meta Quest 2', 'Width 100.0°', 'Height —'],
         ])
+    })
+})
+
+describe('useShapeFigures', () => {
+    it('follows the tool, the series and the radar’s mean setting', () => {
+        const visit = freshVisitState()
+        const tool = ref<'vrhp' | null>(null)
+        const group = groupOf('bigscreen-beyond-2', 'Bigscreen Beyond 2', 3, combinedOf([vrhpBeyond, vrhpBeyondThird]))
+        const series = ref<RadarSeries[]>([group])
+        const { result: shapeFigures, scope } = runInVisit(visit, () => useShapeFigures({ tool: () => tool.value, series: () => series.value }))
+
+        expect(shapeFigures.value).toEqual([])
+        tool.value = 'vrhp'
+        expect(shapeFigures.value).toEqual([])
+        visit.compareState.radar.showMean = true
+        expect(shapeFigures.value.map((line) => line.key)).toEqual(['bigscreen-beyond-2:mean'])
+        series.value = [group, measureOf('7', 'Bigscreen Beyond 2', 4, vrhpBeyond)]
+        expect(shapeFigures.value.map((line) => line.key)).toEqual(['bigscreen-beyond-2:mean', '7'])
+        scope.stop()
     })
 })
