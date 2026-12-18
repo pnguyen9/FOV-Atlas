@@ -1,7 +1,7 @@
 /** What Compare draws on its radar, worded for the series list and the chart's descriptions. */
 
 import type { ChosenMeasure } from './useTickedMeasureLists.ts'
-import { headsetName } from '../../components/headsetName.ts'
+import { headsetName } from '../../lib/headsets.ts'
 import { aggregateSeries, measureSeries, type RadarSeries, type SeriesWords } from '../../components/radar/radarSeries.ts'
 import type { Messages } from '../../i18n/messages.ts'
 import type { Combined } from '../../lib/fovStats.ts'

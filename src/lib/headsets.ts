@@ -20,3 +20,9 @@ export const brands: readonly string[] = [...new Set(headsets.map((headset) => h
 export function modelsOf(brand: string): readonly Headset[] {
     return headsets.filter((headset) => headset.brand === brand)
 }
+
+/** A catalog model's name, the typed name of another model, or the id itself when unknown. */
+export function headsetName({ headset, otherHeadsetName = '' }: { readonly headset: string; readonly otherHeadsetName?: string }): string {
+    if (headset === otherHeadset) return otherHeadsetName
+    return catalogHeadset(headset)?.name ?? headset
+}

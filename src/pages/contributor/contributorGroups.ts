@@ -9,7 +9,7 @@ import { measureListCells, measureListSortColumnsFor, type MeasureListCell, type
 import { attributeColumnsOf, renderedColumnOf } from '../measures/attributeColumns.ts'
 import { sentDetailsOf, type SentDetails } from '../measures/sentDetails.ts'
 import { measureDetailsOf, type MeasureDetail } from './measureDetails.ts'
-import { headsetName } from '../../components/headsetName.ts'
+import { headsetName } from '../../lib/headsets.ts'
 import type { Messages } from '../../i18n/messages.ts'
 import { routeHref } from '../../lib/hashRoute.ts'
 import type { ContributorEntry } from '../../lib/siteData.ts'

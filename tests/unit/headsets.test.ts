@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { headsets } from '../../src/data/headsets'
-import { brandOf, brands, catalogHeadset, modelsOf, otherHeadset } from '../../src/lib/headsets'
+import { brandOf, brands, catalogHeadset, headsetName, modelsOf, otherHeadset } from '../../src/lib/headsets'
 import { isHeadsetId } from '../../src/lib/submission'
 
 describe('headset catalog', () => {
@@ -43,5 +43,13 @@ describe('modelsOf', () => {
     })
     it('lists nothing for an unknown brand', () => {
         expect(modelsOf('Nobody')).toEqual([])
+    })
+})
+
+describe('headsetName', () => {
+    it('names a catalog model, a typed model, or an unknown one by its id', () => {
+        expect(headsetName({ headset: 'pimax-dream-air-slam' })).toBe('Pimax Dream Air (SLAM)')
+        expect(headsetName({ headset: 'other', otherHeadsetName: 'Boba 3' })).toBe('Boba 3')
+        expect(headsetName({ headset: 'not-listed', otherHeadsetName: '' })).toBe('not-listed')
     })
 })

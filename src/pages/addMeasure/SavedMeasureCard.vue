@@ -8,7 +8,7 @@ import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../i18n/useMessages.ts'
 import { savedMeasureProblem, type SavedMeasureError } from './savedMeasureWords.ts'
 import { maximumMeasureTextLength, parseMeasureInput, parseMeasureParameter, type MeasureFileResult } from '../../lib/measureFile.ts'
-import { headsetName } from '../../components/headsetName.ts'
+import { headsetName } from '../../lib/headsets.ts'
 import { toolNameOf, type KeptSubmission } from '../../lib/submission.ts'
 
 const props = defineProps<{

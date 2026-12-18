@@ -7,7 +7,7 @@ import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vu
 import { leadingFigureOfRow, type CompareRow } from '../columns.ts'
 import { useKeyedLoad } from '../keyedLoad.ts'
 import { compareRowOf, filterCountsOf, filteredAggregate, loadToolFigures } from '../toolFigures.ts'
-import { headsetName } from '../../components/headsetName.ts'
+import { headsetName } from '../../lib/headsets.ts'
 import { highestIssueOf, type Combined, type FilterCounts } from '../../lib/fovStats.ts'
 import type { CompareView } from '../../lib/hashRoute.ts'
 import type { RenderedAverage } from '../../lib/renderedAverage.ts'

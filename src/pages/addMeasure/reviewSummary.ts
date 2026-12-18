@@ -1,8 +1,7 @@
 /** The review step's summary: each question the form answered, with its answer in the visitor's words. */
 
-import { headsetName } from '../../components/headsetName.ts'
 import { wordsFor, type Messages } from '../../i18n/messages.ts'
-import { otherHeadset } from '../../lib/headsets.ts'
+import { headsetName, otherHeadset } from '../../lib/headsets.ts'
 import type { MeasureDraft } from '../../lib/measureDraft.ts'
 import { toolNameOf } from '../../lib/submission.ts'
 

@@ -6,7 +6,7 @@
 import { computed, ref, type ComputedRef } from 'vue'
 import type { MeasureList } from '../measures/measureList.ts'
 import { slotsByIssue } from '../measures/useMeasurePicks.ts'
-import { headsetName } from '../../components/headsetName.ts'
+import { headsetName } from '../../lib/headsets.ts'
 import { useCompareState } from '../../state/compareState.ts'
 
 export interface MeasureTabsOptions {

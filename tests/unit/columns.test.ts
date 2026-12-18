@@ -20,7 +20,6 @@ import { aggregatePages } from '../../src/lib/storeAggregation'
 import { emptyPage } from '../../src/lib/storeSchema'
 import { withEntry } from '../../src/lib/storeUpdates'
 import { tools, type Submission } from '../../src/lib/submission'
-import { headsetName } from '../../src/components/headsetName'
 import { renderedAverageOf } from '../../src/lib/renderedAverage'
 import { atlasBeyond, atlasBeyondSecond, atlasIndex, atlasIndexWider, testHmdQuest, vrhpBeyond, vrhpIndex, wimfovBeyond } from './siteFixtures'
 
@@ -199,13 +198,6 @@ describe('size columns', () => {
         expect(labelsOf('wimfov')).toEqual(['Width', 'Height', 'Diagonal'])
         expect(labelsOf('vrhp')).toEqual(['Width', 'Height', 'Width L / R', 'Height L / R', 'Outer corner'])
         expect(labelsOf('testhmd')).toEqual(['Width', 'Height'])
-    })
-})
-
-describe('headsetName', () => {
-    it('names a typed model, or an unknown one by its id', () => {
-        expect(headsetName({ headset: 'other', otherHeadsetName: 'Boba 3' })).toBe('Boba 3')
-        expect(headsetName({ headset: 'not-listed', otherHeadsetName: '' })).toBe('not-listed')
     })
 })
 
