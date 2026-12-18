@@ -16,21 +16,52 @@ const layerBan = (name, message) => ({
     message,
 })
 
-const pagesBan = layerBan('pages', 'Shared code never imports from a page; take what it needs as a parameter.')
-const componentsBan = layerBan('components', 'Inner layers never import a view; hand out data and let the view render it.')
-const stateBan = layerBan('state', 'Only views read the visit\'s state; take what is needed as a parameter.')
-// The library and the state hand out codes and numbers; the pages and components word them with `useMessages()`.
-const i18nBan = layerBan('i18n', 'Return a code here and word it in a page or component with `useMessages()`.')
-// Pages and components reach the browser through the injected `useMeasureBrowser()` and `usePageBrowser()`, so tests can fake them.
-const platformBan = layerBan(
-    'platform',
-    'Reach the browser with `useMeasureBrowser()` or `usePageBrowser()` from src/state; only src/main.ts binds src/platform.',
+/** The ban on importing each layer, with the message that says where to go instead. */
+const layerBans = {
+    pages: layerBan('pages', 'Shared code never imports from a page; take what it needs as a parameter.'),
+    components: layerBan('components', 'Inner layers never import a view; hand out data and let the view render it.'),
+    state: layerBan('state', 'Only views read the visit\'s state; take what is needed as a parameter.'),
+    // The library and the state hand out codes and numbers; the pages and components word them with `useMessages()`.
+    i18n: layerBan('i18n', 'Return a code here and word it in a page or component with `useMessages()`.'),
+    // Pages and components reach the browser through the injected `useMeasureBrowser()` and `usePageBrowser()`, so tests can fake them.
+    platform: layerBan(
+        'platform',
+        'Reach the browser with `useMeasureBrowser()` or `usePageBrowser()` from src/state; only src/main.ts binds src/platform.',
+    ),
+    // The headset catalogue is read through src/lib, and by the pages that show it.
+    data: layerBan('data', 'Read the headset catalogue through src/lib; only src/lib and the pages import src/data.'),
+    lib: layerBan('lib', 'src/data is plain data and imports nothing.'),
+    // The message compiler and its parser run at build time, in scripts/; the app reads the messages it writes to src/i18n/generated.
+    compile: layerBan('compile', 'The message compiler runs at build time; import the generated messages from src/i18n/generated.'),
+}
+
+/**
+ * The layers each layer may import besides its own; every other layer is banned. Dependencies
+ * point inward: pages → components → state → lib → data, with src/i18n beside src/state (its
+ * compiler, src/i18n/compile, a layer of its own) and src/platform outside, bound only by
+ * src/main.ts. src/platform's imports from src/lib are further limited to types below.
+ */
+const allowedImports = {
+    data: [],
+    lib: ['data'],
+    state: ['lib'],
+    i18n: ['lib'],
+    compile: ['lib', 'i18n'],
+    platform: ['lib'],
+    components: ['state', 'i18n', 'lib'],
+    pages: ['components', 'state', 'i18n', 'lib', 'data'],
+}
+
+/** Each layer's bans: one for every other layer it may not import. */
+const bansOf = Object.fromEntries(
+    Object.entries(allowedImports).map(([layer, allowed]) => [
+        layer,
+        Object.entries(layerBans)
+            .filter(([name]) => name !== layer && !allowed.includes(name))
+            .map(([, ban]) => ban),
+    ]),
 )
-// The headset catalogue is read through src/lib, and by the pages that show it.
-const dataBan = layerBan('data', 'Read the headset catalogue through src/lib; only src/lib and the pages import src/data.')
-const libBan = layerBan('lib', 'src/data is plain data and imports nothing.')
-// The message compiler and its parser run at build time, in scripts/; the app reads the messages it writes to src/i18n/generated.
-const compileBan = layerBan('compile', 'The message compiler runs at build time; import the generated messages from src/i18n/generated.')
+
 const frameworkBan = (message) => ({ pattern: { group: ['vue', '@vue/*'], message }, source: '^(vue|@vue[/].*)$', message })
 // The library is plain TypeScript; reactivity and lifecycle hooks belong in src/state or a presenter.
 const vueBan = frameworkBan('src/lib is framework free; put reactive code in src/state or a presenter.')
@@ -113,7 +144,7 @@ const viewGlobals = browserGlobals(
 
 /** The rules of a view folder: its layer bans, and data and the browser reached only through what the app roots provide. */
 const viewRules = (bans) => ({
-    ...importRules([...bans, compileBan], { extraPatterns: [dataSourceImport] }),
+    ...importRules(bans, { extraPatterns: [dataSourceImport] }),
     'no-restricted-globals': ['error', fetchGlobal, ...viewGlobals],
 })
 
@@ -206,18 +237,17 @@ export default defineConfigWithVueTs(
         },
     },
     {
-        // Dependencies point inward: pages → components → state → lib → data. src/i18n sits beside
-        // state and src/platform beside the app root, the one place that binds it.
+        // Each layer's import bans come from `allowedImports`.
         files: ['src/data/**'],
         rules: {
-            ...importRules([pagesBan, componentsBan, stateBan, i18nBan, platformBan, libBan, frameworkBan('src/data is plain data.')]),
+            ...importRules([...bansOf.data, frameworkBan('src/data is plain data.')]),
             'no-restricted-globals': ['error', fetchGlobal, ...dataGlobals],
         },
     },
     {
         files: ['src/lib/**'],
         rules: {
-            ...importRules([pagesBan, componentsBan, stateBan, i18nBan, platformBan, vueBan], { extraSyntax: libClockSyntax }),
+            ...importRules([...bansOf.lib, vueBan], { extraSyntax: libClockSyntax }),
             'no-restricted-globals': ['error', fetchGlobal, ...libGlobals],
             'no-restricted-properties': ['error', ...restrictedProperties, ...libClockProperties],
         },
@@ -225,14 +255,14 @@ export default defineConfigWithVueTs(
     {
         files: ['src/state/**'],
         rules: {
-            ...importRules([pagesBan, componentsBan, i18nBan, platformBan, dataBan]),
+            ...importRules(bansOf.state),
             'no-restricted-globals': ['error', fetchGlobal, ...seamGlobals],
         },
     },
     {
         files: ['src/platform/**'],
         rules: {
-            ...importRules([pagesBan, componentsBan, stateBan, i18nBan, dataBan]),
+            ...importRules(bansOf.platform),
             // The adapters implement interfaces src/lib declares and call none of its code, so domain logic never hides in an adapter.
             '@typescript-eslint/no-restricted-imports': [
                 'error',
@@ -244,24 +274,24 @@ export default defineConfigWithVueTs(
         files: ['src/i18n/**'],
         ignores: ['src/i18n/compile/**'],
         rules: {
-            ...importRules([pagesBan, componentsBan, stateBan, platformBan, dataBan, compileBan]),
+            ...importRules(bansOf.i18n),
             'no-restricted-globals': ['error', fetchGlobal, ...seamGlobals],
         },
     },
     {
         files: ['src/i18n/compile/**'],
         rules: {
-            ...importRules([pagesBan, componentsBan, stateBan, platformBan, dataBan]),
+            ...importRules(bansOf.compile),
             'no-restricted-globals': ['error', fetchGlobal, ...seamGlobals],
         },
     },
     {
         files: ['src/components/**'],
-        rules: viewRules([pagesBan, platformBan, dataBan]),
+        rules: viewRules(bansOf.components),
     },
     {
         files: ['src/pages/**'],
-        rules: viewRules([platformBan]),
+        rules: viewRules(bansOf.pages),
     },
     {
         // Size guards: each limit sits just above the largest file, function or branching in src when it was set, so it stops regressions.
