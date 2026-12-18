@@ -214,4 +214,22 @@ describe('useHeadsetPresenter', () => {
         expect(presenter.combined.value?.count).toBe(0)
         expect(presenter.emptyRadarText.value).toContain('no measure matches the filters')
     })
+
+    it('loads older measures page by page, until none is left', async () => {
+        visit.compareState.tool = 'vrhp'
+        // With nothing matching, opening the list loads no older page for its highest measure.
+        visit.compareState.filters.gaze = ['free']
+        visit.compareState.filters.eyeDepth = ['almost-flush']
+        const { presenter } = await startPresenter()
+
+        visit.compareState.filters.gaze = []
+        visit.compareState.filters.eyeDepth = []
+        await flushPromises()
+        expect(shownIssues(presenter)).toEqual([12])
+        await presenter.loadOlderMeasures()
+        expect(shownIssues(presenter)).toEqual([12, 5, 3])
+        site.requested.length = 0
+        await presenter.loadOlderMeasures()
+        expect(site.requested).toEqual([])
+    })
 })

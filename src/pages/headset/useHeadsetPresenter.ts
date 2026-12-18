@@ -68,6 +68,8 @@ export interface HeadsetPresenter {
     /** Whether every measure colour is taken. */
     readonly full: ComputedRef<boolean>
     readonly togglePicked: (issue: number) => void
+    /** Loads the list's next older page of measures, if it has one. */
+    readonly loadOlderMeasures: () => Promise<void>
     readonly tickHighest: (list: MeasureList) => Promise<void>
     readonly canTickHighest: (list: MeasureList) => boolean
     readonly radarSeries: ComputedRef<RadarSeries[]>
@@ -205,6 +207,8 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
         picks.value = togglePick(picks.value, String(issue), firstMeasureSlot)
     }
 
+    const loadOlderMeasures = (): Promise<void> => (list.value === null ? Promise.resolve() : loadOlder(list.value))
+
     const radarSeries = computed<RadarSeries[]>(() => {
         const currentTool = tool.value
 
@@ -240,6 +244,7 @@ export function useHeadsetPresenter({ index, headset, measure }: HeadsetPresente
         slots,
         full,
         togglePicked,
+        loadOlderMeasures,
         tickHighest: picking.tickHighest,
         canTickHighest: picking.canTickHighest,
         radarSeries,

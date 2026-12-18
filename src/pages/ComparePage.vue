@@ -51,6 +51,7 @@ const {
     openSlots,
     openFull,
     toggleTabMeasure,
+    loadOlderTab,
     shownEntries,
     tickHighest,
     canTickHighest,
@@ -264,6 +265,7 @@ function showView(view: CompareView): void {
                         :slots="openSlots"
                         :full="openFull"
                         @toggle="toggleTabMeasure"
+                        @older="loadOlderTab"
                     />
                 </section>
             </div>

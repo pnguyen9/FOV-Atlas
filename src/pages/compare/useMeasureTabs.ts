@@ -4,7 +4,7 @@
  */
 
 import { computed, ref, type ComputedRef } from 'vue'
-import type { MeasureList } from '../measures/measureList.ts'
+import { loadOlder, type MeasureList } from '../measures/measureList.ts'
 import { slotsByIssue } from '../measures/useMeasurePicks.ts'
 import { headsetName } from '../../lib/headsets.ts'
 import { useCompareState } from '../../state/compareState.ts'
@@ -25,6 +25,8 @@ export interface MeasureTabs {
     /** Whether the open tab's headset has no measure colour left. */
     readonly openFull: ComputedRef<boolean>
     readonly toggleTabMeasure: (issue: number) => void
+    /** Loads the open tab's next older page of measures, if it has one. */
+    readonly loadOlderTab: () => Promise<void>
 }
 
 export function useMeasureTabs({ lists }: MeasureTabsOptions): MeasureTabs {
@@ -44,5 +46,7 @@ export function useMeasureTabs({ lists }: MeasureTabsOptions): MeasureTabs {
         if (openTab.value !== null) compareState.toggleMeasure(openTab.value, issue)
     }
 
-    return { openTab, chooseTab, tabOptions, tabList, openSlots, openFull, toggleTabMeasure }
+    const loadOlderTab = (): Promise<void> => (tabList.value === undefined ? Promise.resolve() : loadOlder(tabList.value))
+
+    return { openTab, chooseTab, tabOptions, tabList, openSlots, openFull, toggleTabMeasure, loadOlderTab }
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** A headset's measure list with its tick boxes, what to say when it is empty or failed, and the button for older pages. */
 import SubmissionList from './SubmissionList.vue'
-import { isLoading, loadOlder, type MeasureList } from './measureList.ts'
+import { isLoading, type MeasureList } from './measureList.ts'
 import type { Tool } from '../../lib/submission.ts'
 import type { ListedEntry } from '../../lib/storeSchema.ts'
 import { useMessages } from '../../i18n/useMessages.ts'
@@ -15,7 +15,7 @@ defineProps<{
     readonly slots: ReadonlyMap<number, number>
     readonly full: boolean
 }>()
-const emit = defineEmits<{ toggle: [issue: number] }>()
+const emit = defineEmits<{ toggle: [issue: number]; older: [] }>()
 
 const words = useMessages().measureList
 </script>
@@ -46,7 +46,7 @@ const words = useMessages().measureList
         type="button"
         class="button ghost load-older"
         :disabled="isLoading(list)"
-        @click="loadOlder(list)"
+        @click="emit('older')"
     >
         {{ list.failed ? words.retry : words.older }}
     </button>

@@ -55,6 +55,7 @@ const {
     slots,
     full,
     togglePicked,
+    loadOlderMeasures,
     tickHighest,
     canTickHighest,
     radarSeries,
@@ -202,6 +203,7 @@ const {
                         :slots="slots"
                         :full="full"
                         @toggle="togglePicked"
+                        @older="loadOlderMeasures"
                     />
                 </section>
             </template>

@@ -229,4 +229,25 @@ describe('useComparePresenter', () => {
         await presenter.tickHighest(list)
         expect(visit.compareState.measures.get('valve-index')?.map((pick) => pick.key)).toEqual(['4'])
     })
+
+    it('loads the open tab’s older measures, with nothing to load while no tab is open', async () => {
+        // With nothing matching, opening the list loads no older page for its highest measure.
+        visit.compareState.filters.gaze = ['free']
+        visit.compareState.filters.eyeDepth = ['almost-flush']
+        const { presenter } = await startPresenter()
+
+        visit.compareState.chooseTool('vrhp')
+        await flushPromises()
+        site.requested.length = 0
+        await presenter.loadOlderTab()
+        expect(site.requested).toEqual([])
+        visit.compareState.pickHeadset('bigscreen-beyond-2')
+        await flushPromises()
+        visit.compareState.filters.gaze = []
+        visit.compareState.filters.eyeDepth = []
+        await flushPromises()
+        expect(presenter.tabList.value?.published.map((listed) => listed.issue)).toEqual([12])
+        await presenter.loadOlderTab()
+        expect(presenter.tabList.value?.published.map((listed) => listed.issue)).toEqual([12, 5, 3])
+    })
 })
