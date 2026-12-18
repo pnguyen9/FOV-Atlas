@@ -315,7 +315,7 @@ function decodeMeasure(tool: Tool, fields: IssueFields, options: ParseOptions): 
 }
 
 function choiceOf<Choice extends string>(value: string, choices: readonly Choice[]): Choice | null {
-    return choices.includes(value as Choice) ? (value as Choice) : null
+    return oneOf(choices)(value) ? value : null
 }
 
 const yesNo = ['yes', 'no'] as const

@@ -5,7 +5,7 @@
  */
 
 import type { FigureName } from './figures.ts'
-import { isCount, isPlainObject, isPositiveCount, parseJson } from './json.ts'
+import { isCount, isPlainObject, isPositiveCount, oneOf, parseJson } from './json.ts'
 import type { MeasureFigures, Rank, Ranking } from './measureRanking.ts'
 import { entriesPerPage, lookupNumberOf } from './storeLayout.ts'
 import {
@@ -186,15 +186,13 @@ export interface CellKeyParts {
 export function cellKeyParts(key: string): CellKeyParts | null {
     const parts = key.split('|')
     const [eyeDepth, noseBridge, tuning, gaze] = parts
-    const isOf = <Value extends string>(choices: readonly Value[], value: string | undefined): value is Value =>
-        (choices as readonly (string | undefined)[]).includes(value)
 
     if (
         parts.length !== 4 ||
-    !isOf(eyeDepths, eyeDepth) ||
-    !isOf(noseBridges, noseBridge) ||
-    !isOf(tunings, tuning) ||
-    !isOf(gazes, gaze)
+        !oneOf(eyeDepths)(eyeDepth) ||
+        !oneOf(noseBridges)(noseBridge) ||
+        !oneOf(tunings)(tuning) ||
+        !oneOf(gazes)(gaze)
     ) {
         return null
     }

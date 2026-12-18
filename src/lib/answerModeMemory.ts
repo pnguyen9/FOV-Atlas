@@ -5,6 +5,7 @@
  */
 
 import { answerModes, type AnswerMode } from './answerTargets.ts'
+import { oneOf } from './json.ts'
 
 export const answerModeKey = 'fov-atlas.answer-mode'
 const defaultAnswerMode: AnswerMode = 'head'
@@ -16,7 +17,7 @@ export function rememberedAnswerMode(storage: AnswerModeStorage | null): AnswerM
     try {
         const stored = storage?.getItem(answerModeKey)
 
-        return answerModes.find((mode) => mode === stored) ?? defaultAnswerMode
+        return oneOf(answerModes)(stored) ? stored : defaultAnswerMode
     } catch {
         return defaultAnswerMode
     }

@@ -34,9 +34,9 @@ export const isCount = (value: unknown): value is number => Number.isSafeInteger
 export const isPositiveCount = (value: unknown): value is number => isCount(value) && value > 0
 
 export const oneOf =
-    (choices: readonly unknown[]) =>
-        (value: unknown): boolean =>
-            choices.includes(value)
+    <Choice>(choices: readonly Choice[]) =>
+        (value: unknown): value is Choice =>
+            (choices as readonly unknown[]).includes(value)
 
 export type Shape = Readonly<Record<string, (value: unknown) => boolean>>
 
