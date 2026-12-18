@@ -112,7 +112,7 @@ describe('ComparePage data', () => {
             'data/rendered/bigscreen-beyond-2.json',
             'data/rendered/valve-index.json',
         ])
-        expect(wrapper.text()).toContain('VR Headset Picker measures each eye from the centre of that eye')
+        expect(wrapper.text()).toContain("VR Headset Picker measures each eye from the direction that eye's picture faces")
         expect(wrapper.find('.match-count').text().replace(/\s+/g, ' ')).toBe('4 of 4 VR Headset Picker measures match')
     })
 
@@ -261,7 +261,7 @@ describe('ComparePage radar', () => {
             'Valve Index: model average over 2 FOV Atlas measures. Headsets of this model differ by up to 10.0°.',
         )
         expect(wrapper.find('.rendered-notes .unit-warning').text()).toBe('Headsets of this model differ by up to 10.0°')
-        expect(wrapper.text()).toContain('taken from the centre of each picture as VR Headset Picker does')
+        expect(wrapper.text()).toContain("taken from the direction each eye's picture faces, as VR Headset Picker does")
     })
 
     it('says when a VR Headset Picker model has no averaged pictures', async () => {

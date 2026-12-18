@@ -8,8 +8,8 @@ people wearing them, with what fits their face and setup.
 As a random person about to buy a VR headset, I had no good way to know what field of view to
 expect. [hmdq](https://github.com/risa2000/hmdq) tells what a headset renders, the most anyone can
 see with it, but how much of it reaches your eyes depends on your face, and the tools measuring it
-disagree: VR Headset Picker and TestHMD follow the same standard as hmdq but both use a different
-measuring method, WIMFOV uses its own standard, and VRChat worlds are even more unclear. On top of
+disagree: VR Headset Picker follows the same standard as hmdq and TestHMD was tuned by its author
+to match it, but both use a different measuring method, WIMFOV uses its own standard, and VRChat worlds are even more unclear. On top of
 that, every face differs: a deep-set pair of eyes, a flat face, a high nose, and the type of facial
 interface and cushion that come with the headset all change how far your eyes sit from the lenses,
 and as such the perceived field of view. Driver tuning also changes how much gets rendered in the

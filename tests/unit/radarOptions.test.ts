@@ -19,9 +19,9 @@ describe('RadarOptions', () => {
         )
     })
 
-    it('takes the average from the centre of each picture for a tool measuring from there', () => {
+    it('takes the average from the direction each picture faces for a tool measuring from there', () => {
         expect(renderedHintOf('vrhp')).toBe(
-            "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures, taken from the centre of each picture as VR Headset Picker does.",
+            "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures, taken from the direction each eye's picture faces, as VR Headset Picker does.",
         )
     })
 })

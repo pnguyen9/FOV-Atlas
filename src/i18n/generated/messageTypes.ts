@@ -528,7 +528,7 @@ export interface Messages {
         readonly mean: string
         readonly meanHint: string
         readonly rendered: string
-        /** Explains the rendered outline for the chosen measuring tool, {tool} being its name: origin says where its angles start (picture: from the centre of each picture), ownEdges whether its measures read their own headset's edges. */
+        /** Explains the rendered outline for the chosen measuring tool, {tool} being its name: origin says where its angles start (picture: from the direction each eye's picture faces), ownEdges whether its measures read their own headset's edges. */
         readonly renderedHint: (parameters: { readonly origin: "picture" | "head"; readonly tool: string | number; readonly ownEdges: "yes" | "no" }) => string
         /** The legend's entries and the notes under the chart about each shape's rendered outline; {name} is a headset's or a measure's name. */
         readonly series: {
