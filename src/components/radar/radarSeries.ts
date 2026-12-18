@@ -80,7 +80,7 @@ function missingAverageNote(words: SeriesWords, name: string, average: Loaded<Re
 
 /**
  * A group's outline: its model's averaged pictures, from the FOV Atlas measures that read their
- * edges, in the tool's own terms: from the centre of each picture or from straight ahead of the
+ * edges, in the tool's own terms: from the direction each eye's picture faces or from straight ahead of the
  * head. None for a tool that never shows the average.
  */
 function averagedOutline(

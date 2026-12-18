@@ -40,7 +40,7 @@ export type MeasureFigures = Readonly<Partial<Record<FigureName, number>>>
 
 /**
  * The figures a tool's headline width and height are the larger of: each eye's own for a tool
- * measuring from the centre of each picture, both eyes together for the others. The Compare table
+ * measuring from the direction each eye's picture faces, both eyes together for the others. The Compare table
  * leads with the width.
  */
 export function headlineFiguresOf(tool: Tool): { readonly width: readonly FigureName[]; readonly height: readonly FigureName[] } {

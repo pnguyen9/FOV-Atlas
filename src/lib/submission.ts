@@ -196,7 +196,7 @@ const allowedCeilings: ReadonlyMap<Tool, readonly Ceiling['source'][]> = new Map
  * What sets each tool's figures apart, for every page and check that treats tools differently.
  *
  * - `angleOrigin`: where the tool's angles start. VR Headset Picker measures each eye from the
- *   centre of that eye's picture; every other tool from straight ahead of the head.
+ *   direction that eye's picture faces; every other tool from straight ahead of the head.
  * - `showsRenderedAverage`: whether the model's averaged rendered field of view
  *   (`renderedAverage.ts`) is shown beside the tool's figures, for the tools following hmdq's
  *   definition. WIMFOV has its own standard.

@@ -5,7 +5,7 @@
  * that is wider but shorter can come out smaller, and the area picks the highest measure of the
  * tools that have one (`measureRanking.ts`). It is worked out for the tools that measure
  * many directions per eye from straight ahead of the head (FOV Atlas and WIMFOV): VR Headset
- * Picker measures from the centre of each picture and TestHMD both eyes at once, so neither
+ * Picker measures from the direction each eye's picture faces and TestHMD both eyes at once, so neither
  * draws an outline of each eye in one frame.
  *
  * Each outline gives, along each measured direction, the angle from straight ahead. Between two

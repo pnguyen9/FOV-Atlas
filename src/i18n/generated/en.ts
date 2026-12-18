@@ -595,7 +595,7 @@ export const messages: Messages = {
             columns: "Columns",
             highestByArea: (parameters) => "The highest measure is the one in which both eyes see the largest area, not the widest: " + String(parameters.link) + ".",
             why: "why",
-            perEye: "VR Headset Picker measures each eye from the direction that eye's picture faces, so its widths and heights are given per eye (L / R: left eye / right eye), each compared with that same eye's rendered picture. Its horizontal adds the left eye's left edge to the right eye's right edge, and its vertical is the taller eye's height. Both eyes of a pair come from the same measure. The rendered horizontal and overlap are shown exactly as the link gives them.",
+            perEye: "VR Headset Picker measures each eye from the direction that eye's picture faces, so its widths and heights are given per eye (L / R: left eye / right eye), each compared with that same eye's rendered picture. Its horizontal adds the left eye's left edge to the right eye's right edge, and its vertical is the taller eye's height. Both eyes of a pair come from the same measure. The rendered horizontal and overlap are shown exactly as the link gives them, and they include the angle at which each eye's picture faces outward, which the link leaves out of the measured angles. On headsets that angle each eye's picture outward, like some Pimax models, the measured horizontal is therefore short of the rendered one by twice that angle, even when the whole picture was seen.",
             ownEdges: "Rendered figures were read from each measurer's own headset while they measured.",
             modelAverage: "“Model average” columns give the model's average rendered field of view, from its FOV Atlas measures without driver tuning.",
         },
@@ -670,7 +670,7 @@ export const messages: Messages = {
         vrhpColumns: {
             renderedHorizontal: {
                 label: "Rendered horizontal (link)",
-                title: "Rendered horizontal, both eyes edge to edge, exactly as the link gives it (the highest of the measures)",
+                title: "Rendered horizontal, both eyes edge to edge, exactly as the link gives it (the highest of the measures). It includes the angle at which each eye's picture faces outward, which the measured horizontal leaves out: on headsets that angle each eye's picture outward, like some Pimax models, the two differ by twice that angle.",
             },
             highestHorizontal: {
                 label: "Highest horizontal",

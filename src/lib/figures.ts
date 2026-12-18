@@ -18,7 +18,7 @@ import { viewAreasOf } from './viewArea.ts'
  * - `area`, `overlapArea`: what either eye and both eyes at once see, in percent of the half
  *   sphere in front, for the tools that outline each eye from straight ahead (`viewArea.ts`).
  * - `leftWidth` … `rightHeight`: each eye on its own, for VR Headset Picker, whose angles start
- *   at the centre of each eye's picture. Its `horizontal` adds the left eye's left angle to the
+ *   at the direction each eye's picture faces. Its `horizontal` adds the left eye's left angle to the
  *   right eye's right angle, and its `vertical` takes the taller eye: on a headset that turns each
  *   eye's picture outward, the horizontal falls short by twice that turn, which its links don't give.
  *   Its `outerCorner` is the highest angle toward an outer corner of either eye, a corner pointing

@@ -236,7 +236,7 @@ export function averagedHeadFrame(average: RenderedAverage | null | undefined): 
 }
 
 /**
- * The same pictures with VR Headset Picker's starting point, the centre of each eye's picture:
+ * The same pictures with VR Headset Picker's starting point, the direction each eye's picture faces:
  * the turn removed, so each picture faces straight ahead.
  */
 export function averagedPictureFrame(average: RenderedAverage | null | undefined): RenderedFrame | undefined {
