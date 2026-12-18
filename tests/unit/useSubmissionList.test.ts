@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { shallowRef, type EffectScope } from 'vue'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { shallowRef } from 'vue'
 import { messages } from '../../src/i18n/generated/en'
 import { useSubmissionList, type SubmissionList } from '../../src/pages/measures/useSubmissionList'
 import type { ListedEntry } from '../../src/lib/storeSchema'
@@ -13,15 +13,9 @@ const entries: readonly ListedEntry[] = [
 ]
 
 let visit: VisitState
-let scopes: EffectScope[] = []
 
 beforeEach(() => {
     visit = freshVisitState()
-})
-
-afterEach(() => {
-    for (const scope of scopes) scope.stop()
-    scopes = []
 })
 
 interface Started {
@@ -36,7 +30,7 @@ function startList(): Started {
     const slots = shallowRef<ReadonlyMap<number, number>>(new Map())
     const full = shallowRef(false)
     const toggled: number[] = []
-    const { result, scope } = runInVisit(visit, () =>
+    const { result } = runInVisit(visit, () =>
         useSubmissionList({
             tool: () => 'vrhp',
             entries: () => entries,
@@ -47,7 +41,6 @@ function startList(): Started {
             },
         }),)
 
-    scopes.push(scope)
     return { list: result, slots, full, toggled }
 }
 

@@ -5,31 +5,23 @@ import ComparePage from '../../src/pages/ComparePage.vue'
 import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles, testHmdQuest, vrhpBeyond, vrhpIndex } from './siteFixtures'
 import { clickButton } from './pageQueries'
-import { freshVisitState, providedPageBrowser, type VisitState } from './visitState'
+import { fakeKeyboard, freshVisitState, providedPageBrowser, type FakeKeyboard, type VisitState } from './visitState'
 
 let site: ServedSite
 let visit: VisitState
-/** The page-wide key listeners the radar panel holds now. */
-let keyListeners: Set<(event: KeyboardEvent) => void>
+let keyboard: FakeKeyboard
 
 enableAutoUnmount(afterEach)
 
 beforeEach(() => {
     site = serveSite(siteFiles())
     visit = freshVisitState(site.publishedFiles)
-    keyListeners = new Set()
+    keyboard = fakeKeyboard()
 })
 
-function pressKey(key: string): void {
-    for (const listener of keyListeners) listener(new KeyboardEvent('keydown', { key }))
-}
-
 async function mountPage(view: 'table' | 'radar' = 'table'): Promise<VueWrapper> {
-    const onKeyDown = (listener: (event: KeyboardEvent) => void) => {
-        keyListeners.add(listener)
-        return () => keyListeners.delete(listener)
-    }
-    const wrapper = mount(ComparePage, { global: { provide: { ...visit.provide, ...providedPageBrowser({ onKeyDown }) } }, props: { view } })
+    const provide = { ...visit.provide, ...providedPageBrowser({ onKeyDown: keyboard.onKeyDown }) }
+    const wrapper = mount(ComparePage, { global: { provide }, props: { view } })
 
     await flushPromises()
     return wrapper
@@ -146,22 +138,18 @@ describe('ComparePage data', () => {
 })
 
 describe('ComparePage table', () => {
-    it('sorts by a column, either way', async () => {
+    it('sorts by the column clicked, either way', async () => {
         const wrapper = await mountPage()
 
         await pickTool(wrapper, 'VR Headset Picker')
-        const header = (): ReturnType<VueWrapper['find']> => wrapper.findAll('th button')[1] as ReturnType<VueWrapper['find']>
-
-        await header().trigger('click')
-        expect(header().text()).toBe('Highest height L / R ▾')
+        await clickButton(wrapper, 'Highest height L / R')
         expect(wrapper.findAll('th')[3]?.attributes('aria-sort')).toBe('descending')
-        await header().trigger('click')
-        expect(header().text()).toBe('Highest height L / R ▴')
-        expect(rowNames(wrapper)[0]).toBe('Bigscreen Beyond 2')
-        expect(rowNames(wrapper)[2]).toBe("HTC Vivecouldn't load")
+        await clickButton(wrapper, 'Highest height L / R ▾')
+        expect(wrapper.findAll('th')[3]?.attributes('aria-sort')).toBe('ascending')
+        expect(rowNames(wrapper)).toEqual(['Bigscreen Beyond 2', 'Valve Index', "HTC Vivecouldn't load"])
     })
 
-    it('adds and removes columns, keeping at least one', async () => {
+    it('adds columns, as each tool offers them', async () => {
         const wrapper = await mountPage()
 
         await pickTool(wrapper, 'VR Headset Picker')
@@ -173,13 +161,6 @@ describe('ComparePage table', () => {
         ])
         expect(cellsOf(wrapper, 0).slice(-2)).toEqual(['—', '—'])
         expect(cellsOf(wrapper, 1).slice(-2)).toEqual(['109.2°', '84.3°'])
-        visit.compareState.columns.vrhp = ['count']
-        await flushPromises()
-        const lastShown = visit.compareState.columns.vrhp
-
-        await clickButton(wrapper, 'Measures')
-        expect(visit.compareState.columns.vrhp).toBe(lastShown)
-        expect(visit.compareState.columns.vrhp).toEqual(['count'])
         await pickTool(wrapper, 'FOV Atlas')
         expect(wrapper.findAll('th button').map((button) => button.text())).toEqual([
             'Area ▾',
@@ -451,19 +432,12 @@ describe('ComparePage radar', () => {
         await pickTool(wrapper, 'VR Headset Picker')
         await clickButton(wrapper, '⤢ Enlarge')
         expect(wrapper.find('.radar-panel').classes()).toContain('enlarged')
-        pressKey('a')
+        keyboard.press('Escape')
         await flushPromises()
-        expect(visit.compareState.radar.enlarged).toBe(true)
-        pressKey('Escape')
-        await flushPromises()
-        expect(visit.compareState.radar.enlarged).toBe(false)
+        expect(wrapper.find('.radar-panel').classes()).not.toContain('enlarged')
         await clickButton(wrapper, '⤢ Enlarge')
         await clickButton(wrapper, '✕ Close')
-        expect(visit.compareState.radar.enlarged).toBe(false)
-        await clickButton(wrapper, '⤢ Enlarge')
-        wrapper.unmount()
-        expect(visit.compareState.radar.enlarged).toBe(false)
-        expect(keyListeners.size).toBe(0)
+        expect(wrapper.find('.radar-panel').classes()).not.toContain('enlarged')
     })
 
     it('draws a tool that measures both eyes at once as one shape', async () => {

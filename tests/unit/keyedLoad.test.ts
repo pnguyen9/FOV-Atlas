@@ -1,15 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { effectScope, ref, type EffectScope } from 'vue'
+import { effectScope, ref } from 'vue'
 import { useKeyedLoad } from '../../src/pages/keyedLoad'
 import type { Tool } from '../../src/lib/submission'
-
-let scopes: EffectScope[] = []
-
-afterEach(() => {
-    for (const scope of scopes) scope.stop()
-    scopes = []
-})
 
 describe('useKeyedLoad', () => {
     interface FiguresKey {
@@ -31,7 +24,9 @@ describe('useKeyedLoad', () => {
         const answers: [string, FiguresKey][] = []
         const scope = effectScope()
 
-        scopes.push(scope)
+        onTestFinished(() => {
+            scope.stop()
+        })
         scope.run(() => {
             useKeyedLoad({
                 key: () => (wanted.value === null ? null : { ...wanted.value }),

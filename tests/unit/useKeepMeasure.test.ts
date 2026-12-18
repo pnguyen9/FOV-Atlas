@@ -4,7 +4,7 @@ import { parseMeasureInput, parseMeasureText } from '../../src/lib/measureFile'
 import type { KeptSubmission } from '../../src/lib/submission'
 import { useKeepMeasure } from '../../src/pages/addMeasure/useKeepMeasure'
 import { testHmdSubmission } from './fixtures'
-import { freshVisitState, providedPageBrowser, runInVisit } from './visitState'
+import { freshVisitState, providedPageBrowser, runInVisit, withProvided } from './visitState'
 
 const fileUrlOf = vi.fn<(text: string, mediaType: string) => string>()
 const releaseFileUrl = vi.fn<(url: string) => void>()
@@ -23,9 +23,8 @@ beforeEach(() => {
 
 function keepOf(submission: KeptSubmission) {
     const kept = ref(submission)
-    const visit = freshVisitState()
-    const provide = { ...visit.provide, ...providedPageBrowser({ fileUrlOf, releaseFileUrl, copyText }) }
-    const { result, scope } = runInVisit({ ...visit, provide }, () => useKeepMeasure(() => kept.value))
+    const visit = withProvided(freshVisitState(), providedPageBrowser({ fileUrlOf, releaseFileUrl, copyText }))
+    const { result, scope } = runInVisit(visit, () => useKeepMeasure(() => kept.value))
 
     return { keep: result, kept, scope }
 }

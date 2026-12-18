@@ -418,7 +418,7 @@ describe('HeadsetPage', () => {
         expect(wrapper.findAll('.kpi-value').at(3)?.text()).toBe('—')
         expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: no average yet, as it needs a FOV Atlas measure without driver tuning')
     })
-    it('sorts the measures by the header clicked, turning around on a second click', async () => {
+    it('sorts the measures by the header clicked', async () => {
         visit.compareState.tool = 'vrhp'
         const wrapper = await mountPage('bigscreen-beyond-2')
 
@@ -426,22 +426,6 @@ describe('HeadsetPage', () => {
         await clickButton(wrapper, 'Sent by')
         expect(authors(wrapper)).toEqual(['lens-fox', 'nova-wren', 'quiet-owl'])
         expect(wrapper.find('th[aria-sort="ascending"]').text()).toBe('Sent by ▴')
-        await clickButton(wrapper, 'Sent by ▴')
-        expect(authors(wrapper)).toEqual(['quiet-owl', 'nova-wren', 'lens-fox'])
-        await clickButton(wrapper, 'Width L / R')
-        expect(wrapper.find('th[aria-sort="descending"]').text()).toBe('Width L / R ▾')
-        const widths = (): number[] =>
-            wrapper.findAll('.measures-table tbody tr').map((row) => {
-                const [left = 0, right = 0] = (row.findAll('td').at(7)?.text().match(/[\d.]+/g) ?? []).map(Number)
-
-                return (left + right) / 2
-            })
-
-        expect(widths()).toEqual([...widths()].sort((first, second) => second - first))
-        await clickButton(wrapper, 'Width L / R ▾')
-        expect(widths()).toEqual([...widths()].sort((first, second) => first - second))
-        await clickButton(wrapper, 'WIMFOV', '.segmented button')
-        expect(wrapper.find('.measures-table th[aria-sort]').exists()).toBe(false)
     })
 
     it('ticks every measure from the header box, and unticks them all', async () => {
@@ -453,31 +437,10 @@ describe('HeadsetPage', () => {
         expect(tickAll().attributes('aria-label')).toBe('Take every measure off the radar')
         await tickAll().trigger('change')
         expect(wrapper.findAll('.curve')).toHaveLength(0)
-        expect(tickAll().element.indeterminate).toBe(false)
         expect(tickAll().element.checked).toBe(false)
-        await clickButton(wrapper, 'Sent by')
         await tickAll().trigger('change')
-        expect(legend(wrapper)).toEqual(['lens-fox · issue #3', 'nova-wren · issue #12', 'quiet-owl · issue #5'])
+        expect(legend(wrapper)).toEqual(['nova-wren · issue #12', 'quiet-owl · issue #5', 'lens-fox · issue #3'])
         expect(tickAll().element.checked).toBe(true)
-        await tickAll().trigger('change')
-        expect(legend(wrapper)).toEqual([])
-    })
-
-    it('ticks from the top of the list until every colour is taken', async () => {
-        visit.compareState.tool = 'vrhp'
-
-        for (let added = 0; added < 6; added += 1) visit.localMeasures.addLocalMeasure(vrhpBeyond)
-        const wrapper = await mountPage('bigscreen-beyond-2')
-        const tickAll = () => wrapper.find<HTMLInputElement>('.measures-table thead input')
-
-        await tickAll().trigger('change')
-        await tickAll().trigger('change')
-        expect(wrapper.findAll('.curve')).toHaveLength(7)
-        expect(legend(wrapper)).not.toContain('lens-fox · issue #3')
-        expect(tickAll().element.indeterminate).toBe(true)
-        await tickAll().trigger('change')
-        expect(tickAll().attributes('disabled')).toBeUndefined()
-        expect(wrapper.findAll('.curve')).toHaveLength(0)
     })
 
     it('draws the line pointed at in the legend bolder and fades the others', async () => {

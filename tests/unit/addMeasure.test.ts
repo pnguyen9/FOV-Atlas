@@ -13,7 +13,7 @@ import { encodeMeasureParameter, encodeMeasureText, maximumMeasureTextLength, pa
 import { wimfovResultLink } from '../../src/lib/wimfov'
 import { atlasSubmission, encodeVrhpPayload, testHmdSubmission, wimfovPoints, wimfovResultId } from './fixtures'
 import { buttonNamed } from './pageQueries'
-import { freshVisitState, providedPageBrowser, type VisitState } from './visitState'
+import { freshVisitState, providedPageBrowser, withProvided, type VisitState } from './visitState'
 
 const vrhpLink = (parts = {}): string =>
     `https://vrheadsetpicker.com/measure-your-fov/results?results=${encodeVrhpPayload(parts)}`
@@ -25,7 +25,7 @@ function mountStep(
 ): { wrapper: VueWrapper; draft: MeasureDraft } {
     const draft = reactive({ ...emptyDraft(), ...changes })
     const steps = startOver === undefined ? { [draftKey as symbol]: draft } : { [draftKey as symbol]: draft, [startOverKey as symbol]: startOver }
-    const provide = { ...visitProvide, ...steps }
+    const provide = { ...visit.provide, ...steps }
     const wrapper = mount(component, { global: { provide } })
 
     return { wrapper, draft }
@@ -50,21 +50,19 @@ async function fillFaceAndSetup(wrapper: VueWrapper): Promise<void> {
 const fileUrlOf = vi.fn<(text: string, mediaType: string) => string>()
 const releaseFileUrl = vi.fn<(url: string) => void>()
 const copyText = vi.fn<(text: string) => Promise<void>>()
+/** A visit in the browser above. */
 let visit: VisitState
-/** The visit in the browser above, for `mount`'s `global.provide`. */
-let visitProvide: Record<symbol, unknown>
 
 beforeEach(() => {
     fileUrlOf.mockReset().mockReturnValue('blob:measure')
     releaseFileUrl.mockReset()
     copyText.mockReset().mockResolvedValue(undefined)
-    visit = freshVisitState()
-    visitProvide = { ...visit.provide, ...providedPageBrowser({ fileUrlOf, releaseFileUrl, copyText }) }
+    visit = withProvided(freshVisitState(), providedPageBrowser({ fileUrlOf, releaseFileUrl, copyText }))
 })
 
 describe('AddMeasurePage', () => {
     it('says up front that a GitHub account is needed and how to withdraw', () => {
-        const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
+        const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
 
         expect(wrapper.find('.note').text()).toBe(
             'Publishing a measure needs a free GitHub account: measures are published as GitHub issues, ' +
@@ -77,7 +75,7 @@ describe('AddMeasurePage', () => {
     })
 
     it('links each tool’s site, then measuring here', () => {
-        const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
+        const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
         const howTo = wrapper.findAll('.step-fieldset p').at(-1)
 
         expect(howTo?.text()).toBe(
@@ -93,13 +91,13 @@ describe('AddMeasurePage', () => {
     })
 
     it('offers only the tools whose results are imported', () => {
-        const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
+        const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
 
         expect(wrapper.findAll('input[name="tool"]').map((input) => input.attributes('value'))).toEqual(['vrhp', 'wimfov', 'testhmd'])
     })
 
     it('walks a VR Headset Picker link to a prefilled GitHub issue', async () => {
-        const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide }, attachTo: document.body })
+        const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide }, attachTo: document.body })
 
         expect(nextButton(wrapper)?.attributes('disabled')).toBeDefined()
         expect(wrapper.findAll('.step-list button')[1]?.attributes('disabled')).toBeDefined()
@@ -130,7 +128,7 @@ describe('AddMeasurePage', () => {
     })
 
     it('goes back, and jumps only to steps already reachable', async () => {
-        const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
+        const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
 
         await wrapper.find('input[value="testhmd"]').setValue()
         await next(wrapper)
@@ -416,7 +414,7 @@ describe('AddMeasurePage with a saved measure', () => {
 
     it('opens one from the address on its review, once, and starts over', async () => {
         const measure = encodeMeasureParameter(atlasSubmission)
-        const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide }, props: { measure } })
+        const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide }, props: { measure } })
 
         await flushPromises()
         expect(card(wrapper).text()).toContain('FOV Atlas on the Bigscreen Beyond 2.')
@@ -429,7 +427,7 @@ describe('AddMeasurePage with a saved measure', () => {
     })
 
     it('asks what a saved measure leaves out, from pasted text', async () => {
-        const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
+        const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
 
         await open(wrapper, encodeMeasureText({ ...testHmdSubmission, headset: '', face: null }))
         expect(card(wrapper).text()).toContain('TestHMD.')
@@ -437,7 +435,7 @@ describe('AddMeasurePage with a saved measure', () => {
     })
 
     it('says why a paste or a link can’t be opened', async () => {
-        const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide }, props: { measure: 'abc+' } })
+        const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide }, props: { measure: 'abc+' } })
 
         expect(wrapper.find('[role="alert"]').text()).toContain('The link is damaged')
         await open(wrapper, 'https://example.org/#submit?other=1')
@@ -447,7 +445,7 @@ describe('AddMeasurePage with a saved measure', () => {
     })
 
     it('opens a saved file, and says why one can’t be opened', async () => {
-        const wrapper = mount(AddMeasurePage, { global: { provide: visitProvide } })
+        const wrapper = mount(AddMeasurePage, { global: { provide: visit.provide } })
         const input = wrapper.find('input[type="file"]')
         const choose = async (file: File | null): Promise<void> => {
             Object.defineProperty(input.element, 'files', { value: file === null ? [] : [file], configurable: true })

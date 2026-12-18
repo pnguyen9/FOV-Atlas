@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { ref, type EffectScope } from 'vue'
+import { ref } from 'vue'
 import { useContributorPresenter, type ContributorPresenter } from '../../src/pages/contributor/useContributorPresenter'
 import type { ContributorColumn } from '../../src/pages/contributor/contributorGroups'
 import { serveSite, type ServedSite } from './serveSite'
@@ -9,22 +9,15 @@ import { freshVisitState, runInVisit, type VisitState } from './visitState'
 
 let site: ServedSite
 let visit: VisitState
-let scopes: EffectScope[] = []
 
 beforeEach(() => {
     site = serveSite(siteFiles())
     visit = freshVisitState(site.publishedFiles)
 })
 
-afterEach(() => {
-    for (const scope of scopes) scope.stop()
-    scopes = []
-})
-
 async function startPresenter(login = 'amber-kite'): Promise<ContributorPresenter> {
-    const { result, scope } = runInVisit(visit, () => useContributorPresenter({ login: () => login }))
+    const { result } = runInVisit(visit, () => useContributorPresenter({ login: () => login }))
 
-    scopes.push(scope)
     await flushPromises()
     return result
 }
@@ -59,9 +52,8 @@ describe('useContributorPresenter', () => {
     })
 
     it('has no tables and says so once a person without measures has loaded', async () => {
-        const { result: presenter, scope } = runInVisit(visit, () => useContributorPresenter({ login: () => 'nobody' }))
+        const { result: presenter } = runInVisit(visit, () => useContributorPresenter({ login: () => 'nobody' }))
 
-        scopes.push(scope)
         expect(presenter.loaded.value).toBeNull()
         expect(presenter.none.value).toBe(false)
         expect(presenter.name.value).toBe('nobody')
@@ -73,9 +65,8 @@ describe('useContributorPresenter', () => {
 
     it('loads again when the login changes', async () => {
         const login = ref('amber-kite')
-        const { result: presenter, scope } = runInVisit(visit, () => useContributorPresenter({ login: () => login.value }))
+        const { result: presenter } = runInVisit(visit, () => useContributorPresenter({ login: () => login.value }))
 
-        scopes.push(scope)
         await flushPromises()
         login.value = 'fern-moth'
         await flushPromises()

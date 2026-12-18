@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { ref, type EffectScope } from 'vue'
 import { messages } from '../../src/i18n/generated/en'
 import { measureSeries, type RadarSeries } from '../../src/components/radar/radarSeries'
 import { useRadarPanel, type RadarPanel } from '../../src/components/radar/useRadarPanel'
 import type { Tool } from '../../src/lib/submission'
 import { atlasBeyond, atlasIndex } from './siteFixtures'
-import { freshVisitState, providedPageBrowser, runInVisit, type VisitState } from './visitState'
+import { fakeKeyboard, freshVisitState, providedPageBrowser, runInVisit, withProvided, type FakeKeyboard, type VisitState } from './visitState'
 
 const words = messages.radar.series
 const single = measureSeries({
@@ -29,41 +29,24 @@ const own = measureSeries({
 })
 const differing: RadarSeries = { ...single, key: 'g', renderedNote: 'Beyond: model average', unitDifference: 4 }
 
-let scopes: EffectScope[] = []
-
-afterEach(() => {
-    for (const scope of scopes) scope.stop()
-    scopes = []
-})
 
 interface Started {
     readonly panel: RadarPanel
     readonly visit: VisitState
     readonly series: { value: readonly RadarSeries[] }
     readonly tool: { value: Tool }
-    /** The page-wide key listeners the panel holds. */
-    readonly keyListeners: Set<(event: KeyboardEvent) => void>
+    readonly keyboard: FakeKeyboard
     readonly scope: EffectScope
 }
 
 function startPanel(initialSeries: readonly RadarSeries[] = [single, own]): Started {
-    const keyListeners = new Set<(event: KeyboardEvent) => void>()
-    const fresh = freshVisitState()
-    const onKeyDown = (listener: (event: KeyboardEvent) => void): (() => void) => {
-        keyListeners.add(listener)
-        return () => keyListeners.delete(listener)
-    }
-    const visit = { ...fresh, provide: { ...fresh.provide, ...providedPageBrowser({ onKeyDown }) } }
+    const keyboard = fakeKeyboard()
+    const visit = withProvided(freshVisitState(), providedPageBrowser({ onKeyDown: keyboard.onKeyDown }))
     const series = ref<readonly RadarSeries[]>(initialSeries)
     const tool = ref<Tool>('atlas')
     const { result, scope } = runInVisit(visit, () => useRadarPanel({ series: () => series.value, tool: () => tool.value }))
 
-    scopes.push(scope)
-    return { panel: result, visit, series, tool, keyListeners, scope }
-}
-
-const pressKey = (keyListeners: Set<(event: KeyboardEvent) => void>, key: string): void => {
-    for (const listener of keyListeners) listener({ key } as KeyboardEvent)
+    return { panel: result, visit, series, tool, keyboard, scope }
 }
 
 describe('useRadarPanel', () => {
@@ -130,17 +113,17 @@ describe('useRadarPanel', () => {
     })
 
     it('enlarges and shrinks, closes on Escape only, and never stays enlarged once gone', () => {
-        const { panel, visit, keyListeners, scope } = startPanel()
+        const { panel, visit, keyboard, scope } = startPanel()
 
         panel.toggleEnlarged()
         expect(visit.compareState.radar.enlarged).toBe(true)
-        pressKey(keyListeners, 'Enter')
+        keyboard.press('Enter')
         expect(visit.compareState.radar.enlarged).toBe(true)
-        pressKey(keyListeners, 'Escape')
+        keyboard.press('Escape')
         expect(visit.compareState.radar.enlarged).toBe(false)
         panel.toggleEnlarged()
         scope.stop()
         expect(visit.compareState.radar.enlarged).toBe(false)
-        expect(keyListeners.size).toBe(0)
+        expect(keyboard.listeners.size).toBe(0)
     })
 })

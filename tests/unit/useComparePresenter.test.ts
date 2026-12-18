@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { ref, shallowRef, type EffectScope } from 'vue'
+import { ref, shallowRef } from 'vue'
 import { useComparePresenter, type ComparePresenter } from '../../src/pages/compare/useComparePresenter'
 import type { CompareView } from '../../src/lib/hashRoute'
 import type { Loaded } from '../../src/lib/publishedFiles'
@@ -11,24 +11,11 @@ import { freshVisitState, runInVisit, type VisitState } from './visitState'
 
 let site: ServedSite
 let visit: VisitState
-let scopes: EffectScope[] = []
 
 beforeEach(() => {
     site = serveSite(siteFiles())
     visit = freshVisitState(site.publishedFiles)
 })
-
-afterEach(() => {
-    for (const scope of scopes) scope.stop()
-    scopes = []
-})
-
-function runWithVisit<Result>(composable: () => Result): Result {
-    const { result, scope } = runInVisit(visit, composable)
-
-    scopes.push(scope)
-    return result
-}
 
 async function loadedIndex(): Promise<Loaded<DataIndex>> {
     const index = await site.dataSource.loadIndex()
@@ -45,7 +32,7 @@ interface Started {
 async function startPresenter(initialView: CompareView = 'table'): Promise<Started> {
     const index = shallowRef<Loaded<DataIndex> | null>(await loadedIndex())
     const view = ref<CompareView>(initialView)
-    const presenter = runWithVisit(() => useComparePresenter({ index, view: () => view.value }))
+    const presenter = runInVisit(visit, () => useComparePresenter({ index, view: () => view.value })).result
 
     await flushPromises()
     return { presenter, view }
@@ -95,7 +82,7 @@ describe('useComparePresenter', () => {
 
     it('loads the chosen tool once the index arrives', async () => {
         const index = shallowRef<Loaded<DataIndex> | null>(null)
-        const presenter = runWithVisit(() => useComparePresenter({ index, view: () => 'table' }))
+        const presenter = runInVisit(visit, () => useComparePresenter({ index, view: () => 'table' })).result
 
         visit.compareState.chooseTool('vrhp')
         await flushPromises()
@@ -108,7 +95,7 @@ describe('useComparePresenter', () => {
     })
 
     it('waits for an index it can use', async () => {
-        const presenter = runWithVisit(() => useComparePresenter({ index: shallowRef({ ok: false, error: 'invalid' }), view: () => 'table' }))
+        const presenter = runInVisit(visit, () => useComparePresenter({ index: shallowRef({ ok: false, error: 'invalid' }), view: () => 'table' })).result
 
         visit.compareState.chooseTool('vrhp')
         await flushPromises()
@@ -117,7 +104,7 @@ describe('useComparePresenter', () => {
     })
 
     it('shows nothing published while the index is loading', () => {
-        const presenter = runWithVisit(() => useComparePresenter({ index: shallowRef(null), view: () => 'table' }))
+        const presenter = runInVisit(visit, () => useComparePresenter({ index: shallowRef(null), view: () => 'table' })).result
 
         expect(presenter.publishedAnything.value).toBe(false)
         expect(presenter.showsResults.value).toBe(false)

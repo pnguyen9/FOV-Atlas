@@ -10,7 +10,7 @@ import { measureBrowserKey, useMeasureBrowser } from '../../src/state/measureBro
 import { pageBrowserKey, usePageBrowser } from '../../src/state/pageBrowser'
 import { navigateKey, useNavigate } from '../../src/state/route'
 import { serveSite } from './serveSite'
-import { freshVisitState, providedMeasureBrowser, providedPageBrowser, runInVisit, type VisitState } from './visitState'
+import { freshVisitState, providedMeasureBrowser, providedPageBrowser, runInVisit, withProvided, type VisitState } from './visitState'
 
 /** Each composable reading what the app root provides, what it names in its error, and what it should give back. */
 const provided: readonly (readonly [string, () => unknown, string, (visit: VisitState) => unknown])[] = [
@@ -26,27 +26,20 @@ const provided: readonly (readonly [string, () => unknown, string, (visit: Visit
 
 /** A visit that provides everything the app root does. */
 function fullVisit(): VisitState {
-    const visit = freshVisitState(serveSite().publishedFiles)
-
-    return { ...visit, provide: { ...visit.provide, ...providedPageBrowser(), ...providedMeasureBrowser() } }
+    return withProvided(freshVisitState(serveSite().publishedFiles), { ...providedPageBrowser(), ...providedMeasureBrowser() })
 }
 
 describe('runInVisit', () => {
     it('gives back a composable’s result, undefined included', () => {
-        const { result, scope } = runInVisit(fullVisit(), () => undefined)
-
-        expect(result).toBeUndefined()
-        scope.stop()
+        expect(runInVisit(fullVisit(), () => undefined).result).toBeUndefined()
     })
 })
 
 describe('what the app root provides', () => {
     it.each(provided)('%s reads it', async (_name, use, _what, expected) => {
         const visit = fullVisit()
-        const { result, scope } = runInVisit(visit, use)
 
-        expect(await result).toEqual(await expected(visit))
-        scope.stop()
+        expect(await runInVisit(visit, use).result).toEqual(await expected(visit))
     })
 
     it.each(provided)('%s throws when nothing provides it', (_name, use, what) => {

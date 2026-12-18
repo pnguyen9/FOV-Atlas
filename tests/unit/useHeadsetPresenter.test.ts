@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { ref, shallowRef, type EffectScope } from 'vue'
+import { ref, shallowRef } from 'vue'
 import { useHeadsetPresenter, type HeadsetPresenter } from '../../src/pages/headset/useHeadsetPresenter'
 import type { LinkedMeasure } from '../../src/lib/hashRoute'
 import type { Loaded } from '../../src/lib/publishedFiles'
@@ -11,16 +11,10 @@ import { freshVisitState, runInVisit, type VisitState } from './visitState'
 
 let site: ServedSite
 let visit: VisitState
-let scopes: EffectScope[] = []
 
 beforeEach(() => {
     site = serveSite(siteFiles())
     visit = freshVisitState(site.publishedFiles)
-})
-
-afterEach(() => {
-    for (const scope of scopes) scope.stop()
-    scopes = []
 })
 
 interface Started {
@@ -35,9 +29,8 @@ async function startPresenter(initialHeadset = 'bigscreen-beyond-2', initialMeas
     site.requested.length = 0
     const headset = ref(initialHeadset)
     const measure = ref<LinkedMeasure | null>(initialMeasure)
-    const { result, scope } = runInVisit(visit, () => useHeadsetPresenter({ index, headset: () => headset.value, measure: () => measure.value }))
+    const { result } = runInVisit(visit, () => useHeadsetPresenter({ index, headset: () => headset.value, measure: () => measure.value }))
 
-    scopes.push(scope)
     await flushPromises()
     return { presenter: result, headset, measure }
 }
@@ -48,9 +41,8 @@ const shownIssues = (presenter: HeadsetPresenter): number[] => presenter.shownEn
 describe('useHeadsetPresenter', () => {
     it('has no tool until the index arrives, then opens on the first the model was measured with', async () => {
         const index = shallowRef<Loaded<DataIndex> | null>(null)
-        const { result: presenter, scope } = runInVisit(visit, () => useHeadsetPresenter({ index, headset: () => 'bigscreen-beyond-2', measure: () => null }))
+        const { result: presenter } = runInVisit(visit, () => useHeadsetPresenter({ index, headset: () => 'bigscreen-beyond-2', measure: () => null }))
 
-        scopes.push(scope)
         expect(presenter.tool.value).toBeNull()
         expect(presenter.toolOptions.value).toEqual([])
         expect(presenter.showsAverage.value).toBe(true)

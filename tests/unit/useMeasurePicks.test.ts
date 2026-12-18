@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { shallowRef, type EffectScope } from 'vue'
+import { shallowRef } from 'vue'
 import { loadOlder, loadUntilListed, openMeasureList, type MeasureList } from '../../src/pages/measures/measureList'
 import { slotsByIssue, useMeasurePicks, type MeasurePicksControls } from '../../src/pages/measures/useMeasurePicks'
 import type { DataIndex } from '../../src/lib/storeSchema'
@@ -14,7 +14,6 @@ const beyond = 'bigscreen-beyond-2'
 let site: ServedSite
 let visit: VisitState
 let dataIndex: DataIndex
-let scopes: EffectScope[] = []
 
 beforeEach(async () => {
     site = serveSite(siteFiles())
@@ -23,11 +22,6 @@ beforeEach(async () => {
 
     if (!index.ok) throw new Error('the test index did not load')
     dataIndex = index.value
-})
-
-afterEach(() => {
-    for (const scope of scopes) scope.stop()
-    scopes = []
 })
 
 const listOf = (headset = beyond): MeasureList =>
@@ -48,7 +42,7 @@ function startPicks(opened: readonly MeasureList[]): Started {
     const setPicks = (headset: string, kept: SeriesPick[]): void => {
         picks.value = new Map([...picks.value, [headset, kept]])
     }
-    const { result, scope } = runInVisit(visit, () =>
+    const { result } = runInVisit(visit, () =>
         useMeasurePicks({
             lists: () => lists.value,
             highestOf: () => highest.value,
@@ -61,7 +55,6 @@ function startPicks(opened: readonly MeasureList[]): Started {
             },
         }),)
 
-    scopes.push(scope)
     return { controls: result, lists, picks, highest }
 }
 

@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { shallowRef, type EffectScope } from 'vue'
+import { shallowRef } from 'vue'
 import { useComparePresenter } from '../../src/pages/compare/useComparePresenter'
 import { useCompareTable, type CompareTable } from '../../src/pages/compare/useCompareTable'
 import type { Tool } from '../../src/lib/submission'
@@ -10,28 +10,21 @@ import { freshVisitState, runInVisit, type VisitState } from './visitState'
 
 let site: ServedSite
 let visit: VisitState
-let scopes: EffectScope[] = []
 
 beforeEach(() => {
     site = serveSite(siteFiles())
     visit = freshVisitState(site.publishedFiles)
 })
 
-afterEach(() => {
-    for (const scope of scopes) scope.stop()
-    scopes = []
-})
-
 /** The table over the Compare presenter's rows for `tool`, once its figures have loaded. */
 async function startTable(tool: Tool): Promise<CompareTable> {
     const index = shallowRef(await site.dataSource.loadIndex())
-    const { result, scope } = runInVisit(visit, () => {
+    const { result } = runInVisit(visit, () => {
         const presenter = useComparePresenter({ index, view: () => 'table' })
 
         return useCompareTable({ tool: () => tool, rows: () => presenter.rows.value, measureRows: () => presenter.measureRows.value })
     })
 
-    scopes.push(scope)
     visit.compareState.chooseTool(tool)
     await flushPromises()
     return result

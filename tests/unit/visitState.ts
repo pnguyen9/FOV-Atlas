@@ -1,3 +1,4 @@
+import { onTestFinished } from 'vitest'
 import { createApp, effectScope, type App, type EffectScope } from 'vue'
 import { messages } from '../../src/i18n/generated/en'
 import { messagesKey } from '../../src/i18n/useMessages'
@@ -51,8 +52,8 @@ export function freshVisitState(publishedFiles?: PublishedFiles): VisitState {
     }
 }
 
-/** A composable's result, and the scope to stop once the test is done. */
-export interface RunInVisit<Result> {
+/** A composable's result, and the scope it runs in, for a test that ends it early. */
+interface RunInVisit<Result> {
     readonly result: Result
     readonly scope: EffectScope
 }
@@ -62,13 +63,20 @@ export function provideAll(app: App, provide: Record<symbol, unknown>): void {
     for (const key of Object.getOwnPropertySymbols(provide)) app.provide(key, Reflect.get(provide, key))
 }
 
-/** Runs a composable with the visit's state provided, as the app root provides it, without mounting a page. */
+/**
+ * Runs a composable with the visit's state provided, as the app root provides it, without mounting a
+ * page. Its scope stops when the test finishes.
+ */
 export function runInVisit<Result>(visit: VisitState, composable: () => Result): RunInVisit<Result> {
     const app = createApp({})
 
     provideAll(app, visit.provide)
     const scope = effectScope()
     const ran = app.runWithContext(() => scope.run(() => ({ result: composable() })))
+
+    onTestFinished(() => {
+        scope.stop()
+    })
 
     if (ran === undefined) throw new Error('the scope did not run')
     return { result: ran.result, scope }
@@ -103,3 +111,33 @@ export const providedPageBrowser = (browser: Partial<PageBrowser> = {}): Record<
         ...browser,
     } satisfies PageBrowser,
 })
+
+/** `visit` with what `provide` holds provided too, such as `providedPageBrowser()`. */
+export const withProvided = (visit: VisitState, provide: Record<symbol, unknown>): VisitState => ({
+    ...visit,
+    provide: { ...visit.provide, ...provide },
+})
+
+/** A keyboard the test presses by hand, for the page browser's `onKeyDown`. */
+export interface FakeKeyboard {
+    readonly onKeyDown: PageBrowser['onKeyDown']
+    /** The page-wide key listeners held now. */
+    readonly listeners: ReadonlySet<(event: KeyboardEvent) => void>
+    /** Tells every listener held now that `key` went down. */
+    readonly press: (key: string) => void
+}
+
+export function fakeKeyboard(): FakeKeyboard {
+    const listeners = new Set<(event: KeyboardEvent) => void>()
+
+    return {
+        onKeyDown: (listener) => {
+            listeners.add(listener)
+            return () => listeners.delete(listener)
+        },
+        listeners,
+        press: (key) => {
+            for (const listener of listeners) listener({ key } as KeyboardEvent)
+        },
+    }
+}
