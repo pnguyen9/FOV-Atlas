@@ -359,8 +359,7 @@ export function ceilingProblem(ceiling: Ceiling): SubmissionError | null {
     if (ceiling.source === 'link') return Object.values(ceiling.totals).every(isTotal) ? null : 'ceiling-out-of-range'
 
     if (ceiling.source !== 'measured') return null
-    const edgesValid = [ceiling.left, ceiling.right].every((edges) =>
-        Object.values(edges).every((angle) => isAngle(angle, 'radial')),)
+    const edgesValid = [ceiling.left, ceiling.right].every((edges) => Object.values(edges).every((angle) => isAngle(angle, 'radial')))
     const cantingValid = Number.isFinite(ceiling.canting) && Math.abs(ceiling.canting) <= maximumCantingDegrees
     // The rendered field of view is a flat picture per eye; heights and outlines are worked out from it.
     const flat = isFlatPicture(ceiling.left, ceiling.canting, 'left') && isFlatPicture(ceiling.right, ceiling.canting, 'right')
