@@ -68,10 +68,10 @@ export function runInVisit<Result>(visit: VisitState, composable: () => Result):
 
     provideAll(app, visit.provide)
     const scope = effectScope()
-    const result = app.runWithContext(() => scope.run(composable))
+    const ran = app.runWithContext(() => scope.run(() => ({ result: composable() })))
 
-    if (result === undefined) throw new Error('the scope did not run')
-    return { result, scope }
+    if (ran === undefined) throw new Error('the scope did not run')
+    return { result: ran.result, scope }
 }
 
 /**

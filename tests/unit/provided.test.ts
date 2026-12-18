@@ -3,6 +3,7 @@ import { messages } from '../../src/i18n/generated/en'
 import { useMessages } from '../../src/i18n/useMessages'
 import { emptyIndex } from '../../src/lib/storeSchema'
 import { useCompareState } from '../../src/state/compareState'
+import { useContributorState } from '../../src/state/contributorState'
 import { useDataSource } from '../../src/state/dataSource'
 import { useLocalMeasures } from '../../src/state/localMeasures'
 import { measureBrowserKey, useMeasureBrowser } from '../../src/state/measureBrowser'
@@ -14,6 +15,7 @@ import { freshVisitState, providedMeasureBrowser, providedPageBrowser, runInVisi
 /** Each composable reading what the app root provides, what it names in its error, and what it should give back. */
 const provided: readonly (readonly [string, () => unknown, string, (visit: VisitState) => unknown])[] = [
     ['useCompareState', useCompareState, 'compare state', (visit) => visit.compareState],
+    ['useContributorState', useContributorState, 'contributor state', (visit) => visit.contributorState],
     ['useLocalMeasures', useLocalMeasures, 'local measures', (visit) => visit.localMeasures],
     ['useNavigate', useNavigate, 'navigate', (visit) => Reflect.get(visit.provide, navigateKey)],
     ['useMessages', useMessages, 'messages', () => messages],
@@ -28,6 +30,15 @@ function fullVisit(): VisitState {
 
     return { ...visit, provide: { ...visit.provide, ...providedPageBrowser(), ...providedMeasureBrowser() } }
 }
+
+describe('runInVisit', () => {
+    it('gives back a composable’s result, undefined included', () => {
+        const { result, scope } = runInVisit(fullVisit(), () => undefined)
+
+        expect(result).toBeUndefined()
+        scope.stop()
+    })
+})
 
 describe('what the app root provides', () => {
     it.each(provided)('%s reads it', async (_name, use, _what, expected) => {
