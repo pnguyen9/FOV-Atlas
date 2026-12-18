@@ -12,6 +12,7 @@
 import { brandOf, catalogHeadset, modelsOf, otherHeadset } from './headsets.ts'
 import { issueUrlOfFields, submissionFromFields, type IssueError, type IssueFields } from './issueForm.ts'
 import { measureFieldsOf, type IssueMeasure } from './issueMeasure.ts'
+import { oneOf } from './json.ts'
 import type { AtlasMeasure } from './measureSession.ts'
 import { plainTextProblem } from './plainText.ts'
 import {
@@ -223,8 +224,9 @@ const quietValuesProblems = ['no-tool', 'empty'] as const
 /** The problems worth telling the visitor about. */
 export type ShownValuesProblem = Exclude<ValuesProblem, (typeof quietValuesProblems)[number]>
 
-export const isShownValuesProblem = (problem: ValuesProblem): problem is ShownValuesProblem =>
-    !quietValuesProblems.some((quiet) => quiet === problem)
+const isQuietValuesProblem = oneOf(quietValuesProblems)
+
+export const isShownValuesProblem = (problem: ValuesProblem): problem is ShownValuesProblem => !isQuietValuesProblem(problem)
 
 export interface HeadsetChoice {
     readonly headset: string

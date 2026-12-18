@@ -26,4 +26,6 @@ export const roundCenti = (degrees: number): number => toCenti(degrees) / 100
 export const maximumRadialDegrees = 180
 /** A total across a view (a width, or both eyes' horizontal) adds two radial angles. */
 export const maximumTotalDegrees = maximumRadialDegrees * 2
+/** A total within range: finite, from zero up to `maximumTotalDegrees`. */
+export const isTotalDegrees = (value: number): boolean => Number.isFinite(value) && value >= 0 && value <= maximumTotalDegrees
 export const projectedLimitDegrees = 90

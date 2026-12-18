@@ -6,12 +6,12 @@
  * and its own convention; nothing here converts one tool's figures into another's.
  */
 
-import { maximumRadialDegrees, maximumTotalDegrees, projectedLimitDegrees } from './degrees.ts'
+import { isTotalDegrees, maximumRadialDegrees, projectedLimitDegrees } from './degrees.ts'
 import { isFlatPicture, type EdgeAngles } from './flatPicture.ts'
 import { catalogHeadset, otherHeadset } from './headsets.ts'
-import { isFiniteNumber, isPlainObject, matches, type Shape } from './json.ts'
+import { isFiniteNumber, isPlainObject, matches, oneOf, type Shape } from './json.ts'
 import { plainTextProblem, type PlainTextProblem } from './plainText.ts'
-import type { RenderedTotals } from './vrhpLink.ts'
+import { totalNames, type RenderedTotals } from './vrhpLink.ts'
 
 /** A GitHub login, as the issue author of an accepted measure. */
 export const loginPattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/
@@ -75,6 +75,22 @@ export type Ceiling =
     }
     | { readonly source: 'link'; readonly totals: RenderedTotals }
     | { readonly source: 'none' }
+
+/** Exactly the four principal edges, each a finite number. */
+export const isEdgesShape = matches({ left: isFiniteNumber, right: isFiniteNumber, up: isFiniteNumber, down: isFiniteNumber }) as (
+    value: unknown,
+) => value is EdgeAngles
+
+/**
+ * Each ceiling source's fields besides `source`, every figure a finite number; ranges are `ceilingProblem`'s.
+ * A measured one holds each eye's edges and the canting, a link's every rendered total.
+ */
+export const ceilingShapes: Readonly<Record<Ceiling['source'], Shape>> = {
+    measured: { left: isEdgesShape, right: isEdgesShape, canting: isFiniteNumber },
+    link: { totals: matches(Object.fromEntries(totalNames.map((name) => [name, isFiniteNumber]))) },
+    none: {},
+}
+export const isMeasuredCeilingShape = matches(ceilingShapes.measured)
 
 /** Never asked: read from the browser while measuring with FOV Atlas, unknown otherwise. */
 export const cornerMaskStates = ['on', 'unknown'] as const
@@ -300,19 +316,13 @@ export function ipdProblem(text: string): 'ipd-invalid' | 'ipd-out-of-range' | n
     return ipd >= ipdRange.minimum && ipd <= ipdRange.maximum ? null : 'ipd-out-of-range'
 }
 
+const isDirection = oneOf(directions)
+
 /** One eye's angles keyed by direction, each a finite number; ranges are left to the tool's rules. */
 export const isEyeShape = (value: unknown): value is EyeMeasure =>
     isPlainObject(value) &&
-    Object.entries(value).every(([direction, angle]) => (directions as readonly string[]).includes(direction) && isFiniteNumber(angle))
+    Object.entries(value).every(([direction, angle]) => isDirection(direction) && isFiniteNumber(angle))
 
-/** Exactly the four principal edges, each a finite number. */
-export const isEdgesShape = matches({ left: isFiniteNumber, right: isFiniteNumber, up: isFiniteNumber, down: isFiniteNumber }) as (
-    value: unknown,
-) => value is EdgeAngles
-
-/** A rendered field of view read while measuring: each eye's edges and the canting, each finite; ranges are `ceilingProblem`'s. */
-export const measuredCeilingShape: Shape = { left: isEdgesShape, right: isEdgesShape, canting: isFiniteNumber }
-export const isMeasuredCeilingShape = matches(measuredCeilingShape)
 
 export function isHeadsetId(value: string): boolean {
     return (
@@ -349,14 +359,12 @@ function testHmdSymmetric({ left, right }: EyeMeasures): boolean {
     return left.left === right.right && left.up === right.up && left.down === right.down && left.up === left.down
 }
 
-const isTotal = (value: number): boolean => Number.isFinite(value) && value >= 0 && value <= maximumTotalDegrees
-
 /**
  * Whether a link's rendered totals are each within range, and whether a rendered field of view
  * read while measuring can bound each eye's flat picture.
  */
 export function ceilingProblem(ceiling: Ceiling): SubmissionError | null {
-    if (ceiling.source === 'link') return Object.values(ceiling.totals).every(isTotal) ? null : 'ceiling-out-of-range'
+    if (ceiling.source === 'link') return Object.values(ceiling.totals).every(isTotalDegrees) ? null : 'ceiling-out-of-range'
 
     if (ceiling.source !== 'measured') return null
     const edgesValid = [ceiling.left, ceiling.right].every((edges) => Object.values(edges).every((angle) => isAngle(angle, 'radial')))

@@ -18,7 +18,7 @@ import {
     eyeDepths,
     gazes,
     inputKinds,
-    measuredCeilingShape,
+    ceilingShapes,
     isEyeShape,
     noseBridges,
     keptSubmissionProblem,
@@ -26,7 +26,6 @@ import {
     type KeptSubmission,
     type SubmissionError,
 } from './submission.ts'
-import { totalNames } from './vrhpLink.ts'
 
 export const measureFormat = 'fov-atlas-measure'
 const measureFormatVersion = 1
@@ -88,26 +87,17 @@ export function measureLink(submission: KeptSubmission, siteUrl: string): string
     return `${page}#${measureRoute}?${measureParameter}=${encodeMeasureParameter(submission)}`
 }
 
-/** Every rendered total, each a finite number; their ranges are left to the submission rules. */
-const isTotals = matches(Object.fromEntries(totalNames.map((name) => [name, isFiniteNumber])))
-const isNoCeiling = matches({ source: isString })
-const isLinkCeiling = matches({ source: isString, totals: isTotals })
-const isMeasuredCeiling = matches({ source: isString, ...measuredCeilingShape })
+const ceilingChecks = new Map(Object.entries(ceilingShapes).map(([source, shape]) => [source, matches({ source: isString, ...shape })]))
 
 function isCeiling(value: unknown): boolean {
-    if (!isPlainObject(value)) return false
+    const check = isPlainObject(value) && isString(value.source) ? ceilingChecks.get(value.source) : undefined
 
-    switch (value.source) {
-        case 'none':
-            return isNoCeiling(value)
-        case 'link':
-            return isLinkCeiling(value)
-        case 'measured':
-            return isMeasuredCeiling(value)
-        default:
-            return false
-    }
+    return check?.(value) === true
 }
+
+const isFaceShape = matches({ eyeDepth: oneOf(eyeDepths), noseBridge: oneOf(noseBridges) })
+const isTuningShape = matches({ physicallyModded: isBoolean, driverTuned: isBoolean, details: isString })
+const isGaze = oneOf(gazes)
 
 const isSubmissionShape = matches({
     tool: oneOf(tools),
@@ -119,9 +109,9 @@ const isSubmissionShape = matches({
     cornerMask: oneOf(cornerMaskStates),
     provenance: matches({ input: oneOf(inputKinds), linkData: (value) => value === null || isString(value) }),
     reportedHeadset: isString,
-    face: (value) => value === null || matches({ eyeDepth: oneOf(eyeDepths), noseBridge: oneOf(noseBridges) })(value),
-    tuning: (value) => value === null || matches({ physicallyModded: isBoolean, driverTuned: isBoolean, details: isString })(value),
-    gaze: (value) => value === null || oneOf(gazes)(value),
+    face: (value) => value === null || isFaceShape(value),
+    tuning: (value) => value === null || isTuningShape(value),
+    gaze: (value) => value === null || isGaze(value),
     ipd: (value) => value === null || isFiniteNumber(value),
     facialInterface: isString,
     note: isString,

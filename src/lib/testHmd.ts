@@ -4,7 +4,7 @@
  * left eye keeps the left half, the right eye the right half, and both share the top and bottom.
  */
 
-import { maximumTotalDegrees } from './degrees.ts'
+import { isTotalDegrees } from './degrees.ts'
 import { hasAtMostDecimals, type EyeMeasures } from './submission.ts'
 
 export interface TestHmdTotals {
@@ -20,9 +20,8 @@ export type TestHmdResult =
 function isTotal(value: unknown): value is number {
     return (
         typeof value === 'number' &&
-        Number.isFinite(value) &&
+        isTotalDegrees(value) &&
         value > 0 &&
-        value <= maximumTotalDegrees &&
         hasAtMostDecimals(value, 1)
     )
 }

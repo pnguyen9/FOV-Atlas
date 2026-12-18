@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDegrees, toCenti } from '../../src/lib/degrees'
+import { formatDegrees, isTotalDegrees, toCenti } from '../../src/lib/degrees'
 
 describe('toCenti', () => {
     it('rounds to whole hundredths of a degree', () => {
@@ -22,5 +22,15 @@ describe('formatDegrees', () => {
     it('gives a dash for a figure that does not exist', () => {
         expect(formatDegrees(undefined)).toBe('—')
         expect(formatDegrees(Number.NaN)).toBe('—')
+    })
+})
+
+describe('isTotalDegrees', () => {
+    it('accepts totals from zero up to two radial angles', () => {
+        expect([0, 120.5, 360].every(isTotalDegrees)).toBe(true)
+    })
+
+    it('rejects negative, too wide and non-finite totals', () => {
+        expect([-0.01, 360.01, Number.NaN, Number.POSITIVE_INFINITY].some(isTotalDegrees)).toBe(false)
     })
 })

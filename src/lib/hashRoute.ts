@@ -46,6 +46,8 @@ export const navigation: readonly { readonly page: PageName; readonly route: Rou
 /** Room for a kept measure and nothing far beyond; caps the work done on a hostile address. */
 const maximumHashLength = maximumEncodedLength + 64
 const notFound: Route = { page: 'not-found' }
+const isMethodSection = oneOf(methodSections)
+const isTool = oneOf(tools)
 
 export function parseRoute(hash: string): Route {
     if (hash.length > maximumHashLength) return notFound
@@ -81,7 +83,7 @@ export function parseRoute(hash: string): Route {
 
     if (name === 'method') {
         if (argument === undefined) return { page: 'method', section: null }
-        return oneOf(methodSections)(argument) ? { page: 'method', section: argument } : notFound
+        return isMethodSection(argument) ? { page: 'method', section: argument } : notFound
     }
     return notFound
 }
@@ -90,7 +92,7 @@ export function parseRoute(hash: string): Route {
 function linkedMeasureOf(segments: readonly string[]): LinkedMeasure | null {
     const [toolName, issue, ...rest] = segments
 
-    if (!oneOf(tools)(toolName) || issue === undefined || rest.length > 0 || !issueNumberPattern.test(issue)) return null
+    if (!isTool(toolName) || issue === undefined || rest.length > 0 || !issueNumberPattern.test(issue)) return null
     return { tool: toolName, issue: Number(issue) }
 }
 

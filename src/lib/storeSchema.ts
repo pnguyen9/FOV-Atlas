@@ -182,6 +182,11 @@ export interface CellKeyParts {
     readonly gaze: Gaze
 }
 
+const isEyeDepth = oneOf(eyeDepths)
+const isNoseBridge = oneOf(noseBridges)
+const isTuning = oneOf(tunings)
+const isGaze = oneOf(gazes)
+
 /** The soft filter values a `cellKey` names, or null for a key `cellKey` can't build. */
 export function cellKeyParts(key: string): CellKeyParts | null {
     const parts = key.split('|')
@@ -189,10 +194,10 @@ export function cellKeyParts(key: string): CellKeyParts | null {
 
     if (
         parts.length !== 4 ||
-        !oneOf(eyeDepths)(eyeDepth) ||
-        !oneOf(noseBridges)(noseBridge) ||
-        !oneOf(tunings)(tuning) ||
-        !oneOf(gazes)(gaze)
+        !isEyeDepth(eyeDepth) ||
+        !isNoseBridge(noseBridge) ||
+        !isTuning(tuning) ||
+        !isGaze(gaze)
     ) {
         return null
     }

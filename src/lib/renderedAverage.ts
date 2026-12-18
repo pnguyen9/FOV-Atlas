@@ -24,7 +24,7 @@ import type { RenderedFrame } from './ceiling.ts'
 import { roundCenti, maximumTotalDegrees } from './degrees.ts'
 import { pictureEdges, type EdgeAngles } from './flatPicture.ts'
 import { summarize } from './fovStats.ts'
-import { isPlainObject, isPositiveCount, parseJson } from './json.ts'
+import { isPlainObject, isPositiveCount, oneOf, parseJson } from './json.ts'
 import { accumulate, statOf, type Accumulator } from './storeAggregation.ts'
 import { dataRoot } from './storeLayout.ts'
 import { formatVersion } from './storeSchema.ts'
@@ -48,6 +48,8 @@ const edgeValueNames = [
 export const renderedValueNames = [...perEyeNames, ...bothEyeNames, ...edgeValueNames, 'turn'] as const
 export type RenderedValueName = (typeof renderedValueNames)[number]
 export type RenderedValues = Partial<Record<RenderedValueName, number>>
+
+const isRenderedValueName = oneOf(renderedValueNames)
 
 /** `count`, `sum` and `sumsq` add up across files; `min` and `max` combine by taking the extreme. */
 export interface RenderedStat {
@@ -285,7 +287,7 @@ export function parseRenderedAverage(json: string, headset: string): RenderedAve
         Object.keys(values).length === renderedValueNames.length &&
         Object.entries(values).every(
             ([name, stat]) =>
-                (renderedValueNames as readonly string[]).includes(name) && isRenderedStat(stat, name as RenderedValueName) && stat.count === count,
+                isRenderedValueName(name) && isRenderedStat(stat, name) && stat.count === count,
         )
 
     return valuesValid && Object.keys(average).length === 4 ? (average as unknown as RenderedAverage) : null

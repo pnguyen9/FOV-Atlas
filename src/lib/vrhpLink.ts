@@ -11,7 +11,7 @@
  * is rejected, never repaired.
  */
 import { base64UrlToBytes, isBase64Url } from './base64url.ts'
-import { maximumTotalDegrees, projectedLimitDegrees } from './degrees.ts'
+import { isTotalDegrees, projectedLimitDegrees } from './degrees.ts'
 import { plainTextProblem } from './plainText.ts'
 
 const supportedVersion = 4
@@ -176,7 +176,7 @@ export function decodeVrhpLink(input: string): VrhpDecodeResult {
     if (angleProblem) return failure('angle-out-of-range')
     const magnitudeAt = (angleIndex: number): number => Math.abs(angleAt(angleIndex))
 
-    if (hasTotals && indices(totalCount).map(totalAt).some((degrees) => degrees > maximumTotalDegrees)) {
+    if (hasTotals && indices(totalCount).map(totalAt).some((degrees) => !isTotalDegrees(degrees))) {
         return failure('total-out-of-range')
     }
 
