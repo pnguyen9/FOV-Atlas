@@ -13,7 +13,7 @@ import type { MeasureListSortColumn } from '../columns.ts'
 /** The words the attribute columns are headed and sorted by. */
 export type AttributeWords = Pick<Messages, 'measureList' | 'measureLabels'>
 
-/** The attribute columns in table order, which `AttributeCells.vue` lays its cells out by too. */
+/** The attribute columns in table order, which `attributeCellsOf` lays its cells out by too. */
 export const attributeColumnIds = ['eyeDepth', 'noseBridge', 'tuning', 'gaze', 'ipd'] as const
 export type AttributeColumnId = (typeof attributeColumnIds)[number]
 
@@ -39,6 +39,57 @@ export function attributeColumnsOf<Row>(submissionOf: (row: Row) => Submission, 
     }
 
     return attributeColumnIds.map(columnOf)
+}
+
+/** One measure's cell under an attribute column. */
+export interface AttributeCell {
+    readonly id: AttributeColumnId
+    readonly text: string
+    readonly className?: string | undefined
+    /** What the cell says on hover. */
+    readonly hint?: string | undefined
+    /** Free text shown below the cell's words. */
+    readonly details?: string | undefined
+}
+
+/**
+ * A measure's cells under the attribute columns, in table order: face fit with its hint on hover,
+ * tuning, gaze and lens IPD. Without `tuningDetails`, for a list that shows the measurer's own
+ * tuning details elsewhere, the tuning cell leaves them out.
+ */
+export function attributeCellsOf(submission: Submission, { measureList, measureLabels }: AttributeWords, tuningDetails: boolean): AttributeCell[] {
+    const { face, gaze, ipd, tuning } = submission
+    const cellOf = (id: AttributeColumnId): AttributeCell => {
+        switch (id) {
+            case 'eyeDepth':
+                return {
+                    id,
+                    text: wordsFor(measureLabels.eyeDepths, face.eyeDepth),
+                    className: 'text-cell',
+                    hint: wordsFor(measureLabels.eyeDepthHints, face.eyeDepth),
+                }
+            case 'noseBridge':
+                return {
+                    id,
+                    text: wordsFor(measureLabels.noseBridges, face.noseBridge),
+                    className: 'text-cell',
+                    hint: wordsFor(measureLabels.noseBridgeHints, face.noseBridge),
+                }
+            case 'tuning':
+                return {
+                    id,
+                    text: wordsFor(measureLabels.tunings, tuningOf(submission)),
+                    className: tuningDetails ? 'text-cell long-text' : 'text-cell',
+                    details: tuningDetails && tuning.details !== '' ? tuning.details : undefined,
+                }
+            case 'gaze':
+                return { id, text: wordsFor(measureLabels.gazes, gaze), className: 'text-cell' }
+            case 'ipd':
+                return { id, text: ipd === null ? '—' : measureList.ipd({ ipd }) }
+        }
+    }
+
+    return attributeColumnIds.map(cellOf)
 }
 
 /** The column saying where a measure's rendered field of view came from. */
