@@ -15,7 +15,8 @@
  *   edge.
  * - Each edge from straight ahead of the head, and the outward turn of the pictures.
  *
- * Driver tuning changes what a headset draws, so tuned measures are left out. Each stat keeps
+ * Driver tuning changes what a headset draws, so tuned measures are left out, and so are units
+ * whose rendered field of view is off from their model's (see `unitsNotOff`). Each stat keeps
  * count, sum, sum of squares, minimum and maximum, so files stay combinable and the spread
  * between units can be told.
  */
@@ -105,24 +106,50 @@ export function renderedValuesOf(submission: Submission): RenderedValues {
     }
 }
 
+/** The fewest units of a model among which one can be told apart as off; with two, neither can be. */
+const unitsToTellAnomalies = 3
+
+/** The middle of the values, or the mean of the two middle ones. */
+function medianOf(values: readonly number[]): number {
+    const sorted = [...values].sort((first, second) => first - second)
+    const middle = Math.floor(sorted.length / 2)
+
+    const upper = sorted.at(middle) ?? 0
+
+    return sorted.length % 2 === 1 ? upper : ((sorted.at(middle - 1) ?? 0) + upper) / 2
+}
+
+/**
+ * The units whose rendered field of view is not off: further than `differsFromAverageDegrees` from
+ * the model's median in any value, a unit draws a picture too unlike its model's to stand for it.
+ * The median is taken so one unit far off can't pull the others away with it.
+ */
+function unitsNotOff(units: readonly RenderedValues[]): RenderedValues[] {
+    if (units.length < unitsToTellAnomalies) return [...units]
+    const entriesOf = (unit: RenderedValues) => Object.entries(unit) as [RenderedValueName, number][]
+    const valuesByName = new Map<RenderedValueName, number[]>()
+
+    for (const [name, degrees] of units.flatMap(entriesOf)) valuesByName.set(name, [...(valuesByName.get(name) ?? []), degrees])
+    const medians = new Map([...valuesByName].map(([name, values]) => [name, medianOf(values)]))
+
+    return units.filter((unit) =>
+        entriesOf(unit).every(([name, degrees]) => Math.abs(degrees - (medians.get(name) ?? degrees)) <= differsFromAverageDegrees))
+}
+
 /**
  * The average of the given measures of one headset model, or null when none of them enters it.
- * Sums are taken in hundredths of a degree, so they stay exact.
+ * A unit whose rendered field of view is off is left out (see `unitsNotOff`). Sums are taken in
+ * hundredths of a degree, so they stay exact.
  */
 export function renderedAverageOf(headset: string, submissions: readonly Submission[]): RenderedAverage | null {
+    const units = unitsNotOff(submissions.map(renderedValuesOf).filter((values) => Object.keys(values).length > 0))
     const accumulators = new Map<RenderedValueName, Accumulator>()
-    let count = 0
 
-    for (const submission of submissions) {
-        const values = Object.entries(renderedValuesOf(submission)) as [RenderedValueName, number][]
-
-        if (values.length === 0) continue
-        count += 1
-
-        for (const [name, degrees] of values) accumulate(accumulators, name, degrees)
+    for (const unit of units) {
+        for (const [name, degrees] of Object.entries(unit) as [RenderedValueName, number][]) accumulate(accumulators, name, degrees)
     }
 
-    if (count === 0) return null
+    if (units.length === 0) return null
     const values = Object.fromEntries(
         [...accumulators].map(([name, accumulator]) => {
             const { sum, sumsq, max } = statOf(accumulator)
@@ -131,7 +158,7 @@ export function renderedAverageOf(headset: string, submissions: readonly Submiss
         }),
     )
 
-    return { version: formatVersion, headset, count, values }
+    return { version: formatVersion, headset, count: units.length, values }
 }
 
 export interface RenderedSummary {

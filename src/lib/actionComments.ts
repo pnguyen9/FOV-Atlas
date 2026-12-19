@@ -122,7 +122,7 @@ const differencesNote = (differences: readonly RenderedDifference[]): string =>
         : ` Note for the maintainers: this headset's rendered field of view differs by more than ${String(differsFromAverageDegrees)}°` +
             " from the average of this model's other measures." +
             ` It may be a different version of the model, or a mistake: ${differences.map(differenceSentence).join('; ')}.` +
-            ' The measure is published anyway.'
+            ' The measure is published anyway; once its model has three or more such measures, a headset this far off is left out of the average.'
 
 /** Appended when the issue has a version accepted earlier, which a comment on a failed edit must not hide. */
 const keptNote = (keepsAccepted: boolean): string =>

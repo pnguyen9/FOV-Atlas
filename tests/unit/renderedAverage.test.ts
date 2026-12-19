@@ -100,6 +100,16 @@ describe('renderedAverageOf', () => {
         expect(renderedPath('valve-index')).toBe('public/data/rendered/valve-index.json')
     })
 
+    it('leaves out a unit whose rendered field of view is off from its model’s, once there are three to tell', () => {
+        const ceiling = atlasBeyond.ceiling.source === 'measured' ? atlasBeyond.ceiling : null
+        const off = ceiling === null ? atlasBeyond : { ...atlasBeyond, ceiling: { ...ceiling, left: { ...ceiling.left, left: ceiling.left.left + 6 } } }
+        const withOff = renderedAverageOf('bigscreen-beyond-2', [atlasBeyond, atlasBeyondSecond, off])
+
+        expect(withOff?.count).toBe(2)
+        expect(withOff?.values.leftEyeLeft).toMatchObject({ min: 55, max: 55.4 })
+        expect(renderedAverageOf('bigscreen-beyond-2', [atlasBeyond, off])?.count).toBe(2)
+    })
+
     it('has none without a measure that enters it', () => {
         expect(renderedAverageOf('bigscreen-beyond-2', [atlasBeyondTuned, vrhpBeyond])).toBeNull()
     })

@@ -68,7 +68,9 @@ its line names; `eslint.config.js` holds the exact bans and messages, dynamic `i
   IPD, cushion) are soft filters.
   - **One reference crosses the partition:** the averaged rendered field of view per headset model
     (`src/lib/renderedAverage.ts`). It is not a measure but what the headsets report they draw
-    (hmdq's definition), averaged over FOV Atlas measures only, driver-tuned ones left out. The
+    (hmdq's definition), averaged over FOV Atlas measures only, driver-tuned ones left out, and
+    so are units whose rendered values are over 4° from their model's median (at least 3 units).
+    Off means the rendered field of view, never what someone measured seeing. The
     tools following hmdq's definition (FOV Atlas, VR Headset Picker, TestHMD) may show it as a
     reference, converted to the tool's own starting point (radar outline, reference and gap
     columns, headset page). It never enters another tool's figures, WIMFOV never shows it, and
