@@ -177,7 +177,7 @@ const {
                     >
                         <span
                             class="legend-line"
-                            :class="note.kind === 'average' ? 'short-dashes' : 'dotted'"
+                            :class="note.kind"
                             aria-hidden="true"
                         />{{ note.before }}<span
                             v-if="note.warning !== null"
@@ -282,10 +282,10 @@ const {
 .legend-line.both-eyes {
   border-top: 2px dashed #f5c542;
 }
-.legend-line.dotted {
+.legend-line.own {
   border-top: 2px dotted var(--series);
 }
-.legend-line.short-dashes {
+.legend-line.average {
   border-top: 2px dashed var(--series);
 }
 .unit-warning {

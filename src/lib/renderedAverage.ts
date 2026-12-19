@@ -72,6 +72,10 @@ export interface RenderedAverage {
 /** Whether the measure may enter its model's average: driver tuning may change what is drawn. */
 export const entersAverage = (submission: Pick<Submission, 'tuning'>): boolean => !submission.tuning.driverTuned
 
+/** Whether the model's average stands for the measure's headset: at stock, and with no rendered value off from the average. */
+export const standsForModel = (submission: Pick<Submission, 'tuning' | 'ceiling'>, average: RenderedAverage | null): boolean =>
+    entersAverage(submission) && renderedDifferences(submission, average).length === 0
+
 /**
  * The values a measure adds to its model's average: only FOV Atlas measures read them, and driver
  * tuned ones are left out.
@@ -106,6 +110,8 @@ export function renderedValuesOf(submission: Pick<Submission, 'tuning' | 'ceilin
     }
 }
 
+const entriesOf = (values: RenderedValues): [RenderedValueName, number][] => Object.entries(values) as [RenderedValueName, number][]
+
 /** The fewest units of a model among which one can be told apart as off; with two, neither can be. */
 const unitsToTellAnomalies = 3
 
@@ -126,14 +132,21 @@ function medianOf(values: readonly number[]): number {
  */
 function unitsNotOff(units: readonly RenderedValues[]): RenderedValues[] {
     if (units.length < unitsToTellAnomalies) return [...units]
-    const entriesOf = (unit: RenderedValues) => Object.entries(unit) as [RenderedValueName, number][]
+    const unitEntries = units.map((unit) => ({ unit, entries: entriesOf(unit) }))
     const valuesByName = new Map<RenderedValueName, number[]>()
 
-    for (const [name, degrees] of units.flatMap(entriesOf)) valuesByName.set(name, [...(valuesByName.get(name) ?? []), degrees])
+    for (const [name, degrees] of unitEntries.flatMap(({ entries }) => entries)) {
+        const values = valuesByName.get(name) ?? []
+
+        values.push(degrees)
+        valuesByName.set(name, values)
+    }
+
     const medians = new Map([...valuesByName].map(([name, values]) => [name, medianOf(values)]))
 
-    return units.filter((unit) =>
-        entriesOf(unit).every(([name, degrees]) => Math.abs(degrees - (medians.get(name) ?? degrees)) <= differsFromAverageDegrees))
+    return unitEntries
+        .filter(({ entries }) => entries.every(([name, degrees]) => Math.abs(degrees - (medians.get(name) ?? degrees)) <= differsFromAverageDegrees))
+        .map(({ unit }) => unit)
 }
 
 /**
@@ -146,7 +159,7 @@ export function renderedAverageOf(headset: string, submissions: readonly Submiss
     const accumulators = new Map<RenderedValueName, Accumulator>()
 
     for (const unit of units) {
-        for (const [name, degrees] of Object.entries(unit) as [RenderedValueName, number][]) accumulate(accumulators, name, degrees)
+        for (const [name, degrees] of entriesOf(unit)) accumulate(accumulators, name, degrees)
     }
 
     if (units.length === 0) return null
@@ -222,12 +235,12 @@ export interface RenderedDifference {
     readonly count: number
 }
 
-/** The values of a measure further than `differsFromAverageDegrees` from an average it is not part of. */
+/** The values of a measure further than `differsFromAverageDegrees` from its model's average. */
 export function renderedDifferences(submission: Pick<Submission, 'tuning' | 'ceiling'>, average: RenderedAverage | null): RenderedDifference[] {
     if (average === null) return []
     const stats = new Map(Object.entries(average.values))
 
-    return (Object.entries(renderedValuesOf(submission)) as [RenderedValueName, number][]).flatMap(([name, value]) => {
+    return entriesOf(renderedValuesOf(submission)).flatMap(([name, value]) => {
         const stat = stats.get(name)
 
         if (stat === undefined) return []

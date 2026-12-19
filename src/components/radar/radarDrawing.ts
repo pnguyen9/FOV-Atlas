@@ -110,10 +110,7 @@ export function chartCurvesOf(drawn: readonly RadarSeries[], { eyeMode, seeing, 
 }
 
 /** Which outlines the radar options ask for. */
-export interface OutlinesShown {
-    readonly average: boolean
-    readonly own: boolean
-}
+export type OutlinesShown = Readonly<Record<OutlineKind, boolean>>
 
 /**
  * The series outlined, by the kinds `shown` asks for: an outline is drawn only next to a shape, so
@@ -122,9 +119,7 @@ export interface OutlinesShown {
 export function outlinedSeriesOf(series: readonly RadarSeries[], drawn: readonly RadarSeries[], shown: OutlinesShown): RadarSeries[] {
     const drawnKeys = new Set(drawn.map((item) => item.key))
 
-    const asked = (kind: OutlineKind): boolean => (kind === 'average' ? shown.average : shown.own)
-
-    return series.filter((item) => asked(item.outlineKind) && (drawnKeys.has(item.key) || item.outlineAlone === true))
+    return series.filter((item) => shown[item.outlineKind] && (drawnKeys.has(item.key) || item.outlineAlone === true))
 }
 
 /** Union and overlap show both eyes' pictures: their union and overlap are then plain to see. */

@@ -12,6 +12,7 @@ import {
     renderedSummaries,
     renderedValueNames,
     renderedValuesOf,
+    standsForModel,
     summarizeRendered,
     unitDifference,
     type RenderedAverage,
@@ -87,6 +88,24 @@ describe('renderedValuesOf', () => {
     })
 })
 
+const atlasCeiling = atlasBeyond.ceiling.source === 'measured' ? atlasBeyond.ceiling : null
+/** A unit whose left eye's picture reaches 6° further out than its model's. */
+const off = atlasCeiling === null
+    ? atlasBeyond
+    : { ...atlasBeyond, ceiling: { ...atlasCeiling, left: { ...atlasCeiling.left, left: atlasCeiling.left.left + 6 } } }
+
+describe('standsForModel', () => {
+    const average = renderedAverageOf('bigscreen-beyond-2', [atlasBeyond])
+
+    it('holds for a headset at stock within its model\'s average, or with no average yet', () => {
+        expect([standsForModel(atlasBeyond, average), standsForModel(atlasBeyond, null)]).toEqual([true, true])
+    })
+
+    it('fails for a driver-tuned headset or one whose rendered field of view is off', () => {
+        expect([standsForModel(atlasBeyondTuned, average), standsForModel(off, average)]).toEqual([false, false])
+    })
+})
+
 describe('renderedAverageOf', () => {
     const average = renderedAverageOf('bigscreen-beyond-2', [atlasBeyond, atlasBeyondSecond, atlasBeyondTuned, vrhpBeyond])
 
@@ -101,8 +120,6 @@ describe('renderedAverageOf', () => {
     })
 
     it('leaves out a unit whose rendered field of view is off from its model’s, once there are three to tell', () => {
-        const ceiling = atlasBeyond.ceiling.source === 'measured' ? atlasBeyond.ceiling : null
-        const off = ceiling === null ? atlasBeyond : { ...atlasBeyond, ceiling: { ...ceiling, left: { ...ceiling.left, left: ceiling.left.left + 6 } } }
         const withOff = renderedAverageOf('bigscreen-beyond-2', [atlasBeyond, atlasBeyondSecond, off])
 
         expect(withOff?.count).toBe(2)
