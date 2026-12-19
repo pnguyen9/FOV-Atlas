@@ -15,7 +15,7 @@ const renderedHintOf = (tool: Tool): string | undefined =>
 describe('RadarOptions', () => {
     it('says a single measure of a tool reading its own edges is outlined by its own headset', () => {
         expect(renderedHintOf('atlas')).toBe(
-            "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures. For a single measure, it's what that measure's own headset drew.",
+            "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures. For a single measure, it's what that measure's own headset drew, shown in place of the model's average.",
         )
     })
 

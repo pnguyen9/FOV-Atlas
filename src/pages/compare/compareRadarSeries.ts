@@ -2,7 +2,7 @@
 
 import type { ChosenMeasure } from './useTickedMeasureLists.ts'
 import { headsetName } from '../../lib/headsets.ts'
-import { aggregateSeries, measureSeries, type RadarSeries, type SeriesWords } from '../../components/radar/radarSeries.ts'
+import { aggregateSeries, measureSeries, withOneOutline, type RadarSeries, type SeriesWords } from '../../components/radar/radarSeries.ts'
 import type { Messages } from '../../i18n/messages.ts'
 import type { Combined } from '../../lib/fovStats.ts'
 import { highestKindOf } from '../../lib/measureRanking.ts'
@@ -27,9 +27,9 @@ export interface CompareRadarSeriesOptions {
 }
 
 /**
- * Each ticked headset's mean, and the model's averaged outline beside its measures, in the
- * headset's colour, then each measure ticked for it, in its own colour, outlined with what its
- * own headset reported drawing.
+ * Each ticked headset's mean in the headset's colour, then each measure ticked for it, in its own
+ * colour, outlined with what its own headset reported drawing; the model's averaged outline is
+ * drawn only while no ticked measure of the headset has an outline of its own.
  */
 export function compareRadarSeries({ tool, picks, chosen, combined, averages, highestOf, filterGazes, words }: CompareRadarSeriesOptions): RadarSeries[] {
     const kind = highestKindOf(tool)
@@ -73,6 +73,6 @@ export function compareRadarSeries({ tool, picks, chosen, combined, averages, hi
             })
         })
 
-        return [group, ...measures]
+        return withOneOutline(group, measures)
     })
 }

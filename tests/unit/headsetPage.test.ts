@@ -334,7 +334,7 @@ describe('HeadsetPage', () => {
         expect(authors(wrapper)).toEqual(['nova-wren'])
     })
 
-    it('outlines a ticked FOV Atlas measure by what its own headset reported', async () => {
+    it('outlines a ticked FOV Atlas measure by what its own headset reported, in place of the model’s average', async () => {
         visit.compareState.tool = 'atlas'
         visit.compareState.radar.showMean = true
         const wrapper = await mountPage('bigscreen-beyond-2')
@@ -347,11 +347,12 @@ describe('HeadsetPage', () => {
             '4.0°',
             '3 / 3',
         ])
-        expect(wrapper.findAll('.rendered path')).toHaveLength(4)
-        expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: model average over 2 FOV Atlas measures')
+        expect(wrapper.findAll('.rendered path')).toHaveLength(2)
         expect(wrapper.find('.rendered-notes').text()).toContain('amber-kite #11: read from the headset while measuring')
+        expect(wrapper.find('.rendered-notes').text()).not.toContain('Everyone')
         await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
         expect(wrapper.findAll('.rendered path')).toHaveLength(2)
+        expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: model average over 2 FOV Atlas measures')
         expect(wrapper.find('.rendered-notes').text()).not.toContain('amber-kite')
         expect(wrapper.findAll('thead th').map((header) => header.text())).toContain('Gap')
     })
@@ -397,6 +398,7 @@ describe('HeadsetPage', () => {
         expect(wrapper.find('.rendered-average').text()).toContain('Loading…')
         await flushPromises()
         expect(wrapper.find('.rendered-average .problem').text()).toContain("couldn't be loaded")
+        await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
         expect(wrapper.find('.rendered-notes').text()).toContain("Everyone: the model's average rendered field of view couldn't be loaded")
     })
 

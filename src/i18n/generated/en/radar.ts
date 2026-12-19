@@ -80,7 +80,7 @@ export const radar: Messages['radar'] = {
     mean: "Mean",
     meanHint: "Adds a dash-dotted line through the mean angle in each direction of the measures that match the filters.",
     rendered: "Rendered field of view",
-    renderedHint: (parameters) => "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures" + select(parameters.origin, [["picture", ", with its angles taken from the direction each eye's picture faces, as " + String(parameters.tool) + " does"], ["head", ""]], "") + "." + select(parameters.ownEdges, [["yes", " For a single measure, it's what that measure's own headset drew."], ["no", ""]], ""),
+    renderedHint: (parameters) => "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures" + select(parameters.origin, [["picture", ", with its angles taken from the direction each eye's picture faces, as " + String(parameters.tool) + " does"], ["head", ""]], "") + "." + select(parameters.ownEdges, [["yes", " For a single measure, it's what that measure's own headset drew, shown in place of the model's average."], ["no", ""]], ""),
     series: {
         mean: (parameters) => String(parameters.name) + " · mean (n=" + numbers.format(parameters.count) + ")",
         couldntLoad: (parameters) => String(parameters.name) + " · couldn't load",

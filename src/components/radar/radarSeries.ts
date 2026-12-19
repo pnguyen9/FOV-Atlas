@@ -148,3 +148,16 @@ export function measureSeries({ words, key, label, name, colour, dashed, seeText
         gaze: submission.gaze,
     }
 }
+
+/**
+ * A group followed by its ticked measures, with one outline per headset: once a ticked measure draws
+ * the outline its own headset reported, the model's average is left out beside it.
+ */
+export function withOneOutline(group: RadarSeries, measures: readonly RadarSeries[]): RadarSeries[] {
+    const measureOutlined = measures.some((measure) => measure.rendered !== undefined)
+    const shownGroup: RadarSeries = measureOutlined
+        ? { ...group, rendered: undefined, renderedNote: '', unitDifference: null, outlineAlone: false }
+        : group
+
+    return [shownGroup, ...measures]
+}

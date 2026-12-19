@@ -1,6 +1,6 @@
 /** What the headset page draws on its radar, worded for the series list and the chart's descriptions. */
 
-import { aggregateSeries, measureSeries, type RadarSeries, type SeriesWords } from '../../components/radar/radarSeries.ts'
+import { aggregateSeries, measureSeries, withOneOutline, type RadarSeries, type SeriesWords } from '../../components/radar/radarSeries.ts'
 import type { Messages } from '../../i18n/messages.ts'
 import type { Combined } from '../../lib/fovStats.ts'
 import type { Loaded } from '../../lib/publishedFiles.ts'
@@ -28,7 +28,10 @@ export interface HeadsetRadarSeriesOptions {
     readonly words: { readonly headset: Messages['headsetPage']['series']; readonly radar: SeriesWords }
 }
 
-/** Everyone's mean, drawn when the radar options ask for it, then each ticked measure whose row is loaded. */
+/**
+ * Everyone's mean, drawn when the radar options ask for it, then each ticked measure whose row is
+ * loaded; the model's averaged outline is drawn only while no ticked measure has an outline of its own.
+ */
 export function headsetRadarSeries({ tool, combined, average, picks, listedOf, filterGazes, words }: HeadsetRadarSeriesOptions): RadarSeries[] {
     const everyone = aggregateSeries({
         words: words.radar,
@@ -61,5 +64,5 @@ export function headsetRadarSeries({ tool, combined, average, picks, listedOf, f
         ]
     })
 
-    return [everyone, ...measures]
+    return withOneOutline(everyone, measures)
 }

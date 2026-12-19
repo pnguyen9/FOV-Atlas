@@ -425,7 +425,7 @@
   "radar.meanHint": "Adds a dash-dotted line through the mean angle in each direction of the measures that match the filters.",
   "radar.rendered": "Rendered field of view",
   "@radar.renderedHint": "Explains the rendered outline for the chosen measuring tool, {tool} being its name: origin says where its angles start (picture: from the direction each eye's picture faces), ownEdges whether its measures read their own headset's edges.",
-  "radar.renderedHint": "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures{origin, select, picture {, with its angles taken from the direction each eye's picture faces, as {tool} does} head {} other {}}.{ownEdges, select, yes { For a single measure, it's what that measure's own headset drew.} no {} other {}}",
+  "radar.renderedHint": "Adds a dotted outline around each eye's picture: the rendered field of view, the most anyone can see with that headset. For a headset, it's the model's average from FOV Atlas measures{origin, select, picture {, with its angles taken from the direction each eye's picture faces, as {tool} does} head {} other {}}.{ownEdges, select, yes { For a single measure, it's what that measure's own headset drew, shown in place of the model's average.} no {} other {}}",
   "@radar.series": "The legend's entries and the notes under the chart about each shape's rendered outline; {name} is a headset's or a measure's name.",
   "radar.series.mean": "{name} · mean (n={count, number})",
   "radar.series.couldntLoad": "{name} · couldn't load",

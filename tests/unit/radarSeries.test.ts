@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { messages } from './allMessages'
-import { aggregateSeries, measureSeries } from '../../src/components/radar/radarSeries'
+import { aggregateSeries, measureSeries, withOneOutline } from '../../src/components/radar/radarSeries'
 import { combineCells, meanShapeOf, type Filters } from '../../src/lib/fovStats'
 import { averagedHeadFrame, averagedPictureFrame, renderedAverageOf } from '../../src/lib/renderedAverage'
 import { renderedFrameOf } from '../../src/lib/ceiling'
@@ -131,5 +131,25 @@ describe('measureSeries', () => {
         })
 
         expect([series.renderedNote, series.dashed]).toEqual([note, true])
+    })
+})
+
+describe('withOneOutline', () => {
+    const measureOf = (submission: typeof atlasBeyond) =>
+        measureSeries({ words, key: '7', label: 'someone · issue #7', name: 'someone #7', colour: 2, seeText: 'it', submission })
+
+    it('leaves out the model’s average once a ticked measure has an outline of its own', () => {
+        const group = { ...groupOf('atlas', atlasBeyond, { ok: true, value: average }), outlineAlone: true }
+        const [shownGroup, measure] = withOneOutline(group, [measureOf(atlasBeyond)])
+
+        expect([shownGroup?.rendered, shownGroup?.renderedNote, shownGroup?.unitDifference, shownGroup?.outlineAlone]).toEqual([undefined, '', null, false])
+        expect(measure?.rendered).toEqual(renderedFrameOf(atlasBeyond))
+    })
+
+    it('keeps the model’s average while no ticked measure has an outline', () => {
+        const group = groupOf('atlas', atlasBeyond, { ok: true, value: average })
+
+        expect(withOneOutline(group, [measureOf(wimfovBeyond)])[0]).toBe(group)
+        expect(withOneOutline(group, [])).toEqual([group])
     })
 })

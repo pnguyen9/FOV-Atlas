@@ -272,18 +272,17 @@ describe('ComparePage radar', () => {
         expect(wrapper.find('.rendered-notes').text()).not.toContain('no average yet')
     })
 
-    it('outlines each eye’s picture for FOV Atlas by the model’s average, and the ticked measure by its own headset’s', async () => {
+    it('outlines each eye’s picture for FOV Atlas by the ticked measure’s own headset, in place of the model’s average', async () => {
         const wrapper = await mountPage('radar')
 
         await pickTool(wrapper, 'FOV Atlas')
         visit.compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
         await flushPromises()
-        expect(wrapper.findAll('.rendered path')).toHaveLength(4)
-        expect(wrapper.find('.rendered-notes').text()).toContain('read from the headset while measuring')
-        expect(wrapper.find('.rendered-notes').text()).toContain('Bigscreen Beyond 2: model average over 2 FOV Atlas measures')
-        expect(wrapper.find('.rendered-notes').text()).not.toContain('Headsets of this model differ')
-        await clickButton(wrapper, 'Left')
         expect(wrapper.findAll('.rendered path')).toHaveLength(2)
+        expect(wrapper.find('.rendered-notes').text()).toContain('read from the headset while measuring')
+        expect(wrapper.find('.rendered-notes').text()).not.toContain('model average')
+        await clickButton(wrapper, 'Left')
+        expect(wrapper.findAll('.rendered path')).toHaveLength(1)
         await wrapper.find('input.show-rendered').setValue(false)
         expect(wrapper.findAll('.rendered path')).toHaveLength(0)
         expect(wrapper.find('.rendered-notes').exists()).toBe(false)
