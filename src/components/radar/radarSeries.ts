@@ -3,7 +3,7 @@
 import type { Messages } from '../../i18n/messages.ts'
 import { renderedFrameOf, type RenderedFrame } from '../../lib/ceiling.ts'
 import { meanShapeOf, type Combined } from '../../lib/fovStats.ts'
-import { averagedHeadFrame, averagedPictureFrame, unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
+import { averagedHeadFrame, averagedPictureFrame, entersAverage, renderedDifferences, unitDifference, type RenderedAverage } from '../../lib/renderedAverage.ts'
 import { loadedValue, type Loaded } from '../../lib/publishedFiles.ts'
 import { angleOriginOf, showsRenderedAverage, type EyeMeasures, type Gaze, type Submission, type Tool } from '../../lib/submission.ts'
 
@@ -12,6 +12,9 @@ export interface DrawnMeasure {
     readonly issue: number
     readonly author: string
 }
+
+/** Whose rendered field of view an outline shows, each drawn and ticked on its own. */
+export type OutlineKind = 'average' | 'own'
 
 /** The words of the legend's entries and of the notes about each outline. */
 export type SeriesWords = Messages['radar']['series']
@@ -36,6 +39,13 @@ export interface RadarSeries {
     readonly drawn: DrawnMeasure | null
     /** The rendered field of view of the series' own headsets, drawn as an outline per eye. */
     readonly rendered: RenderedFrame | undefined
+    /** Whose rendered field of view the outline is: the model's average for a group, the unit's own for a measure. */
+    readonly outlineKind: OutlineKind
+    /**
+     * Whether the model's average stands for the series' headset: a group's always does; a measure's
+     * when its headset is at stock and its rendered field of view isn't off from the average.
+     */
+    readonly standsForModel: boolean
     /** Where the outline comes from, for the note under the chart. */
     readonly renderedNote: string
     /** How far apart units of the series' model are, when they report drawing noticeably different pictures (see `unitDifference`). */
@@ -118,6 +128,8 @@ export function aggregateSeries({ words, key, name, colour, combined, seeText, t
         meanMeasures: matching === null ? null : meanShapeOf(matching.stats),
         meanLabel,
         ...averagedOutline(words, name, tool, average),
+        outlineKind: 'average',
+        standsForModel: true,
         seeText,
         gaze: gazeLetThrough(filterGazes),
     }
@@ -125,12 +137,18 @@ export function aggregateSeries({ words, key, name, colour, combined, seeText, t
 
 interface MeasureSeriesOptions extends Pick<RadarSeries, 'key' | 'label' | 'name' | 'colour' | 'dashed' | 'seeText'> {
     readonly words: SeriesWords
-    readonly submission: Pick<Submission, 'measures' | 'ceiling' | 'gaze'>
+    readonly submission: Pick<Submission, 'measures' | 'ceiling' | 'gaze' | 'tuning'>
     readonly drawn?: DrawnMeasure | undefined
+    /** The model's averaged rendered field of view, which tells whether the measure's headset is off from it. */
+    readonly average?: Loaded<RenderedAverage | null> | null | undefined
 }
 
+/** A headset at stock whose rendered field of view isn't off from its model's average, for which that average stands. */
+const standsForModelOf = (submission: Pick<Submission, 'ceiling' | 'tuning'>, average: Loaded<RenderedAverage | null> | null | undefined): boolean =>
+    entersAverage(submission) && renderedDifferences(submission, loadedValue(average)).length === 0
+
 /** A single measure, with the outline of what its own headset reported drawing when it has one. */
-export function measureSeries({ words, key, label, name, colour, dashed, seeText, submission, drawn }: MeasureSeriesOptions): RadarSeries {
+export function measureSeries({ words, key, label, name, colour, dashed, seeText, submission, drawn, average }: MeasureSeriesOptions): RadarSeries {
     return {
         key,
         label,
@@ -142,6 +160,8 @@ export function measureSeries({ words, key, label, name, colour, dashed, seeText
         meanLabel: '',
         drawn: drawn ?? null,
         rendered: renderedFrameOf(submission),
+        outlineKind: 'own',
+        standsForModel: standsForModelOf(submission, average),
         renderedNote: words.measureOutline({ name, source: submission.ceiling.source }),
         unitDifference: null,
         seeText,
@@ -150,14 +170,12 @@ export function measureSeries({ words, key, label, name, colour, dashed, seeText
 }
 
 /**
- * A group followed by its ticked measures, with one outline per headset: once a ticked measure draws
- * the outline its own headset reported, the model's average is left out beside it.
+ * A group followed by its ticked measures. The model's average is outlined beside them only while
+ * it stands for one of them: a headset at stock whose rendered field of view isn't off.
  */
-export function withOneOutline(group: RadarSeries, measures: readonly RadarSeries[]): RadarSeries[] {
-    const measureOutlined = measures.some((measure) => measure.rendered !== undefined)
-    const shownGroup: RadarSeries = measureOutlined
-        ? { ...group, rendered: undefined, renderedNote: '', unitDifference: null, outlineAlone: false }
-        : group
+export function withAverageBeside(group: RadarSeries, measures: readonly RadarSeries[]): RadarSeries[] {
+    const averageStands = measures.length === 0 || measures.some((measure) => measure.standsForModel)
+    const shownGroup: RadarSeries = averageStands ? group : { ...group, rendered: undefined, renderedNote: '', unitDifference: null, outlineAlone: false }
 
     return [shownGroup, ...measures]
 }

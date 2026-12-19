@@ -66,7 +66,10 @@ export interface CompareChoices {
         eye: EyeChoice
         /** When on, each group's mean shape is drawn too, dash-dotted. */
         showMean: boolean
-        showRendered: boolean
+        /** When on, each group's model average rendered field of view is outlined, in short dashes. */
+        showRenderedAverage: boolean
+        /** When on, each measure's own headset's rendered field of view is outlined, dotted. */
+        showRenderedOwn: boolean
         view: 'shape' | 'see'
         scene: SceneName
         /** The series whose shape is the window in "what you see". */
@@ -112,7 +115,16 @@ function initialChoices(): CompareChoices {
         columns: Object.fromEntries(tools.map((tool) => [tool, defaultColumnsFor(tool)])) as Record<Tool, CompareColumnId[]>,
         sort: { column: null, descending: true },
         measureSort: unsorted,
-        radar: { eye: 'union', showMean: false, showRendered: true, view: 'shape', scene: 'room', through: null, enlarged: false },
+        radar: {
+            eye: 'union',
+            showMean: false,
+            showRenderedAverage: false,
+            showRenderedOwn: true,
+            view: 'shape',
+            scene: 'room',
+            through: null,
+            enlarged: false,
+        },
     }
 }
 

@@ -32,6 +32,7 @@ const curve: ChartCurve = {
 const outline: ChartOutline = {
     key: '-1',
     colourClass: 'series-2',
+    kind: 'own',
     outlines: [
         [
             { turn: 0, degrees: 30 },

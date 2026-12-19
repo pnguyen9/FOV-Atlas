@@ -70,13 +70,13 @@ export interface RenderedAverage {
 }
 
 /** Whether the measure may enter its model's average: driver tuning may change what is drawn. */
-export const entersAverage = (submission: Submission): boolean => !submission.tuning.driverTuned
+export const entersAverage = (submission: Pick<Submission, 'tuning'>): boolean => !submission.tuning.driverTuned
 
 /**
  * The values a measure adds to its model's average: only FOV Atlas measures read them, and driver
  * tuned ones are left out.
  */
-export function renderedValuesOf(submission: Submission): RenderedValues {
+export function renderedValuesOf(submission: Pick<Submission, 'tuning' | 'ceiling'>): RenderedValues {
     const { ceiling } = submission
 
     if (!entersAverage(submission) || ceiling.source !== 'measured') return {}
@@ -223,7 +223,7 @@ export interface RenderedDifference {
 }
 
 /** The values of a measure further than `differsFromAverageDegrees` from an average it is not part of. */
-export function renderedDifferences(submission: Submission, average: RenderedAverage | null): RenderedDifference[] {
+export function renderedDifferences(submission: Pick<Submission, 'tuning' | 'ceiling'>, average: RenderedAverage | null): RenderedDifference[] {
     if (average === null) return []
     const stats = new Map(Object.entries(average.values))
 

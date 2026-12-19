@@ -228,6 +228,8 @@ describe('ComparePage radar', () => {
     it('shows the ticked headsets, outlined by the model’s averaged pictures, warning when units differ', async () => {
         const wrapper = await mountPage()
 
+        visit.compareState.radar.showRenderedAverage = true
+
         await pickTool(wrapper, 'VR Headset Picker')
         await wrapper.findAll('tbody input[type="checkbox"]')[0]?.trigger('change')
         await clickButton(wrapper, 'Show on radar')
@@ -251,6 +253,8 @@ describe('ComparePage radar', () => {
         site.files.set('data/index.json', JSON.stringify({ ...index, rendered: { 'bigscreen-beyond-2': 2 } }))
         const wrapper = await mountPage('radar')
 
+        visit.compareState.radar.showRenderedAverage = true
+
         await pickTool(wrapper, 'VR Headset Picker')
         visit.compareState.picks = [{ key: 'valve-index', slot: 1 }]
         await flushPromises()
@@ -262,6 +266,8 @@ describe('ComparePage radar', () => {
         site.failing.add('data/rendered/valve-index.json')
         const wrapper = await mountPage('radar')
 
+        visit.compareState.radar.showRenderedAverage = true
+
         await pickTool(wrapper, 'VR Headset Picker')
         visit.compareState.picks = [{ key: 'valve-index', slot: 1 }]
         await flushPromises()
@@ -272,20 +278,33 @@ describe('ComparePage radar', () => {
         expect(wrapper.find('.rendered-notes').text()).not.toContain('no average yet')
     })
 
-    it('outlines each eye’s picture for FOV Atlas by the ticked measure’s own headset, in place of the model’s average', async () => {
+    it('outlines each eye’s picture for FOV Atlas by the ticked measure’s own headset, and by the model’s average beside a stock one', async () => {
         const wrapper = await mountPage('radar')
+        const notes = () => wrapper.find('.rendered-notes')
 
         await pickTool(wrapper, 'FOV Atlas')
         visit.compareState.picks = [{ key: 'bigscreen-beyond-2', slot: 1 }]
         await flushPromises()
-        expect(wrapper.findAll('.rendered path')).toHaveLength(2)
-        expect(wrapper.find('.rendered-notes').text()).toContain('read from the headset while measuring')
-        expect(wrapper.find('.rendered-notes').text()).not.toContain('model average')
+        expect(wrapper.findAll('.rendered.own path')).toHaveLength(2)
+        expect(notes().text()).toContain('read from the headset while measuring')
+        await wrapper.find('input.show-rendered-average').setValue(true)
+        // The highest is driver tuned: the model's average doesn't stand for it.
+        expect(wrapper.findAll('.rendered.average path')).toHaveLength(0)
+        expect(notes().text()).not.toContain('model average')
+        visit.compareState.measures = new Map([['bigscreen-beyond-2', [{ key: '11', slot: 1 }, { key: '10', slot: 2 }]]])
+        await flushPromises()
+        expect(wrapper.findAll('.rendered.average path')).toHaveLength(2)
+        expect(wrapper.findAll('.rendered.own path')).toHaveLength(4)
+        expect(notes().text()).toContain('Bigscreen Beyond 2: model average over 2 FOV Atlas measures')
+        expect(notes().findAll('.legend-line.short-dashes')).toHaveLength(1)
+        expect(notes().findAll('.legend-line.dotted')).toHaveLength(2)
         await clickButton(wrapper, 'Left')
+        expect(wrapper.findAll('.rendered path')).toHaveLength(3)
+        await wrapper.find('input.show-rendered-own').setValue(false)
         expect(wrapper.findAll('.rendered path')).toHaveLength(1)
-        await wrapper.find('input.show-rendered').setValue(false)
+        await wrapper.find('input.show-rendered-average').setValue(false)
         expect(wrapper.findAll('.rendered path')).toHaveLength(0)
-        expect(wrapper.find('.rendered-notes').exists()).toBe(false)
+        expect(notes().exists()).toBe(false)
     })
 
     it('opens from the view switch, and unticks a headset from its list', async () => {
@@ -378,6 +397,8 @@ describe('ComparePage radar', () => {
     it('also shows each headset’s mean beside its highest when asked, in both views, saying which line is which', async () => {
         const wrapper = await mountPage('radar')
 
+        visit.compareState.radar.showRenderedAverage = true
+
         await pickTool(wrapper, 'VR Headset Picker')
         expect(visit.compareState.radar.showMean).toBe(false)
         expect(wrapper.findAll('.curve.mean')).toHaveLength(0)
@@ -389,9 +410,9 @@ describe('ComparePage radar', () => {
         expect(wrapper.findAll('.legend .legend-mean')).toHaveLength(2)
         expect(wrapper.find('.legend').text()).toContain('Bigscreen Beyond 2 · mean (n=3)')
         expect(wrapper.find('.line-key').text()).toBe(
-            'Solid lines are single measures, dash-dotted lines the mean in each direction, and dotted lines the rendered field of view.',
+            'Solid lines are single measures, dash-dotted lines the mean in each direction, and the outlines below the rendered field of view.',
         )
-        await wrapper.find('input.show-rendered').setValue(false)
+        await wrapper.find('input.show-rendered-average').setValue(false)
         expect(wrapper.find('.line-key').text()).toBe('Solid lines are single measures, dash-dotted lines the mean in each direction.')
         await clickButton(wrapper, 'What you see')
         expect(wrapper.findAll('.curve.mean')).toHaveLength(2)
@@ -507,6 +528,8 @@ describe('ComparePage picked measures', () => {
     it('adds and removes measures in their own colours, on the radar too', async () => {
         const wrapper = await mountPage()
 
+        visit.compareState.radar.showRenderedAverage = true
+
         await pickTool(wrapper, 'VR Headset Picker')
         await tickHeadset(wrapper, 'Bigscreen Beyond 2')
         await flushPromises()
@@ -540,6 +563,8 @@ describe('ComparePage picked measures', () => {
 
     it('draws only the outline and the mean of a headset with nothing ticked', async () => {
         const wrapper = await mountPage('radar')
+
+        visit.compareState.radar.showRenderedAverage = true
 
         await pickTool(wrapper, 'VR Headset Picker')
         visit.compareState.measures = new Map([...visit.compareState.measures, ['valve-index', []]])

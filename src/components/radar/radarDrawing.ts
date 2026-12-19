@@ -11,7 +11,7 @@ import { hasUnmeasured } from '../../lib/radarGeometry.ts'
 import type { SceneName } from '../../lib/scene.ts'
 import type { Eye, EyeMeasure, EyeMeasures } from '../../lib/submission.ts'
 import { colourClass } from '../seriesColour.ts'
-import type { DrawnMeasure, RadarSeries } from './radarSeries.ts'
+import type { DrawnMeasure, OutlineKind, RadarSeries } from './radarSeries.ts'
 
 /** A series as the chart draws it, for one eye mode. */
 export interface ChartCurve {
@@ -34,6 +34,7 @@ export interface ChartCurve {
 export interface ChartOutline {
     readonly key: string
     readonly colourClass: string
+    readonly kind: OutlineKind
     readonly outlines: readonly (readonly OutlinePoint[])[]
 }
 
@@ -108,15 +109,22 @@ export function chartCurvesOf(drawn: readonly RadarSeries[], { eyeMode, seeing, 
     })
 }
 
+/** Which outlines the radar options ask for. */
+export interface OutlinesShown {
+    readonly average: boolean
+    readonly own: boolean
+}
+
 /**
- * The series outlined when `showsOutlines` asks: an outline is drawn only next to a shape, so a
- * group with no matching measure has none, unless the series asks to be outlined alone.
+ * The series outlined, by the kinds `shown` asks for: an outline is drawn only next to a shape, so
+ * a group with no matching measure has none, unless the series asks to be outlined alone.
  */
-export function outlinedSeriesOf(series: readonly RadarSeries[], drawn: readonly RadarSeries[], showsOutlines: boolean): RadarSeries[] {
-    if (!showsOutlines) return []
+export function outlinedSeriesOf(series: readonly RadarSeries[], drawn: readonly RadarSeries[], shown: OutlinesShown): RadarSeries[] {
     const drawnKeys = new Set(drawn.map((item) => item.key))
 
-    return series.filter((item) => drawnKeys.has(item.key) || item.outlineAlone === true)
+    const asked = (kind: OutlineKind): boolean => (kind === 'average' ? shown.average : shown.own)
+
+    return series.filter((item) => asked(item.outlineKind) && (drawnKeys.has(item.key) || item.outlineAlone === true))
 }
 
 /** Union and overlap show both eyes' pictures: their union and overlap are then plain to see. */
@@ -126,7 +134,7 @@ const eyesShownBy = (eyeMode: EyeMode): readonly Eye[] => (eyeMode === 'left' ||
 export function chartOutlinesOf(outlined: readonly RadarSeries[], eyeMode: EyeMode): ChartOutline[] {
     const eyes = eyesShownBy(eyeMode)
 
-    return outlined.flatMap(({ key, colour, rendered }) => {
+    return outlined.flatMap(({ key, colour, rendered, outlineKind }) => {
         if (rendered === undefined) return []
         const pictures = eyes.flatMap((eye) => {
             const points = pictureOutline(eye === 'left' ? rendered.left : rendered.right, rendered.turn, eye)
@@ -134,7 +142,7 @@ export function chartOutlinesOf(outlined: readonly RadarSeries[], eyeMode: EyeMo
             return points === null ? [] : [points]
         })
 
-        return pictures.length === 0 ? [] : [{ key, colourClass: colourClass(colour), outlines: pictures }]
+        return pictures.length === 0 ? [] : [{ key, colourClass: colourClass(colour), kind: outlineKind, outlines: pictures }]
     })
 }
 
@@ -176,6 +184,7 @@ export const showsOneEyeIn = (curves: readonly ChartCurve[]): boolean => curves.
 export interface RenderedNote {
     readonly key: string
     readonly colourClass: string
+    readonly kind: OutlineKind
     readonly text: string
     /** How far apart units of the series' model are, for a warning; null when there is none. */
     readonly unitDifference: number | null
@@ -185,4 +194,4 @@ export const renderedNotesOf = (outlined: readonly RadarSeries[]): RenderedNote[
     outlined.flatMap((item) =>
         item.renderedNote === ''
             ? []
-            : [{ key: item.key, colourClass: colourClass(item.colour), text: item.renderedNote, unitDifference: item.unitDifference }],)
+            : [{ key: item.key, colourClass: colourClass(item.colour), kind: item.outlineKind, text: item.renderedNote, unitDifference: item.unitDifference }],)

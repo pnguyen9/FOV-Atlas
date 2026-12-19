@@ -176,7 +176,8 @@ const {
                         @pointerleave="pointAway"
                     >
                         <span
-                            class="legend-line dotted"
+                            class="legend-line"
+                            :class="note.kind === 'average' ? 'short-dashes' : 'dotted'"
                             aria-hidden="true"
                         />{{ note.before }}<span
                             v-if="note.warning !== null"
@@ -283,6 +284,9 @@ const {
 }
 .legend-line.dotted {
   border-top: 2px dotted var(--series);
+}
+.legend-line.short-dashes {
+  border-top: 2px dashed var(--series);
 }
 .unit-warning {
   color: var(--warning, #b86e00);

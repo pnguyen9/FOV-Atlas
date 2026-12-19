@@ -90,7 +90,7 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
             v-for="outline in drawnOutlines"
             :key="`rendered-${outline.key}`"
             class="rendered"
-            :class="[outline.colourClass, litClass(outline.key)]"
+            :class="[outline.colourClass, outline.kind, litClass(outline.key)]"
         >
             <path
                 v-for="(path, pathIndex) in outline.paths"
@@ -280,6 +280,10 @@ const viewBox = `${String(-radarHalfSize)} ${String(-radarHalfSize)} ${String(2 
   stroke-dasharray: 1.5 4;
   stroke-linecap: round;
   opacity: 0.85;
+}
+.rendered.average path {
+  stroke-dasharray: 4 4;
+  stroke-linecap: butt;
 }
 .both-eyes {
   fill: none;

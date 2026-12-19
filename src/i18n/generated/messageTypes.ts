@@ -529,9 +529,11 @@ export interface Messages {
         readonly eyeHint: string
         readonly mean: string
         readonly meanHint: string
-        readonly rendered: string
-        /** Explains the rendered outline for the chosen measuring tool, {tool} being its name: origin says where its angles start (picture: from the direction each eye's picture faces), ownEdges whether its measures read their own headset's edges. */
-        readonly renderedHint: (parameters: { readonly origin: "picture" | "head"; readonly tool: string | number; readonly ownEdges: "yes" | "no" }) => string
+        readonly renderedAverage: string
+        /** Explains the model's average outline for the chosen measuring tool, {tool} being its name: origin says where its angles start (picture: from the direction each eye's picture faces), ownEdges whether its measures read their own headset's edges. */
+        readonly renderedAverageHint: (parameters: { readonly origin: "picture" | "head"; readonly tool: string | number; readonly ownEdges: "yes" | "no" }) => string
+        readonly renderedOwn: string
+        readonly renderedOwnHint: string
         /** The legend's entries and the notes under the chart about each shape's rendered outline; {name} is a headset's or a measure's name. */
         readonly series: {
             readonly mean: (parameters: { readonly name: string | number; readonly count: number }) => string

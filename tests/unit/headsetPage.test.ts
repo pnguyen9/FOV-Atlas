@@ -222,6 +222,8 @@ describe('HeadsetPage', () => {
         visit.compareState.tool = 'vrhp'
         const wrapper = await mountPage('bigscreen-beyond-2')
 
+        visit.compareState.radar.showRenderedAverage = true
+
         await wrapper.find('input.show-mean').setValue(true)
         expect(legend(wrapper)).toEqual(['Everyone · mean (n=3)', 'lens-fox · issue #3'])
         expect(wrapper.findAll('.curve.mean.series-1')).toHaveLength(1)
@@ -245,8 +247,8 @@ describe('HeadsetPage', () => {
             'series-3',
             'series-4',
         ])
-        expect(wrapper.find('.rendered-notes').text()).not.toContain('Everyone')
-        expect(wrapper.find('.rendered-notes').text()).toContain('lens-fox #3: the link gives only totals, no outline')
+        // VR Headset Picker measures have no outline of their own, and the model's average is off by default.
+        expect(wrapper.find('.rendered-notes').exists()).toBe(false)
         expect(wrapper.findAll('.shape-figures li').map((line) => line.classes())).toEqual([['series-2'], ['series-3'], ['series-4']])
         expect(wrapper.find('.shape-figures').text()).toContain('Width L / R')
         await clickButton(wrapper, 'What you see')
@@ -334,7 +336,7 @@ describe('HeadsetPage', () => {
         expect(authors(wrapper)).toEqual(['nova-wren'])
     })
 
-    it('outlines a ticked FOV Atlas measure by what its own headset reported, in place of the model’s average', async () => {
+    it('outlines a ticked FOV Atlas measure by what its own headset reported, and the model’s average only beside a stock one', async () => {
         visit.compareState.tool = 'atlas'
         visit.compareState.radar.showMean = true
         const wrapper = await mountPage('bigscreen-beyond-2')
@@ -349,9 +351,11 @@ describe('HeadsetPage', () => {
         ])
         expect(wrapper.findAll('.rendered path')).toHaveLength(2)
         expect(wrapper.find('.rendered-notes').text()).toContain('amber-kite #11: read from the headset while measuring')
+        await wrapper.find('input.show-rendered-average').setValue(true)
+        // amber-kite's headset is driver tuned: the model's average doesn't stand for it.
         expect(wrapper.find('.rendered-notes').text()).not.toContain('Everyone')
         await wrapper.findAll('tbody tr.clickable')[0]?.trigger('click')
-        expect(wrapper.findAll('.rendered path')).toHaveLength(2)
+        expect(wrapper.findAll('.rendered.average path')).toHaveLength(2)
         expect(wrapper.find('.rendered-notes').text()).toContain('Everyone: model average over 2 FOV Atlas measures')
         expect(wrapper.find('.rendered-notes').text()).not.toContain('amber-kite')
         expect(wrapper.findAll('thead th').map((header) => header.text())).toContain('Gap')
@@ -392,6 +396,8 @@ describe('HeadsetPage', () => {
         visit.compareState.radar.showMean = true
         const wrapper = await mountPage('htc-vive-pro')
 
+        visit.compareState.radar.showRenderedAverage = true
+
         expect(wrapper.find('.rendered-average').text()).toContain('No average yet: it needs a FOV Atlas measure of this model without driver tuning')
         site.failing.add('data/rendered/valve-index.json')
         await wrapper.setProps({ headset: 'valve-index' })
@@ -414,7 +420,9 @@ describe('HeadsetPage', () => {
 
     it('leads TestHMD figures with the model’s averaged rendered horizontal', async () => {
         visit.compareState.radar.showMean = true
+        visit.compareState.radar.showRenderedAverage = true
         const wrapper = await mountPage('meta-quest-2')
+
 
         expect(wrapper.findAll('.kpi-label').map((label) => label.text())).toContain('Rendered horizontal (model average)')
         expect(wrapper.findAll('.kpi-value').at(3)?.text()).toBe('—')

@@ -56,9 +56,9 @@ describe('useRadarPanel', () => {
         expect(panel.curves.value.map((curve) => curve.key)).toEqual(['7', '-1'])
         expect(panel.outlines.value.length).toBeGreaterThan(0)
         expect(panel.toolName.value).toBe('FOV Atlas')
-        visit.compareState.radar.showRendered = false
+        visit.compareState.radar.showRenderedOwn = false
         expect(panel.outlines.value).toEqual([])
-        visit.compareState.radar.showRendered = true
+        visit.compareState.radar.showRenderedOwn = true
         tool.value = 'wimfov'
         expect(panel.outlines.value).toEqual([])
         expect(panel.toolName.value).toBe('WIMFOV')

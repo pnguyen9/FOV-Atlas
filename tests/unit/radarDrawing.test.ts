@@ -49,6 +49,7 @@ const group: RadarSeries = {
     meanLabel: 'Beyond · mean (n=2)',
     drawn: null,
     rendered: undefined,
+    outlineKind: 'average',
     renderedNote: '',
     colour: 3,
     gaze: 'mixed',
@@ -136,12 +137,15 @@ describe('chartCurvesOf', () => {
 })
 
 describe('outlinedSeriesOf', () => {
-    it('outlines only the series drawn, or one asking to be outlined alone, while outlines are shown', () => {
+    it('outlines only the series drawn, or one asking to be outlined alone, by the kinds shown', () => {
         const alone: RadarSeries = { ...empty, key: 'alone', outlineAlone: true }
         const series = [single, own, empty, alone]
+        const keysOf = (average: boolean, ownShown: boolean) => outlinedSeriesOf(series, [single], { average, own: ownShown }).map((item) => item.key)
 
-        expect(outlinedSeriesOf(series, [single], true).map((item) => item.key)).toEqual(['7', 'alone'])
-        expect(outlinedSeriesOf(series, [single], false)).toEqual([])
+        expect(keysOf(true, true)).toEqual(['7', 'alone'])
+        expect(keysOf(false, true)).toEqual(['7'])
+        expect(keysOf(true, false)).toEqual(['alone'])
+        expect(keysOf(false, false)).toEqual([])
     })
 })
 
@@ -155,6 +159,7 @@ describe('chartOutlinesOf', () => {
             {
                 key: '-1',
                 colourClass: 'series-2',
+                kind: 'own',
                 outlines: [pictureOutline(frame.left, frame.turn, 'left'), pictureOutline(frame.right, frame.turn, 'right')],
             },
         ])
@@ -219,11 +224,11 @@ describe('the keys under the chart', () => {
     })
 
     it('notes where each outline comes from, with how far the model’s units differ', () => {
-        const differing: RadarSeries = { ...single, key: 'g', renderedNote: 'Beyond: model average', unitDifference: 4 }
+        const differing: RadarSeries = { ...group, key: 'g', renderedNote: 'Beyond: model average', unitDifference: 4 }
 
         expect(renderedNotesOf([single, group, differing])).toEqual([
-            { key: '7', colourClass: colourClass(1), text: 'someone #7: read from the headset while measuring', unitDifference: null },
-            { key: 'g', colourClass: 'series-1', text: 'Beyond: model average', unitDifference: 4 },
+            { key: '7', colourClass: colourClass(1), kind: 'own', text: 'someone #7: read from the headset while measuring', unitDifference: null },
+            { key: 'g', colourClass: 'series-3', kind: 'average', text: 'Beyond: model average', unitDifference: 4 },
         ])
     })
 })

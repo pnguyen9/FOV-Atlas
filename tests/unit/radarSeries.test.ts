@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { messages } from './allMessages'
-import { aggregateSeries, measureSeries, withOneOutline } from '../../src/components/radar/radarSeries'
+import { aggregateSeries, measureSeries, withAverageBeside } from '../../src/components/radar/radarSeries'
 import { combineCells, meanShapeOf, type Filters } from '../../src/lib/fovStats'
 import { averagedHeadFrame, averagedPictureFrame, renderedAverageOf } from '../../src/lib/renderedAverage'
 import { renderedFrameOf } from '../../src/lib/ceiling'
@@ -134,22 +134,29 @@ describe('measureSeries', () => {
     })
 })
 
-describe('withOneOutline', () => {
+describe('withAverageBeside', () => {
+    const loaded = { ok: true, value: average } as const
     const measureOf = (submission: typeof atlasBeyond) =>
-        measureSeries({ words, key: '7', label: 'someone · issue #7', name: 'someone #7', colour: 2, seeText: 'it', submission })
+        measureSeries({ words, key: '7', label: 'someone · issue #7', name: 'someone #7', colour: 2, seeText: 'it', submission, average: loaded })
+    const tuned = { ...atlasBeyond, tuning: { ...atlasBeyond.tuning, driverTuned: true } }
+    const ceiling = atlasBeyond.ceiling.source === 'measured' ? atlasBeyond.ceiling : null
+    const off = ceiling === null ? atlasBeyond : { ...atlasBeyond, ceiling: { ...ceiling, left: { ...ceiling.left, left: ceiling.left.left + 6 } } }
+    const group = { ...groupOf('atlas', atlasBeyond, loaded), outlineAlone: true }
 
-    it('leaves out the model’s average once a ticked measure has an outline of its own', () => {
-        const group = { ...groupOf('atlas', atlasBeyond, { ok: true, value: average }), outlineAlone: true }
-        const [shownGroup, measure] = withOneOutline(group, [measureOf(atlasBeyond)])
-
-        expect([shownGroup?.rendered, shownGroup?.renderedNote, shownGroup?.unitDifference, shownGroup?.outlineAlone]).toEqual([undefined, '', null, false])
-        expect(measure?.rendered).toEqual(renderedFrameOf(atlasBeyond))
+    it('tells a headset at stock within its model’s average from one tuned or off', () => {
+        expect([measureOf(atlasBeyond), measureOf(wimfovBeyond), measureOf(tuned), measureOf(off)].map((series) => series.standsForModel))
+            .toEqual([true, true, false, false])
+        expect([group.outlineKind, measureOf(atlasBeyond).outlineKind]).toEqual(['average', 'own'])
     })
 
-    it('keeps the model’s average while no ticked measure has an outline', () => {
-        const group = groupOf('atlas', atlasBeyond, { ok: true, value: average })
+    it('keeps the model’s average beside measures while it stands for one of them', () => {
+        expect(withAverageBeside(group, [measureOf(tuned), measureOf(atlasBeyond)])[0]).toBe(group)
+        expect(withAverageBeside(group, [])).toEqual([group])
+    })
 
-        expect(withOneOutline(group, [measureOf(wimfovBeyond)])[0]).toBe(group)
-        expect(withOneOutline(group, [])).toEqual([group])
+    it('leaves out the model’s average when every measure beside it is tuned or off', () => {
+        const [shownGroup] = withAverageBeside(group, [measureOf(tuned), measureOf(off)])
+
+        expect([shownGroup?.rendered, shownGroup?.renderedNote, shownGroup?.unitDifference, shownGroup?.outlineAlone]).toEqual([undefined, '', null, false])
     })
 })

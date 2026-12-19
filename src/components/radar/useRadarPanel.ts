@@ -31,7 +31,7 @@ import { useMessages } from '../../i18n/useMessages.ts'
 import { formatDegrees } from '../../lib/degrees.ts'
 import { eyeModeFor, type EyeMode } from '../../lib/fovStats.ts'
 import { sceneNames, type SceneName } from '../../lib/scene.ts'
-import { showsRenderedAverage, toolNameOf, type Gaze, type Tool } from '../../lib/submission.ts'
+import { readsOwnEdges, showsRenderedAverage, toolNameOf, type Gaze, type Tool } from '../../lib/submission.ts'
 
 export interface RadarPanelOptions {
     readonly series: () => readonly RadarSeries[]
@@ -82,8 +82,11 @@ export function useRadarPanel({ series, tool }: RadarPanelOptions): RadarPanel {
 
     const drawnSeries = computed(() => drawnSeriesOf(series(), radar.showMean))
     const curves = computed(() => chartCurvesOf(drawnSeries.value, { eyeMode: eyeMode.value, seeing: seeing.value, through: through.value?.key }))
-    const showsOutlines = computed(() => showsRenderedAverage(tool()) && radar.showRendered)
-    const outlined = computed(() => outlinedSeriesOf(series(), drawnSeries.value, showsOutlines.value))
+    const outlinesShown = computed(() => ({
+        average: showsRenderedAverage(tool()) && radar.showRenderedAverage,
+        own: readsOwnEdges(tool()) && radar.showRenderedOwn,
+    }))
+    const outlined = computed(() => outlinedSeriesOf(series(), drawnSeries.value, outlinesShown.value))
     const outlines = computed(() => chartOutlinesOf(outlined.value, eyeMode.value))
 
     const sceneProps = computed(() =>

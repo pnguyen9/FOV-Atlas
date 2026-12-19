@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** How the radar draws its shapes: which eye, the mean, and the rendered outline when the tool has one. */
+/** How the radar draws its shapes: which eye, the mean, and the rendered outlines the tool has. */
 import { computed } from 'vue'
 import SegmentedControl from '../SegmentedControl.vue'
 import { wordsFor } from '../../i18n/messages.ts'
@@ -15,8 +15,8 @@ const words = useMessages().radar
 
 const eyeChoices: readonly EyeChoice[] = ['left', 'right', 'union', 'overlap']
 const eyeOptions = eyeChoices.map((value) => ({ value, label: wordsFor(words.eyeChoices, value) }))
-const renderedHint = computed(() =>
-    words.renderedHint({ origin: angleOriginOf(props.tool), tool: toolNameOf(props.tool), ownEdges: readsOwnEdges(props.tool) ? 'yes' : 'no' }),)
+const renderedAverageHint = computed(() =>
+    words.renderedAverageHint({ origin: angleOriginOf(props.tool), tool: toolNameOf(props.tool), ownEdges: readsOwnEdges(props.tool) ? 'yes' : 'no' }),)
 </script>
 
 <template>
@@ -59,14 +59,30 @@ const renderedHint = computed(() =>
     >
         <label class="check">
             <input
-                v-model="compareState.radar.showRendered"
-                class="show-rendered"
+                v-model="compareState.radar.showRenderedAverage"
+                class="show-rendered-average"
                 type="checkbox"
             >
-            {{ words.rendered }}
+            {{ words.renderedAverage }}
         </label>
         <p class="small muted hint">
-            {{ renderedHint }}
+            {{ renderedAverageHint }}
+        </p>
+    </div>
+    <div
+        v-if="readsOwnEdges(tool)"
+        class="control-group"
+    >
+        <label class="check">
+            <input
+                v-model="compareState.radar.showRenderedOwn"
+                class="show-rendered-own"
+                type="checkbox"
+            >
+            {{ words.renderedOwn }}
+        </label>
+        <p class="small muted hint">
+            {{ words.renderedOwnHint }}
         </p>
     </div>
 </template>
