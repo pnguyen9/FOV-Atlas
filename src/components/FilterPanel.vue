@@ -8,7 +8,7 @@ import { wordsFor } from '../i18n/messages.ts'
 import { useMessages } from '../i18n/useMessages.ts'
 import { filtersActive, noFilters, toggledChoice, type FilterChoices } from '../lib/fovStats.ts'
 import { tunings } from '../lib/storeSchema.ts'
-import { eyeDepths, gazes, noseBridges } from '../lib/submission.ts'
+import { eyeDepths, gazes, noseBridges, recordedBackgrounds } from '../lib/submission.ts'
 
 const filters = defineModel<FilterChoices>('filters', { required: true })
 
@@ -50,6 +50,15 @@ const groups: readonly Group[] = [
         key: 'gaze',
         label: labels.attributes.gaze,
         options: gazes.map((gaze) => ({ value: gaze, label: wordsFor(labels.gazes, gaze) })),
+    },
+    {
+        key: 'background',
+        label: labels.attributes.background,
+        options: recordedBackgrounds.map((background) => ({
+            value: background,
+            label: wordsFor(labels.backgrounds, background),
+            hint: labels.backgroundHint,
+        })),
     },
 ]
 

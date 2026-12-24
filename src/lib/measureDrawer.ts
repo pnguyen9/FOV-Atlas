@@ -1,29 +1,26 @@
-/** Drawing one frame of the measure in the headset: the dot and line, the targets, the pointers and the message. */
+/** Drawing one frame of the measure in the headset: the scene behind, if any, the dot and line, the targets, the pointers and the message. */
 
 import type { AnswerMode } from './answerTargets.ts'
-import { quaternionOf, type Quaternion } from './headFrame.ts'
+import { added, conjugate, quaternionOf, rotate, scaled, vectorOf, yawQuaternion, type Pose, type Quaternion } from './headFrame.ts'
+import type { HeadsetScene } from './headsetScene.ts'
+import type { BackgroundState } from './measureBackground.ts'
 import { highlightOf, noPressArrived, type FlowState } from './measureFlow.ts'
-import { messageCorners, type MeasureScene } from './measureScene.ts'
+import { messageCorners, messageSpots, type MeasureScene } from './measureScene.ts'
 import { currentProbe } from './measureSession.ts'
 import { relativeOrientation } from './renderedViews.ts'
-import { clipMatrix, type SceneRenderer } from './sceneRenderer.ts'
-import type { MeasureEnvironment, TextPicture, XrLayerLike, XrViewLike } from './xrSession.ts'
+import type { SceneName } from './scene.ts'
+import { clipMatrix, placeMatrix, type PictureSurface, type SceneRenderer, type Viewport } from './sceneRenderer.ts'
+import type { MeasureEnvironment, XrLayerLike, XrViewLike } from './xrSession.ts'
 
 /** What the headset shows above the dot before the questions start, line by line. */
 export type HeadsetMessageName = AnswerMode | 'no-press'
 export type HeadsetText = Readonly<Record<HeadsetMessageName, readonly string[]>>
 
-/** A message's picture, and the rectangle it is laid on. */
-export interface MessagePicture {
-    readonly picture: TextPicture
-    readonly corners: Float32Array
-}
-
-/** The picture of each message, made the first time it is asked for and kept, a message the browser can't draw included. */
+/** The picture of each message on its rectangle, made the first time it is asked for and kept, a message the browser can't draw included. */
 export function createMessagePictures(
     textPicture: MeasureEnvironment['textPicture'],
     text: HeadsetText,
-): (name: HeadsetMessageName) => MessagePicture | null {
+): (name: HeadsetMessageName) => PictureSurface | null {
     const textLines = (name: HeadsetMessageName): readonly string[] => {
         switch (name) {
             case 'head':
@@ -34,13 +31,13 @@ export function createMessagePictures(
                 return text['no-press']
         }
     }
-    const pictures = new Map<HeadsetMessageName, MessagePicture | null>()
+    const pictures = new Map<HeadsetMessageName, PictureSurface | null>()
 
     return (name) => {
         if (!pictures.has(name)) {
             const picture = textPicture(textLines(name))
 
-            pictures.set(name, picture === null ? null : { picture, corners: messageCorners(picture.aspect) })
+            pictures.set(name, picture === null ? null : { picture: picture.image, corners: messageCorners(picture.aspect), spots: messageSpots })
         }
         return pictures.get(name) ?? null
     }
@@ -89,19 +86,55 @@ function headMatrixOf(held: Map<string, HeadMatrix>, view: XrViewLike, offset: Q
     return cached.matrix
 }
 
+/** The frame a scene is drawn in: the room's, turned and moved to where it was placed, or the head's own when kept still. */
+const sceneFrame = ({ still, anchor }: BackgroundState, head: Pose): Pose =>
+    still ? head : { orientation: yawQuaternion(anchor.facing), position: anchor.position }
+
+/** Draws a scene for one view, over the black the layer was cleared to. */
+function createSceneDrawer(renderer: SceneRenderer): (viewport: Viewport, view: XrViewLike, frame: Pose, scene: HeadsetScene) => void {
+    /** Reused for every view: the renderer reads them as soon as it draws. */
+    const directionMatrix = new Float32Array(16)
+    const solidMatrix = new Float32Array(16)
+
+    return (viewport, view, frame, scene) => {
+        const orientation = relativeOrientation(frame.orientation, quaternionOf(view.transform.orientation))
+        const panorama = scene.panorama()
+
+        clipMatrix(view.projectionMatrix, orientation, directionMatrix)
+
+        if (panorama === null) renderer.draw(viewport, directionMatrix, scene.sky)
+        else renderer.drawPicture(viewport, directionMatrix, panorama)
+
+        if (scene.solid === null) return
+        const eye = rotate(conjugate(frame.orientation), added(vectorOf(view.transform.position), scaled(frame.position, -1)))
+
+        renderer.draw(viewport, placeMatrix(view.projectionMatrix, orientation, eye, solidMatrix), scene.solid)
+    }
+}
+
 /**
- * Draws a frame on the layer: `head` is the head's rotation in the room, and `rays` those of the
+ * Draws a frame on the layer: `head` is the head's place and rotation in the room, and `rays` those of the
  * hand-held controllers to show as pointers.
  */
-export type MeasureDraw = (flow: FlowState, head: Quaternion, views: readonly XrViewLike[], rays: readonly Quaternion[]) => void
+export type MeasureDraw = (flow: FlowState, head: Pose, views: readonly XrViewLike[], rays: readonly Quaternion[]) => void
+
+/** The message to show, if any: how to start leaves the view once a scene is there to look at. */
+function messageOf(flow: FlowState): HeadsetMessageName | null {
+    if (flow.stage !== 'ready') return null
+
+    if (noPressArrived(flow)) return 'no-press'
+    return flow.background.choice === 'black' ? flow.mode : null
+}
 
 /** Draws the scene for each view of a frame, keeping its matrices between frames. */
 export function createMeasureDrawer(
     renderer: SceneRenderer,
     layer: XrLayerLike,
     scene: MeasureScene,
-    pictureOf: (name: HeadsetMessageName) => MessagePicture | null,
+    pictureOf: (name: HeadsetMessageName) => PictureSurface | null,
+    sceneNamed: (name: SceneName) => HeadsetScene,
 ): MeasureDraw {
+    const drawScene = createSceneDrawer(renderer)
     const headMatrices = new Map<string, HeadMatrix>()
     const roomMatrix = new Float32Array(16)
     /** Reused for every controller: the renderer reads it as soon as it draws. */
@@ -113,7 +146,11 @@ export function createMeasureDrawer(
 
         scene.showProbe(probe)
         scene.showHighlight(highlightOf(flow, rays))
-        const message = flow.stage === 'ready' ? pictureOf(noPressArrived(flow) ? 'no-press' : flow.mode) : null
+        const { background } = flow
+        const behind = background.choice === 'black' ? null : sceneNamed(background.choice)
+        const frame = sceneFrame(background, head)
+        const message = messageOf(flow)
+        const messagePicture = message === null ? null : pictureOf(message)
 
         for (const view of views) {
             const viewport = layer.getViewport(view)
@@ -121,8 +158,9 @@ export function createMeasureDrawer(
             // Before the questions both eyes see the dot; once asking, only the eye being measured.
             if (viewport === null || viewport === undefined || (probe !== null && view.eye !== probe.eye)) continue
             const viewOrientation = quaternionOf(view.transform.orientation)
-            const headMatrix = headMatrixOf(headMatrices, view, relativeOrientation(head, viewOrientation))
+            const headMatrix = headMatrixOf(headMatrices, view, relativeOrientation(head.orientation, viewOrientation))
 
+            if (behind !== null) drawScene(viewport, view, frame, behind)
             clipMatrix(view.projectionMatrix, viewOrientation, roomMatrix)
             renderer.draw(viewport, headMatrix, scene.head)
             renderer.draw(viewport, roomMatrix, scene.room)
@@ -133,7 +171,7 @@ export function createMeasureDrawer(
                 renderer.draw(viewport, pointerMatrix, scene.pointer)
             }
 
-            if (message !== null) renderer.drawPicture(viewport, headMatrix, message.picture.image, message.corners)
+            if (messagePicture !== null) renderer.drawPicture(viewport, headMatrix, messagePicture)
         }
     }
 }

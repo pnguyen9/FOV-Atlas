@@ -53,6 +53,7 @@ const base: Submission = {
         },
     },
     cornerMask: 'unknown',
+    background: 'unknown',
     provenance: { input: 'link', linkData: 'BAeG' },
     reportedHeadset: 'Bigscreen Beyond 2',
     face: { eyeDepth: 'almost-flush', noseBridge: 'in-between' },
@@ -116,6 +117,7 @@ export const atlasBeyond: Submission = {
         canting: 0,
     },
     cornerMask: 'on',
+    background: 'black',
     provenance: { input: 'measured', linkData: null },
 }
 

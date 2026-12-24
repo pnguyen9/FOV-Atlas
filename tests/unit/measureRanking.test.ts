@@ -12,7 +12,7 @@ import {
     type EyePair,
 } from '../../src/lib/measureRanking'
 import { readFileSync } from 'node:fs'
-import { combineCells } from '../../src/lib/fovStats'
+import { combineCells, noFilters } from '../../src/lib/fovStats'
 import { aggregatePages } from '../../src/lib/storeAggregation'
 import { figuresOf } from '../../src/lib/figures'
 import { listedEntriesOf, parsePage } from '../../src/lib/storeSchema'
@@ -63,7 +63,7 @@ describe('ranksOf', () => {
     })
 
     it('makes the Dream Air’s WIMFOV measure seeing the most its highest, not the widest', () => {
-        // The published WIMFOV page of the Pimax Dream Air as of November 2026, kept as it was then.
+        // The published WIMFOV page of the Pimax Dream Air as of November 2026, kept with the measures it held then.
         const page = parsePage(readFileSync('tests/unit/dreamAirWimfovPage.json', 'utf8'), 'wimfov', 'pimax-dream-air-lighthouse', 0)
 
         if (page === null) throw new Error('The Dream Air page is corrupt')
@@ -75,7 +75,7 @@ describe('ranksOf', () => {
             (figuresOf(second.entry.submission).horizontal ?? 0) > (figuresOf(first.entry.submission).horizontal ?? 0) ? second : first,)
 
         expect(widest.issue).toBe(19)
-        const combined = combineCells(aggregatePages('wimfov', 'pimax-dream-air-lighthouse', [page]), { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] })
+        const combined = combineCells(aggregatePages('wimfov', 'pimax-dream-air-lighthouse', [page]), noFilters())
 
         expect(combined.stats.leaders.highest?.issue).toBe(25)
     })

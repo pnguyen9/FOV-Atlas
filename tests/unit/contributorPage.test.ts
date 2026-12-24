@@ -66,7 +66,7 @@ describe('ContributorPage', () => {
         expect(rowsOf(wrapper, 'VR Headset Picker')[0]?.at(-2)).toBe('2026-11-20')
         expect(wrapper.find('a.tool-link').text()).toBe('open in VR Headset Picker')
         expect(wrapper.findAll('thead')[1]?.text()).toContain('Width L / R')
-        expect(rowsOf(wrapper, 'VR Headset Picker')[0]?.[6]).toMatch(/°.*\/.*°/)
+        expect(rowsOf(wrapper, 'VR Headset Picker')[0]?.[7]).toMatch(/°.*\/.*°/)
         const links = wrapper.findAll('tbody a').map((link) => link.attributes('href'))
 
         expect(links).toEqual([
@@ -85,9 +85,9 @@ describe('ContributorPage', () => {
         const wrapper = await mountPage('amber-kite')
         const headers = sectionOf(wrapper, 'FOV Atlas').findAll('th').map((header) => header.text())
 
-        expect(headers.slice(0, 6)).toEqual(['Headset', 'Eyes vs brow', 'Nose bridge', 'Tuning', 'Gaze', 'IPD'])
+        expect(headers.slice(0, 7)).toEqual(['Headset', 'Eyes vs brow', 'Nose bridge', 'Tuning', 'Gaze', 'Background', 'IPD'])
         expect(headers.slice(-3)).toEqual(['Rendered', 'Sent', 'Issue'])
-        expect(rowsOf(wrapper, 'FOV Atlas')[1]?.slice(1, 6)).toEqual(['Almost flush', 'In between', 'Driver tuned', 'Stared ahead', '65 mm'])
+        expect(rowsOf(wrapper, 'FOV Atlas')[1]?.slice(1, 7)).toEqual(['Almost flush', 'In between', 'Driver tuned', 'Stared ahead', 'Black', '65 mm'])
         expect(sectionOf(wrapper, 'FOV Atlas').find('tbody td[title]').attributes('title')).toBe('Eyes and brow are almost level')
         expect(rowsOf(wrapper, 'FOV Atlas')[1]?.at(-3)).toBe('Read while measuringcorner mask detected')
     })

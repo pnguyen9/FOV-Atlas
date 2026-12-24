@@ -26,8 +26,19 @@ export interface DomQuaternion {
     readonly w: number
 }
 
+/** A place as WebXR gives it, in a `DOMPointReadOnly`, in metres. */
+export type DomPosition = Pick<DomQuaternion, 'x' | 'y' | 'z'>
+
+/** Where something is and how it is turned, in the room's frame. */
+export interface Pose {
+    readonly orientation: Quaternion
+    readonly position: Vector3
+}
+
+export const vectorOf = (point: DomPosition): Vector3 => ({ right: point.x, up: point.y, back: point.z })
+
 export const quaternionOf = (point: DomQuaternion): Quaternion => ({
-    vector: { right: point.x, up: point.y, back: point.z },
+    vector: vectorOf(point),
     scalar: point.w,
 })
 
@@ -57,6 +68,13 @@ export const cross = (first: Vector3, second: Vector3): Vector3 => ({
 
 export const dot = (first: Vector3, second: Vector3): number =>
     first.right * second.right + first.up * second.up + first.back * second.back
+
+/** The rotation about the upright axis that turns straight ahead `yaw` degrees toward the left. */
+export function yawQuaternion(yaw: number): Quaternion {
+    const half = radians(yaw) / 2
+
+    return { vector: scaled(upward, Math.sin(half)), scalar: Math.cos(half) }
+}
 
 export const conjugate = (rotation: Quaternion): Quaternion => ({ vector: scaled(rotation.vector, -1), scalar: rotation.scalar })
 

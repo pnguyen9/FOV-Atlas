@@ -3,7 +3,18 @@
 import { vi } from 'vitest'
 import { targetLayout } from '../../src/lib/answerTargets'
 import { radians } from '../../src/lib/degrees'
-import { multiply, scaled, upward, type DomQuaternion, type Quaternion } from '../../src/lib/headFrame'
+import {
+    added,
+    multiply,
+    rotate,
+    scaled,
+    upward,
+    type DomPosition,
+    type DomQuaternion,
+    type Pose,
+    type Quaternion,
+    type Vector3,
+} from '../../src/lib/headFrame'
 import type { ViewReading, ViewTangents } from '../../src/lib/renderedViews'
 import type { Viewport } from '../../src/lib/sceneRenderer'
 import type { MeasureUpdate } from '../../src/lib/measureProgress'
@@ -53,6 +64,18 @@ export function domPoint(rotation: Quaternion): DomQuaternion {
     return Object.fromEntries(['x', 'y', 'z', 'w'].map((key, index) => [key, values.at(index)])) as unknown as DomQuaternion
 }
 
+/** A place as WebXR hands it over. */
+export const domPosition = (place: Vector3): DomPosition => domPoint({ vector: place, scalar: 1 })
+
+/** The head turned by `orientation`, at `position` or where the room's frame starts. */
+export const headAt = (orientation: Quaternion, position: Vector3 = { right: 0, up: 0, back: 0 }): Pose => ({ orientation, position })
+
+/** Where the room's frame starts. */
+const roomStart = domPosition({ right: 0, up: 0, back: 0 })
+
+/** How far each eye sits to its side of the head's middle, in metres. */
+export const eyeOffset = 0.032
+
 /** The rotation of an eye's picture turned `turn` degrees away from the nose. */
 export const outwardRotation = (eye: 'left' | 'right', turn: number): Quaternion => yawRotation(eye === 'left' ? turn : -turn)
 
@@ -81,11 +104,15 @@ export function readingsOf(shape: HeadsetShape): ViewReading[] {
 export function frameViews(
     shape: HeadsetShape,
     head: Quaternion,
-): { eye: string; projectionMatrix: Float32Array; transform: { orientation: DomQuaternion } }[] {
+    headPosition: Vector3 = { right: 0, up: 0, back: 0 },
+): { eye: string; projectionMatrix: Float32Array; transform: { position: DomPosition; orientation: DomQuaternion } }[] {
     return readingsOf(shape).map((reading) => ({
         eye: reading.eye,
         projectionMatrix: reading.projectionMatrix as Float32Array,
-        transform: { orientation: domPoint(multiply(head, reading.orientation)) },
+        transform: {
+            position: domPosition(added(headPosition, rotate(head, { right: reading.eye === 'left' ? -eyeOffset : eyeOffset, up: 0, back: 0 }))),
+            orientation: domPoint(multiply(head, reading.orientation)),
+        },
     }))
 }
 
@@ -158,6 +185,9 @@ export const onYes = headTurned(targetLayout.sideways, -targetLayout.below)
 export const onNo = headTurned(-targetLayout.sideways, -targetLayout.below)
 export const onBack = headTurned(0, -targetLayout.backBelow)
 /** Where the head points to look at the offer of head pointing, or at Start, placed while facing straight ahead. */
+/** Where the head points to look at the next background, or at the box keeping it still. */
+export const onBackground = headTurned(-targetLayout.sideways, -targetLayout.backBelow)
+export const onStill = headTurned(targetLayout.sideways, -targetLayout.backBelow)
 export const onHeadPointing = headTurned(0, -targetLayout.below)
 export const onStart = onHeadPointing
 
@@ -209,13 +239,13 @@ export class FakeSession implements XrSessionLike {
         const callbacks = this.callbacks
 
         this.callbacks = []
-        const pose = views === null ? null : ({ transform: { orientation: domPoint(head) }, views } as XrViewerPoseLike)
+        const pose = views === null ? null : ({ transform: { position: roomStart, orientation: domPoint(head) }, views } as XrViewerPoseLike)
         const frame: XrFrameLike = {
             getViewerPose: () => pose,
             getPose: (space) => {
                 const ray = this.rays.get(space)
 
-                return ray === undefined ? null : { transform: { orientation: domPoint(ray) } }
+                return ray === undefined ? null : { transform: { position: roomStart, orientation: domPoint(ray) } }
             },
         }
 
@@ -284,6 +314,7 @@ export function environmentWith(session: FakeSession, overrides: Partial<XrSyste
         gl: fake.gl,
         createLayer: (): XrLayerLike => layer,
         textPicture,
+        picture: vi.fn((): Promise<TexImageSource | null> => Promise.resolve(null)),
         fake,
         viewport: fake.viewport,
         drawArrays: fake.drawArrays,

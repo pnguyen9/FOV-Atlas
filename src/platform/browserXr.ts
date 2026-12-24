@@ -13,7 +13,11 @@ export interface XrWindow {
     /** Holds `xr` in a browser with WebXR; the DOM library describes it without. */
     readonly navigator: object
     readonly XRWebGLLayer?: LayerConstructor
-    readonly document: { createElement(tagName: 'canvas'): HTMLCanvasElement }
+    readonly document: {
+        createElement(tagName: 'canvas'): HTMLCanvasElement
+        createElement(tagName: 'img'): HTMLImageElement
+    }
+    createImageBitmap(image: ImageBitmapSource, options?: ImageBitmapOptions): Promise<ImageBitmap>
 }
 
 export function browserXr(currentWindow: XrWindow): XrSystemLike | undefined {
@@ -43,8 +47,30 @@ function textPicture(currentWindow: XrWindow, lines: readonly string[]): TextPic
     return { image: canvas, aspect: canvas.width / canvas.height }
 }
 
-/** WebXR and a WebGL context on `canvas` made for it, or null when the browser offers either not. */
-export function browserMeasureEnvironment(currentWindow: XrWindow, canvas: HTMLCanvasElement): MeasureEnvironment | null {
+/** The picture at `address`, decoded ahead of drawing and no larger than the graphics card takes, or null when it can't be had. */
+async function loadedPicture(currentWindow: XrWindow, address: string, largestSide: number): Promise<TexImageSource | null> {
+    const image = currentWindow.document.createElement('img')
+
+    image.src = address
+
+    try {
+        await image.decode()
+        const share = Math.min(1, largestSide / Math.max(image.naturalWidth, image.naturalHeight))
+
+        return await currentWindow.createImageBitmap(image, {
+            resizeWidth: Math.floor(image.naturalWidth * share),
+            resizeHeight: Math.floor(image.naturalHeight * share),
+        })
+    } catch {
+        return null
+    }
+}
+
+/**
+ * WebXR and a WebGL context on `canvas` made for it, or null when the browser offers either not.
+ * `baseUrl` is where the site is served from, which its pictures' addresses start with.
+ */
+export function browserMeasureEnvironment(currentWindow: XrWindow, canvas: HTMLCanvasElement, baseUrl: string): MeasureEnvironment | null {
     const xr = browserXr(currentWindow)
     const Layer = currentWindow.XRWebGLLayer
 
@@ -52,5 +78,11 @@ export function browserMeasureEnvironment(currentWindow: XrWindow, canvas: HTMLC
     const gl = canvas.getContext('webgl', { xrCompatible: true })
 
     if (gl === null) return null
-    return { xr, gl, createLayer: (session) => new Layer(session, gl), textPicture: (lines) => textPicture(currentWindow, lines) }
+    return {
+        xr,
+        gl,
+        createLayer: (session) => new Layer(session, gl),
+        textPicture: (lines) => textPicture(currentWindow, lines),
+        picture: (path) => loadedPicture(currentWindow, `${baseUrl}${path}`, Number(gl.getParameter(gl.MAX_TEXTURE_SIZE))),
+    }
 }

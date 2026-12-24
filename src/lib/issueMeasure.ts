@@ -5,9 +5,12 @@
 
 import { parseJson, isPlainObject, matches, oneOf } from './json.ts'
 import {
+    backgrounds,
     cornerMaskStates,
     isEyeShape,
     isMeasuredCeilingShape,
+    unnamedBackground,
+    type Background,
     type Ceiling,
     type CornerMask,
     type EyeMeasures,
@@ -49,7 +52,13 @@ const isTypedShape = matches({ left: isEyeShape, right: isEyeShape })
 /** The rendered field of view a FOV Atlas measure read, or null when it read none. */
 const isAtlasCeilingShape = (value: unknown): boolean => value === null || isMeasuredCeilingShape(value)
 
-const isAtlasShape = matches({ left: isEyeShape, right: isEyeShape, ceiling: isAtlasCeilingShape, cornerMask: oneOf(cornerMaskStates) })
+const isAtlasShape = matches({
+    left: isEyeShape,
+    right: isEyeShape,
+    ceiling: isAtlasCeilingShape,
+    cornerMask: oneOf(cornerMaskStates),
+    background: oneOf(backgrounds),
+})
 
 /** TestHMD's two figures; their ranges are `testHmdMeasures`' to check. */
 const anyValue = (): boolean => true
@@ -59,13 +68,14 @@ export interface DecodedMeasure {
     readonly measures: EyeMeasures
     readonly ceiling: Ceiling
     readonly cornerMask: CornerMask
+    readonly background: Background
     readonly provenance: Provenance
     readonly reportedHeadset: string
 }
 export type MeasureResult = { readonly ok: true; readonly decoded: DecodedMeasure } | { readonly ok: false; readonly error: MeasureError }
 
 const failure = (error: MeasureError): MeasureResult => ({ ok: false, error })
-const noCeiling = { ceiling: { source: 'none' }, cornerMask: 'unknown', reportedHeadset: '' } as const
+const noCeiling = { ceiling: { source: 'none' }, cornerMask: 'unknown', background: 'unknown', reportedHeadset: '' } as const
 
 function typedMeasure(parsed: unknown): MeasureResult {
     if (!isTypedShape(parsed)) return failure('measure-invalid')
@@ -77,19 +87,22 @@ function typedMeasure(parsed: unknown): MeasureResult {
 interface AtlasMeasureShape extends EyeMeasures {
     readonly ceiling: Omit<Extract<Ceiling, { source: 'measured' }>, 'source'> | null
     readonly cornerMask: CornerMask
+    readonly background: Background
 }
 
 function atlasMeasure(text: string): MeasureResult {
-    const parsed = parseJson(text)
+    const written = parseJson(text)
+    // An issue written before the background was recorded names none.
+    const parsed = isPlainObject(written) ? { background: unnamedBackground('atlas'), ...written } : written
 
     if (!isAtlasShape(parsed)) return failure('measure-invalid')
-    const { left, right, ceiling: read, cornerMask } = parsed as AtlasMeasureShape
+    const { left, right, ceiling: read, cornerMask, background } = parsed as AtlasMeasureShape
     const ceiling: Ceiling = read === null ? { source: 'none' } : { source: 'measured', ...read }
     const input = ceiling.source === 'measured' ? 'measured' : 'typed'
 
     return {
         ok: true,
-        decoded: { measures: { left, right }, ceiling, cornerMask, provenance: { input, linkData: null }, reportedHeadset: '' },
+        decoded: { measures: { left, right }, ceiling, cornerMask, background, provenance: { input, linkData: null }, reportedHeadset: '' },
     }
 }
 
@@ -111,6 +124,7 @@ function vrhpMeasure(text: string): MeasureResult {
             measures,
             ceiling: rendered === null ? { source: 'none' } : { source: 'link', totals: rendered },
             cornerMask: 'unknown',
+            background: 'unknown',
             provenance: { input: 'link', linkData: extractResultsParameter(text) },
             reportedHeadset: headsetName,
         },
@@ -197,13 +211,17 @@ export function decodeMeasure(tool: Tool, fields: MeasureFields, wimfovPage: str
     return testHmdMeasure(text)
 }
 
-/** The Measure field of a FOV Atlas issue: the values, the rendered field of view read with them, and the corner mask. */
-function atlasMeasureText(measures: EyeMeasures, ceiling: Ceiling, cornerMask: CornerMask): string {
+/** What a FOV Atlas measure records, as its issue carries it. */
+type AtlasIssueMeasure = Pick<DecodedMeasure, 'measures' | 'ceiling' | 'cornerMask' | 'background'>
+
+/** The Measure field of a FOV Atlas issue: the values, the rendered field of view read with them, the corner mask and the background. */
+function atlasMeasureText({ measures, ceiling, cornerMask, background }: AtlasIssueMeasure): string {
     return JSON.stringify({
         left: measures.left,
         right: measures.right,
         ceiling: ceiling.source === 'measured' ? { left: ceiling.left, right: ceiling.right, canting: ceiling.canting } : null,
         cornerMask,
+        background,
     })
 }
 
@@ -213,7 +231,7 @@ function atlasMeasureText(measures: EyeMeasures, ceiling: Ceiling, cornerMask: C
  * or pasted points, TestHMD's two figures, or angles typed by hand.
  */
 export type IssueMeasure =
-    | { readonly kind: 'atlas'; readonly measure: { readonly measures: EyeMeasures; readonly ceiling: Ceiling; readonly cornerMask: CornerMask } }
+    | { readonly kind: 'atlas'; readonly measure: AtlasIssueMeasure }
     | { readonly kind: 'vrhp'; readonly results: string }
     | { readonly kind: 'wimfov-link'; readonly resultId: string }
     | { readonly kind: 'wimfov-points'; readonly measures: EyeMeasures }
@@ -223,11 +241,8 @@ export type IssueMeasure =
 /** The Measure and WIMFOV read-only link fields of an issue, as `submissionFromFields` reads them back. */
 export function measureFieldsOf(measure: IssueMeasure): MeasureFields {
     switch (measure.kind) {
-        case 'atlas': {
-            const { measures, ceiling, cornerMask } = measure.measure
-
-            return { measure: atlasMeasureText(measures, ceiling, cornerMask), 'wimfov-link': '' }
-        }
+        case 'atlas':
+            return { measure: atlasMeasureText(measure.measure), 'wimfov-link': '' }
         // The full share link, which GitHub shows as a link; a value no link can carry stays bare and fails the checks.
         case 'vrhp':
             return { measure: vrhpResultsLink(measure.results) ?? measure.results, 'wimfov-link': '' }

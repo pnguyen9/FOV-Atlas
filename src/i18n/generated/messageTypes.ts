@@ -88,6 +88,8 @@ export interface Messages {
             readonly noseBridge: string
             readonly tuning: string
             readonly gaze: string
+            /** What was behind the line while measuring with FOV Atlas: black, or one of the scenes the headset can show. */
+            readonly background: string
             readonly physicallyModded: string
             readonly driverTuned: string
         }
@@ -121,6 +123,12 @@ export interface Messages {
             readonly fixed: string
             readonly free: string
         }
+        readonly backgrounds: {
+            readonly black: string
+            readonly scene: string
+        }
+        /** On hover, over each background choice of the filters. */
+        readonly backgroundHint: string
     }
     readonly addMeasure: {
         readonly stepNames: {
@@ -896,6 +904,8 @@ export interface Messages {
             readonly no: string
             readonly jumps: string
             readonly eyes: string
+            readonly background: string
+            readonly backgroundCaveat: string
             readonly rendered: string
         }
         /** The card that starts a measure: whether this browser reaches a headset, the choices, and the measure's status. */
@@ -1062,6 +1072,10 @@ export interface Messages {
             /** Follows the list of how each tool finds the edge; {more} is the link worded by oneTool.more, to the page on how the tools measure. */
             readonly why: (parameters: { readonly more: string | number }) => string
             readonly more: string
+        }
+        readonly background: {
+            readonly heading: string
+            readonly text: string
         }
         readonly gaze: {
             readonly heading: string

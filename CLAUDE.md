@@ -65,7 +65,7 @@ its line names; `eslint.config.js` holds the exact bans and messages, dynamic `i
 
 - **Measuring tools are a hard partition.** Every stat, ranking and aggregate is per tool. Nothing
   is ever averaged, overlaid or converted across tools. Other attributes (face fit, tuning, gaze,
-  IPD, cushion) are soft filters.
+  IPD, cushion, black or a scene behind FOV Atlas's line) are soft filters.
   - **One reference crosses the partition:** the averaged rendered field of view per headset model
     (`src/lib/renderedAverage.ts`). It is not a measure but what the headsets report they draw
     (hmdq's definition), averaged over FOV Atlas measures only, driver-tuned ones left out, and

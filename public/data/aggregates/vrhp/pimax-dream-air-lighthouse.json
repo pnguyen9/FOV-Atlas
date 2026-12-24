@@ -1,10 +1,10 @@
 {
-  "version": 4,
+  "version": 5,
   "tool": "vrhp",
   "headset": "pimax-dream-air-lighthouse",
   "count": 5,
   "cells": {
-    "almost-flush|low|both|fixed": {
+    "almost-flush|low|both|fixed|unknown": {
       "left": {
         "left": {
           "count": 2,
@@ -389,7 +389,7 @@
         }
       }
     },
-    "almost-flush|low|stock|fixed": {
+    "almost-flush|low|stock|fixed|unknown": {
       "left": {
         "left": {
           "count": 1,
@@ -774,7 +774,7 @@
         }
       }
     },
-    "almost-flush|low|tuned|fixed": {
+    "almost-flush|low|tuned|fixed|unknown": {
       "left": {
         "left": {
           "count": 2,

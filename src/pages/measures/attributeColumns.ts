@@ -73,6 +73,15 @@ const attributeColumns = {
         sortValue: ({ gaze }, { measureLabels }) => wordsFor(measureLabels.gazes, gaze),
         cell: ({ gaze }, { measureLabels }) => ({ text: wordsFor(measureLabels.gazes, gaze), className: 'text-cell' }),
     },
+    background: {
+        label: ({ measureLabels }) => measureLabels.attributes.background,
+        words: true,
+        sortValue: ({ background }, { measureLabels }) => (background === 'unknown' ? undefined : wordsFor(measureLabels.backgrounds, background)),
+        cell: ({ background }, { measureLabels }) => ({
+            text: background === 'unknown' ? missingValue : wordsFor(measureLabels.backgrounds, background),
+            className: 'text-cell',
+        }),
+    },
     ipd: {
         label: ({ measureList }) => measureList.columns.ipd,
         words: false,
@@ -85,7 +94,7 @@ type AttributeColumnId = keyof typeof attributeColumns
 
 const attributeColumnsInOrder = Object.entries(attributeColumns) as [AttributeColumnId, AttributeColumn][]
 
-/** The face fit, tuning, gaze and IPD columns of rows whose measure `submissionOf` gives, in table order. */
+/** The face fit, tuning, gaze, background and IPD columns of rows whose measure `submissionOf` gives, in table order. */
 export const attributeColumnsOf = <Row>(submissionOf: (row: Row) => Submission, words: AttributeWords): MeasureListSortColumn<Row>[] =>
     attributeColumnsInOrder.map(([id, column]) => ({
         id,
@@ -96,7 +105,7 @@ export const attributeColumnsOf = <Row>(submissionOf: (row: Row) => Submission, 
 
 /**
  * A measure's cells under the attribute columns, in table order: face fit with its hint on hover,
- * tuning, gaze and lens IPD. Without `tuningDetails`, for a list that shows the measurer's own
+ * tuning, gaze, background and lens IPD. Without `tuningDetails`, for a list that shows the measurer's own
  * tuning details elsewhere, the tuning cell leaves them out.
  */
 export const attributeCellsOf = (submission: Submission, words: AttributeWords, tuningDetails: boolean): AttributeCell[] =>

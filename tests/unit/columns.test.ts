@@ -75,7 +75,7 @@ describe('Compare columns', () => {
             author: 'lopsided',
             submission: lopsided,
         })
-        const anyFilters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }
+        const anyFilters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [], background: [] }
         const combined = combineCells(aggregatePages('vrhp', 'bigscreen-beyond-2', [page]), anyFilters)
         const group = { ...beyond, figures: figuresOfCombined(combined) }
 

@@ -9,7 +9,7 @@ import { withEntry } from '../../src/lib/storeUpdates'
 import type { Submission } from '../../src/lib/submission'
 import { atlasBeyond, atlasBeyondSecond, vrhpBeyond, vrhpBeyondThird } from './siteFixtures'
 
-const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }
+const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [], background: [] }
 const combinedOf = (submissions: readonly Submission[]): Combined => {
     const [first] = submissions
 

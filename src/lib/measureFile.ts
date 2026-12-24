@@ -14,6 +14,7 @@
 import { base64UrlToBytes, bytesToBase64Url } from './base64url.ts'
 import { isBoolean, isFiniteNumber, isPlainObject, isString, matches, oneOf, parseJson } from './json.ts'
 import {
+    backgrounds,
     cornerMaskStates,
     eyeDepths,
     gazes,
@@ -23,6 +24,7 @@ import {
     noseBridges,
     keptSubmissionProblem,
     tools,
+    unnamedBackground,
     type KeptSubmission,
     type SubmissionError,
 } from './submission.ts'
@@ -107,6 +109,7 @@ const isSubmissionShape = matches({
     measures: matches({ left: isEyeShape, right: isEyeShape }),
     ceiling: isCeiling,
     cornerMask: oneOf(cornerMaskStates),
+    background: oneOf(backgrounds),
     provenance: matches({ input: oneOf(inputKinds), linkData: (value) => value === null || isString(value) }),
     reportedHeadset: isString,
     face: (value) => value === null || isFaceShape(value),
@@ -130,8 +133,13 @@ export function parseMeasureText(text: string): MeasureFileResult {
 
     if (parsed.version !== measureFormatVersion) return reject('unsupported-version')
 
-    if (Object.keys(parsed).length !== 3 || !isSubmissionShape(parsed.submission)) return reject('shape-invalid')
-    const submission = parsed.submission as KeptSubmission
+    // A measure saved before the background was recorded names none.
+    const saved = isPlainObject(parsed.submission)
+        ? { background: unnamedBackground(parsed.submission.tool), ...parsed.submission }
+        : parsed.submission
+
+    if (Object.keys(parsed).length !== 3 || !isSubmissionShape(saved)) return reject('shape-invalid')
+    const submission = saved as KeptSubmission
     const problem = keptSubmissionProblem(submission)
 
     return problem === null ? { ok: true, submission } : reject(problem)

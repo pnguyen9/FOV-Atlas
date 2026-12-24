@@ -156,6 +156,10 @@ const answerModeChoices = answerModeChoicesWords(words)
                         <li>{{ words.howItGoes.jumps }}</li>
                         <li>{{ words.howItGoes.eyes }}</li>
                     </ol>
+                    <p>{{ words.howItGoes.background }}</p>
+                    <p class="note">
+                        {{ words.howItGoes.backgroundCaveat }}
+                    </p>
                     <p class="small muted">
                         {{ words.howItGoes.rendered }}
                     </p>

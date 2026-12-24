@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerTargets, headPointingTarget, startTarget, targetLayout } from '../../src/lib/answerTargets'
+import { answerTargets, cornerTarget, headPointingTarget, startTarget, targetLayout } from '../../src/lib/answerTargets'
 import { degreesOf } from '../../src/lib/degrees'
 import { identity } from './xrFixtures'
 import { angleBetween, cross, dot, headDirection, normalized, straightAhead, upward, type Vector3 } from '../../src/lib/headFrame'
@@ -26,7 +26,24 @@ describe('the dot and the line', () => {
 
         scene.showProbe(null)
         expect(scene.head.count % 3).toBe(0)
-        expect(cornersOf(scene.head).every((corner) => angleBetween(corner.position, straightAhead) <= sceneLook.dotRadius + 0.05)).toBe(true)
+        const reach = sceneLook.dotRadius + sceneLook.border + 0.05
+
+        expect(cornersOf(scene.head).every((corner) => angleBetween(corner.position, straightAhead) <= reach)).toBe(true)
+    })
+
+    it('puts a black border behind the line, all around it', () => {
+        const scene = new MeasureScene()
+
+        scene.showProbe({ eye: 'left', direction: 'left', angle: 50 })
+        const corners = cornersOf(scene.head)
+        const line = lineCorners(scene.head)
+        const border = corners.slice(0, line.length)
+        const heights = (part: typeof corners): number[] => part.map(({ position }) => normalized(position).up)
+
+        expect(border.every(({ colour }) => colour.every((value) => value === 0))).toBe(true)
+        expect(corners.slice(line.length, 2 * line.length)).toEqual(line)
+        expect(Math.max(...heights(border))).toBeGreaterThan(Math.max(...heights(line)))
+        expect(Math.min(...heights(border))).toBeLessThan(Math.min(...heights(line)))
     })
 
     it('draws a straight line across its direction, centred on it at the probed angle', () => {
@@ -136,6 +153,16 @@ describe('the targets', () => {
         expect(scene.fill.count).toBe(0)
     })
 
+    it('ticks the box of a ticked target', () => {
+        const scene = new MeasureScene()
+
+        scene.placeTargets([{ ...cornerTarget('still', 0), ticked: false }])
+        const empty = scene.room.count
+
+        scene.placeTargets([{ ...cornerTarget('still', 0), ticked: true }])
+        expect(scene.room.count).toBeGreaterThan(empty)
+    })
+
     it.each([
         ['the offer of head pointing', headPointingTarget],
         ['Start', startTarget],
@@ -153,8 +180,9 @@ describe('the pointer', () => {
 
         expect(scene.pointer.count).toBeGreaterThan(0)
         expect(scene.pointer.version).toBe(1)
-        expect(cornersOf(scene.pointer).every((corner) => angleBetween(normalized(corner.position), straightAhead) <= sceneLook.pointerRingRadius + 0.01))
-            .toBe(true)
+        const reach = sceneLook.pointerRingRadius + sceneLook.border + 0.01
+
+        expect(cornersOf(scene.pointer).every((corner) => angleBetween(normalized(corner.position), straightAhead) <= reach)).toBe(true)
     })
 })
 

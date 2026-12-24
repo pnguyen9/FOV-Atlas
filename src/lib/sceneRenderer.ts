@@ -1,10 +1,10 @@
 /**
  * Draws the measure's scene with plain WebGL, which keeps the page free of any 3D library: one
- * shader pair colours triangles of directions, another lays a picture (a message) on a rectangle.
+ * shader pair colours triangles, another lays a picture (a message, a 360° photo) on them.
  * Everything it creates on the GL context is released by `dispose`, also when it fails to start.
  */
 
-import type { Quaternion } from './headFrame.ts'
+import type { Quaternion, Vector3 } from './headFrame.ts'
 import type { Mesh } from './measureScene.ts'
 
 /** How far away the scene is drawn, in metres: well inside any headset's depth range, far enough to look at ease. */
@@ -52,6 +52,31 @@ export function clipMatrix(projection: ArrayLike<number>, viewOrientation: Quate
     return target
 }
 
+/**
+ * Writes into `target` the matrix taking a place in metres to the view's clip space, for an eye at
+ * `eye`; places, `eye` and `viewOrientation` are all in one frame.
+ */
+export function placeMatrix(
+    projection: ArrayLike<number>,
+    viewOrientation: Quaternion,
+    eye: Vector3,
+    target: Float32Array = new Float32Array(16),
+): Float32Array {
+    clipMatrix(projection, viewOrientation, target)
+
+    for (let row = 0; row < columns; row += 1) {
+        const alongRight = (target[rightColumn + row] ?? 0) / sceneDistance
+        const alongUp = (target[upColumn + row] ?? 0) / sceneDistance
+        const alongBack = (target[backColumn + row] ?? 0) / sceneDistance
+
+        target[rightColumn + row] = alongRight
+        target[upColumn + row] = alongUp
+        target[backColumn + row] = alongBack
+        target[placeColumn + row] = (projection[placeColumn + row] ?? 0) - alongRight * eye.right - alongUp * eye.up - alongBack * eye.back
+    }
+    return target
+}
+
 const colourVertexSource = `
 attribute vec3 position;
 attribute vec3 colour;
@@ -87,8 +112,14 @@ void main() {
   gl_FragColor = texture2D(picture, place);
 }`
 
-/** Where each corner of `messageCorners` takes the picture from: bottom left, bottom right, top right, and so on. */
-const pictureSpots = new Float32Array([0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0])
+/** A picture laid on triangles. The renderer keeps what it uploads by the surface itself, so its parts must not change. */
+export interface PictureSurface {
+    readonly picture: TexImageSource
+    /** Three numbers of position per corner. */
+    readonly corners: Float32Array
+    /** Where each corner takes the picture from: across and down it, 0 to 1. */
+    readonly spots: Float32Array
+}
 
 export interface Viewport {
     readonly x: number
@@ -101,8 +132,7 @@ export interface SceneRenderer {
     /** Clears the whole layer to black, so an eye without anything drawn sees nothing. */
     clear(framebuffer: WebGLFramebuffer | null, width: number, height: number): void
     draw(viewport: Viewport, matrix: Float32Array, mesh: Mesh): void
-    /** Lays `picture` on the rectangle of `corners` (six corners, two triangles). */
-    drawPicture(viewport: Viewport, matrix: Float32Array, picture: TexImageSource, corners: Float32Array): void
+    drawPicture(viewport: Viewport, matrix: Float32Array, surface: PictureSurface): void
     /** Releases everything made on the context; the renderer draws nothing afterward. */
     dispose(): void
 }
@@ -117,6 +147,12 @@ interface MeshBuffers {
     readonly positions: WebGLBuffer
     readonly colours: WebGLBuffer
     version: number
+}
+
+interface SurfaceBuffers {
+    readonly texture: WebGLTexture
+    readonly corners: WebGLBuffer
+    readonly spots: WebGLBuffer
 }
 
 /** A renderer for the context, or null when its shaders don't build. */
@@ -188,14 +224,7 @@ export function createSceneRenderer(gl: WebGLRenderingContext): SceneRenderer | 
         return buffer
     }
     const meshBuffers = new Map<Mesh, MeshBuffers>()
-    const pictureCorners = createdBuffer()
-    const pictureSpotBuffer = createdBuffer()
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, pictureSpotBuffer)
-    gl.bufferData(gl.ARRAY_BUFFER, pictureSpots, gl.STATIC_DRAW)
-    let shownPicture: TexImageSource | null = null
-    let shownCorners: Float32Array | null = null
-    let pictureTexture: WebGLTexture | null = null
+    const surfaceBuffers = new Map<PictureSurface, SurfaceBuffers>()
     let disposed = false
 
     const upload = (buffer: WebGLBuffer, values: Float32Array): void => {
@@ -206,6 +235,30 @@ export function createSceneRenderer(gl: WebGLRenderingContext): SceneRenderer | 
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
         gl.enableVertexAttribArray(location)
         gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0)
+    }
+
+    /** The surface's texture, bound, and its buffers, uploaded the first time it is drawn. */
+    const boundSurface = (surface: PictureSurface): SurfaceBuffers => {
+        const held = surfaceBuffers.get(surface)
+
+        gl.activeTexture(gl.TEXTURE0)
+
+        if (held !== undefined) {
+            gl.bindTexture(gl.TEXTURE_2D, held.texture)
+            return held
+        }
+        const made = { texture: gl.createTexture(), corners: createdBuffer(), spots: createdBuffer() }
+
+        textures.push(made.texture)
+        surfaceBuffers.set(surface, made)
+        gl.bindTexture(gl.TEXTURE_2D, made.texture)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, surface.picture)
+        upload(made.corners, surface.corners)
+        upload(made.spots, surface.spots)
+        return made
     }
 
     // The scene is drawn back to front with nothing hidden, so depth and face tests stay off.
@@ -253,39 +306,21 @@ export function createSceneRenderer(gl: WebGLRenderingContext): SceneRenderer | 
             attribute(held.colours, colourAt, 3)
             gl.drawArrays(gl.TRIANGLES, 0, mesh.count)
         },
-        drawPicture(viewport, matrix, picture, corners) {
+        drawPicture(viewport, matrix, surface) {
             if (disposed) return
             use(pictureProgram, viewport, matrix)
+            const held = boundSurface(surface)
 
-            if (pictureTexture === null) {
-                pictureTexture = gl.createTexture()
-                textures.push(pictureTexture)
-            }
-            gl.activeTexture(gl.TEXTURE0)
-            gl.bindTexture(gl.TEXTURE_2D, pictureTexture)
-
-            if (picture !== shownPicture) {
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture)
-                shownPicture = picture
-            }
             gl.uniform1i(pictureAt, 0)
-
-            if (corners !== shownCorners) {
-                gl.bindBuffer(gl.ARRAY_BUFFER, pictureCorners)
-                gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW)
-                shownCorners = corners
-            }
-            attribute(pictureCorners, cornerAt, 3)
-            attribute(pictureSpotBuffer, spotAt, 2)
-            gl.drawArrays(gl.TRIANGLES, 0, corners.length / 3)
+            attribute(held.corners, cornerAt, 3)
+            attribute(held.spots, spotAt, 2)
+            gl.drawArrays(gl.TRIANGLES, 0, surface.corners.length / 3)
         },
         dispose() {
             if (disposed) return
             disposed = true
             meshBuffers.clear()
+            surfaceBuffers.clear()
             release()
         },
     }

@@ -2,7 +2,8 @@
  * How the wearer answers in the headset, in the way chosen before starting. Either way the same
  * targets hang in the room: a Start target first, then a Yes and a No target below where the
  * wearer faced when starting, and a smaller Back target further down between them, which undoes
- * the last answer once there is one.
+ * the last answer once there is one. As small and as low as Back, one target to the right picks
+ * the background and, over a scene, one to the left keeps it still (`measureBackground.ts`).
  *
  * - head: the wearer turns their head toward a target and holds it there until its ring fills.
  *   WebXR reports where the head points, not where the eyes look, so the head's straight-ahead
@@ -22,8 +23,11 @@ export type AnswerMode = (typeof answerModes)[number]
 
 export type Choice = 'yes' | 'no'
 export type Command = Choice | 'back'
-/** What a target selects: starting the questions, an answer, going back one answer, or switching to answering with the head. */
-export type TargetAction = Command | 'start' | 'head-pointing'
+/**
+ * What a target selects: starting the questions, an answer, going back one answer, switching to
+ * answering with the head, the next background, or keeping the scene still.
+ */
+export type TargetAction = Command | 'start' | 'head-pointing' | 'background' | 'still'
 
 export const isCommand = (action: TargetAction): action is Command => action === 'yes' || action === 'no' || action === 'back'
 
@@ -33,6 +37,8 @@ export interface AnswerTarget {
     readonly direction: Vector3
     /** How close to its centre the head or the ray has to point, in degrees; its ring is drawn there. */
     readonly radius: number
+    /** For a target that is a box to tick: whether it is ticked. */
+    readonly ticked?: boolean
 }
 
 export const targetLayout = {
@@ -60,6 +66,13 @@ export function answerTargets(readyHead: Quaternion): AnswerTarget[] {
         { action: 'back', direction: yawPitchDirection(facing, -targetLayout.backBelow), radius: targetLayout.backRadius },
     ]
 }
+
+/** The background's targets, level with Back and as small: the next background to the right, the box keeping it still to the left. */
+export const cornerTarget = (action: 'background' | 'still', facing: number): AnswerTarget => ({
+    action,
+    direction: yawPitchDirection(facing + (action === 'still' ? targetLayout.sideways : -targetLayout.sideways), -targetLayout.backBelow),
+    radius: targetLayout.backRadius,
+})
 
 /** A target straight below where the wearer faces, between where Yes and No will hang. */
 const belowFacing = (action: TargetAction, head: Quaternion): AnswerTarget => ({

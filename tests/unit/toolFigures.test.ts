@@ -49,7 +49,7 @@ describe('loadToolFigures', () => {
 })
 
 describe('compareRowOf', () => {
-    const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }
+    const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [], background: [] }
 
     it('takes the filtered figures, and counts every measure of the aggregate', async () => {
         const dataIndex = await servedIndex()

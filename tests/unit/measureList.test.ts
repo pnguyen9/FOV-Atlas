@@ -16,7 +16,7 @@ import { serveSite, type ServedSite } from './serveSite'
 import { siteFiles, vrhpBeyond } from './siteFixtures'
 import { freshVisitState, type VisitState } from './visitState'
 
-const anyFilters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }
+const anyFilters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [], background: [] }
 const beyondPages = ['data/submissions/vrhp/bigscreen-beyond-2/1.json', 'data/submissions/vrhp/bigscreen-beyond-2/0.json']
 
 let site: ServedSite

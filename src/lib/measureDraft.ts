@@ -360,9 +360,9 @@ export function furthestStep(draft: MeasureDraft): StepIndex {
  * the tool gave them: a VR Headset Picker or WIMFOV link as the link, WIMFOV points as points.
  */
 export function savedIssueMeasure(saved: KeptSubmission): IssueMeasure {
-    const { tool, measures, ceiling, cornerMask, provenance } = saved
+    const { tool, measures, ceiling, cornerMask, background, provenance } = saved
 
-    if (tool === 'atlas') return { kind: 'atlas', measure: { measures, ceiling, cornerMask } }
+    if (tool === 'atlas') return { kind: 'atlas', measure: { measures, ceiling, cornerMask, background } }
 
     if (provenance.input === 'link' && provenance.linkData !== null) {
         return tool === 'vrhp' ? { kind: 'vrhp', results: provenance.linkData } : { kind: 'wimfov-link', resultId: provenance.linkData }
@@ -479,6 +479,7 @@ export function keptFinishedMeasure(draft: MeasureDraft): KeptSubmission | null 
         measures: measure.measures,
         ceiling: measure.ceiling,
         cornerMask: measure.cornerMask,
+        background: measure.background,
         provenance: { input: 'measured', linkData: null },
         reportedHeadset: '',
         face: draft.eyeDepth === null || draft.noseBridge === null ? null : { eyeDepth: draft.eyeDepth, noseBridge: draft.noseBridge },

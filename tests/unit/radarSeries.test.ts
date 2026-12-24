@@ -11,7 +11,7 @@ import { withEntry } from '../../src/lib/storeUpdates'
 import { atlasBeyond, atlasBeyondSecond, vrhpBeyond, wimfovBeyond } from './siteFixtures'
 
 const words = messages.radar.series
-const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }
+const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [], background: [] }
 const average = renderedAverageOf('bigscreen-beyond-2', [atlasBeyond, atlasBeyondSecond])
 const combinedOf = (tool: Tool, submission: typeof atlasBeyond) =>
     combineCells(

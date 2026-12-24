@@ -1,10 +1,10 @@
 {
-  "version": 4,
+  "version": 5,
   "tool": "wimfov",
   "headset": "pimax-dream-air-lighthouse",
   "count": 6,
   "cells": {
-    "almost-flush|low|both|fixed": {
+    "almost-flush|low|both|fixed|unknown": {
       "left": {
         "up": {
           "count": 2,
@@ -298,7 +298,7 @@
         }
       }
     },
-    "almost-flush|low|both|free": {
+    "almost-flush|low|both|free|unknown": {
       "left": {
         "up": {
           "count": 1,
@@ -592,7 +592,7 @@
         }
       }
     },
-    "almost-flush|low|stock|fixed": {
+    "almost-flush|low|stock|fixed|unknown": {
       "left": {
         "up": {
           "count": 1,
@@ -886,7 +886,7 @@
         }
       }
     },
-    "almost-flush|low|tuned|fixed": {
+    "almost-flush|low|tuned|fixed|unknown": {
       "left": {
         "up": {
           "count": 2,

@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AnswerMode } from '../../src/lib/answerTargets'
+import type { HeadsetScene } from '../../src/lib/headsetScene'
+import { startingBackground, type BackgroundState } from '../../src/lib/measureBackground'
 import type { Quaternion } from '../../src/lib/headFrame'
-import { createMeasureDrawer, createMessagePictures, type HeadsetText, type MessagePicture } from '../../src/lib/measureDrawer'
+import { createMeasureDrawer, createMessagePictures, type HeadsetText } from '../../src/lib/measureDrawer'
 import { noPressSeconds, startFlow, type FlowState } from '../../src/lib/measureFlow'
-import { MeasureScene, messageCorners, type Mesh } from '../../src/lib/measureScene'
+import { MeasureScene, messageCorners, messageSpots, Mesh } from '../../src/lib/measureScene'
 import { measureSteps, startMeasure } from '../../src/lib/measureSession'
 import { readRenderedViews } from '../../src/lib/renderedViews'
-import type { SceneRenderer, Viewport } from '../../src/lib/sceneRenderer'
+import type { PictureSurface, SceneRenderer, Viewport } from '../../src/lib/sceneRenderer'
 import type { TextPicture, XrLayerLike, XrViewLike } from '../../src/lib/xrSession'
-import { frameViews, headTurned, readingsOf, straightHeadset, viewportAt, type HeadsetShape, identity } from './xrFixtures'
+import { frameViews, headAt, headTurned, readingsOf, straightHeadset, viewportAt, type HeadsetShape, identity } from './xrFixtures'
 
 const headsetText: HeadsetText = { head: ['Look at Start'], controller: ['Point at Start'], 'no-press': ['No trigger pull'] }
 
@@ -27,7 +29,7 @@ describe('createMessagePictures', () => {
             const shown = pictureOf(name)
 
             expect(textPicture).toHaveBeenLastCalledWith(lines)
-            expect(shown?.picture.image).toEqual({ lines })
+            expect(shown?.picture).toEqual({ lines })
             expect(shown?.corners).toEqual(messageCorners(4))
         }
     })
@@ -68,25 +70,29 @@ interface Drawn {
 const leftViewport = viewportAt(0, 0, 1000, 1000)
 const rightViewport = viewportAt(1000, 0, 1000, 1000)
 
+const room: HeadsetScene = { sky: new Mesh(), solid: new Mesh(), panorama: () => null }
+const photo: PictureSurface = { picture: {} as TexImageSource, corners: new Float32Array(9), spots: new Float32Array(6) }
+const cockpit: HeadsetScene = { sky: new Mesh(), solid: null, panorama: () => photo }
+
 function drawing(getViewport: (view: XrViewLike) => Viewport | null | undefined = (view) => (view.eye === 'left' ? leftViewport : rightViewport)) {
     const drawn: Drawn[] = []
     const cleared: number[][] = []
     const renderer: SceneRenderer = {
         clear: (_framebuffer, width, height) => cleared.push([width, height]),
         draw: (viewport, matrix, mesh) => drawn.push({ kind: 'draw', viewport, matrix: Array.from(matrix), mesh, picture: null }),
-        drawPicture: (viewport, matrix, picture) => drawn.push({ kind: 'picture', viewport, matrix: Array.from(matrix), mesh: null, picture }),
+        drawPicture: (viewport, matrix, { picture }) => drawn.push({ kind: 'picture', viewport, matrix: Array.from(matrix), mesh: null, picture }),
         dispose: vi.fn(),
     }
     const layer: XrLayerLike = { framebuffer: null, framebufferWidth: 2000, framebufferHeight: 1000, getViewport }
     const scene = new MeasureScene()
-    const pictures = new Map<string, MessagePicture>()
-    const pictureOf = (name: string): MessagePicture => {
-        const made = pictures.get(name) ?? { picture: pictureOfLines([name]), corners: messageCorners(4) }
+    const pictures = new Map<string, PictureSurface>()
+    const pictureOf = (name: string): PictureSurface => {
+        const made = pictures.get(name) ?? { picture: pictureOfLines([name]).image, corners: messageCorners(4), spots: messageSpots }
 
         pictures.set(name, made)
         return made
     }
-    const draw = createMeasureDrawer(renderer, layer, scene, pictureOf)
+    const draw = createMeasureDrawer(renderer, layer, scene, pictureOf, (name) => (name === 'cockpit' ? cockpit : room))
 
     return { draw, drawn, cleared, scene, pictureOf }
 }
@@ -97,7 +103,7 @@ describe('createMeasureDrawer', () => {
     it('clears the whole layer, then draws the dot, the targets and their fill in both eyes before the questions', () => {
         const { draw, drawn, cleared, scene } = drawing()
 
-        draw(flowIn('head'), identity, viewsOf(identity), [])
+        draw(flowIn('head'), headAt(identity), viewsOf(identity), [])
         expect(cleared).toEqual([[2000, 1000]])
         const meshes = drawn.filter((entry) => entry.kind === 'draw').map((entry) => [entry.viewport, entry.mesh])
 
@@ -114,10 +120,10 @@ describe('createMeasureDrawer', () => {
     it('shows the message of the answer mode before the questions, in the head frame', () => {
         const { draw, drawn, pictureOf } = drawing()
 
-        draw(flowIn('controller'), identity, viewsOf(identity), [])
+        draw(flowIn('controller'), headAt(identity), viewsOf(identity), [])
         const pictures = drawn.filter((entry) => entry.kind === 'picture')
 
-        expect(pictures.map((entry) => entry.picture)).toEqual([pictureOf('controller').picture.image, pictureOf('controller').picture.image])
+        expect(pictures.map((entry) => entry.picture)).toEqual([pictureOf('controller').picture, pictureOf('controller').picture])
         const headMatrix = drawn.find((entry) => entry.mesh !== null)?.matrix
 
         expect(pictures[0]?.matrix).toEqual(headMatrix)
@@ -126,8 +132,8 @@ describe('createMeasureDrawer', () => {
     it('shows the offer of head pointing once no trigger pull has arrived', () => {
         const { draw, drawn, pictureOf } = drawing()
 
-        draw({ ...flowIn('controller'), waitedSeconds: noPressSeconds }, identity, viewsOf(identity), [])
-        expect(drawn.find((entry) => entry.kind === 'picture')?.picture).toBe(pictureOf('no-press').picture.image)
+        draw({ ...flowIn('controller'), waitedSeconds: noPressSeconds }, headAt(identity), viewsOf(identity), [])
+        expect(drawn.find((entry) => entry.kind === 'picture')?.picture).toBe(pictureOf('no-press').picture)
     })
 
     it('shows no message for a message the browser cannot draw', () => {
@@ -135,14 +141,14 @@ describe('createMeasureDrawer', () => {
         const renderer: SceneRenderer = { clear: vi.fn(), draw: vi.fn(), drawPicture: () => drawn.push('picture'), dispose: vi.fn() }
         const layer: XrLayerLike = { framebuffer: null, framebufferWidth: 2000, framebufferHeight: 1000, getViewport: () => leftViewport }
 
-        createMeasureDrawer(renderer, layer, new MeasureScene(), () => null)(flowIn('head'), identity, viewsOf(identity), [])
+        createMeasureDrawer(renderer, layer, new MeasureScene(), () => null, () => room)(flowIn('head'), headAt(identity), viewsOf(identity), [])
         expect(drawn).toEqual([])
     })
 
     it('draws only in the eye being measured once asking, with no message', () => {
         const { draw, drawn } = drawing()
 
-        draw({ ...flowIn('head'), stage: 'asking' }, identity, viewsOf(identity), [])
+        draw({ ...flowIn('head'), stage: 'asking' }, headAt(identity), viewsOf(identity), [])
         expect(drawn.every((entry) => entry.viewport === leftViewport)).toBe(true)
         expect(drawn.filter((entry) => entry.kind === 'picture')).toEqual([])
         expect(drawn).toHaveLength(3)
@@ -151,7 +157,7 @@ describe('createMeasureDrawer', () => {
     it('draws a pointer for each ray, in each eye', () => {
         const { draw, drawn, scene } = drawing()
 
-        draw(flowIn('controller'), identity, viewsOf(identity), [identity, headTurned(20, 0)])
+        draw(flowIn('controller'), headAt(identity), viewsOf(identity), [identity, headTurned(20, 0)])
         const pointers = drawn.filter((entry) => entry.mesh === scene.pointer)
 
         expect(pointers.map((entry) => entry.viewport)).toEqual([leftViewport, leftViewport, rightViewport, rightViewport])
@@ -164,7 +170,7 @@ describe('createMeasureDrawer', () => {
     ])('skips a view whose viewport is %s', (_, missing) => {
         const { draw, drawn, cleared } = drawing((view) => (view.eye === 'left' ? missing : rightViewport))
 
-        draw(flowIn('head'), identity, viewsOf(identity), [])
+        draw(flowIn('head'), headAt(identity), viewsOf(identity), [])
         expect(cleared).toHaveLength(1)
         expect(drawn.map((entry) => entry.viewport)).toEqual([rightViewport, rightViewport, rightViewport, rightViewport])
     })
@@ -175,7 +181,7 @@ describe('createMeasureDrawer', () => {
 
             for (const { head, shape } of frames) {
                 drawn.length = 0
-                draw(flowIn('head'), head, viewsOf(head, shape), [])
+                draw(flowIn('head'), headAt(head), viewsOf(head, shape), [])
             }
             return drawn.filter((entry) => entry.mesh === scene.head).map((entry) => entry.matrix)
         }
@@ -197,13 +203,100 @@ describe('createMeasureDrawer', () => {
     it('draws the targets in the room, following the head', () => {
         const { draw, drawn, scene } = drawing()
 
-        draw(flowIn('head'), identity, viewsOf(identity), [])
+        draw(flowIn('head'), headAt(identity), viewsOf(identity), [])
         const ahead = drawn.find((entry) => entry.mesh === scene.room)?.matrix
 
         drawn.length = 0
         const turned = headTurned(30, 0)
 
-        draw(flowIn('head'), turned, viewsOf(turned), [])
+        draw(flowIn('head'), headAt(turned), viewsOf(turned), [])
         expect(drawn.find((entry) => entry.mesh === scene.room)?.matrix).not.toEqual(ahead)
+    })
+
+    describe('over a scene', () => {
+        const over = (changes: Partial<BackgroundState>, mode: AnswerMode = 'head'): FlowState => ({
+            ...flowIn(mode),
+            background: { ...startingBackground, choice: 'room', ...changes },
+        })
+        const matrixOf = (flow: FlowState, head: Quaternion, mesh: Mesh | null, position = { right: 0, up: 0, back: 0 }): readonly number[] => {
+            const { draw, drawn } = drawing()
+
+            draw(flow, headAt(head, position), frameViews(straightHeadset, head, position), [])
+            return (drawn.find((entry) => entry.mesh === mesh)?.matrix ?? []).map((value) => Math.round(value * 1e4) / 1e4 + 0)
+        }
+
+        it('draws the scene first, sky then solid, and no message on how to start', () => {
+            const { draw, drawn, scene } = drawing()
+
+            draw(over({}), headAt(identity), viewsOf(identity), [])
+            const left = drawn.filter((entry) => entry.viewport === leftViewport)
+
+            expect(left.map((entry) => entry.mesh)).toEqual([room.sky, room.solid, scene.head, scene.room, scene.fill])
+        })
+
+        it('still offers head pointing when no trigger pull has arrived', () => {
+            const { draw, drawn, pictureOf } = drawing()
+
+            draw({ ...over({}, 'controller'), waitedSeconds: noPressSeconds }, headAt(identity), viewsOf(identity), [])
+            expect(drawn.find((entry) => entry.kind === 'picture')?.picture).toBe(pictureOf('no-press').picture)
+        })
+
+        it('leaves the eye not measured black once asking', () => {
+            const { draw, drawn } = drawing()
+
+            draw({ ...over({}), stage: 'asking' }, headAt(identity), viewsOf(identity), [])
+            expect(drawn.every((entry) => entry.viewport === leftViewport)).toBe(true)
+        })
+
+        it('lays the photo around the viewer in place of the sky once it has loaded', () => {
+            const { draw, drawn } = drawing()
+
+            draw(over({ choice: 'cockpit' }), headAt(identity), viewsOf(identity), [])
+            expect(drawn.filter((entry) => entry.kind === 'picture').map((entry) => entry.picture)).toEqual([photo.picture, photo.picture])
+            expect(drawn.some((entry) => entry.mesh === cockpit.sky)).toBe(false)
+        })
+
+        it('keeps the scene in the room as the head turns and moves, and with the head when still', () => {
+            const turned = headTurned(30, 10)
+            const place = { right: 0.3, up: 0, back: 0.1 }
+
+            expect(matrixOf(over({}), turned, room.sky)).not.toEqual(matrixOf(over({}), identity, room.sky))
+            expect(matrixOf(over({}), identity, room.solid, place)).not.toEqual(matrixOf(over({}), identity, room.solid))
+            expect(matrixOf(over({ still: true }), turned, room.sky)).toEqual(matrixOf(over({ still: true }), identity, room.sky))
+            expect(matrixOf(over({ still: true }), turned, room.solid, place)).toEqual(matrixOf(over({ still: true }), identity, room.solid))
+        })
+
+        it('draws the targets in the room whether or not the scene is still, so the head can reach them', () => {
+            const targetsMatrix = (still: boolean, head: Quaternion): readonly number[] => {
+                const { draw, drawn, scene } = drawing()
+
+                draw(over({ still }), headAt(head), viewsOf(head), [])
+                return drawn.find((entry) => entry.mesh === scene.room)?.matrix ?? []
+            }
+            const turned = headTurned(14, -33)
+
+            expect(targetsMatrix(true, turned)).toEqual(targetsMatrix(false, turned))
+            expect(targetsMatrix(true, turned)).not.toEqual(targetsMatrix(true, identity))
+        })
+
+        it('looks the same from the anchor as a still scene does', () => {
+            const place = { right: 0.3, up: 0.1, back: -0.2 }
+            const anchor = { facing: 40, position: place }
+
+            expect(matrixOf(over({ anchor }), headTurned(40, 0), room.solid, place)).toEqual(matrixOf(over({ still: true }), identity, room.solid))
+        })
+
+        it('gives each eye its own view of a sketch, and one view of the sky', () => {
+            const { draw, drawn } = drawing()
+            const alike = { ...straightHeadset, inner: straightHeadset.outer }
+
+            draw(over({}), headAt(identity), viewsOf(identity, alike), [])
+            const matricesOf = (mesh: Mesh | null) => drawn.filter((entry) => entry.mesh === mesh).map((entry) => entry.matrix)
+            const [leftSky, rightSky] = matricesOf(room.sky)
+            const [leftSolid, rightSolid] = matricesOf(room.solid)
+
+            expect(leftSky).toEqual(rightSky)
+            expect(leftSolid).not.toEqual(rightSolid)
+        })
     })
 })

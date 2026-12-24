@@ -81,6 +81,11 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
             {{ words.gaze.text }}
         </p>
 
+        <h2>{{ words.background.heading }}</h2>
+        <p>
+            {{ words.background.text }}
+        </p>
+
         <h2>{{ words.numbers.heading }}</h2>
         <ul>
             <li

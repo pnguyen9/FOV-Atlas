@@ -9,6 +9,7 @@ import { isCount, isPlainObject, isPositiveCount, oneOf, parseJson } from './jso
 import type { MeasureFigures, Rank, Ranking } from './measureRanking.ts'
 import { entriesPerPage, lookupNumberOf } from './storeLayout.ts'
 import {
+    backgrounds,
     eyeDepths,
     gazes,
     isHeadsetId,
@@ -16,6 +17,7 @@ import {
     loginPattern,
     noseBridges,
     tools,
+    type Background,
     type Direction,
     type EyeDepth,
     type EyeMeasures,
@@ -28,7 +30,7 @@ import {
 /** The version every data file the store writes carries, aggregates aside. */
 export const formatVersion = 1
 /** The version of the aggregates, which carry each cell's first measures (see `Leader`). */
-export const aggregateVersion = 4
+export const aggregateVersion = 5
 
 export interface StoredEntry {
     /** The issue author's public GitHub login, shown next to the measure. */
@@ -170,9 +172,9 @@ export function tuningOf({ tuning }: Submission): Tuning {
     return tuning.driverTuned ? 'tuned' : 'stock'
 }
 
-/** `<eye depth>|<nose bridge>|<tuning>|<gaze>` */
+/** `<eye depth>|<nose bridge>|<tuning>|<gaze>|<background>` */
 export function cellKey(submission: Submission): string {
-    return [submission.face.eyeDepth, submission.face.noseBridge, tuningOf(submission), submission.gaze].join('|')
+    return [submission.face.eyeDepth, submission.face.noseBridge, tuningOf(submission), submission.gaze, submission.background].join('|')
 }
 
 export interface CellKeyParts {
@@ -180,28 +182,31 @@ export interface CellKeyParts {
     readonly noseBridge: NoseBridge
     readonly tuning: Tuning
     readonly gaze: Gaze
+    readonly background: Background
 }
 
 const isEyeDepth = oneOf(eyeDepths)
 const isNoseBridge = oneOf(noseBridges)
 const isTuning = oneOf(tunings)
 const isGaze = oneOf(gazes)
+const isBackground = oneOf(backgrounds)
 
 /** The soft filter values a `cellKey` names, or null for a key `cellKey` can't build. */
 export function cellKeyParts(key: string): CellKeyParts | null {
     const parts = key.split('|')
-    const [eyeDepth, noseBridge, tuning, gaze] = parts
+    const [eyeDepth, noseBridge, tuning, gaze, background] = parts
 
     if (
-        parts.length !== 4 ||
+        parts.length !== 5 ||
         !isEyeDepth(eyeDepth) ||
         !isNoseBridge(noseBridge) ||
         !isTuning(tuning) ||
-        !isGaze(gaze)
+        !isGaze(gaze) ||
+        !isBackground(background)
     ) {
         return null
     }
-    return { eyeDepth, noseBridge, tuning, gaze }
+    return { eyeDepth, noseBridge, tuning, gaze, background }
 }
 
 export const emptyPage = (tool: Tool, headset: string, page: number): Page => ({

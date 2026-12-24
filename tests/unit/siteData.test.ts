@@ -266,10 +266,10 @@ describe('parseAggregate', () => {
         figures: { horizontal: { count: 2, sum: 200, sumsq: 20000, max: 101 }, leftWidthPastRendered: { count: 2, sum: -3, sumsq: 5, max: -1 } },
         leaders,
     }
-    const withFigures = (figures: unknown): unknown => ({ ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, figures } } })
-    const withLeaders = (changed: unknown): unknown => ({ ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, leaders: changed } } })
+    const withFigures = (figures: unknown): unknown => ({ ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, figures } } })
+    const withLeaders = (changed: unknown): unknown => ({ ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, leaders: changed } } })
     const withLeader = (changed: unknown): unknown => withLeaders({ ...leaders, height: changed })
-    const valid = { version: aggregateVersion, tool: 'vrhp', headset: 'htc-vive', count: 2, cells: { 'deep-set|low|stock|fixed': cell } }
+    const valid = { version: aggregateVersion, tool: 'vrhp', headset: 'htc-vive', count: 2, cells: { 'deep-set|low|stock|fixed|unknown': cell } }
     const parse = (value: unknown): unknown => parseAggregate(JSON.stringify(value), 'vrhp', 'htc-vive')
 
     it('accepts a well-formed aggregate, and an empty one', () => {
@@ -292,21 +292,21 @@ describe('parseAggregate', () => {
         ['a fractional count', { ...valid, count: 1.5 }],
         ['cells that are not an object', { ...valid, cells: [] }],
         ['an unknown cell key', { ...valid, cells: { 'deep-set|low|stock': cell } }],
-        ['a cell key with an unknown value', { ...valid, cells: { 'deep-set|flat|stock|fixed': cell } }],
-        ['a cell that is not an object', { ...valid, cells: { 'deep-set|low|stock|fixed': null } }],
-        ['a cell with an extra group', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, extra: {} } } }],
-        ['a cell missing a group', { ...valid, cells: { 'deep-set|low|stock|fixed': { left: {}, right: {}, other: {} } } }],
-        ['an unknown direction', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, left: { sideways: stat } } } }],
+        ['a cell key with an unknown value', { ...valid, cells: { 'deep-set|flat|stock|fixed|unknown': cell } }],
+        ['a cell that is not an object', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': null } }],
+        ['a cell with an extra group', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, extra: {} } } }],
+        ['a cell missing a group', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { left: {}, right: {}, other: {} } } }],
+        ['an unknown direction', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, left: { sideways: stat } } } }],
         ['an unknown figure', withFigures({ perimeter: stat })],
         ['a negative figure that is never below zero', withFigures({ horizontal: { ...stat, sum: -1 } })],
         ['a gap past a full turn below zero', withFigures({ leftWidthPastRendered: { ...stat, max: -400 } })],
-        ['a stat with an extra field', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, left: { up: { ...stat, mean: 50 } } } } }],
-        ['a stat that is not an object', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, left: { up: 5 } } } }],
-        ['a zero count', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, left: { up: { ...stat, count: 0 } } } } }],
-        ['a maximum past a full turn', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, left: { up: { ...stat, max: 400 } } } } }],
-        ['a negative sum', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, left: { up: { ...stat, sum: -1 } } } } }],
-        ['a sum no count can reach', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, left: { up: { ...stat, sum: 1000 } } } } }],
-        ['a cell without leaders', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, leaders: undefined } } }],
+        ['a stat with an extra field', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, left: { up: { ...stat, mean: 50 } } } } }],
+        ['a stat that is not an object', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, left: { up: 5 } } } }],
+        ['a zero count', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, left: { up: { ...stat, count: 0 } } } } }],
+        ['a maximum past a full turn', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, left: { up: { ...stat, max: 400 } } } } }],
+        ['a negative sum', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, left: { up: { ...stat, sum: -1 } } } } }],
+        ['a sum no count can reach', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, left: { up: { ...stat, sum: 1000 } } } } }],
+        ['a cell without leaders', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, leaders: undefined } } }],
         ['leaders that are not an object', withLeaders([])],
         ['a ranking missing', withLeaders({ ...leaders, height: undefined })],
         ['a ranking the tool lacks', withLeaders({ ...leaders, diagonal: leader })],
@@ -332,7 +332,7 @@ describe('parseAggregate', () => {
             'a highest leader angle in an unknown direction',
             withLeaders({ ...leaders, highest: { ...highest, measures: { ...highest.measures, left: { sideways: 5 } } } }),
         ],
-        ['a text sum of squares', { ...valid, cells: { 'deep-set|low|stock|fixed': { ...cell, left: { up: { ...stat, sumsq: '5000' } } } } }],
+        ['a text sum of squares', { ...valid, cells: { 'deep-set|low|stock|fixed|unknown': { ...cell, left: { up: { ...stat, sumsq: '5000' } } } } }],
     ])('refuses %s', (_description, value) => {
         expect(typeof value === 'string' ? parseAggregate(value, 'vrhp', 'htc-vive') : parse(value)).toBeNull()
     })

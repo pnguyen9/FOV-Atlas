@@ -50,7 +50,8 @@ comes from an idea by Reddit user Heliosurge. Its cockpit is the 360° photo of 
 [cockpit of an F-4 Phantom II](https://commons.wikimedia.org/wiki/File:Eesti_Lennundusmuuseum._H%C3%A4vitaja_F-4C_Phantom_II_kabiin.jpg)
 at the Estonian Aviation Museum by Lauri Veerde, from Wikimedia Commons, under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); `public/scenes/cockpit.webp` is
-that photo reprojected and is shared under the same licence.
+that photo reprojected, `public/scenes/cockpit-360.webp` the same photo scaled down to 8192 × 4096
+for the headset, and both are shared under the same licence.
 
 I described the problem and gave some technical specifications. The entire coding was done by
 Claude Code, and the whole design and navigation of the site were its suggestions.

@@ -32,11 +32,11 @@ describe('aggregatePages', () => {
 
     it('splits the submissions of every page into filter cells', () => {
         expect(aggregate.count).toBe(3)
-        expect(Object.keys(aggregate.cells)).toEqual(['in-between|low|tuned|fixed', 'in-between|low|tuned|free'])
+        expect(Object.keys(aggregate.cells)).toEqual(['in-between|low|tuned|fixed|black', 'in-between|low|tuned|free|black'])
     })
 
     it('keeps combinable sums per direction', () => {
-        const fixed = aggregate.cells['in-between|low|tuned|fixed']
+        const fixed = aggregate.cells['in-between|low|tuned|fixed|black']
 
         expect(fixed?.left.up).toEqual({ count: 2, sum: 82.8, sumsq: 3431.3, max: 42.7 })
         expect(fixed?.right.right).toEqual({ count: 2, sum: 107.6, sumsq: 5788.88, max: 53.8 })
@@ -46,11 +46,11 @@ describe('aggregatePages', () => {
     })
 
     it('keeps the first measure of each cell, the highest’s with its angles for the radar', () => {
-        const fixed = aggregate.cells['in-between|low|tuned|fixed']
+        const fixed = aggregate.cells['in-between|low|tuned|fixed|black']
 
         expect(Object.keys(fixed?.leaders ?? {})).toEqual(['highest'])
         expect(fixed?.leaders.highest).toMatchObject({ issue: 1, author: 'someone', measures: atlasSubmission.measures })
-        expect(aggregate.cells['in-between|low|tuned|free']?.leaders.highest?.issue).toBe(11)
+        expect(aggregate.cells['in-between|low|tuned|free|black']?.leaders.highest?.issue).toBe(11)
     })
 
     it('keeps a first measure per eye pair for a tool measuring from the centre of each picture, without angles', () => {

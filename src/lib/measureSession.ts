@@ -9,7 +9,7 @@
 
 import { answerSearch, searchOutcome, startSearch, type EdgeSearch, type SearchOutcome } from './edgeSearch.ts'
 import { reachToward, type RenderedView } from './renderedViews.ts'
-import { directions, principalDirections, type Ceiling, type CornerMask, type Direction, type Eye, type EyeMeasures } from './submission.ts'
+import { directions, principalDirections, type Background, type Ceiling, type CornerMask, type Direction, type Eye, type EyeMeasures } from './submission.ts'
 
 /** The eight principal directions are required; the eight in between are optional. */
 export type DirectionChoice = 'principal' | 'all'
@@ -162,4 +162,5 @@ export interface AtlasMeasure {
     readonly unsettled: readonly EyeDirection[]
     readonly ceiling: Ceiling
     readonly cornerMask: CornerMask
+    readonly background: Background
 }

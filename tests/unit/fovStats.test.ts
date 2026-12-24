@@ -29,11 +29,11 @@ function pageOf(submissions: readonly Submission[]): Page {
         emptyPage('vrhp', 'bigscreen-beyond-2', 0),
     )
 }
-const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] }
+const anyFilters: Filters = { eyeDepth: [], noseBridge: [], tuning: [], gaze: [], background: [] }
 const aggregate = aggregatePages('vrhp', 'bigscreen-beyond-2', [pageOf([vrhpBeyond, vrhpBeyondDeepSet, vrhpBeyondThird])])
 
 describe('cellMatches', () => {
-    const key = 'deep-set|high|modded|free'
+    const key = 'deep-set|high|modded|free|black'
 
     it('accepts any cell with no filter', () => {
         expect(cellMatches(key, anyFilters)).toBe(true)
@@ -46,8 +46,12 @@ describe('cellMatches', () => {
         ['nose bridge', { ...anyFilters, noseBridge: ['low' as const] }],
         ['tuning', { ...anyFilters, tuning: ['stock' as const] }],
         ['gaze', { ...anyFilters, gaze: ['fixed' as const] }],
+        ['background', { ...anyFilters, background: ['scene' as const] }],
     ])('needs every group to pass: %s', (_group, filters) => {
         expect(cellMatches(key, filters)).toBe(false)
+    })
+    it('lets a measure whose tool records no background pass any choice of it', () => {
+        expect(cellMatches('deep-set|high|modded|free|unknown', { ...anyFilters, background: ['scene'] })).toBe(true)
     })
     it('refuses a key cellKey cannot build', () => {
         expect(cellMatches('deep-set', { ...anyFilters, gaze: ['free'] })).toBe(false)

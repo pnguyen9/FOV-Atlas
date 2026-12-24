@@ -30,7 +30,7 @@ interface Segment {
     readonly strokeOpacity: number
 }
 
-type Item = Polygon | Segment
+export type Item = Polygon | Segment
 
 /** A shape ready for the SVG: a path and the paint it is drawn with. */
 export interface SceneShape {
@@ -51,12 +51,16 @@ interface SceneBase {
 export interface SketchScene extends SceneBase {
     readonly kind: 'sketch'
     readonly items: () => Item[]
+    /** What stands behind the viewer, which only the headset shows. */
+    readonly behind: () => Item[]
 }
 
 export interface PhotoScene extends SceneBase {
     readonly kind: 'photo'
     /** A photo in the radar's projection, served from `public/`, its disc reaching `photoLimitDegrees`. */
     readonly photo: string
+    /** The same photo as a 360° one, straight ahead in its middle, for the headset. */
+    readonly panorama: string
 }
 
 export type Scene = SketchScene | PhotoScene
@@ -231,29 +235,70 @@ function flatDisc(centre: Point3, radius: number, fill: string): Polygon {
     return polygon(points, fill)
 }
 
-function gridVoid(): Item[] {
-    const floor = -1.6
+const voidFloor = -1.6
+const voidBlocks = { top: '#2a4a80', side: '#1a3060', front: '#21396d' }
+
+/** The void's floor and its grid, ahead of the viewer (`side` 1) or behind (`side` -1). */
+function gridFloor(side: 1 | -1): Item[] {
     const gridColour = '#2f6fd6'
     const gridOpacity = 0.7
-    const blocks = { top: '#2a4a80', side: '#1a3060', front: '#21396d' }
-    const items: Item[] = [polygon([[-300, floor, 0], [300, floor, 0], [300, floor, 300], [-300, floor, 300]], '#0a1222')]
+    const items: Item[] = [
+        polygon([[-300, voidFloor, 0], [300, voidFloor, 0], [300, voidFloor, side * 300], [-300, voidFloor, side * 300]], '#0a1222'),
+    ]
 
     for (let across = -30; across <= 30; across += 1) {
-        items.push(segment([across, floor, 0], [across, floor, 60], gridColour, across % 5 === 0 ? 1.3 : 0.7, gridOpacity))
+        items.push(segment([across, voidFloor, 0], [across, voidFloor, side * 60], gridColour, across % 5 === 0 ? 1.3 : 0.7, gridOpacity))
     }
 
     for (let depth = 1; depth <= 60; depth += 1) {
-        items.push(segment([-30, floor, depth], [30, floor, depth], gridColour, depth % 5 === 0 ? 1.3 : 0.7, gridOpacity))
+        items.push(segment([-30, voidFloor, side * depth], [30, voidFloor, side * depth], gridColour, depth % 5 === 0 ? 1.3 : 0.7, gridOpacity))
     }
-    items.push(...box([1.2, floor, 4], [2.2, floor + 1, 5], blocks), ...box([-3.5, floor, 7], [-2, floor + 2.5, 8.5], blocks))
+    return items
+}
+
+const gridVoid = (): Item[] => [
+    ...gridFloor(1),
+    ...box([1.2, voidFloor, 4], [2.2, voidFloor + 1, 5], voidBlocks),
+    ...box([-3.5, voidFloor, 7], [-2, voidFloor + 2.5, 8.5], voidBlocks),
+]
+
+const gridVoidBehind = (): Item[] => [
+    ...gridFloor(-1),
+    segment([-30, voidFloor, 0], [30, voidFloor, 0], '#2f6fd6', 1.3, 0.7),
+    ...box([2, voidFloor, -7.5], [3.5, voidFloor + 1.5, -6], voidBlocks),
+]
+
+const roomSize = { floor: -1.15, ceiling: 1.35, side: 2.6, front: 3.6, back: -2.8 } as const
+
+function livingRoomBehind(): Item[] {
+    const { floor, ceiling, side, back } = roomSize
+    const sofa = { top: '#6f7f8c', side: '#56646f', front: '#61707c' }
+    const items: Item[] = [
+        polygon([[-side, ceiling, back], [side, ceiling, back], [side, ceiling, 0], [-side, ceiling, 0]], '#efebe4'),
+        polygon([[-side, floor, back], [side, floor, back], [side, ceiling, back], [-side, ceiling, back]], '#d8cdbd'),
+        polygon([[-side, floor, back], [-side, floor, 0], [-side, ceiling, 0], [-side, ceiling, back]], '#c9bca8'),
+        polygon([[side, floor, back], [side, floor, 0], [side, ceiling, 0], [side, ceiling, back]], '#cdc1af'),
+        polygon([[-side, floor, back], [side, floor, back], [side, floor, 0], [-side, floor, 0]], '#9a7650'),
+    ]
+
+    for (let board = 0; board < 25; board += 1) {
+        const across = -2.4 + board * 0.2
+
+        items.push(segment([across, floor, back], [across, floor, 0], '#86643f', 0.7))
+    }
+    items.push(
+        polygon([[-0.6, 0.1, back + 0.01], [0.6, 0.1, back + 0.01], [0.6, 0.8, back + 0.01], [-0.6, 0.8, back + 0.01]], '#8fa58a', {
+            stroke: '#4d3926',
+            strokeWidth: 4,
+        }),
+        ...box([-1, floor, back + 0.05], [1, -0.3, back + 0.3], sofa),
+        ...box([-1, floor, back + 0.3], [1, -0.7, back + 0.95], sofa),
+    )
     return items
 }
 
 function livingRoom(): Item[] {
-    const floor = -1.15
-    const ceiling = 1.35
-    const side = 2.6
-    const front = 3.6
+    const { floor, ceiling, side, front } = roomSize
     const items: Item[] = [
         polygon([[-side, ceiling, 0], [side, ceiling, 0], [side, ceiling, front], [-side, ceiling, front]], '#efebe4'),
         polygon([[-side, floor, front], [side, floor, front], [side, ceiling, front], [-side, ceiling, front]], '#d8cdbd'),
@@ -299,8 +344,8 @@ export const sceneNames = ['void', 'room', 'cockpit'] as const
 export type SceneName = (typeof sceneNames)[number]
 
 const scenes: ReadonlyMap<SceneName, Scene> = new Map([
-    ['void', { kind: 'sketch', id: 'void', sky: ['#03060d', '#0b1630'], ground: '#060a12', items: gridVoid }],
-    ['room', { kind: 'sketch', id: 'room', sky: ['#efebe4', '#efebe4'], ground: '#9a7650', items: livingRoom }],
+    ['void', { kind: 'sketch', id: 'void', sky: ['#03060d', '#0b1630'], ground: '#060a12', items: gridVoid, behind: gridVoidBehind }],
+    ['room', { kind: 'sketch', id: 'room', sky: ['#efebe4', '#efebe4'], ground: '#9a7650', items: livingRoom, behind: livingRoomBehind }],
     [
         'cockpit',
         {
@@ -311,6 +356,7 @@ const scenes: ReadonlyMap<SceneName, Scene> = new Map([
             // "Eesti Lennundusmuuseum. Hävitaja F-4C Phantom II kabiin" by Lauri Veerde, Wikimedia Commons, CC BY-SA 4.0.
             // The reprojected image is shared under the same licence.
             photo: 'scenes/cockpit.webp',
+            panorama: 'scenes/cockpit-360.webp',
         },
     ],
 ])

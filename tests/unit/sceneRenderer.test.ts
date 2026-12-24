@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { headDirection, straightAhead, upward } from '../../src/lib/headFrame'
-import { clipMatrix, createSceneRenderer, sceneDistance } from '../../src/lib/sceneRenderer'
-import { Mesh, messageCorners } from '../../src/lib/measureScene'
+import { clipMatrix, createSceneRenderer, placeMatrix, sceneDistance, type PictureSurface } from '../../src/lib/sceneRenderer'
+import { Mesh, messageCorners, messageSpots } from '../../src/lib/measureScene'
 import { fakeGl, projectionOf, viewportAt, identity, yawRotation } from './xrFixtures'
 
 /** Where a head-frame direction lands on the view, in normalized device coordinates. */
@@ -53,6 +53,27 @@ describe('clipMatrix', () => {
     })
 })
 
+describe('placeMatrix', () => {
+    const tangents = { left: -1, right: 1, down: -1, up: 1 }
+    const middle = { right: 0, up: 0, back: 0 }
+
+    it('sees a place where its direction lies from the middle, however far it is', () => {
+        const matrix = placeMatrix(projectionOf(tangents), yawRotation(10), middle)
+        const direction = clipMatrix(projectionOf(tangents), yawRotation(10))
+        const place = { right: -1, up: 0.5, back: -3 }
+
+        expect(project(matrix, place).across).toBeCloseTo(project(direction, place).across, 1)
+        expect(project(matrix, { right: 0, up: 0, back: -2 }).across).toBeCloseTo(project(matrix, { right: 0, up: 0, back: -20 }).across, 5)
+    })
+
+    it('shifts near places more than far ones for an eye to the side', () => {
+        const matrix = placeMatrix(projectionOf(tangents), identity, { right: 0.5, up: 0, back: 0 })
+
+        expect(project(matrix, { right: 0, up: 0, back: -1 }).across).toBeCloseTo(-0.5, 5)
+        expect(project(matrix, { right: 0, up: 0, back: -10 }).across).toBeCloseTo(-0.05, 5)
+    })
+})
+
 describe('createSceneRenderer', () => {
     function triangleMesh(): Mesh {
         const mesh = new Mesh()
@@ -63,6 +84,8 @@ describe('createSceneRenderer', () => {
         mesh.end()
         return mesh
     }
+
+    const surfaceWith = (picture: TexImageSource): PictureSurface => ({ picture, corners: messageCorners(4), spots: messageSpots })
 
     it('clears the whole layer, then draws one eye in its viewport', () => {
         const { gl, calls, viewport, drawArrays } = fakeGl()
@@ -109,14 +132,13 @@ describe('createSceneRenderer', () => {
         const renderer = createSceneRenderer(gl)
 
         if (renderer === null) throw new Error('no renderer')
-        const picture = {} as TexImageSource
-        const corners = messageCorners(4)
+        const surface = surfaceWith({} as TexImageSource)
 
-        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), picture, corners)
-        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), picture, corners)
+        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), surface)
+        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), surface)
         expect(texImage2D).toHaveBeenCalledTimes(1)
         expect(drawArrays).toHaveBeenLastCalledWith(gl.TRIANGLES, 0, 6)
-        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), {} as TexImageSource, corners)
+        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), surfaceWith({} as TexImageSource))
         expect(texImage2D).toHaveBeenCalledTimes(2)
     })
 
@@ -126,7 +148,7 @@ describe('createSceneRenderer', () => {
 
         if (renderer === null) throw new Error('no renderer')
         renderer.draw(viewportAt(0, 0, 10, 10), new Float32Array(16), triangleMesh())
-        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), {} as TexImageSource, messageCorners(4))
+        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), surfaceWith({} as TexImageSource))
         const shaders = deleted.length
 
         renderer.dispose()
@@ -141,7 +163,7 @@ describe('createSceneRenderer', () => {
         viewport.mockClear()
         renderer.clear(null, 10, 10)
         renderer.draw(viewportAt(0, 0, 10, 10), new Float32Array(16), triangleMesh())
-        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), {} as TexImageSource, messageCorners(4))
+        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), surfaceWith({} as TexImageSource))
         expect(drawArrays).not.toHaveBeenCalled()
         expect(viewport).not.toHaveBeenCalled()
     })

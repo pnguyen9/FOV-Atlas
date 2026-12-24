@@ -37,6 +37,7 @@ const vrhpSubmission: Submission = {
     },
     ceiling: { source: 'none' },
     cornerMask: 'unknown',
+    background: 'unknown',
     provenance: { input: 'typed', linkData: null },
 }
 
@@ -146,6 +147,8 @@ describe('submissionProblem', () => {
         ['ceiling-out-of-range', { ...vrhpLinked, ceiling: { source: 'link', totals: { ...totals, leftVertical: -1 } } }],
         ['ceiling-out-of-range', { ...vrhpLinked, ceiling: { source: 'link', totals: { ...totals, leftHorizontal: Number.NaN } } }],
         ['corner-mask-not-allowed', { ...testHmdSubmission, cornerMask: 'on' }],
+        ['background-not-allowed', { ...testHmdSubmission, background: 'black' }],
+        ['background-not-allowed', withAtlas({ background: 'unknown' })],
         ['corner-mask-not-allowed', { ...vrhpLinked, cornerMask: 'on' }],
         ['input-not-allowed', { ...testHmdSubmission, provenance: { input: 'link', linkData: 'abc' } }],
         ['input-not-allowed', withAtlas({ provenance: { input: 'paste', linkData: null } })],

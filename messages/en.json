@@ -60,6 +60,8 @@
   "measureLabels.attributes.noseBridge": "Nose bridge",
   "measureLabels.attributes.tuning": "Tuning",
   "measureLabels.attributes.gaze": "Gaze",
+  "@measureLabels.attributes.background": "What was behind the line while measuring with FOV Atlas: black, or one of the scenes the headset can show.",
+  "measureLabels.attributes.background": "Background",
   "measureLabels.attributes.physicallyModded": "Physically modded",
   "measureLabels.attributes.driverTuned": "Driver tuned",
   "measureLabels.eyeDepths.deep-set": "Deep-set",
@@ -80,6 +82,10 @@
   "measureLabels.tunings.both": "Modded and tuned",
   "measureLabels.gazes.fixed": "Stared ahead",
   "measureLabels.gazes.free": "Looked around",
+  "measureLabels.backgrounds.black": "Black",
+  "measureLabels.backgrounds.scene": "With a scene",
+  "@measureLabels.backgroundHint": "On hover, over each background choice of the filters.",
+  "measureLabels.backgroundHint": "Recorded by FOV Atlas only. Other tools' measures are always shown.",
 
   "addMeasure.stepNames.0": "Tool",
   "addMeasure.stepNames.1": "Values",
@@ -739,6 +745,8 @@
   "measure.howItGoes.no": "No",
   "measure.howItGoes.jumps": "The line jumps to a new spot after each answer, halving the gap each time, until it settles on the last spot you can still see.",
   "measure.howItGoes.eyes": "The left eye goes first, then the right eye. The other eye's screen stays black in the meantime.",
+  "measure.howItGoes.background": "The line shows on black. If you'd rather have something around it, the small picture button on the lower right goes through three scenes: a grid, a living room and a cockpit. The scene stays in place around you while you turn your head. To keep it still in front of you, as in the flat “What you see” picture, tick the box that appears on the lower left. The scene then follows your head, which can make you feel sick; untick it at any time. The buttons themselves never follow your head.",
+  "measure.howItGoes.backgroundCaveat": "Stay on black for a measure you want to publish. A line is harder to notice over a scene, so your result may come out smaller. Your measure records whether you answered over a scene.",
   "measure.howItGoes.rendered": "The page also reads your headset's rendered field of view, how far it draws the picture for each eye, so you can see how much of it you get. Nothing is sent anywhere while you measure.",
   "@measure.start": "The card that starts a measure: whether this browser reaches a headset, the choices, and the measure's status.",
   "measure.start.heading": "Start",
@@ -834,8 +842,8 @@
   "measure.results.cornerMaskUnknown": "“Not reported” means the browser didn't say either way.",
 
   "@headset": "Drawn in the headset while measuring, before the questions start; each line break starts a new line there.",
-  "headset.head": "To start, look at the triangle below\nand hold until its ring fills.",
-  "headset.controller": "To start, point at the triangle below\nand pull the trigger.",
+  "headset.head": "To start, look at the triangle below\nand hold until its ring fills.\nThe small picture on the lower right\nshows a scene behind the line.",
+  "headset.controller": "To start, point at the triangle below\nand pull the trigger.\nThe small picture on the lower right\nshows a scene behind the line.",
   "headset.no-press": "No trigger pull has reached this page.\nTo answer with your head instead,\nlook at the downward arrow below the dot and hold.",
 
   "@howItWorks": "The How it works page: why the site exists, what each tool measures and how to read the figures. Each key is one heading, paragraph or list item. A {tool} value is a measuring tool's name, shown in bold, and a {lead} value the words shown in bold at the start of the item.",
@@ -877,6 +885,8 @@
   "howItWorks.oneTool.why": "So on the same headset, each tool gives its own number. The marker's shape matters most: a long line finds the farthest point you see anywhere along a side, and a short line finds how far you see straight out. The tools also join the two eyes in different ways and round in different steps. {more}.",
   "howItWorks.oneTool.more": "Read how each tool measures",
 
+  "howItWorks.background.heading": "Black or a scene behind the line",
+  "howItWorks.background.text": "FOV Atlas shows its line on black. You can also put a scene behind it, which may help you judge what you really see, but a line is harder to notice there, so the result may come out smaller. Each measure records which of the two it was taken with, and you can filter on it.",
   "howItWorks.gaze.heading": "Staring ahead or looking around",
   "howItWorks.gaze.text": "Keeping your eyes on the centre usually gives the widest result. Glancing toward the marker tends to give a little less, because the lens image shifts as the eye turns. Each measure says which way it was taken, and you can filter on it.",
 
@@ -923,7 +933,7 @@
   "howItWorks.credits.wimfov": "Showing a field of view as a radar chart is inspired by {tool}.",
   "howItWorks.credits.whatYouSee": "The “what you see” view, how a field of view looks in VR, comes from an idea by Reddit user Heliosurge.",
   "@howItWorks.credits.cockpit": "{photo} is the link worded by credits.photoLink, to the photo on Wikimedia Commons; {licence} the link worded by credits.licenceLink.",
-  "howItWorks.credits.cockpit": "Its cockpit is the 360° photo {photo} at the Estonian Aviation Museum by Lauri Veerde, from Wikimedia Commons, under {licence}. The site shows it reprojected, and that image is shared under the same licence.",
+  "howItWorks.credits.cockpit": "Its cockpit is the 360° photo {photo} at the Estonian Aviation Museum by Lauri Veerde, from Wikimedia Commons, under {licence}. The site shows it reprojected, and the headset shows it scaled down; both images are shared under the same licence.",
   "howItWorks.credits.photoLink": "cockpit of an F-4 Phantom II",
   "@howItWorks.credits.licenceLink": "The licence's own name, never translated.",
   "howItWorks.credits.licenceLink": "CC BY-SA 4.0",

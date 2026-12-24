@@ -84,6 +84,8 @@ describe('measure text', () => {
         ['a typed name with no headset', fileOf(changed({ headset: '', otherHeadsetName: 'Boba 3' })), 'headset-invalid'],
         ['an unknown face answer', fileOf(changed({ face: { eyeDepth: 'deep', noseBridge: 'low' } })), 'shape-invalid'],
         ['a tuning flag that is not a boolean', fileOf(changed({ tuning: { physicallyModded: 'no', driverTuned: true, details: '' } })), 'shape-invalid'],
+        ['an unknown background', fileOf(changed({ background: 'white' })), 'shape-invalid'],
+        ['a background no other tool records', fileOf({ ...vrhpSubmission, background: 'scene' }), 'background-not-allowed'],
         ['an unknown gaze', fileOf(changed({ gaze: 'wandering' })), 'shape-invalid'],
         ['an IPD that is not a number', fileOf(changed({ ipd: '63' })), 'shape-invalid'],
         [
@@ -103,6 +105,17 @@ function totalsOf(submission: Submission): Record<string, number> {
     if (submission.ceiling.source !== 'link') throw new Error('No link totals')
     return { ...submission.ceiling.totals }
 }
+
+describe('a measure saved before its background was recorded', () => {
+    it.each([
+        ['FOV Atlas, on black', atlasSubmission],
+        ['another tool, as not recorded', vrhpSubmission],
+    ])('reads one of %s', (_, submission) => {
+        const saved = Object.fromEntries(Object.entries(submission).filter(([field]) => field !== 'background'))
+
+        expect(parseMeasureText(fileOf(saved))).toEqual({ ok: true, submission })
+    })
+})
 
 describe('measure links', () => {
     it('carries the measure in the fragment of the "Add a measure" page', () => {

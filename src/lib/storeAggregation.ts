@@ -1,6 +1,6 @@
 /**
  * A headset's aggregate, built from all its pages. It is split into cells, one per combination of
- * the soft filters with a closed set of values (face fit, tuning, gaze). Each cell keeps count,
+ * the soft filters with a closed set of values (face fit, tuning, gaze, background). Each cell keeps count,
  * sum, sum of squares and max per direction and per figure (`figuresOf`), so the site combines any
  * selection of cells into a mean, a spread and a maximum without the raw values. Each cell also
  * keeps its first measure in every ranking (`measureRanking.ts`), and the first of a selection is

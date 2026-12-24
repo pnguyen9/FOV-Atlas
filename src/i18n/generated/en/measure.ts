@@ -19,6 +19,8 @@ export const measure: Messages['measure'] = {
         no: "No",
         jumps: "The line jumps to a new spot after each answer, halving the gap each time, until it settles on the last spot you can still see.",
         eyes: "The left eye goes first, then the right eye. The other eye's screen stays black in the meantime.",
+        background: "The line shows on black. If you'd rather have something around it, the small picture button on the lower right goes through three scenes: a grid, a living room and a cockpit. The scene stays in place around you while you turn your head. To keep it still in front of you, as in the flat “What you see” picture, tick the box that appears on the lower left. The scene then follows your head, which can make you feel sick; untick it at any time. The buttons themselves never follow your head.",
+        backgroundCaveat: "Stay on black for a measure you want to publish. A line is harder to notice over a scene, so your result may come out smaller. Your measure records whether you answered over a scene.",
         rendered: "The page also reads your headset's rendered field of view, how far it draws the picture for each eye, so you can see how much of it you get. Nothing is sent anywhere while you measure.",
     },
     start: {

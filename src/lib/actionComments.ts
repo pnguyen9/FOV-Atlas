@@ -65,6 +65,7 @@ const errorMessages: Readonly<Record<FixedError, string>> = {
     'ceiling-not-allowed': "Measures from this tool can't include a rendered field of view of that kind.",
     'ceiling-out-of-range': 'The rendered field of view is out of range.',
     'corner-mask-not-allowed': 'The corner-mask state does not fit this measure.',
+    'background-not-allowed': 'The background does not fit this measure.',
     'input-not-allowed': "Measures from this tool can't be entered that way.",
     'reported-headset-invalid': 'The headset name reported by the tool is not plain text or is too long.',
     'ipd-out-of-range': `“Lens IPD (mm)” must be between ${String(ipdRange.minimum)} and ${String(ipdRange.maximum)} mm.`,

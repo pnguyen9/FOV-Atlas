@@ -1,10 +1,10 @@
 {
-  "version": 4,
+  "version": 5,
   "tool": "atlas",
   "headset": "bigscreen-beyond-2",
   "count": 3,
   "cells": {
-    "almost-flush|low|modded|fixed": {
+    "almost-flush|low|modded|fixed|black": {
       "left": {
         "up": {
           "count": 2,
@@ -207,7 +207,7 @@
         }
       }
     },
-    "almost-flush|low|stock|fixed": {
+    "almost-flush|low|stock|fixed|black": {
       "left": {
         "up": {
           "count": 1,

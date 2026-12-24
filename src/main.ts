@@ -18,7 +18,7 @@ const publishedFiles = createPublishedFiles({ fetcher: (url, init) => fetch(url,
 const browserXrModule = () => import('./platform/browserXr.ts')
 const measureBrowser: MeasureBrowser = {
     xr: async () => (await browserXrModule()).browserXr(window),
-    environmentOn: async (canvas) => (await browserXrModule()).browserMeasureEnvironment(window, canvas),
+    environmentOn: async (canvas) => (await browserXrModule()).browserMeasureEnvironment(window, canvas, import.meta.env.BASE_URL),
     answerModeStorage: () => browserStorage(window),
 }
 

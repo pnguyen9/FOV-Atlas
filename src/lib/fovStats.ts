@@ -8,6 +8,7 @@ import { rankingNames, type FigureValues, type Ranking } from './measureRanking.
 import {
     directions,
     measuresBothEyesAtOnce,
+    type Background,
     type Direction,
     type EyeDepth,
     type EyeMeasure,
@@ -28,11 +29,12 @@ export interface FilterChoices {
     noseBridge: NoseBridge[]
     tuning: Tuning[]
     gaze: Gaze[]
+    background: Background[]
 }
 export type Filters = { readonly [Group in keyof FilterChoices]: readonly FilterChoices[Group][number][] }
 
 /** Filters letting every measure through. */
-export const noFilters = (): FilterChoices => ({ eyeDepth: [], noseBridge: [], tuning: [], gaze: [] })
+export const noFilters = (): FilterChoices => ({ eyeDepth: [], noseBridge: [], tuning: [], gaze: [], background: [] })
 
 /** Whether any filter group holds a choice, so some measures may be hidden. */
 export const filtersActive = (filters: Filters): boolean => Object.values(filters).some((chosen) => chosen.length > 0)
@@ -65,7 +67,9 @@ export function cellMatches(key: string, filters: Filters): boolean {
         allows(filters.eyeDepth, parts.eyeDepth) &&
         allows(filters.noseBridge, parts.noseBridge) &&
         allows(filters.tuning, parts.tuning) &&
-        allows(filters.gaze, parts.gaze)
+        allows(filters.gaze, parts.gaze) &&
+        // Only FOV Atlas records it, so the choice says nothing about another tool's measures.
+        (parts.background === 'unknown' || allows(filters.background, parts.background))
     )
 }
 

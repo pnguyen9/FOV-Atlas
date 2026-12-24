@@ -6,10 +6,11 @@
  * always has: no camera, no room layout, no hand data.
  */
 
-import type { DomQuaternion } from './headFrame.ts'
+import type { DomPosition, DomQuaternion } from './headFrame.ts'
 import type { Viewport } from './sceneRenderer.ts'
 
 export interface XrTransformLike {
+    readonly position: DomPosition
     readonly orientation: DomQuaternion
 }
 export interface XrViewLike {
@@ -69,6 +70,8 @@ export interface MeasureEnvironment {
     createLayer(session: XrSessionLike): XrLayerLike
     /** A picture of these lines of text, to show in the headset, or null when the browser can't make one. */
     textPicture(lines: readonly string[]): TextPicture | null
+    /** A picture of the site by its path under `public/`, ready to draw, or null when it can't be had. */
+    picture(path: string): Promise<TexImageSource | null>
 }
 
 export type SessionOpening =

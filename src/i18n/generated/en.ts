@@ -80,6 +80,7 @@ export const messages: SharedMessages = {
             noseBridge: "Nose bridge",
             tuning: "Tuning",
             gaze: "Gaze",
+            background: "Background",
             physicallyModded: "Physically modded",
             driverTuned: "Driver tuned",
         },
@@ -113,6 +114,11 @@ export const messages: SharedMessages = {
             fixed: "Stared ahead",
             free: "Looked around",
         },
+        backgrounds: {
+            black: "Black",
+            scene: "With a scene",
+        },
+        backgroundHint: "Recorded by FOV Atlas only. Other tools' measures are always shown.",
     },
     ceiling: {
         source: {
@@ -198,8 +204,8 @@ export const messages: SharedMessages = {
         },
     },
     headset: {
-        head: "To start, look at the triangle below\nand hold until its ring fills.",
-        controller: "To start, point at the triangle below\nand pull the trigger.",
+        head: "To start, look at the triangle below\nand hold until its ring fills.\nThe small picture on the lower right\nshows a scene behind the line.",
+        controller: "To start, point at the triangle below\nand pull the trigger.\nThe small picture on the lower right\nshows a scene behind the line.",
         "no-press": "No trigger pull has reached this page.\nTo answer with your head instead,\nlook at the downward arrow below the dot and hold.",
     },
 }

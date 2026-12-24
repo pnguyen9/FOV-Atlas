@@ -26,7 +26,7 @@ const combinedOf = (submissions: readonly Submission[]): Combined => {
         emptyPage(first.tool, first.headset, 0),
     )
 
-    return combineCells(aggregatePages(first.tool, first.headset, [page]), { eyeDepth: [], noseBridge: [], tuning: [], gaze: [] })
+    return combineCells(aggregatePages(first.tool, first.headset, [page]), { eyeDepth: [], noseBridge: [], tuning: [], gaze: [], background: [] })
 }
 
 const groupOf = (key: string, name: string, colour: number, combined: Combined | null): RadarSeries =>

@@ -36,7 +36,7 @@ function measured(shape: HeadsetShape, choice: DirectionChoice): AtlasMeasure {
     const results = measuresOf(progress)
 
     if (results === null) throw new Error('unfinished')
-    return { ...results, ceiling: read.ceiling, cornerMask: 'on' }
+    return { ...results, ceiling: read.ceiling, cornerMask: 'on', background: 'scene' }
 }
 
 function answered(measure: AtlasMeasure): MeasureDraft {
@@ -87,6 +87,7 @@ describe('Finish your measure', () => {
         expect(stored?.measures).toEqual(measure.measures)
         expect(stored?.ceiling).toEqual(measure.ceiling)
         expect(stored?.cornerMask).toBe('on')
+        expect(stored?.background).toBe('scene')
         expect(stored?.provenance).toEqual({ input: 'measured', linkData: null })
     })
 

@@ -7,7 +7,9 @@
  */
 
 import type { AnswerMode } from './answerTargets.ts'
-import { quaternionOf, type Quaternion } from './headFrame.ts'
+import { quaternionOf, vectorOf, type Pose, type Quaternion } from './headFrame.ts'
+import { createHeadsetScenes } from './headsetScene.ts'
+import { recordedBackground } from './measureBackground.ts'
 import { createMeasureDrawer, createMessagePictures, type HeadsetText } from './measureDrawer.ts'
 import { startFlow, stepFlow, type FlowState } from './measureFlow.ts'
 import { createProgressReporter, type MeasureUpdate } from './measureProgress.ts'
@@ -151,6 +153,7 @@ export async function runMeasure(
         layer,
         scene,
         createMessagePictures((lines) => environment.textPicture(lines), text),
+        createHeadsetScenes((path) => environment.picture(path)),
     )
     const report = createProgressReporter((update) => {
         listener.progress(update)
@@ -182,7 +185,7 @@ export async function runMeasure(
         return pose === null || pose === undefined ? null : quaternionOf(pose.transform.orientation)
     }
 
-    const step = (state: Running, head: Quaternion, time: number, frame: XrFrameLike): void => {
+    const step = (state: Running, head: Pose, time: number, frame: XrFrameLike): void => {
         const deltaSeconds = state.lastTime === null ? 0 : Math.min(longestFrameSeconds, Math.max(0, (time - state.lastTime) / 1000))
 
         state.lastTime = time
@@ -220,7 +223,7 @@ export async function runMeasure(
             finish({ kind: 'failed', reason: 'edges-unsettled' })
             return
         }
-        finish({ kind: 'measured', measure: { ...results, ceiling: state.ceiling, cornerMask } })
+        finish({ kind: 'measured', measure: { ...results, ceiling: state.ceiling, cornerMask, background: recordedBackground(state.flow.background) } })
     }
 
     const onFrame = (time: number, frame: XrFrameLike): void => {
@@ -229,9 +232,9 @@ export async function runMeasure(
         const pose = frame.getViewerPose(space)
 
         if (pose === null || pose === undefined) return
-        const head = quaternionOf(pose.transform.orientation)
+        const head: Pose = { orientation: quaternionOf(pose.transform.orientation), position: vectorOf(pose.transform.position) }
 
-        running ??= start(head, pose)
+        running ??= start(head.orientation, pose)
 
         if (running === null) return
         step(running, head, time, frame)

@@ -33,6 +33,10 @@ export const howItWorks: Messages['howItWorks'] = {
         why: (parameters) => "So on the same headset, each tool gives its own number. The marker's shape matters most: a long line finds the farthest point you see anywhere along a side, and a short line finds how far you see straight out. The tools also join the two eyes in different ways and round in different steps. " + String(parameters.more) + ".",
         more: "Read how each tool measures",
     },
+    background: {
+        heading: "Black or a scene behind the line",
+        text: "FOV Atlas shows its line on black. You can also put a scene behind it, which may help you judge what you really see, but a line is harder to notice there, so the result may come out smaller. Each measure records which of the two it was taken with, and you can filter on it.",
+    },
     gaze: {
         heading: "Staring ahead or looking around",
         text: "Keeping your eyes on the centre usually gives the widest result. Glancing toward the marker tends to give a little less, because the lens image shifts as the eye turns. Each measure says which way it was taken, and you can filter on it.",
@@ -78,7 +82,7 @@ export const howItWorks: Messages['howItWorks'] = {
         vrhp: (parameters) => "The way FOV Atlas measures is heavily inspired by " + String(parameters.tool) + ", which found a great way of doing it.",
         wimfov: (parameters) => "Showing a field of view as a radar chart is inspired by " + String(parameters.tool) + ".",
         whatYouSee: "The “what you see” view, how a field of view looks in VR, comes from an idea by Reddit user Heliosurge.",
-        cockpit: (parameters) => "Its cockpit is the 360° photo " + String(parameters.photo) + " at the Estonian Aviation Museum by Lauri Veerde, from Wikimedia Commons, under " + String(parameters.licence) + ". The site shows it reprojected, and that image is shared under the same licence.",
+        cockpit: (parameters) => "Its cockpit is the 360° photo " + String(parameters.photo) + " at the Estonian Aviation Museum by Lauri Veerde, from Wikimedia Commons, under " + String(parameters.licence) + ". The site shows it reprojected, and the headset shows it scaled down; both images are shared under the same licence.",
         photoLink: "cockpit of an F-4 Phantom II",
         licenceLink: "CC BY-SA 4.0",
         names: "The headset list follows VR Headset Picker's names for each model, so its links can preselect the headset.",

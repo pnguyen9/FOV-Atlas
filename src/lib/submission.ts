@@ -96,6 +96,17 @@ export const isMeasuredCeilingShape = matches(ceilingShapes.measured)
 export const cornerMaskStates = ['on', 'unknown'] as const
 export type CornerMask = (typeof cornerMaskStates)[number]
 
+/**
+ * What was behind the line while measuring. Never asked: FOV Atlas records it, `scene` when any
+ * answer was given over a scene; what other tools show is not recorded.
+ */
+export const backgrounds = ['black', 'scene', 'unknown'] as const
+export type Background = (typeof backgrounds)[number]
+/** The backgrounds a measure can be known to have, which the filters choose among. */
+export const recordedBackgrounds = ['black', 'scene'] as const satisfies readonly Background[]
+/** The background of a measure that names none: before scenes existed, FOV Atlas measured on black only. */
+export const unnamedBackground = (tool: unknown): Background => (tool === 'atlas' ? 'black' : 'unknown')
+
 export const eyeDepths = ['deep-set', 'in-between', 'almost-flush'] as const
 export type EyeDepth = (typeof eyeDepths)[number]
 export const noseBridges = ['low', 'in-between', 'high'] as const
@@ -135,6 +146,7 @@ export interface Submission {
     readonly measures: EyeMeasures
     readonly ceiling: Ceiling
     readonly cornerMask: CornerMask
+    readonly background: Background
     readonly provenance: Provenance
     /** The tool's own label for the headset (VR Headset Picker link, WIMFOV page), or empty. */
     readonly reportedHeadset: string
@@ -274,6 +286,7 @@ export type SubmissionError =
     | 'ceiling-not-allowed'
     | 'ceiling-out-of-range'
     | 'corner-mask-not-allowed'
+    | 'background-not-allowed'
     | 'input-not-allowed'
     | 'reported-headset-invalid'
     | 'ipd-out-of-range'
@@ -408,6 +421,8 @@ function measureProblem(submission: KeptSubmission, headsetLeftOut: boolean): Su
     if (ceilingError !== null) return ceilingError
 
     if (allowedCornerMasks.get(ceiling.source)?.includes(submission.cornerMask) !== true) return 'corner-mask-not-allowed'
+
+    if ((tool === 'atlas') === (submission.background === 'unknown')) return 'background-not-allowed'
 
     if (allowedInputs.get(tool)?.includes(submission.provenance.input) !== true) return 'input-not-allowed'
 

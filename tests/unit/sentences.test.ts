@@ -28,9 +28,11 @@ describe('leftOutSentence', () => {
 
 describe('headsetLines', () => {
     it('splits each headset message at its line breaks', () => {
+        const backgroundLines = ['The small picture on the lower right', 'shows a scene behind the line.']
+
         expect(headsetLines(messages.headset)).toEqual({
-            head: ['To start, look at the triangle below', 'and hold until its ring fills.'],
-            controller: ['To start, point at the triangle below', 'and pull the trigger.'],
+            head: ['To start, look at the triangle below', 'and hold until its ring fills.', ...backgroundLines],
+            controller: ['To start, point at the triangle below', 'and pull the trigger.', ...backgroundLines],
             'no-press': ['No trigger pull has reached this page.', 'To answer with your head instead,', 'look at the downward arrow below the dot and hold.'],
         })
     })

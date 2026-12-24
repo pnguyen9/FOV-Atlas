@@ -38,19 +38,26 @@ describe('cellKey', () => {
     })
 
     it('joins the face fit, tuning and gaze', () => {
-        expect(cellKey(atlasSubmission)).toBe('in-between|low|tuned|fixed')
+        expect(cellKey(atlasSubmission)).toBe('in-between|low|tuned|fixed|black')
     })
 
     it('splits a key back into its parts', () => {
-        expect(cellKeyParts(cellKey(atlasSubmission))).toEqual({ eyeDepth: 'in-between', noseBridge: 'low', tuning: 'tuned', gaze: 'fixed' })
+        expect(cellKeyParts(cellKey(atlasSubmission))).toEqual({
+            eyeDepth: 'in-between',
+            noseBridge: 'low',
+            tuning: 'tuned',
+            gaze: 'fixed',
+            background: 'black',
+        })
     })
 
     it.each([
         ['too few parts', 'in-between|low|tuned'],
-        ['too many parts', 'in-between|low|tuned|fixed|more'],
-        ['an unknown eye depth', 'sunken|low|tuned|fixed'],
-        ['an unknown nose bridge', 'in-between|flat|tuned|fixed'],
-        ['an unknown tuning', 'in-between|low|overclocked|fixed'],
+        ['too many parts', 'in-between|low|tuned|fixed|black|more'],
+        ['an unknown background', 'in-between|low|tuned|fixed|white'],
+        ['an unknown eye depth', 'sunken|low|tuned|fixed|black'],
+        ['an unknown nose bridge', 'in-between|flat|tuned|fixed|black'],
+        ['an unknown tuning', 'in-between|low|overclocked|fixed|black'],
         ['an unknown gaze', 'in-between|low|tuned|sideways'],
     ])('refuses a key with %s', (_description, key) => {
         expect(cellKeyParts(key)).toBeNull()

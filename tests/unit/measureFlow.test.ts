@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { startLayout, targetLayout, type AnswerMode } from '../../src/lib/answerTargets'
 import type { Quaternion } from '../../src/lib/headFrame'
 import { highlightOf, noPressArrived, noPressSeconds, startFlow, stepFlow, type FlowState } from '../../src/lib/measureFlow'
+import { recordedBackground } from '../../src/lib/measureBackground'
 import { measureSteps, progressCount, startMeasure } from '../../src/lib/measureSession'
 import { readRenderedViews } from '../../src/lib/renderedViews'
-import { headTurned, readingsOf, straightHeadset, identity } from './xrFixtures'
+import { headAt, headTurned, onBackground, onStill, readingsOf, straightHeadset, identity } from './xrFixtures'
 
 function flowIn(mode: AnswerMode): FlowState {
     const read = readRenderedViews(readingsOf(straightHeadset))
@@ -14,7 +15,7 @@ function flowIn(mode: AnswerMode): FlowState {
 }
 
 const frame = (state: FlowState, head: Quaternion = identity, pulls: (Quaternion | null)[] = [], deltaSeconds = 0.1): FlowState =>
-    stepFlow(state, { head, deltaSeconds, pulls })
+    stepFlow(state, { head: headAt(head), deltaSeconds, pulls })
 
 function frames(state: FlowState, count: number, head: Quaternion = identity): FlowState {
     let current = state
@@ -24,7 +25,8 @@ function frames(state: FlowState, count: number, head: Quaternion = identity): F
 }
 
 const answers = (state: FlowState): number => state.progress.history.length
-const actions = (state: FlowState): string[] => state.targets.map((target) => target.action)
+/** The targets shown besides the one picking the background, which hangs beside any. */
+const actions = (state: FlowState): string[] => state.targets.map((target) => target.action).filter((action) => action !== 'background')
 
 const onStart = headTurned(0, -targetLayout.below)
 const onYes = headTurned(targetLayout.sideways, -targetLayout.below)
@@ -190,6 +192,86 @@ describe('when no trigger pull arrives', () => {
 
     it('never tells in head mode', () => {
         expect(noPressArrived(frames(flowIn('head'), noPressSeconds * 10 + 1))).toBe(false)
+    })
+})
+
+describe('the background', () => {
+    const shownActions = (state: FlowState): string[] => state.targets.map((target) => target.action)
+    const started = (): FlowState => frame(worn('controller'), identity, [onStart])
+
+    it('starts on black, and goes through every scene and back to black before the questions', () => {
+        let state = worn('controller')
+        const seen = [state.background.choice]
+
+        for (let pull = 0; pull < 4; pull += 1) {
+            state = frame(state, identity, [onBackground])
+            seen.push(state.background.choice)
+        }
+        expect(seen).toEqual(['black', 'void', 'room', 'cockpit', 'black'])
+        expect(state.stage).toBe('ready')
+    })
+
+    it('changes once per hold of the head', () => {
+        const shown = worn('head')
+        const held = frames(shown, 40, onBackground)
+
+        expect(held.background.choice).toBe('void')
+        expect(frames(frame(held), 10, onBackground).background.choice).toBe('room')
+    })
+
+    it('offers the box only over a scene, and ticks and unticks it', () => {
+        const black = started()
+
+        expect(shownActions(black)).toEqual(['yes', 'no', 'background'])
+        const over = frame(black, identity, [onBackground])
+
+        expect(shownActions(over)).toEqual(['yes', 'no', 'background', 'still'])
+        expect(over.targets.at(-1)?.ticked).toBe(false)
+        const still = frame(over, identity, [onStill])
+
+        expect(still.background.still).toBe(true)
+        expect(still.targets.at(-1)?.ticked).toBe(true)
+        expect(frame(still).targets).toBe(still.targets)
+        expect(frame(still, identity, [onStill]).background.still).toBe(false)
+    })
+
+    it('answers nothing, and is recorded only once a question is answered over a scene', () => {
+        const over = frame(started(), identity, [onBackground])
+
+        expect(answers(over)).toBe(0)
+        expect(recordedBackground(over.background)).toBe('black')
+        expect(recordedBackground(frame(over, identity, [onYes]).background)).toBe('scene')
+        const backOnBlack = frame(over, identity, [onBackground, onBackground, onBackground, onYes])
+
+        expect(backOnBlack.background.choice).toBe('black')
+    })
+
+    it('leaves every target where it hangs once the scene is still, so the head still answers and unticks the box', () => {
+        const asking = frame(frames(worn('head'), 10, onStart))
+        const over = frame(frames(asking, 10, onBackground))
+        const still = frame(frames(over, 10, onStill))
+        const directionsOf = (state: FlowState) => state.targets.map((target) => target.direction)
+
+        expect(still.background.still).toBe(true)
+        expect(directionsOf(still)).toEqual(directionsOf(over))
+        const answered = frame(frames(still, 10, onYes))
+
+        expect(answers(answered)).toBe(1)
+        expect(frame(frames(answered, 10, onStill)).background.still).toBe(false)
+        expect(frame(frames(answered, 10, onBack)).progress.history).toHaveLength(0)
+    })
+
+    it('places a scene around the head, facing the way the targets hang, and anew at Start', () => {
+        const place = { right: 0.2, up: 0.1, back: -0.3 }
+        const shown = stepFlow(worn('controller'), { head: headAt(onBackground, place), deltaSeconds: 0.1, pulls: [onBackground] })
+
+        expect(shown.background.anchor.position).toEqual(place)
+        expect(shown.background.anchor.facing).toBeCloseTo(0, 9)
+        const begun = stepFlow(shown, { head: headAt(headTurned(10, 0)), deltaSeconds: 0.1, pulls: [onStart] })
+
+        expect(begun.stage).toBe('asking')
+        expect(begun.background.anchor.facing).toBeCloseTo(10, 6)
+        expect(begun.background.choice).toBe('void')
     })
 })
 

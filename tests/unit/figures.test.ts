@@ -46,7 +46,7 @@ describe('figuresOf', () => {
             left: { 'left': 55, 'right': 42, 'up': 43, 'down': 53.9, 'down-left': 59 },
             right: { 'left': 41.5, 'right': 54.3, 'up': 44.2, 'down': 52.5, 'up-right': 52 },
         }
-        const typed: Submission = { ...atlasSubmission, tool: 'vrhp', measures, ceiling: { source: 'none' }, cornerMask: 'unknown' }
+        const typed: Submission = { ...atlasSubmission, tool: 'vrhp', measures, ceiling: { source: 'none' }, cornerMask: 'unknown', background: 'unknown' }
         const perEye = { horizontal: 109.3, vertical: 96.9, outerCorner: 59, leftWidth: 97, leftHeight: 96.9, rightWidth: 95.8, rightHeight: 96.7 }
 
         expect(figuresOf(typed)).toEqual(perEye)
@@ -81,7 +81,14 @@ describe('figuresOf', () => {
 describe('outer corner', () => {
     it('takes the highest outer corner of either eye for VR Headset Picker, and none for the tools measuring from the head', () => {
         const measures = { left: { 'up-left': 50, 'down-left': 57.5 }, right: { 'up-right': 58, 'down-right': 40, 'up-left': 70 } }
-        const vrhpMeasure: Submission = { ...atlasSubmission, tool: 'vrhp', measures, ceiling: { source: 'none' }, cornerMask: 'unknown' }
+        const vrhpMeasure: Submission = {
+            ...atlasSubmission,
+            tool: 'vrhp',
+            measures,
+            ceiling: { source: 'none' },
+            cornerMask: 'unknown',
+            background: 'unknown',
+        }
 
         expect(figuresOf(vrhpMeasure).outerCorner).toBe(58)
         expect(figuresOf({ ...vrhpMeasure, measures: { left: { left: 50 }, right: { right: 50 } } }).outerCorner).toBeUndefined()

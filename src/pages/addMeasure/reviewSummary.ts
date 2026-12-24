@@ -14,6 +14,7 @@ export type SummaryField =
     | 'driverTuned'
     | 'tuningDetails'
     | 'gaze'
+    | 'background'
     | 'ipd'
     | 'facialInterface'
     | 'note'
@@ -36,6 +37,7 @@ export function summaryRows(messages: SummaryWords, draft: MeasureDraft): Summar
     const { attributes } = labels
     const yesNo = (value: boolean): string => (value ? words.yes : words.no)
     const ipd = draft.ipd.trim()
+    const background = draft.atlasMeasure?.background ?? draft.saved?.background ?? 'unknown'
     const rows: readonly SummaryRow[] = [
         { field: 'tool', label: own.tool, answer: draft.tool === null ? '' : toolNameOf(draft.tool) },
         {
@@ -49,6 +51,7 @@ export function summaryRows(messages: SummaryWords, draft: MeasureDraft): Summar
         { field: 'driverTuned', label: attributes.driverTuned, answer: yesNo(draft.driverTuned) },
         { field: 'tuningDetails', label: own.tuningDetails, answer: draft.tuningDetails.trim() },
         { field: 'gaze', label: attributes.gaze, answer: draft.gaze === null ? '' : wordsFor(labels.gazes, draft.gaze) },
+        { field: 'background', label: attributes.background, answer: background === 'unknown' ? '' : wordsFor(labels.backgrounds, background) },
         { field: 'ipd', label: own.ipd, answer: ipd === '' ? '' : words.ipd({ ipd }) },
         { field: 'facialInterface', label: own.facialInterface, answer: draft.facialInterface.trim() },
         { field: 'note', label: own.note, answer: draft.note.trim() },

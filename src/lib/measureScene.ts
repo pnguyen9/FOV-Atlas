@@ -18,6 +18,9 @@
  * the probed point, perpendicular to the way from straight ahead to it. Being straight, it lies
  * flat along a straight picture edge it meets. Its centre sits at the probed angle from straight
  * ahead, which is the angle stored; its ends lie slightly further out.
+ *
+ * Everything has a black border or backing, so it stands out over the brightest scene and looks
+ * the same as without one on black.
  */
 
 import type { AnswerTarget, TargetAction } from './answerTargets.ts'
@@ -39,6 +42,9 @@ export const sceneLook = {
     pointerDotRadius: 0.35,
     pointerRingRadius: 1,
     pointerRingThickness: 0.25,
+    /** The black border around the line, and around the dot, the pointer and the targets, in degrees. */
+    lineBorder: 0.6,
+    border: 0.25,
     /** Around each target, its ring sits at the target's own radius. */
     ringThickness: 0.6,
     /** The symbol's size inside a ring, as a share of the ring's radius. */
@@ -49,8 +55,9 @@ export const sceneLook = {
     messageWidth: 44,
 } as const
 
-type Colour = readonly [number, number, number]
+export type Colour = readonly [number, number, number]
 const colours = {
+    border: [0, 0, 0],
     line: [1, 1, 1],
     dot: [0.85, 0.85, 0.85],
     ring: [0.3, 0.3, 0.3],
@@ -60,6 +67,8 @@ const colours = {
     back: [0.85, 0.85, 0.85],
     start: [0.43, 0.61, 1],
     'head-pointing': [0.43, 0.61, 1],
+    background: [0.85, 0.85, 0.85],
+    still: [0.85, 0.85, 0.85],
     pointer: [1, 0.85, 0.3],
 } as const satisfies Record<string, Colour>
 
@@ -186,22 +195,43 @@ export function lineHalfLength(angle: number): number {
     return Math.max(shareHalf, sceneLook.minimumLineHalfLength)
 }
 
-/** The line across the probed direction, as one quad: a great circle looks straight in every view. */
-function line(mesh: Mesh, probe: Probe): void {
+/** The line across the probed direction, `border` degrees larger on every side, as one quad: a great circle looks straight in every view. */
+function line(mesh: Mesh, probe: Probe, border: number, colour: Colour): void {
     const turn = degreesOf(turnOf(probe.direction))
     const centre = headDirection(turn, probe.angle)
     // Along the line: the way the turn grows. Radial: across the line, toward or away from straight ahead.
     const along = headDirection(turn + 90, 90)
     const radial = cross(along, centre)
-    const halfLength = radians(lineHalfLength(probe.angle))
-    const halfThickness = Math.tan(radians(sceneLook.lineThickness / 2))
+    const halfLength = radians(lineHalfLength(probe.angle) + border)
+    const halfThickness = Math.tan(radians(sceneLook.lineThickness / 2 + border))
     const end = (side: number, across: number): Vector3 =>
         normalized(added(scaled(centre, Math.cos(halfLength)), scaled(along, side * Math.sin(halfLength)), scaled(radial, across * halfThickness)))
 
-    quad(mesh, end(-1, -1), end(-1, 1), end(1, 1), end(1, -1), colours.line)
+    quad(mesh, end(-1, -1), end(-1, 1), end(1, 1), end(1, -1), colour)
 }
 
-const symbolStrokes: Readonly<Record<TargetAction, readonly (readonly [PlanePoint, PlanePoint])[]>> = {
+type Strokes = readonly (readonly [PlanePoint, PlanePoint])[]
+
+const frameStrokes: Strokes = [
+    [
+        [-1, 0.8],
+        [1, 0.8],
+    ],
+    [
+        [1, 0.8],
+        [1, -0.8],
+    ],
+    [
+        [1, -0.8],
+        [-1, -0.8],
+    ],
+    [
+        [-1, -0.8],
+        [-1, 0.8],
+    ],
+]
+
+const symbolStrokes: Readonly<Record<TargetAction, Strokes>> = {
     yes: [
         [
             [-1, 0],
@@ -267,7 +297,33 @@ const symbolStrokes: Readonly<Record<TargetAction, readonly (readonly [PlanePoin
             [0, -0.9],
         ],
     ],
+    // A framed picture of a mountain: show another background.
+    background: [
+        ...frameStrokes,
+        [
+            [-0.7, -0.6],
+            [0, 0.35],
+        ],
+        [
+            [0, 0.35],
+            [0.7, -0.6],
+        ],
+    ],
+    // An empty box: tick it to keep the scene still.
+    still: frameStrokes,
 }
+const tickStrokes: Strokes = [
+    [
+        [-0.55, 0.05],
+        [-0.15, -0.4],
+    ],
+    [
+        [-0.15, -0.4],
+        [0.6, 0.45],
+    ],
+]
+const strokesOf = (target: AnswerTarget): Strokes =>
+    target.ticked === true ? [...symbolStrokes[target.action], ...tickStrokes] : symbolStrokes[target.action]
 
 const ringBands = (inner: number, outer: number) => ({ inner, outer })
 const targetRing = (target: AnswerTarget) => ringBands(target.radius - sceneLook.ringThickness, target.radius)
@@ -276,6 +332,9 @@ const pointerRing = ringBands(sceneLook.pointerRingRadius - sceneLook.pointerRin
 /** Fills are redrawn in steps this fine, so a ring held still is not rebuilt every frame. */
 const fillSteps = 100
 const fillStep = (fill: number): number => Math.round(Math.min(1, Math.max(0, fill)) * fillSteps)
+
+/** Where each corner of `messageCorners` takes the message from: bottom left, bottom right, top right, and so on. */
+export const messageSpots = new Float32Array([0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0])
 
 /** Corners of the message's rectangle, two triangles, head frame, for a picture `aspect` times wider than high. */
 export function messageCorners(aspect: number): Float32Array {
@@ -316,6 +375,8 @@ export class MeasureScene {
     private targets: readonly AnswerTarget[] = []
 
     constructor() {
+        band(this.pointer, headBasis, 0, sceneLook.pointerDotRadius + sceneLook.border, 0, 360, colours.border)
+        band(this.pointer, headBasis, pointerRing.inner - sceneLook.border, pointerRing.outer + sceneLook.border, 0, 360, colours.border)
         band(this.pointer, headBasis, 0, sceneLook.pointerDotRadius, 0, 360, colours.pointer)
         band(this.pointer, headBasis, pointerRing.inner, pointerRing.outer, 0, 360, colours.pointer)
         this.pointer.end()
@@ -331,9 +392,13 @@ export class MeasureScene {
         if (unchanged) return
         this.shownProbe = probe
         this.head.begin()
-        band(this.head, headBasis, 0, sceneLook.dotRadius, 0, 360, colours.dot)
 
-        if (probe !== null) line(this.head, probe)
+        if (probe !== null) {
+            line(this.head, probe, sceneLook.lineBorder, colours.border)
+            line(this.head, probe, 0, colours.line)
+        }
+        band(this.head, headBasis, 0, sceneLook.dotRadius + sceneLook.border, 0, 360, colours.border)
+        band(this.head, headBasis, 0, sceneLook.dotRadius, 0, 360, colours.dot)
         this.head.end()
     }
 
@@ -346,9 +411,10 @@ export class MeasureScene {
             const basis = basisAround(target.direction, upward)
             const ring = targetRing(target)
 
+            band(this.room, basis, 0, ring.outer + sceneLook.border, 0, 360, colours.border)
             band(this.room, basis, ring.inner, ring.outer, 0, 360, colours.ring)
 
-            for (const [from, to] of symbolStrokes[target.action]) {
+            for (const [from, to] of strokesOf(target)) {
                 const size = sceneLook.symbolShare * target.radius
 
                 stroke(this.room, basis, [from[0] * size, from[1] * size], [to[0] * size, to[1] * size], colours[target.action])

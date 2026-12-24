@@ -96,6 +96,7 @@ export const atlasSubmission: Submission = {
         canting: 0,
     },
     cornerMask: 'on',
+    background: 'black',
     provenance: { input: 'measured', linkData: null },
     reportedHeadset: '',
     face: { eyeDepth: 'in-between', noseBridge: 'low' },
@@ -112,6 +113,7 @@ export const testHmdSubmission: Submission = {
     measures: { left: { left: 52.25, up: 47.5, down: 47.5 }, right: { right: 52.25, up: 47.5, down: 47.5 } },
     ceiling: { source: 'none' },
     cornerMask: 'unknown',
+    background: 'unknown',
     provenance: { input: 'typed', linkData: null },
 }
 

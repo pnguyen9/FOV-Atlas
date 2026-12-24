@@ -1,10 +1,10 @@
 {
-  "version": 4,
+  "version": 5,
   "tool": "wimfov",
   "headset": "htc-vive",
   "count": 1,
   "cells": {
-    "almost-flush|low|modded|fixed": {
+    "almost-flush|low|modded|fixed|unknown": {
       "left": {
         "up": {
           "count": 1,
