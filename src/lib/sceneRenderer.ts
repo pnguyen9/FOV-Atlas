@@ -18,13 +18,13 @@ const backColumn = 2 * columns
 const placeColumn = 3 * columns
 
 /**
- * Writes into `target` the column-major matrix taking a direction to the view's clip space:
- * turned into the view's own frame, pushed out to `sceneDistance`, then projected. Directions are
- * in whatever frame `viewOrientation` is given in, which must be a unit quaternion.
+ * Writes into `target` the column-major matrix taking a point to the view's clip space: turned
+ * into the view's own frame, scaled by `distance`, then projected. Points are in whatever frame
+ * `viewOrientation` is given in, which must be a unit quaternion.
  *
  * It runs for every view of every frame, so it works on plain numbers and allocates nothing.
  */
-export function clipMatrix(projection: ArrayLike<number>, viewOrientation: Quaternion, target: Float32Array = new Float32Array(16)): Float32Array {
+function turnedMatrix(projection: ArrayLike<number>, viewOrientation: Quaternion, distance: number, target: Float32Array): Float32Array {
     const { right: alongRight, up: alongUp, back: alongBack } = viewOrientation.vector
     const { scalar } = viewOrientation
     // Each row of the view orientation's rotation matrix is one axis of the given frame, turned
@@ -40,9 +40,9 @@ export function clipMatrix(projection: ArrayLike<number>, viewOrientation: Quate
     const backToBack = 1 - 2 * (alongRight * alongRight + alongUp * alongUp)
 
     for (let row = 0; row < columns; row += 1) {
-        const fromRight = (projection[rightColumn + row] ?? 0) * sceneDistance
-        const fromUp = (projection[upColumn + row] ?? 0) * sceneDistance
-        const fromBack = (projection[backColumn + row] ?? 0) * sceneDistance
+        const fromRight = (projection[rightColumn + row] ?? 0) * distance
+        const fromUp = (projection[upColumn + row] ?? 0) * distance
+        const fromBack = (projection[backColumn + row] ?? 0) * distance
 
         target[rightColumn + row] = fromRight * rightToRight + fromUp * rightToUp + fromBack * rightToBack
         target[upColumn + row] = fromRight * upToRight + fromUp * upToUp + fromBack * upToBack
@@ -51,6 +51,13 @@ export function clipMatrix(projection: ArrayLike<number>, viewOrientation: Quate
     }
     return target
 }
+
+/** Writes into `target` the matrix taking a direction to the view's clip space, pushed out to `sceneDistance`. */
+export const clipMatrix = (
+    projection: ArrayLike<number>,
+    viewOrientation: Quaternion,
+    target: Float32Array = new Float32Array(16),
+): Float32Array => turnedMatrix(projection, viewOrientation, sceneDistance, target)
 
 /**
  * Writes into `target` the matrix taking a place in metres to the view's clip space, for an eye at
@@ -62,17 +69,13 @@ export function placeMatrix(
     eye: Vector3,
     target: Float32Array = new Float32Array(16),
 ): Float32Array {
-    clipMatrix(projection, viewOrientation, target)
+    turnedMatrix(projection, viewOrientation, 1, target)
 
     for (let row = 0; row < columns; row += 1) {
-        const alongRight = (target[rightColumn + row] ?? 0) / sceneDistance
-        const alongUp = (target[upColumn + row] ?? 0) / sceneDistance
-        const alongBack = (target[backColumn + row] ?? 0) / sceneDistance
+        const eyeShift =
+            (target[rightColumn + row] ?? 0) * eye.right + (target[upColumn + row] ?? 0) * eye.up + (target[backColumn + row] ?? 0) * eye.back
 
-        target[rightColumn + row] = alongRight
-        target[upColumn + row] = alongUp
-        target[backColumn + row] = alongBack
-        target[placeColumn + row] = (projection[placeColumn + row] ?? 0) - alongRight * eye.right - alongUp * eye.up - alongBack * eye.back
+        target[placeColumn + row] = (projection[placeColumn + row] ?? 0) - eyeShift
     }
     return target
 }

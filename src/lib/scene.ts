@@ -236,22 +236,22 @@ function flatDisc(centre: Point3, radius: number, fill: string): Polygon {
 }
 
 const voidFloor = -1.6
+const voidGrid = { colour: '#2f6fd6', opacity: 0.7, thin: 0.7, thick: 1.3 } as const
 const voidBlocks = { top: '#2a4a80', side: '#1a3060', front: '#21396d' }
 
 /** The void's floor and its grid, ahead of the viewer (`side` 1) or behind (`side` -1). */
 function gridFloor(side: 1 | -1): Item[] {
-    const gridColour = '#2f6fd6'
-    const gridOpacity = 0.7
+    const { colour, opacity, thin, thick } = voidGrid
     const items: Item[] = [
         polygon([[-300, voidFloor, 0], [300, voidFloor, 0], [300, voidFloor, side * 300], [-300, voidFloor, side * 300]], '#0a1222'),
     ]
 
     for (let across = -30; across <= 30; across += 1) {
-        items.push(segment([across, voidFloor, 0], [across, voidFloor, side * 60], gridColour, across % 5 === 0 ? 1.3 : 0.7, gridOpacity))
+        items.push(segment([across, voidFloor, 0], [across, voidFloor, side * 60], colour, across % 5 === 0 ? thick : thin, opacity))
     }
 
     for (let depth = 1; depth <= 60; depth += 1) {
-        items.push(segment([-30, voidFloor, side * depth], [30, voidFloor, side * depth], gridColour, depth % 5 === 0 ? 1.3 : 0.7, gridOpacity))
+        items.push(segment([-30, voidFloor, side * depth], [30, voidFloor, side * depth], colour, depth % 5 === 0 ? thick : thin, opacity))
     }
     return items
 }
@@ -264,54 +264,50 @@ const gridVoid = (): Item[] => [
 
 const gridVoidBehind = (): Item[] => [
     ...gridFloor(-1),
-    segment([-30, voidFloor, 0], [30, voidFloor, 0], '#2f6fd6', 1.3, 0.7),
+    segment([-30, voidFloor, 0], [30, voidFloor, 0], voidGrid.colour, voidGrid.thick, voidGrid.opacity),
     ...box([2, voidFloor, -7.5], [3.5, voidFloor + 1.5, -6], voidBlocks),
 ]
 
 const roomSize = { floor: -1.15, ceiling: 1.35, side: 2.6, front: 3.6, back: -2.8 } as const
 
-function livingRoomBehind(): Item[] {
-    const { floor, ceiling, side, back } = roomSize
-    const sofa = { top: '#6f7f8c', side: '#56646f', front: '#61707c' }
+/** The room's ceiling, walls and floor boards from level with the viewer to the wall at depth `end`. */
+function roomShell(end: number): Item[] {
+    const { floor, ceiling, side } = roomSize
     const items: Item[] = [
-        polygon([[-side, ceiling, back], [side, ceiling, back], [side, ceiling, 0], [-side, ceiling, 0]], '#efebe4'),
-        polygon([[-side, floor, back], [side, floor, back], [side, ceiling, back], [-side, ceiling, back]], '#d8cdbd'),
-        polygon([[-side, floor, back], [-side, floor, 0], [-side, ceiling, 0], [-side, ceiling, back]], '#c9bca8'),
-        polygon([[side, floor, back], [side, floor, 0], [side, ceiling, 0], [side, ceiling, back]], '#cdc1af'),
-        polygon([[-side, floor, back], [side, floor, back], [side, floor, 0], [-side, floor, 0]], '#9a7650'),
+        polygon([[-side, ceiling, 0], [side, ceiling, 0], [side, ceiling, end], [-side, ceiling, end]], '#efebe4'),
+        polygon([[-side, floor, end], [side, floor, end], [side, ceiling, end], [-side, ceiling, end]], '#d8cdbd'),
+        polygon([[-side, floor, 0], [-side, floor, end], [-side, ceiling, end], [-side, ceiling, 0]], '#c9bca8'),
+        polygon([[side, floor, 0], [side, floor, end], [side, ceiling, end], [side, ceiling, 0]], '#cdc1af'),
+        polygon([[-side, floor, 0], [side, floor, 0], [side, floor, end], [-side, floor, end]], '#9a7650'),
     ]
 
     for (let board = 0; board < 25; board += 1) {
         const across = -2.4 + board * 0.2
 
-        items.push(segment([across, floor, back], [across, floor, 0], '#86643f', 0.7))
+        items.push(segment([across, floor, 0], [across, floor, end], '#86643f', 0.7))
     }
-    items.push(
+    return items
+}
+
+function livingRoomBehind(): Item[] {
+    const { floor, back } = roomSize
+    const sofa = { top: '#6f7f8c', side: '#56646f', front: '#61707c' }
+
+    return [
+        ...roomShell(back),
         polygon([[-0.6, 0.1, back + 0.01], [0.6, 0.1, back + 0.01], [0.6, 0.8, back + 0.01], [-0.6, 0.8, back + 0.01]], '#8fa58a', {
             stroke: '#4d3926',
             strokeWidth: 4,
         }),
         ...box([-1, floor, back + 0.05], [1, -0.3, back + 0.3], sofa),
         ...box([-1, floor, back + 0.3], [1, -0.7, back + 0.95], sofa),
-    )
-    return items
+    ]
 }
 
 function livingRoom(): Item[] {
     const { floor, ceiling, side, front } = roomSize
-    const items: Item[] = [
-        polygon([[-side, ceiling, 0], [side, ceiling, 0], [side, ceiling, front], [-side, ceiling, front]], '#efebe4'),
-        polygon([[-side, floor, front], [side, floor, front], [side, ceiling, front], [-side, ceiling, front]], '#d8cdbd'),
-        polygon([[-side, floor, 0], [-side, floor, front], [-side, ceiling, front], [-side, ceiling, 0]], '#c9bca8'),
-        polygon([[side, floor, 0], [side, floor, front], [side, ceiling, front], [side, ceiling, 0]], '#cdc1af'),
-        polygon([[-side, floor, 0], [side, floor, 0], [side, floor, front], [-side, floor, front]], '#9a7650'),
-    ]
+    const items = roomShell(front)
 
-    for (let board = 0; board < 25; board += 1) {
-        const across = -2.4 + board * 0.2
-
-        items.push(segment([across, floor, 0], [across, floor, front], '#86643f', 0.7))
-    }
     items.push(
         polygon([[-1.3, floor + 0.01, 0.8], [1.3, floor + 0.01, 0.8], [1.3, floor + 0.01, 2.6], [-1.3, floor + 0.01, 2.6]], '#7d3f3a'),
         polygon([[-side + 0.01, -0.4, 1], [-side + 0.01, -0.4, 2.6], [-side + 0.01, 0.9, 2.6], [-side + 0.01, 0.9, 1]], '#bfe0f7', {

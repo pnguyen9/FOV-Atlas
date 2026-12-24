@@ -241,9 +241,10 @@ describe('the background', () => {
         expect(answers(over)).toBe(0)
         expect(recordedBackground(over.background)).toBe('black')
         expect(recordedBackground(frame(over, identity, [onYes]).background)).toBe('scene')
-        const backOnBlack = frame(over, identity, [onBackground, onBackground, onBackground, onYes])
+        const backOnBlack = frame(frame(over, identity, [onBackground, onBackground, onBackground]), identity, [onYes])
 
         expect(backOnBlack.background.choice).toBe('black')
+        expect(recordedBackground(backOnBlack.background)).toBe('black')
     })
 
     it('leaves every target where it hangs once the scene is still, so the head still answers and unticks the box', () => {

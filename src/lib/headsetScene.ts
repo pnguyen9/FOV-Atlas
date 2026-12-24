@@ -73,7 +73,7 @@ function pointsAlong(start: Vector3, end: Vector3): Vector3[] {
     const pieces = Math.max(1, Math.ceil((to - from) / radians(strokeStep)))
 
     return Array.from({ length: pieces + 1 }, (_, index) =>
-        added(nearest, scaled(along, away * Math.tan(from + ((to - from) * index) / pieces))),)
+        added(nearest, scaled(along, away * Math.tan(from + ((to - from) * index) / pieces))))
 }
 
 /** A line facing the scene's middle, looking equally wide from there all along. */
@@ -169,9 +169,7 @@ function skyMesh({ sky, ground }: Pick<SketchScene, 'sky' | 'ground'>, points: r
 }
 
 /** A 360° photo on a sphere of directions, its middle straight ahead. */
-export function panoramaSurface(picture: TexImageSource): PictureSurface {
-    const points = spherePoints()
-
+export function panoramaSurface(picture: TexImageSource, points: readonly SpherePoint[] = spherePoints()): PictureSurface {
     return {
         picture,
         corners: new Float32Array(points.flatMap(({ direction }) => [direction.right, direction.up, direction.back])),
@@ -198,8 +196,10 @@ export type LoadPicture = (path: string) => Promise<TexImageSource | null>
  */
 export function createHeadsetScenes(loadPicture: LoadPicture): (name: SceneName) => HeadsetScene {
     const made = new Map<SceneName, HeadsetScene>()
+    let sphere: readonly SpherePoint[] | null = null
     let panorama: PictureSurface | null = null
     let loading = false
+    const sharedSphere = (): readonly SpherePoint[] => (sphere ??= spherePoints())
     const startLoading = (): void => {
         const cockpit = sceneOf('cockpit')
 
@@ -207,7 +207,7 @@ export function createHeadsetScenes(loadPicture: LoadPicture): (name: SceneName)
         loading = true
         loadPicture(cockpit.panorama).then(
             (picture) => {
-                panorama = picture === null ? null : panoramaSurface(picture)
+                panorama = picture === null ? null : panoramaSurface(picture, sharedSphere())
             },
             () => undefined,
         )
@@ -220,7 +220,7 @@ export function createHeadsetScenes(loadPicture: LoadPicture): (name: SceneName)
         if (kept !== undefined) return kept
         const scene = sceneOf(name)
         const drawn: HeadsetScene = {
-            sky: skyMesh(scene, spherePoints()),
+            sky: skyMesh(scene, sharedSphere()),
             solid: scene.kind === 'sketch' ? solidMesh(scene) : null,
             panorama: () => (scene.kind === 'photo' ? panorama : null),
         }
