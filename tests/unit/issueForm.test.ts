@@ -10,7 +10,6 @@ import {
     readIssueForm,
     renderIssueBody,
     submissionFromFields,
-    vrhpBodyWithFullLink,
     wimfovResultToFetch,
     type IssueFields,
 } from '../../src/lib/issueForm'
@@ -251,39 +250,6 @@ describe('measure fields read back', () => {
 
         expect(points.ok && measureFieldsOf({ kind: 'wimfov-points', measures: points.submission.measures }).measure).toBe(wimfovPoints)
         expect(measureFieldsOf({ kind: 'atlas', measure: atlasSubmission })).toEqual({ measure: atlasFields.measure, 'wimfov-link': '' })
-    })
-})
-
-describe('vrhpBodyWithFullLink', () => {
-    const results = encodeVrhpPayload()
-    const bareFields = fieldsWith({ tool: 'vrhp', measure: results })
-    const linkedFields = fieldsWith({ tool: 'vrhp', measure: `${vrhpResultsPage}?results=${results}` })
-
-    it('replaces the bare value with its share link and leaves the rest of the body alone', () => {
-        expect(vrhpBodyWithFullLink(renderIssueBody(bareFields))).toBe(renderIssueBody(linkedFields))
-    })
-
-    it('keeps the line endings GitHub stored', () => {
-        const body = renderIssueBody(bareFields).replaceAll('\n', '\r\n')
-
-        expect(vrhpBodyWithFullLink(body)).toBe(renderIssueBody(linkedFields).replaceAll('\n', '\r\n'))
-    })
-
-    it('rewrites the Measure field only, even when another field holds the same text', () => {
-        const body = renderIssueBody({ ...bareFields, note: results })
-        const rewritten = vrhpBodyWithFullLink(body)
-
-        expect(rewritten).toBe(renderIssueBody({ ...linkedFields, note: results }))
-    })
-
-    it.each([
-        ['a body that is not the form', 'nonsense'],
-        ['another tool', renderIssueBody(atlasFields)],
-        ['a value that is already a link', renderIssueBody(linkedFields)],
-        ['typed values', renderIssueBody(fieldsWith({ tool: 'vrhp', measure: typedEyes }))],
-        ['a bare value that does not decode', renderIssueBody(fieldsWith({ tool: 'vrhp', measure: 'AAAA' }))],
-    ])('leaves %s alone', (_description, body) => {
-        expect(vrhpBodyWithFullLink(body)).toBeNull()
     })
 })
 

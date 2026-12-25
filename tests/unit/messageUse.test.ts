@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { readMessageSources, sourceLanguage } from '../../scripts/messageFiles'
+import { readMessageSources } from '../../scripts/messageFiles'
+import { readMessageFile } from '../../src/i18n/compile/messageFile'
 import { sourceFiles, sourceOf } from './sourceImports'
 
 /** Every word written in the code that reads the messages, the generated modules left out. */
@@ -9,8 +10,11 @@ const writtenWords = new Set(
         .flatMap((file) => sourceOf(file).match(/[\w-]+/g) ?? []),
 )
 
-const sourceFile = readMessageSources(process.cwd()).find(({ path }) => path.endsWith(`/${sourceLanguage}.json`))
-const messageKeys = Object.keys(JSON.parse(sourceFile?.text ?? '{}') as Record<string, unknown>).filter((key) => !key.startsWith('@'))
+const messageKeys = readMessageSources(process.cwd()).flatMap(({ path, text }) => {
+    const file = readMessageFile(path, text)
+
+    return file.ok ? [...file.value.messages.keys()] : []
+})
 
 describe('the messages', () => {
     // A key indexed by a code is written as that code; `messages.test.ts` checks those groups hold no other key.

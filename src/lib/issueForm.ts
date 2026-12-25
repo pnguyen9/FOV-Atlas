@@ -12,7 +12,6 @@
  * edited issue goes through the same checks as a fresh one.
  */
 
-import { isBase64Url } from './base64url.ts'
 import { otherHeadset } from './headsets.ts'
 import { decodeMeasure, type MeasureError } from './issueMeasure.ts'
 import { oneOf } from './json.ts'
@@ -27,7 +26,6 @@ import {
     type Submission,
     type SubmissionError,
 } from './submission.ts'
-import { vrhpResultsLink } from './vrhpLink.ts'
 import { parseWimfovLink } from './wimfov.ts'
 
 export const issueFields = [
@@ -52,7 +50,7 @@ export type IssueFields = Readonly<Record<FieldId, string>>
 const issueTemplate = 'submission.yml'
 
 /** The GitHub repository the issues are sent to, as `owner/name`. */
-export const repository = 'pnguyen9/FOV-Atlas'
+const repository = 'pnguyen9/FOV-Atlas'
 const issuesUrl = `https://github.com/${repository}/issues`
 
 export const newIssueUrl = `${issuesUrl}/new`
@@ -197,28 +195,6 @@ export function parseIssueBody(markdown: string, options: ParseOptions = {}): Is
     const form = readIssueForm(markdown)
 
     return form.ok ? submissionFromFields(form.fields, options) : form
-}
-
-/**
- * The body of a VR Headset Picker issue whose Measure field holds a bare `results` value, with
- * that value replaced by its full share link and the rest of the body as it was. Null for any
- * other body, and for a rewrite that would not read back as the very same submission.
- */
-export function vrhpBodyWithFullLink(markdown: string): string | null {
-    const form = readIssueForm(markdown)
-    const results = form.ok ? form.fields.measure : ''
-    const link = form.ok && form.fields.tool === 'vrhp' && isBase64Url(results) ? vrhpResultsLink(results) : null
-
-    if (link === null) return null
-    const lines = markdown.split('\n')
-    const measureLabel = issueFields.find(({ id }) => id === 'measure')?.label
-    const heading = lines.findIndex((line) => headingPattern.exec(line)?.[1]?.trim() === measureLabel)
-    const valueLine = lines.findIndex((line, lineIndex) => lineIndex > heading && line.trim() === results)
-    const rewritten = lines.map((line, lineIndex) => (lineIndex === valueLine ? line.replace(results, link) : line)).join('\n')
-    const before = parseIssueBody(markdown)
-    const after = parseIssueBody(rewritten)
-
-    return before.ok && after.ok && JSON.stringify(before.submission) === JSON.stringify(after.submission) ? rewritten : null
 }
 
 /** The WIMFOV result the Action has to fetch before parsing, if the issue gives a link. */
