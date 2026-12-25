@@ -12,12 +12,12 @@ import type { HighestBasis, HighestKind } from '../../src/lib/measureRanking'
 import type { RenderedValueName } from '../../src/lib/renderedAverage'
 import type { SceneName } from '../../src/lib/scene'
 import type { Tuning } from '../../src/lib/storeSchema'
-import type { Ceiling, CornerMask, Direction, Eye, EyeDepth, Gaze, NoseBridge, SubmissionError } from '../../src/lib/submission'
+import type { Ceiling, CornerMask, Direction, Eye, EyeDepth, Gaze, NoseBridge, recordedBackgrounds, SubmissionError } from '../../src/lib/submission'
 import type { HeadsetText } from '../../src/lib/measureDrawer'
 import type { MeasureFailure } from '../../src/lib/webxrMeasure'
 import type { SavedMeasureError } from '../../src/pages/addMeasure/savedMeasureWords'
 import type { RenderedRow } from '../../src/pages/measure/useMeasureRun'
-import type { MeasureListColumnId, VrhpColumnId } from '../../src/pages/columns'
+import type { MeasureListColumnId, SizeColumnId, VrhpColumnId } from '../../src/pages/columns'
 import type { ListedFigure } from '../../src/pages/headset/listedFigures'
 
 describe('Messages', () => {
@@ -45,6 +45,7 @@ describe('Messages', () => {
         expectTypeOf<keyof Messages['radar']['eyeLetters']>().toEqualTypeOf<Eye>()
         expectTypeOf<keyof Messages['radar']['eyeWords']>().toEqualTypeOf<EyeMode>()
         expectTypeOf<keyof Messages['radar']['eyeChoices']>().toEqualTypeOf<EyeChoice>()
+        expectTypeOf<keyof Messages['radar']['shapeFigures']['labels']>().toEqualTypeOf<SizeColumnId>()
         expectTypeOf<Parameters<Messages['radar']['series']['measureOutline']>[0]['source']>().toEqualTypeOf<Ceiling['source']>()
         expectTypeOf<keyof FilterChoices>().toExtend<keyof Messages['measureLabels']['attributes']>()
         expectTypeOf<keyof Messages['compare']['views']>().toEqualTypeOf<CompareView>()
@@ -63,6 +64,7 @@ describe('Messages', () => {
         expectTypeOf<keyof Messages['measureLabels']['noseBridgeHints']>().toEqualTypeOf<NoseBridge>()
         expectTypeOf<keyof Messages['measureLabels']['tunings']>().toEqualTypeOf<Tuning>()
         expectTypeOf<keyof Messages['measureLabels']['gazes']>().toEqualTypeOf<Gaze>()
+        expectTypeOf<keyof Messages['measureLabels']['backgrounds']>().toEqualTypeOf<(typeof recordedBackgrounds)[number]>()
         expectTypeOf<keyof Messages['directionStats']['figureNames']>().toEqualTypeOf<ListedFigure>()
         expectTypeOf<keyof Messages['addMeasure']['toolStep']['descriptions']>().toEqualTypeOf<ImportTool>()
         expectTypeOf<keyof Messages['addMeasure']['valuesStep']['vrhp']['eyes']>().toEqualTypeOf<Eye>()

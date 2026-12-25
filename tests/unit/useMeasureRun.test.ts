@@ -14,7 +14,7 @@ import {
     environmentWith,
     FakeSession,
     frameViews,
-    onHeadPointing,
+    onMiddle,
     onNo,
     onYes,
     readyByController,
@@ -324,7 +324,7 @@ describe('useMeasureRun', () => {
         for (let frame = 0; frame < 210; frame += 1) session.frame(identity)
         expect(run.noPressArrived.value).toBe(true)
 
-        for (let frame = 0; frame < 10; frame += 1) session.frame(onHeadPointing)
+        for (let frame = 0; frame < 10; frame += 1) session.frame(onMiddle)
         expect(run.noPressArrived.value).toBe(false)
         expect(run.progress.value).toEqual({ kind: 'asking', done: 0, total: 16, eye: 'left' })
         expect(run.mode.value).toBe('head')

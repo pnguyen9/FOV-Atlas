@@ -410,9 +410,6 @@ export type IssueResult =
 /** Why the form can't open a GitHub issue yet. */
 export type IssueProblem = Extract<IssueResult, { readonly ok: false }>['error']
 
-/** The prefilled GitHub issue, once every step is complete and the whole form passes the checks. */
-export const issueOf = (draft: MeasureDraft): IssueResult => draftOutcome(draft).issue
-
 export type KeptMeasureResult =
     | { readonly ok: true; readonly submission: Submission }
     | { readonly ok: false; readonly error: 'incomplete' | 'wimfov-link' | IssueError }
@@ -438,6 +435,7 @@ function issueOfFields(fields: IssueFields): IssueResult {
 }
 
 export interface DraftOutcome {
+    /** The prefilled GitHub issue, once every step is complete and the whole form passes the checks. */
     readonly issue: IssueResult
     readonly kept: KeptMeasureResult
 }

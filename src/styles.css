@@ -421,9 +421,6 @@ input.short {
   font-size: 16px;
   margin: 0 0 8px;
 }
-.button.wide {
-  width: 100%;
-}
 
 .table-wrap {
   overflow-x: auto;

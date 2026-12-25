@@ -13,9 +13,8 @@ import {
     frameViews,
     headTurned,
     onBack,
-    onHeadPointing,
+    onMiddle,
     onNo,
-    onStart,
     onYes,
     pullAt,
     putOn,
@@ -128,7 +127,7 @@ describe('runMeasure', () => {
 
         await runMeasure(environmentWith(lying), byHead, lyingListener)
 
-        for (let frame = 0; frame < 30; frame += 1) lying.frame(onStart)
+        for (let frame = 0; frame < 30; frame += 1) lying.frame(onMiddle)
         expect(lastUpdate(lyingListener)?.stage).toBe('ready')
 
         const session = new FakeSession()
@@ -190,7 +189,7 @@ describe('runMeasure', () => {
         // A pull pointing away from Start starts nothing.
         pullAt(session, identity)
         expect(lastUpdate(listener)?.stage).toBe('ready')
-        pullAt(session, onStart)
+        pullAt(session, onMiddle)
         expect(lastUpdate(listener)?.stage).toBe('asking')
 
         // Yes every time confirms each edge at what the headset draws, a few answers per edge.
@@ -235,7 +234,7 @@ describe('runMeasure', () => {
         // Before the questions both eyes see the dot and the message.
         expect(environment.viewport).toHaveBeenCalledWith(1000, 0, 1000, 1000)
         session.frame(headTurned(0, -5))
-        pullAt(session, onStart)
+        pullAt(session, onMiddle)
         environment.viewport.mockClear()
         session.frame(identity)
         expect(environment.viewport).not.toHaveBeenCalledWith(1000, 0, 1000, 1000)
@@ -253,7 +252,7 @@ describe('runMeasure', () => {
         expect(lastUpdate(listener)).toMatchObject({ stage: 'ready', mode: 'controller', noPressArrived: true })
         expect(environment.textPicture).toHaveBeenCalledWith(headsetText['no-press'])
 
-        for (let frame = 0; frame < 10; frame += 1) session.frame(onHeadPointing)
+        for (let frame = 0; frame < 10; frame += 1) session.frame(onMiddle)
         expect(lastUpdate(listener)).toMatchObject({ stage: 'asking', mode: 'head', noPressArrived: false })
         answerByHead(session, onYes)
         answerAll(() => {

@@ -7,7 +7,7 @@ GitHub issues processed by a GitHub Action. No server, ever.
 
 Node version in `.nvmrc` (`nvm use`).
 
-- `npm run check`: lint (warnings fail), typecheck, unit tests with coverage thresholds, build.
+- `npm run check`: lint (warnings fail; ESLint, then knip for files, exports and dependencies nothing uses), typecheck, unit tests with coverage thresholds, build.
 - `npm run dev` / `npm run preview` (preview serves the built site with its CSP).
 - `npm run messages`: compiles `messages/*.json` (ICU MessageFormat, one file per language) into
   `src/i18n/generated/` after a message changes; a unit test fails while the committed output is stale.

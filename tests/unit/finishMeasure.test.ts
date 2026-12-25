@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { renderIssueBody } from '../../src/lib/issueForm'
-import { emptyDraft, finishDraft, furthestStep, issueOf, keptFinishedMeasure, keptMeasureOf, valuesOf, type MeasureDraft } from '../../src/lib/measureDraft'
+import {
+    draftOutcome,
+    emptyDraft,
+    finishDraft,
+    furthestStep,
+    keptFinishedMeasure,
+    keptMeasureOf,
+    valuesOf,
+    type MeasureDraft,
+} from '../../src/lib/measureDraft'
 import { measureLink, parseMeasureInput, parseMeasureText, encodeMeasureText } from '../../src/lib/measureFile'
 import {
     answerProbe,
@@ -71,7 +80,7 @@ describe('Finish your measure', () => {
     ] as const)('publishes %s through an issue the Action accepts as it was measured', (_, shape, choice) => {
         const measure = measured(shape, choice)
         const draft = answered(measure)
-        const issue = issueOf(draft)
+        const issue = draftOutcome(draft).issue
 
         if (!issue.ok) throw new Error(issue.error)
         expect(issue.url).toContain('tool=atlas')
@@ -111,7 +120,7 @@ describe('Finish your measure', () => {
         expect(kept.measures).toEqual(measure.measures)
         expect(parseMeasureInput(measureLink(kept, 'https://example.org/'))).toEqual({ ok: true, submission: kept })
         // Publishing still needs both.
-        expect(issueOf(finishDraft(measure)).ok).toBe(false)
+        expect(draftOutcome(finishDraft(measure)).issue.ok).toBe(false)
 
         const given = keptFinishedMeasure({
             ...finishDraft(measure),
@@ -143,6 +152,6 @@ describe('Finish your measure', () => {
     })
 
     it('publishes nothing before the questions are answered', () => {
-        expect(issueOf(finishDraft(measured(straightHeadset, 'principal')))).toEqual({ ok: false, error: 'incomplete' })
+        expect(draftOutcome(finishDraft(measured(straightHeadset, 'principal'))).issue).toEqual({ ok: false, error: 'incomplete' })
     })
 })

@@ -184,12 +184,11 @@ export function headTurned(yaw: number, pitch: number): Quaternion {
 export const onYes = headTurned(targetLayout.sideways, -targetLayout.below)
 export const onNo = headTurned(-targetLayout.sideways, -targetLayout.below)
 export const onBack = headTurned(0, -targetLayout.backBelow)
-/** Where the head points to look at the offer of head pointing, or at Start, placed while facing straight ahead. */
 /** Where the head points to look at the next background, or at the box keeping it still. */
 export const onBackground = headTurned(-targetLayout.sideways, -targetLayout.backBelow)
 export const onStill = headTurned(targetLayout.sideways, -targetLayout.backBelow)
-export const onHeadPointing = headTurned(0, -targetLayout.below)
-export const onStart = onHeadPointing
+/** Where the head points to look at the target in the middle: the offer of head pointing, or Start. */
+export const onMiddle = headTurned(0, -targetLayout.below)
 
 type FrameCallback = (time: number, frame: XrFrameLike) => void
 
@@ -331,7 +330,7 @@ export function putOn(session: FakeSession): void {
 export function readyByHead(session: FakeSession): void {
     putOn(session)
 
-    for (let frame = 0; frame < 10; frame += 1) session.frame(onStart)
+    for (let frame = 0; frame < 10; frame += 1) session.frame(onMiddle)
 }
 
 /** Answers with the head: held on a target until its ring fills, then back to the dot. */
@@ -356,5 +355,5 @@ export function pullAt(session: FakeSession, ray: Quaternion): void {
 /** Starts with the controller: the headset put on, then a trigger pull pointing at Start. */
 export function readyByController(session: FakeSession): void {
     putOn(session)
-    pullAt(session, onStart)
+    pullAt(session, onMiddle)
 }

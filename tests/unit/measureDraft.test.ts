@@ -8,7 +8,6 @@ import {
     finishSteps,
     furthestStep,
     headsetChoiceOfVrhpLink,
-    issueOf,
     keptMeasureOf,
     lastStep,
     savedDraft,
@@ -225,11 +224,11 @@ describe('furthestStep', () => {
     })
 })
 
-describe('issueOf', () => {
+describe('the issue of draftOutcome', () => {
     const fieldsOfUrl = (url: string): ReadonlyMap<string, string> => new Map(new URL(url).searchParams)
 
     it('refuses an incomplete form', () => {
-        expect(issueOf(draftWith({ tool: 'vrhp', vrhpLink: vrhpShareLink() }))).toEqual({ ok: false, error: 'incomplete' })
+        expect(draftOutcome(draftWith({ tool: 'vrhp', vrhpLink: vrhpShareLink() })).issue).toEqual({ ok: false, error: 'incomplete' })
     })
 
     it('opens an issue the Action accepts for a VR Headset Picker link', () => {
@@ -242,7 +241,7 @@ describe('issueOf', () => {
             facialInterface: 'stock',
             note: 'first line\nsecond line',
         })
-        const issue = issueOf(draft)
+        const issue = draftOutcome(draft).issue
 
         if (!issue.ok) throw new Error(issue.error)
         const parameters = fieldsOfUrl(issue.url)
@@ -257,7 +256,7 @@ describe('issueOf', () => {
     })
 
     it('opens an issue for a WIMFOV read-only link that the Action reads', () => {
-        const issue = issueOf(completeDraft({ tool: 'wimfov', wimfovLink: wimfovResultLink(wimfovResultId) }))
+        const issue = draftOutcome(completeDraft({ tool: 'wimfov', wimfovLink: wimfovResultLink(wimfovResultId) })).issue
 
         if (!issue.ok) throw new Error(issue.error)
         expect(issue.fields.measure).toBe('')
@@ -266,13 +265,13 @@ describe('issueOf', () => {
     })
 
     it('sends pasted WIMFOV points in WIMFOV’s own layout', () => {
-        const issue = issueOf(completeDraft({ tool: 'wimfov', wimfovInput: 'points', wimfovPoints: wimfovPoints }))
+        const issue = draftOutcome(completeDraft({ tool: 'wimfov', wimfovInput: 'points', wimfovPoints: wimfovPoints })).issue
 
         expect(issue.ok && issue.fields.measure).toBe(wimfovPoints)
     })
 
     it('sends TestHMD angles as typed, with a headset the catalog lacks', () => {
-        const issue = issueOf(
+        const issue = draftOutcome(
             completeDraft({
                 tool: 'testhmd',
                 testHmdHorizontal: '102.5',
@@ -281,7 +280,7 @@ describe('issueOf', () => {
                 headset: 'other',
                 otherHeadsetName: ' Boba 3 ',
             }),
-        )
+        ).issue
 
         if (!issue.ok) throw new Error(issue.error)
         expect(issue.fields.measure).toBe('{"horizontal":102.5,"vertical":96}')
@@ -291,9 +290,9 @@ describe('issueOf', () => {
 
     it('refuses a form too long for a GitHub link', () => {
         const wide = '€'.repeat(200)
-        const issue = issueOf(
+        const issue = draftOutcome(
             completeDraft({ tool: 'wimfov', wimfovInput: 'points', wimfovPoints, tuningDetails: wide, facialInterface: wide, note: '€'.repeat(500) }),
-        )
+        ).issue
 
         expect(issue).toEqual({ ok: false, error: 'url-too-long' })
     })
@@ -320,7 +319,7 @@ describe('keptMeasureOf', () => {
 })
 
 describe('draftOutcome', () => {
-    it('gives the same issue and kept measure as issueOf and keptMeasureOf', () => {
+    it('gives the same kept measure as keptMeasureOf', () => {
         const drafts = [
             emptyDraft(),
             completeDraft({ tool: 'testhmd', testHmdHorizontal: '102.5', testHmdVertical: '96' }),
@@ -328,7 +327,7 @@ describe('draftOutcome', () => {
         ]
 
         for (const draft of drafts) {
-            expect(draftOutcome(draft)).toEqual({ issue: issueOf(draft), kept: keptMeasureOf(draft) })
+            expect(draftOutcome(draft).kept).toEqual(keptMeasureOf(draft))
         }
     })
 })
@@ -342,7 +341,7 @@ describe('savedDraft', () => {
         expect(vrhpPrefill(draft)).toBeNull()
         expect(furthestStep(draft)).toBe(lastStep)
         expect(keptMeasureOf(draft)).toEqual({ ok: true, submission: atlasSubmission })
-        expect(issueOf(draft).ok).toBe(true)
+        expect(draftOutcome(draft).issue.ok).toBe(true)
     })
 
     it('stops at the first answer a saved measure leaves out', () => {
@@ -355,7 +354,7 @@ describe('savedDraft', () => {
 
     it('sends each tool’s values in its own form', () => {
         const fieldsOf = (submission: Parameters<typeof savedDraft>[0]) => {
-            const issue = issueOf(savedDraft(submission))
+            const issue = draftOutcome(savedDraft(submission)).issue
 
             if (!issue.ok) throw new Error(issue.error)
             return issue.fields
