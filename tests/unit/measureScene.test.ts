@@ -47,6 +47,20 @@ describe('the dot and the line', () => {
         expect(Math.min(...heights(border))).toBeLessThan(Math.min(...heights(line)))
     })
 
+    it.each(['left', 'up', 'down-right'] as const)('keeps the border thin toward the dot, looking %s, so it is hardly seen before the line', (direction) => {
+        const scene = new MeasureScene()
+
+        scene.showProbe({ eye: 'left', direction, angle: 50 })
+        const outward = headDirection(degreesOf(turnOf(direction)), 90)
+        const angles = cornersOf(scene.line).map(({ position }) => degreesOf(Math.atan2(dot(position, outward), dot(position, straightAhead))))
+        // Measured at the line's ends, a few thousandths of a degree off its middle.
+        const [border, white] = [angles.slice(0, 6), angles.slice(6)]
+
+        expect(Math.min(...white)).toBeCloseTo(50 - sceneLook.lineThickness / 2, 1)
+        expect(Math.min(...white) - Math.min(...border)).toBeCloseTo(sceneLook.lineInnerBorder, 1)
+        expect(Math.max(...border) - Math.max(...white)).toBeCloseTo(sceneLook.lineBorder, 1)
+    })
+
     it('draws a straight line across its direction, centred on it at the probed angle', () => {
         const scene = new MeasureScene()
 

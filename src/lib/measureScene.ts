@@ -20,7 +20,8 @@
  * ahead, which is the angle stored; its ends lie slightly further out.
  *
  * Everything has a black border or backing, so it stands out over the brightest scene and looks
- * the same as without one on black.
+ * the same as without one on black. The line's border is thinnest toward the dot: over a scene,
+ * that side of it comes into view before the line does, and must not pass for it.
  */
 
 import type { AnswerTarget, TargetAction } from './answerTargets.ts'
@@ -44,6 +45,8 @@ export const sceneLook = {
     pointerRingThickness: 0.25,
     /** The black border around the line, and around the dot, the pointer and the targets, in degrees. */
     lineBorder: 0.6,
+    /** The line's border on the side facing the dot: well under the half degree an edge is found to. */
+    lineInnerBorder: 0.15,
     border: 0.25,
     /** Around each target, its ring sits at the target's own radius. */
     ringThickness: 0.6,
@@ -199,19 +202,27 @@ export function lineHalfLength(angle: number): number {
     return Math.max(shareHalf, sceneLook.minimumLineHalfLength)
 }
 
-/** The line across the probed direction, `border` degrees larger on every side, as one quad: a great circle looks straight in every view. */
-function line(mesh: Mesh, probe: Probe, border: number, colour: Colour): void {
+interface LineBorder {
+    /** On the side facing straight ahead, in degrees. */
+    readonly inner: number
+    /** On the far side and at both ends, in degrees. */
+    readonly outer: number
+}
+
+/** The line across the probed direction, larger by its border, as one quad: a great circle looks straight in every view. */
+function line(mesh: Mesh, probe: Probe, border: LineBorder, colour: Colour): void {
     const turn = degreesOf(turnOf(probe.direction))
     const centre = headDirection(turn, probe.angle)
-    // Along the line: the way the turn grows. Radial: across the line, toward or away from straight ahead.
+    // Along the line: the way the turn grows. Inward: across the line, toward straight ahead.
     const along = headDirection(turn + 90, 90)
-    const radial = cross(along, centre)
-    const halfLength = radians(lineHalfLength(probe.angle) + border)
-    const halfThickness = Math.tan(radians(sceneLook.lineThickness / 2 + border))
+    const inward = cross(along, centre)
+    const halfLength = radians(lineHalfLength(probe.angle) + border.outer)
+    const reach = (width: number): number => Math.tan(radians(sceneLook.lineThickness / 2 + width))
+    const [near, far] = [reach(border.inner), -reach(border.outer)]
     const end = (side: number, across: number): Vector3 =>
-        normalized(added(scaled(centre, Math.cos(halfLength)), scaled(along, side * Math.sin(halfLength)), scaled(radial, across * halfThickness)))
+        normalized(added(scaled(centre, Math.cos(halfLength)), scaled(along, side * Math.sin(halfLength)), scaled(inward, across)))
 
-    quad(mesh, end(-1, -1), end(-1, 1), end(1, 1), end(1, -1), colour)
+    quad(mesh, end(-1, far), end(-1, near), end(1, near), end(1, far), colour)
 }
 
 type Strokes = readonly (readonly [PlanePoint, PlanePoint])[]
@@ -434,8 +445,8 @@ export class MeasureScene {
         this.line.begin()
 
         if (probe !== null) {
-            line(this.line, probe, sceneLook.lineBorder, colours.border)
-            line(this.line, probe, 0, colours.line)
+            line(this.line, probe, { inner: sceneLook.lineInnerBorder, outer: sceneLook.lineBorder }, colours.border)
+            line(this.line, probe, { inner: 0, outer: 0 }, colours.line)
         }
         this.line.end()
     }
