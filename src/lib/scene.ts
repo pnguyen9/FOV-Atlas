@@ -3,10 +3,11 @@
  * the angle from straight ahead), so a measured shape cuts a window into the scene with no
  * conversion. Straight edges come out curved, as in a fisheye picture.
  *
- * A scene is either a 3D sketch around the viewer or a 360° photo already turned into the radar's
- * projection by `scripts/reproject-scene.py`. Sketch points are in metres: across to the right,
- * height up, depth straight ahead, with the eyes at the origin. Shapes are listed back to front so
- * later ones paint over earlier ones.
+ * A scene is a 3D sketch around the viewer, or a picture already in the radar's projection: a 360°
+ * photo turned into it by `scripts/reproject-scene.py`, or the view from inside a 3D model, made by
+ * `scripts/prepare-car-scene.py`. Sketch points are in metres: across to the right, height up,
+ * depth straight ahead, with the eyes at the origin. Shapes are listed back to front so later ones
+ * paint over earlier ones.
  */
 
 import { degreesOf } from './degrees.ts'
@@ -43,7 +44,7 @@ export interface SceneShape {
 
 interface SceneBase {
     readonly id: SceneName
-    /** Painted first, and all there is of a photo scene while its image loads. */
+    /** Painted first, and all there is of a photo or model scene while its files load. */
     readonly sky: readonly [top: string, bottom: string]
     readonly ground: string
 }
@@ -63,9 +64,19 @@ export interface PhotoScene extends SceneBase {
     readonly panorama: string
 }
 
-export type Scene = SketchScene | PhotoScene
+export interface ModelScene extends SceneBase {
+    readonly kind: 'model'
+    /** The view from the viewer's place in the radar's projection, as a photo scene's. */
+    readonly photo: string
+    /** The 3D model for the headset, laid out as `modelFile.ts` reads it. */
+    readonly model: string
+    /** The picture its pictured triangles show. */
+    readonly details: string
+}
 
-/** The angle from straight ahead at the edge of a photo scene's disc: straight behind. */
+export type Scene = SketchScene | PhotoScene | ModelScene
+
+/** The angle from straight ahead at the edge of a scene picture's disc: straight behind. */
 export const photoLimitDegrees = 180
 
 /**
@@ -336,7 +347,7 @@ function livingRoom(): Item[] {
     return items
 }
 
-export const sceneNames = ['void', 'room', 'cockpit'] as const
+export const sceneNames = ['void', 'room', 'cockpit', 'car'] as const
 export type SceneName = (typeof sceneNames)[number]
 
 const scenes: ReadonlyMap<SceneName, Scene> = new Map([
@@ -353,6 +364,20 @@ const scenes: ReadonlyMap<SceneName, Scene> = new Map([
             // The reprojected image is shared under the same licence.
             photo: 'scenes/cockpit.webp',
             panorama: 'scenes/cockpit-360.webp',
+        },
+    ],
+    [
+        'car',
+        {
+            kind: 'model',
+            id: 'car',
+            sky: ['#5b8fcb', '#d9e6ef'],
+            ground: '#7f926c',
+            // Made from "Garnet Box Racer" by vinish.dev, https://vinish.dev/free-3d-models/, CC BY 4.0, changed by
+            // `scripts/prepare-car-scene.py`, which holds the same sky and ground colours.
+            photo: 'scenes/car.webp',
+            model: 'scenes/car.bin',
+            details: 'scenes/car-details.webp',
         },
     ],
 ])

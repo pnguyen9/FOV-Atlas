@@ -76,7 +76,7 @@ describe('HowItWorksPage', () => {
 
         expect(toolsPage?.text()).toBe('Read how each tool measures')
         expect(toolsPage?.attributes('target')).toBeUndefined()
-        expect(links.filter((link) => link.attributes('href')?.startsWith('https://')).map((link) => link.attributes('target'))).toEqual(Array(10).fill('_blank'))
+        expect(links.filter((link) => link.attributes('href')?.startsWith('https://')).map((link) => link.attributes('target'))).toEqual(Array(12).fill('_blank'))
     })
 
     it('shows each tool’s name in bold, the withdraw comment as code', () => {

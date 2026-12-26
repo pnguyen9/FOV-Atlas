@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AnswerMode } from '../../src/lib/answerTargets'
-import type { HeadsetScene } from '../../src/lib/headsetScene'
+import type { HeadsetModel, HeadsetScene } from '../../src/lib/headsetScene'
 import { startingBackground, type BackgroundState } from '../../src/lib/measureBackground'
-import type { Quaternion } from '../../src/lib/headFrame'
+import type { Quaternion, Vector3 } from '../../src/lib/headFrame'
 import { createMeasureDrawer, createMessagePictures, type HeadsetText } from '../../src/lib/measureDrawer'
 import { noPressSeconds, startFlow, type FlowState } from '../../src/lib/measureFlow'
 import { MeasureScene, messageCorners, messageSpots, Mesh } from '../../src/lib/measureScene'
 import { measureSteps, startMeasure } from '../../src/lib/measureSession'
 import { readRenderedViews } from '../../src/lib/renderedViews'
+import type { ColouredModel } from '../../src/lib/modelFile'
+import type { SceneName } from '../../src/lib/scene'
 import type { PictureSurface, SceneRenderer, Viewport } from '../../src/lib/sceneRenderer'
 import type { TextPicture, XrLayerLike, XrViewLike } from '../../src/lib/xrSession'
 import { frameViews, headAt, headTurned, readingsOf, straightHeadset, viewportAt, type HeadsetShape, identity } from './xrFixtures'
@@ -60,27 +62,45 @@ function flowIn(mode: AnswerMode): FlowState {
 }
 
 interface Drawn {
-    readonly kind: 'clear' | 'draw' | 'picture'
+    readonly kind: 'draw' | 'model' | 'picture'
     readonly viewport: Viewport | null
     readonly matrix: readonly number[]
     readonly mesh: Mesh | null
     readonly picture: TexImageSource | null
+    readonly model: ColouredModel | null
+    /** Whether shapes hid behind nearer ones when this was drawn. */
+    readonly hiding: boolean
 }
 
 const leftViewport = viewportAt(0, 0, 1000, 1000)
 const rightViewport = viewportAt(1000, 0, 1000, 1000)
 
-const room: HeadsetScene = { sky: new Mesh(), solid: new Mesh(), panorama: () => null }
+const room: HeadsetScene = { sky: new Mesh(), solid: new Mesh(), panorama: () => null, model: () => null }
 const photo: PictureSurface = { picture: {} as TexImageSource, corners: new Float32Array(9), spots: new Float32Array(6) }
-const cockpit: HeadsetScene = { sky: new Mesh(), solid: null, panorama: () => photo }
+const cockpit: HeadsetScene = { sky: new Mesh(), solid: null, panorama: () => photo, model: () => null }
+const partOfModel = (): ColouredModel => ({ positions: new Float32Array(9), colours: new Float32Array(9), triangles: new Uint16Array(3) })
+const carModel: HeadsetModel = {
+    surroundings: partOfModel(),
+    body: partOfModel(),
+    details: { picture: {} as TexImageSource, corners: new Float32Array(9), spots: new Float32Array(6) },
+}
+const car: HeadsetScene = { sky: new Mesh(), solid: null, panorama: () => null, model: () => carModel }
+
+const sceneByName: ReadonlyMap<SceneName, HeadsetScene> = new Map([['cockpit', cockpit], ['car', car]])
 
 function drawing(getViewport: (view: XrViewLike) => Viewport | null | undefined = (view) => (view.eye === 'left' ? leftViewport : rightViewport)) {
     const drawn: Drawn[] = []
     const cleared: number[][] = []
+    let hiding = false
+    const nothing = { mesh: null, picture: null, model: null }
     const renderer: SceneRenderer = {
         clear: (_framebuffer, width, height) => cleared.push([width, height]),
-        draw: (viewport, matrix, mesh) => drawn.push({ kind: 'draw', viewport, matrix: Array.from(matrix), mesh, picture: null }),
-        drawPicture: (viewport, matrix, { picture }) => drawn.push({ kind: 'picture', viewport, matrix: Array.from(matrix), mesh: null, picture }),
+        draw: (viewport, matrix, mesh) => drawn.push({ ...nothing, kind: 'draw', viewport, matrix: Array.from(matrix), mesh, hiding }),
+        drawModel: (viewport, matrix, model) => drawn.push({ ...nothing, kind: 'model', viewport, matrix: Array.from(matrix), model, hiding }),
+        drawPicture: (viewport, matrix, { picture }) => drawn.push({ ...nothing, kind: 'picture', viewport, matrix: Array.from(matrix), picture, hiding }),
+        hideBehind: (on) => {
+            hiding = on
+        },
         dispose: vi.fn(),
     }
     const layer: XrLayerLike = { framebuffer: null, framebufferWidth: 2000, framebufferHeight: 1000, getViewport }
@@ -92,7 +112,7 @@ function drawing(getViewport: (view: XrViewLike) => Viewport | null | undefined 
         pictures.set(name, made)
         return made
     }
-    const draw = createMeasureDrawer(renderer, layer, scene, pictureOf, (name) => (name === 'cockpit' ? cockpit : room))
+    const draw = createMeasureDrawer(renderer, layer, scene, pictureOf, (name) => sceneByName.get(name) ?? room)
 
     return { draw, drawn, cleared, scene, pictureOf }
 }
@@ -138,7 +158,14 @@ describe('createMeasureDrawer', () => {
 
     it('shows no message for a message the browser cannot draw', () => {
         const drawn: string[] = []
-        const renderer: SceneRenderer = { clear: vi.fn(), draw: vi.fn(), drawPicture: () => drawn.push('picture'), dispose: vi.fn() }
+        const renderer: SceneRenderer = {
+            clear: vi.fn(),
+            draw: vi.fn(),
+            drawModel: vi.fn(),
+            drawPicture: () => drawn.push('picture'),
+            hideBehind: vi.fn(),
+            dispose: vi.fn(),
+        }
         const layer: XrLayerLike = { framebuffer: null, framebufferWidth: 2000, framebufferHeight: 1000, getViewport: () => leftViewport }
 
         createMeasureDrawer(renderer, layer, new MeasureScene(), () => null, () => room)(flowIn('head'), headAt(identity), viewsOf(identity), [])
@@ -266,6 +293,29 @@ describe('createMeasureDrawer', () => {
             draw(over({ choice: 'cockpit' }), headAt(identity), viewsOf(identity), [])
             expect(drawn.filter((entry) => entry.kind === 'picture').map((entry) => entry.picture)).toEqual([photo.picture, photo.picture])
             expect(drawn.some((entry) => entry.mesh === cockpit.sky)).toBe(false)
+        })
+
+        it('hides parts of a model behind nearer ones, over its surroundings and under the line and all else', () => {
+            const { draw, drawn, scene } = drawing()
+
+            draw({ ...over({ choice: 'car' }), stage: 'asking' }, headAt(identity), viewsOf(identity), [identity])
+            const left = drawn.filter((entry) => entry.viewport === leftViewport)
+
+            expect(left.map((entry) => entry.mesh ?? entry.model ?? entry.picture)).toEqual([
+                car.sky, carModel.surroundings, carModel.body, carModel.details.picture, scene.line, scene.dot, scene.room, scene.fill, scene.pointer,
+            ])
+            expect(left.filter((entry) => entry.hiding).map((entry) => entry.model ?? entry.picture)).toEqual([carModel.body, carModel.details.picture])
+        })
+
+        it('moves a model against the head, as a sketch', () => {
+            const bodyMatrix = (place: Vector3): readonly number[] => {
+                const { draw, drawn } = drawing()
+
+                draw(over({ choice: 'car' }), headAt(identity, place), frameViews(straightHeadset, identity, place), [])
+                return drawn.find((entry) => entry.model === carModel.body)?.matrix ?? []
+            }
+
+            expect(bodyMatrix({ right: 0.2, up: 0, back: 0 })).not.toEqual(bodyMatrix({ right: 0, up: 0, back: 0 }))
         })
 
         it('keeps the scene in the room as the head turns and moves, and with the head when still', () => {

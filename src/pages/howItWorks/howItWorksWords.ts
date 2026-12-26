@@ -15,7 +15,9 @@ const sites = {
     ...toolSites,
     githubSignup: githubSignupUrl,
     cockpitPhoto: 'https://commons.wikimedia.org/wiki/File:Eesti_Lennundusmuuseum._H%C3%A4vitaja_F-4C_Phantom_II_kabiin.jpg',
+    carModel: 'https://vinish.dev/free-3d-models/premium-track-racers',
     ccBySa: 'https://creativecommons.org/licenses/by-sa/4.0/',
+    ccBy: 'https://creativecommons.org/licenses/by/4.0/',
 } as const
 
 export interface HowItWorksWords {
@@ -25,7 +27,7 @@ export interface HowItWorksWords {
     readonly numbers: Readonly<Record<'horizontal' | 'vertical' | 'overlap' | 'eyeSize', StyledMessage>>
     readonly rendered: Readonly<Record<'atlas' | 'vrhp' | 'others', StyledMessage>>
     readonly publishingAccount: StyledMessage
-    readonly credits: Readonly<Record<'vrhp' | 'wimfov' | 'cockpit' | 'hmdq', StyledMessage>>
+    readonly credits: Readonly<Record<'vrhp' | 'wimfov' | 'cockpit' | 'car' | 'hmdq', StyledMessage>>
 }
 
 export function howItWorksWords(words: HowItWorksMessages): HowItWorksWords {
@@ -67,6 +69,10 @@ export function howItWorksWords(words: HowItWorksMessages): HowItWorksWords {
             cockpit: styledMessage(credits.cockpit, {
                 photo: link(credits.photoLink, sites.cockpitPhoto),
                 licence: link(credits.licenceLink, sites.ccBySa),
+            }),
+            car: styledMessage(credits.car, {
+                model: link(credits.modelLink, sites.carModel),
+                licence: link(credits.carLicenceLink, sites.ccBy),
             }),
             hmdq: styledMessage(credits.hmdq, { hmdq }),
         },

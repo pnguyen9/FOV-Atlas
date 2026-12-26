@@ -9,6 +9,13 @@
 import type { DomPosition, DomQuaternion } from './headFrame.ts'
 import type { Viewport } from './sceneRenderer.ts'
 
+/**
+ * The distances between which the headset draws, in metres. The nearer one lets a wearer lean
+ * close to a steering wheel or a pillar; far enough from zero to still tell apart surfaces a
+ * fraction of a millimetre away from each other at arm's length.
+ */
+const drawnDepths = { depthNear: 0.05, depthFar: 1000 } as const
+
 export interface XrTransformLike {
     readonly position: DomPosition
     readonly orientation: DomQuaternion
@@ -46,7 +53,7 @@ export interface XrSessionLike {
     readonly visibilityState: string
     readonly inputSources: Iterable<XrInputSourceLike>
     requestReferenceSpace(type: 'local'): Promise<XrReferenceSpaceLike>
-    updateRenderState(state: { readonly baseLayer: XrLayerLike }): void
+    updateRenderState(state: { readonly baseLayer: XrLayerLike; readonly depthNear: number; readonly depthFar: number }): void
     requestAnimationFrame(callback: (time: number, frame: XrFrameLike) => void): number
     end(): Promise<void>
     addEventListener(type: 'end' | 'visibilitymaskchange' | 'select', listener: (event: unknown) => void): void
@@ -66,12 +73,14 @@ export interface TextPicture {
 export interface MeasureEnvironment {
     readonly xr: XrSystemLike
     readonly gl: WebGLRenderingContext
-    /** A layer drawing on `gl` for `session`. */
+    /** A layer drawing on `gl` for `session`, able to hide what lies behind something nearer. */
     createLayer(session: XrSessionLike): XrLayerLike
     /** A picture of these lines of text, to show in the headset, or null when the browser can't make one. */
     textPicture(lines: readonly string[]): TextPicture | null
     /** A picture of the site by its path under `public/`, ready to draw, or null when it can't be had. */
     picture(path: string): Promise<TexImageSource | null>
+    /** A file of the site by its path under `public/`, or null when it can't be had. */
+    file(path: string): Promise<ArrayBuffer | null>
 }
 
 export type SessionOpening =
@@ -99,7 +108,7 @@ export async function openSession(environment: MeasureEnvironment, granted: (ses
     try {
         const layer = environment.createLayer(session)
 
-        session.updateRenderState({ baseLayer: layer })
+        session.updateRenderState({ baseLayer: layer, ...drawnDepths })
         const space = await session.requestReferenceSpace('local')
 
         return { ok: true, session, layer, space }

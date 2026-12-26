@@ -1,7 +1,7 @@
 /**
  * The "what you see" scenes as the headset draws them: a sketch as coloured triangles in metres
- * around the viewer, seen from each eye's own place, and a 360° photo laid on a sphere so far away
- * that only turning the head changes the view.
+ * around the viewer, seen from each eye's own place, a 3D model as read from its file, and a 360°
+ * photo laid on a sphere so far away that only turning the head changes the view.
  *
  * A sketch's shapes keep their order, back to front, which holds while the head stays near the
  * point the scene is placed around.
@@ -10,7 +10,8 @@
 import { radians } from './degrees.ts'
 import { added, cross, dot, lengthOf, normalized, scaled, yawPitchDirection, type Vector3 } from './headFrame.ts'
 import { Mesh, type Colour } from './measureScene.ts'
-import { sceneOf, type Item, type Point3, type SceneName, type SketchScene } from './scene.ts'
+import { parseModel, type SceneModel } from './modelFile.ts'
+import { sceneNames, sceneOf, type Item, type ModelScene, type PhotoScene, type Point3, type Scene, type SceneName, type SketchScene } from './scene.ts'
 import type { PictureSurface } from './sceneRenderer.ts'
 
 /** How wide a stroke of one unit looks, in degrees, seen from the scene's middle. */
@@ -177,44 +178,79 @@ export function panoramaSurface(picture: TexImageSource, points: readonly Sphere
     }
 }
 
+/** A 3D model with the picture its pictured triangles show. */
+export interface HeadsetModel extends Pick<SceneModel, 'surroundings' | 'body'> {
+    readonly details: PictureSurface
+}
+
 /** What to draw for one scene. */
 export interface HeadsetScene {
-    /** Directions, drawn first; all there is of a photo scene until its photo has loaded. */
+    /** Directions, drawn first; all there is of a photo or model scene until its files have loaded. */
     readonly sky: Mesh
-    /** Places in metres around the scene's middle, or null for a photo scene. */
+    /** Places in metres around the scene's middle, or null for a scene that isn't a sketch. */
     readonly solid: Mesh | null
     /** Directions, or null without a photo, or before it has loaded. */
     readonly panorama: () => PictureSurface | null
+    /** Places in metres around the scene's middle, or null without a model, or before it has loaded. */
+    readonly model: () => HeadsetModel | null
 }
 
-/** Loads a picture of the site by its path under `public/`, or gives null when it can't be had. */
-export type LoadPicture = (path: string) => Promise<TexImageSource | null>
+/** Loads the site's files by their path under `public/`, giving null for one that can't be had. */
+export interface SceneFiles {
+    picture(path: string): Promise<TexImageSource | null>
+    file(path: string): Promise<ArrayBuffer | null>
+}
+
+async function loadedPanorama(files: SceneFiles, scene: PhotoScene, points: readonly SpherePoint[]): Promise<PictureSurface | null> {
+    const picture = await files.picture(scene.panorama)
+
+    return picture === null ? null : panoramaSurface(picture, points)
+}
+
+/** The model with its picture, or null when either can't be had or the model isn't valid. */
+async function loadedModel(files: SceneFiles, scene: ModelScene): Promise<HeadsetModel | null> {
+    const [file, picture] = await Promise.all([files.file(scene.model), files.picture(scene.details)])
+
+    if (file === null || picture === null) return null
+    const model = parseModel(file)
+
+    return model === null ? null : { surroundings: model.surroundings, body: model.body, details: { picture, ...model.pictured, shrinks: true } }
+}
 
 /**
- * Each scene's drawing, made the first time it is asked for and kept. The photo starts loading
- * with the first scene shown, whichever it is, so it is usually there by the time its turn comes.
+ * Each scene's drawing, made the first time it is asked for and kept. The photo, then the 3D
+ * model, start loading with the first scene shown, whichever it is, so they are usually there by
+ * the time their turn comes. One follows the other, so that their work never falls in one frame.
  */
-export function createHeadsetScenes(loadPicture: LoadPicture): (name: SceneName) => HeadsetScene {
+export function createHeadsetScenes(files: SceneFiles): (name: SceneName) => HeadsetScene {
     const made = new Map<SceneName, HeadsetScene>()
+    const panoramas = new Map<SceneName, PictureSurface>()
+    const models = new Map<SceneName, HeadsetModel>()
     let sphere: readonly SpherePoint[] | null = null
-    let panorama: PictureSurface | null = null
     let loading = false
     const sharedSphere = (): readonly SpherePoint[] => (sphere ??= spherePoints())
-    const startLoading = (): void => {
-        const cockpit = sceneOf('cockpit')
+    const load = async (scene: Scene): Promise<void> => {
+        if (scene.kind === 'photo') {
+            const panorama = await loadedPanorama(files, scene, sharedSphere())
 
-        if (loading || cockpit.kind !== 'photo') return
-        loading = true
-        loadPicture(cockpit.panorama).then(
-            (picture) => {
-                panorama = picture === null ? null : panoramaSurface(picture, sharedSphere())
-            },
-            () => undefined,
-        )
+            if (panorama !== null) panoramas.set(scene.id, panorama)
+        }
+
+        if (scene.kind === 'model') {
+            const model = await loadedModel(files, scene)
+
+            if (model !== null) models.set(scene.id, model)
+        }
+    }
+    const loadAll = async (): Promise<void> => {
+        for (const name of sceneNames) await load(sceneOf(name)).catch(() => undefined)
     }
 
     return (name) => {
-        startLoading()
+        if (!loading) {
+            loading = true
+            void loadAll()
+        }
         const kept = made.get(name)
 
         if (kept !== undefined) return kept
@@ -222,7 +258,8 @@ export function createHeadsetScenes(loadPicture: LoadPicture): (name: SceneName)
         const drawn: HeadsetScene = {
             sky: skyMesh(scene, sharedSphere()),
             solid: scene.kind === 'sketch' ? solidMesh(scene) : null,
-            panorama: () => (scene.kind === 'photo' ? panorama : null),
+            panorama: () => panoramas.get(name) ?? null,
+            model: () => models.get(name) ?? null,
         }
 
         made.set(name, drawn)

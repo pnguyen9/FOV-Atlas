@@ -86,4 +86,7 @@ describe('scenes', () => {
         expect(sceneShapes(room, scale).some((shape) => shape.fill !== 'none' && shape.stroke === '#fafafa')).toBe(true)
         expect(sceneOf('cockpit')).toMatchObject({ kind: 'photo', id: 'cockpit', photo: 'scenes/cockpit.webp' })
     })
+    it('shows the car as a view of its 3D model', () => {
+        expect(sceneOf('car')).toMatchObject({ kind: 'model', id: 'car', photo: 'scenes/car.webp', model: 'scenes/car.bin' })
+    })
 })

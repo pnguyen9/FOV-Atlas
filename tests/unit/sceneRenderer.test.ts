@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { headDirection, straightAhead, upward } from '../../src/lib/headFrame'
 import { clipMatrix, createSceneRenderer, placeMatrix, sceneDistance, type PictureSurface } from '../../src/lib/sceneRenderer'
 import { Mesh, messageCorners, messageSpots } from '../../src/lib/measureScene'
+import type { ColouredModel } from '../../src/lib/modelFile'
 import { fakeGl, projectionOf, viewportAt, identity, yawRotation } from './xrFixtures'
 
 /** Where a head-frame direction lands on the view, in normalized device coordinates. */
@@ -142,29 +143,75 @@ describe('createSceneRenderer', () => {
         expect(texImage2D).toHaveBeenCalledTimes(2)
     })
 
+    it('makes smaller copies only of a picture that asks for them', () => {
+        const { gl, calls } = fakeGl()
+        const renderer = createSceneRenderer(gl)
+
+        if (renderer === null) throw new Error('no renderer')
+        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), surfaceWith({} as TexImageSource))
+        expect(calls).not.toContain('generateMipmap')
+        renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), { ...surfaceWith({} as TexImageSource), shrinks: true })
+        expect(calls).toContain('generateMipmap')
+    })
+
+    const model: ColouredModel = { positions: new Float32Array(9), colours: new Float32Array(9), triangles: new Uint16Array([0, 1, 2]) }
+
+    it('draws a model by its corner numbers, uploading it once', () => {
+        const { gl, bufferData, drawElements } = fakeGl()
+        const renderer = createSceneRenderer(gl)
+
+        if (renderer === null) throw new Error('no renderer')
+        renderer.drawModel(viewportAt(0, 0, 10, 10), new Float32Array(16), model)
+        renderer.drawModel(viewportAt(10, 0, 10, 10), new Float32Array(16), model)
+        expect(bufferData).toHaveBeenCalledTimes(3)
+        expect(bufferData).toHaveBeenLastCalledWith(gl.ELEMENT_ARRAY_BUFFER, model.triangles, gl.STATIC_DRAW)
+        expect(drawElements).toHaveBeenCalledTimes(2)
+        expect(drawElements).toHaveBeenLastCalledWith(gl.TRIANGLES, 3, gl.UNSIGNED_SHORT, 0)
+    })
+
+    it('starts without hiding anything, and hides only while asked to', () => {
+        const { gl, enable, disable } = fakeGl()
+        const renderer = createSceneRenderer(gl)
+
+        if (renderer === null) throw new Error('no renderer')
+        expect(disable).toHaveBeenCalledWith(gl.DEPTH_TEST)
+        expect(enable).not.toHaveBeenCalled()
+        renderer.hideBehind(true)
+        expect(enable).toHaveBeenLastCalledWith(gl.DEPTH_TEST)
+        disable.mockClear()
+        renderer.hideBehind(false)
+        expect(disable).toHaveBeenLastCalledWith(gl.DEPTH_TEST)
+    })
+
     it('releases its programs, buffers and picture when disposed, then draws nothing', () => {
-        const { gl, deleted, drawArrays, viewport } = fakeGl()
+        const { gl, deleted, drawArrays, drawElements, enable, viewport } = fakeGl()
         const renderer = createSceneRenderer(gl)
 
         if (renderer === null) throw new Error('no renderer')
         renderer.draw(viewportAt(0, 0, 10, 10), new Float32Array(16), triangleMesh())
         renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), surfaceWith({} as TexImageSource))
+        renderer.drawModel(viewportAt(0, 0, 10, 10), new Float32Array(16), model)
         const shaders = deleted.length
 
         renderer.dispose()
         const names = deleted.slice(shaders).map((resource) => (resource as { name: string }).name)
 
         expect(names.filter((name) => name === 'createProgram')).toHaveLength(2)
-        expect(names.filter((name) => name === 'createBuffer')).toHaveLength(4)
+        expect(names.filter((name) => name === 'createBuffer')).toHaveLength(7)
         expect(names).toContain('createTexture')
         renderer.dispose()
         expect(deleted.length).toBe(shaders + names.length)
         drawArrays.mockClear()
+        drawElements.mockClear()
         viewport.mockClear()
         renderer.clear(null, 10, 10)
         renderer.draw(viewportAt(0, 0, 10, 10), new Float32Array(16), triangleMesh())
         renderer.drawPicture(viewportAt(0, 0, 10, 10), new Float32Array(16), surfaceWith({} as TexImageSource))
+        renderer.drawModel(viewportAt(0, 0, 10, 10), new Float32Array(16), model)
+        renderer.hideBehind(true)
         expect(drawArrays).not.toHaveBeenCalled()
+        expect(drawElements).not.toHaveBeenCalled()
+        expect(enable).not.toHaveBeenCalled()
         expect(viewport).not.toHaveBeenCalled()
     })
 

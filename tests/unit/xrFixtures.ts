@@ -134,6 +134,9 @@ export function fakeGl(overrides: Record<string, unknown> = {}) {
     }
     const viewport = vi.fn(record('viewport'))
     const drawArrays = vi.fn(record('drawArrays'))
+    const drawElements = vi.fn(record('drawElements'))
+    const enable = vi.fn(record('enable'))
+    const disable = vi.fn(record('disable'))
     const bufferData = vi.fn(record('bufferData'))
     const texImage2D = vi.fn(record('texImage2D'))
     const listed: Record<string, unknown> = {
@@ -142,6 +145,9 @@ export function fakeGl(overrides: Record<string, unknown> = {}) {
         COMPILE_STATUS: 3,
         LINK_STATUS: 4,
         ARRAY_BUFFER: 5,
+        ELEMENT_ARRAY_BUFFER: 6,
+        DEPTH_TEST: 7,
+        UNSIGNED_SHORT: 8,
         TRIANGLES: 11,
         createShader: created('createShader'),
         getShaderParameter: record('getShaderParameter', true),
@@ -157,6 +163,9 @@ export function fakeGl(overrides: Record<string, unknown> = {}) {
         deleteTexture: remove('deleteTexture'),
         viewport,
         drawArrays,
+        drawElements,
+        enable,
+        disable,
         bufferData,
         texImage2D,
         ...overrides,
@@ -172,7 +181,7 @@ export function fakeGl(overrides: Record<string, unknown> = {}) {
         },
     })
 
-    return { gl: gl as unknown as WebGLRenderingContext, calls, deleted, viewport, drawArrays, bufferData, texImage2D }
+    return { gl: gl as unknown as WebGLRenderingContext, calls, deleted, viewport, drawArrays, drawElements, enable, disable, bufferData, texImage2D }
 }
 
 export function headTurned(yaw: number, pitch: number): Quaternion {
@@ -213,7 +222,7 @@ export class FakeSession implements XrSessionLike {
     requestReferenceSpace(): Promise<object> {
         return Promise.resolve({})
     }
-    updateRenderState(state: { readonly baseLayer: XrLayerLike }): void {
+    updateRenderState(state: Parameters<XrSessionLike['updateRenderState']>[0]): void {
         this.renderState = state
     }
     requestAnimationFrame(callback: FrameCallback): number {
@@ -314,6 +323,7 @@ export function environmentWith(session: FakeSession, overrides: Partial<XrSyste
         createLayer: (): XrLayerLike => layer,
         textPicture,
         picture: vi.fn((): Promise<TexImageSource | null> => Promise.resolve(null)),
+        file: vi.fn((): Promise<ArrayBuffer | null> => Promise.resolve(null)),
         fake,
         viewport: fake.viewport,
         drawArrays: fake.drawArrays,

@@ -1,11 +1,14 @@
 /**
  * Draws the measure's scene with plain WebGL, which keeps the page free of any 3D library: one
  * shader pair colours triangles, another lays a picture (a message, a 360° photo) on them.
+ * Shapes paint over whatever was drawn before them, but for a 3D model's, which `hideBehind` sorts
+ * by distance.
  * Everything it creates on the GL context is released by `dispose`, also when it fails to start.
  */
 
 import type { Quaternion, Vector3 } from './headFrame.ts'
 import type { Mesh } from './measureScene.ts'
+import type { ColouredModel } from './modelFile.ts'
 
 /** How far away the scene is drawn, in metres: well inside any headset's depth range, far enough to look at ease. */
 export const sceneDistance = 10
@@ -122,6 +125,8 @@ export interface PictureSurface {
     readonly corners: Float32Array
     /** Where each corner takes the picture from: across and down it, 0 to 1. */
     readonly spots: Float32Array
+    /** Keeps smaller copies of the picture, so its details don't flicker when seen small. Both its sides must be powers of two. */
+    readonly shrinks?: boolean
 }
 
 export interface Viewport {
@@ -135,7 +140,14 @@ export interface SceneRenderer {
     /** Clears the whole layer to black, so an eye without anything drawn sees nothing. */
     clear(framebuffer: WebGLFramebuffer | null, width: number, height: number): void
     draw(viewport: Viewport, matrix: Float32Array, mesh: Mesh): void
+    /** Draws a model, which must not change: what is uploaded is kept by the model itself. */
+    drawModel(viewport: Viewport, matrix: Float32Array, model: ColouredModel): void
     drawPicture(viewport: Viewport, matrix: Float32Array, surface: PictureSurface): void
+    /**
+     * Until turned off again, a shape hides behind those nearer the eye drawn since it was turned on.
+     * Shapes drawn while it is off neither hide nor are hidden, so they always end up on top.
+     */
+    hideBehind(on: boolean): void
     /** Releases everything made on the context; the renderer draws nothing afterward. */
     dispose(): void
 }
@@ -150,6 +162,12 @@ interface MeshBuffers {
     readonly positions: WebGLBuffer
     readonly colours: WebGLBuffer
     version: number
+}
+
+interface ModelBuffers {
+    readonly positions: WebGLBuffer
+    readonly colours: WebGLBuffer
+    readonly triangles: WebGLBuffer
 }
 
 interface SurfaceBuffers {
@@ -227,17 +245,33 @@ export function createSceneRenderer(gl: WebGLRenderingContext): SceneRenderer | 
         return buffer
     }
     const meshBuffers = new Map<Mesh, MeshBuffers>()
+    const modelBuffers = new Map<ColouredModel, ModelBuffers>()
     const surfaceBuffers = new Map<PictureSurface, SurfaceBuffers>()
     let disposed = false
 
-    const upload = (buffer: WebGLBuffer, values: Float32Array): void => {
+    const upload = (buffer: WebGLBuffer, values: Float32Array, usage: number = gl.DYNAMIC_DRAW): void => {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-        gl.bufferData(gl.ARRAY_BUFFER, values, gl.DYNAMIC_DRAW)
+        gl.bufferData(gl.ARRAY_BUFFER, values, usage)
     }
     const attribute = (buffer: WebGLBuffer, location: number, size: number): void => {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
         gl.enableVertexAttribArray(location)
         gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0)
+    }
+
+    /** The model's buffers, uploaded the first time it is drawn. */
+    const buffersOf = (model: ColouredModel): ModelBuffers => {
+        const held = modelBuffers.get(model)
+
+        if (held !== undefined) return held
+        const made = { positions: createdBuffer(), colours: createdBuffer(), triangles: createdBuffer() }
+
+        modelBuffers.set(model, made)
+        upload(made.positions, model.positions, gl.STATIC_DRAW)
+        upload(made.colours, model.colours, gl.STATIC_DRAW)
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, made.triangles)
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, model.triangles, gl.STATIC_DRAW)
+        return made
     }
 
     /** The surface's texture, bound, and its buffers, uploaded the first time it is drawn. */
@@ -257,14 +291,16 @@ export function createSceneRenderer(gl: WebGLRenderingContext): SceneRenderer | 
         gl.bindTexture(gl.TEXTURE_2D, made.texture)
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, surface.shrinks === true ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, surface.picture)
+
+        if (surface.shrinks === true) gl.generateMipmap(gl.TEXTURE_2D)
         upload(made.corners, surface.corners)
         upload(made.spots, surface.spots)
         return made
     }
 
-    // The scene is drawn back to front with nothing hidden, so depth and face tests stay off.
+    // All but a model is drawn back to front with nothing hidden, so the depth test starts off. Faces are never tested.
     gl.disable(gl.DEPTH_TEST)
     gl.disable(gl.CULL_FACE)
     let usedProgram: WebGLProgram | null = null
@@ -309,6 +345,22 @@ export function createSceneRenderer(gl: WebGLRenderingContext): SceneRenderer | 
             attribute(held.colours, colourAt, 3)
             gl.drawArrays(gl.TRIANGLES, 0, mesh.count)
         },
+        drawModel(viewport, matrix, model) {
+            if (disposed) return
+            use(colourProgram, viewport, matrix)
+            const held = buffersOf(model)
+
+            attribute(held.positions, positionAt, 3)
+            attribute(held.colours, colourAt, 3)
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, held.triangles)
+            gl.drawElements(gl.TRIANGLES, model.triangles.length, gl.UNSIGNED_SHORT, 0)
+        },
+        hideBehind(on) {
+            if (disposed) return
+
+            if (on) gl.enable(gl.DEPTH_TEST)
+            else gl.disable(gl.DEPTH_TEST)
+        },
         drawPicture(viewport, matrix, surface) {
             if (disposed) return
             use(pictureProgram, viewport, matrix)
@@ -323,6 +375,7 @@ export function createSceneRenderer(gl: WebGLRenderingContext): SceneRenderer | 
             if (disposed) return
             disposed = true
             meshBuffers.clear()
+            modelBuffers.clear()
             surfaceBuffers.clear()
             release()
         },

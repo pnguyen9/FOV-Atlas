@@ -11,6 +11,7 @@ export const radar: Messages['radar'] = {
         void: "Grid void",
         room: "Living room",
         cockpit: "Cockpit",
+        car: "Sports car",
     },
     directionNames: {
         up: "Up",
@@ -60,7 +61,7 @@ export const radar: Messages['radar'] = {
     renderedNotesIntro: "The outlines show the rendered field of view around each eye's picture:",
     unitWarning: (parameters) => "Headsets of this model differ by up to " + String(parameters.degrees),
     noteWithWarning: (parameters) => String(parameters.note) + ". " + String(parameters.warning) + ".",
-    sceneNote: (parameters) => "The scene as you'd see it through " + String(parameters.through) + " (" + String(parameters.eyes) + "), " + select(parameters.gaze, [["fixed", "with your eyes fixed on the centre"], ["free", "looking around toward each edge"], ["mixed", "from measures taken both with the eyes fixed on the centre and while looking around"]], "") + ": the clear part is what you'd see, the dimmed part is cut off. Each ring is 10° further out, so the picture bends like a fisheye photo. The cockpit is a real 360° photo; the living room and the grid void are sketches.",
+    sceneNote: (parameters) => "The scene as you'd see it through " + String(parameters.through) + " (" + String(parameters.eyes) + "), " + select(parameters.gaze, [["fixed", "with your eyes fixed on the centre"], ["free", "looking around toward each edge"], ["mixed", "from measures taken both with the eyes fixed on the centre and while looking around"]], "") + ": the clear part is what you'd see, the dimmed part is cut off. Each ring is 10° further out, so the picture bends like a fisheye photo. The cockpit is a real 360° photo. The sports car is a 3D model of an invented car, not a real racing car; its mirrors show a painted road. The living room and the grid void are sketches.",
     eyeWords: {
         union: "what either eye sees",
         together: "both eyes together",

@@ -105,10 +105,21 @@ function createSceneDrawer(renderer: SceneRenderer): (viewport: Viewport, view: 
         if (panorama === null) renderer.draw(viewport, directionMatrix, scene.sky)
         else renderer.drawPicture(viewport, directionMatrix, panorama)
 
-        if (scene.solid === null) return
+        const model = scene.model()
+
+        if (scene.solid === null && model === null) return
         const eye = rotate(conjugate(frame.orientation), added(vectorOf(view.transform.position), scaled(frame.position, -1)))
 
-        renderer.draw(viewport, placeMatrix(view.projectionMatrix, orientation, eye, solidMatrix), scene.solid)
+        placeMatrix(view.projectionMatrix, orientation, eye, solidMatrix)
+
+        if (scene.solid !== null) renderer.draw(viewport, solidMatrix, scene.solid)
+
+        if (model === null) return
+        renderer.drawModel(viewport, solidMatrix, model.surroundings)
+        renderer.hideBehind(true)
+        renderer.drawModel(viewport, solidMatrix, model.body)
+        renderer.drawPicture(viewport, solidMatrix, model.details)
+        renderer.hideBehind(false)
     }
 }
 

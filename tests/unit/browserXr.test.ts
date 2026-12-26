@@ -14,6 +14,7 @@ interface WindowParts {
     /** The image element its document makes, in place of a canvas. */
     readonly image?: object
     readonly createImageBitmap?: XrWindow['createImageBitmap']
+    readonly fetch?: XrWindow['fetch']
 }
 
 /** A window whose navigator holds `xr` and whose documents make canvases drawing through `context2d`. */
@@ -23,6 +24,7 @@ function fakeWindow(parts: WindowParts = {}): XrWindow {
         ...(parts.XRWebGLLayer === undefined ? {} : { XRWebGLLayer: parts.XRWebGLLayer }),
         document: { createElement: (() => parts.image ?? canvasWith(parts.context2d ?? null).canvas) as unknown as XrWindow['document']['createElement'] },
         createImageBitmap: parts.createImageBitmap ?? vi.fn(),
+        fetch: parts.fetch ?? vi.fn(),
     }
 }
 
@@ -49,7 +51,7 @@ describe('browserXr', () => {
         const session = {}
 
         expect(environment?.createLayer(session as never)).toBeInstanceOf(FakeLayer)
-        expect(FakeLayer).toHaveBeenCalledWith(session, gl)
+        expect(FakeLayer).toHaveBeenCalledWith(session, gl, { depth: true })
     })
 
     it('finds nothing without a layer to draw into or a WebGL context', () => {
@@ -96,6 +98,26 @@ describe('browserXr', () => {
             const { environment } = environmentLoading(() => Promise.reject(new Error('missing')), vi.fn())
 
             expect(await environment?.picture('scenes/one.webp')).toBeNull()
+        })
+    })
+
+    describe('a file of the site', () => {
+        const environmentFetching = (fetch: XrWindow['fetch']) =>
+            browserMeasureEnvironment(fakeWindow({ xr: {}, XRWebGLLayer: vi.fn(), fetch }), canvasWith({}).canvas, '/base/')
+
+        it('is loaded from where the site is served', async () => {
+            const fetch = vi.fn(() => Promise.resolve(new Response(new Uint8Array([1, 2, 3]))))
+            const file = await environmentFetching(fetch)?.file('scenes/one.bin')
+
+            expect(fetch).toHaveBeenCalledWith('/base/scenes/one.bin')
+            expect(new Uint8Array(file ?? new ArrayBuffer(0))).toEqual(new Uint8Array([1, 2, 3]))
+        })
+
+        it.each<[string, XrWindow['fetch']]>([
+            ['is missing', () => Promise.resolve(new Response('Not found', { status: 404 }))],
+            ['cannot be loaded', () => Promise.reject(new Error('offline'))],
+        ])('is null when it %s', async (_, fetch) => {
+            expect(await environmentFetching(fetch)?.file('scenes/one.bin')).toBeNull()
         })
     })
 })

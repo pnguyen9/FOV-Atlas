@@ -6,7 +6,7 @@
 
 import type { MeasureEnvironment, TextPicture, XrLayerLike, XrSessionLike, XrSystemLike } from '../lib/xrSession.ts'
 
-type LayerConstructor = new (session: XrSessionLike, gl: WebGLRenderingContext) => XrLayerLike
+type LayerConstructor = new (session: XrSessionLike, gl: WebGLRenderingContext, options: { readonly depth: boolean }) => XrLayerLike
 
 /** The parts of the browser's window this module uses. */
 export interface XrWindow {
@@ -18,6 +18,7 @@ export interface XrWindow {
         createElement(tagName: 'img'): HTMLImageElement
     }
     createImageBitmap(image: ImageBitmapSource, options?: ImageBitmapOptions): Promise<ImageBitmap>
+    fetch(address: string): Promise<Response>
 }
 
 export function browserXr(currentWindow: XrWindow): XrSystemLike | undefined {
@@ -66,6 +67,17 @@ async function loadedPicture(currentWindow: XrWindow, address: string, largestSi
     }
 }
 
+/** The file at `address`, or null when it can't be had. */
+async function loadedFile(currentWindow: XrWindow, address: string): Promise<ArrayBuffer | null> {
+    try {
+        const response = await currentWindow.fetch(address)
+
+        return response.ok ? await response.arrayBuffer() : null
+    } catch {
+        return null
+    }
+}
+
 /**
  * WebXR and a WebGL context on `canvas` made for it, or null when the browser offers either not.
  * `baseUrl` is where the site is served from, which its pictures' addresses start with.
@@ -81,8 +93,9 @@ export function browserMeasureEnvironment(currentWindow: XrWindow, canvas: HTMLC
     return {
         xr,
         gl,
-        createLayer: (session) => new Layer(session, gl),
+        createLayer: (session) => new Layer(session, gl, { depth: true }),
         textPicture: (lines) => textPicture(currentWindow, lines),
         picture: (path) => loadedPicture(currentWindow, `${baseUrl}${path}`, Number(gl.getParameter(gl.MAX_TEXTURE_SIZE))),
+        file: (path) => loadedFile(currentWindow, `${baseUrl}${path}`),
     }
 }

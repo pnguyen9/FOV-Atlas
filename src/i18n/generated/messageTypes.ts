@@ -453,6 +453,7 @@ export interface Messages {
             readonly void: string
             readonly room: string
             readonly cockpit: string
+            readonly car: string
         }
         /** A direction's name at the start of a dot's label. */
         readonly directionNames: {
@@ -1134,6 +1135,12 @@ export interface Messages {
             readonly photoLink: string
             /** The licence's own name, never translated. */
             readonly licenceLink: string
+            /** {model} is the link worded by credits.modelLink, to the model on its author's site; {licence} the link worded by credits.carLicenceLink. */
+            readonly car: (parameters: { readonly model: string | number; readonly licence: string | number }) => string
+            /** The model's own name, never translated. */
+            readonly modelLink: string
+            /** The licence's own name, never translated. */
+            readonly carLicenceLink: string
             readonly names: string
             /** {hmdq} is the link worded by howItWorks.hmdq. */
             readonly hmdq: (parameters: { readonly hmdq: string | number }) => string

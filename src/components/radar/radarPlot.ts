@@ -117,7 +117,7 @@ export const litClassOf = (lit: string | null, key: string): { lit: boolean; fad
     faded: lit !== null && lit !== key,
 })
 
-/** A sketch scene's shapes on this scale; a photo scene, or none, has none. */
+/** A sketch scene's shapes on this scale; a scene shown as a picture, or none, has none. */
 export function sketchShapesOf(sceneName: SceneView['scene'], scale: RadialScale): readonly SceneShape[] {
     if (sceneName === null) return []
     const scene = sceneOf(sceneName)
@@ -153,7 +153,7 @@ export function sceneLayerOf({ view, scale, sketchShapes, baseUrl }: SceneLayerS
     const outside = `M${String(-plotRadius)},${String(-plotRadius)}h${String(2 * plotRadius)}v${String(2 * plotRadius)}h${String(-2 * plotRadius)}Z`
 
     return {
-        photo: scene.kind === 'photo' ? { href: `${baseUrl}${scene.photo}`, radius: scale(photoLimitDegrees) } : null,
+        photo: scene.kind === 'sketch' ? null : { href: `${baseUrl}${scene.photo}`, radius: scale(photoLimitDegrees) },
         shapes: sketchShapes,
         sky: scene.sky,
         ground: scene.ground,

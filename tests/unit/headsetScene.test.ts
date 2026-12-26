@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { angleBetween, normalized, straightAhead, upward, type Vector3 } from '../../src/lib/headFrame'
-import { colourOf, createHeadsetScenes, panoramaSurface, type LoadPicture } from '../../src/lib/headsetScene'
+import { colourOf, createHeadsetScenes, panoramaSurface, type SceneFiles } from '../../src/lib/headsetScene'
 import type { Mesh } from '../../src/lib/measureScene'
-import { sceneNames, sceneOf } from '../../src/lib/scene'
+import { modelBytes } from './modelFixture'
+import { sceneNames } from '../../src/lib/scene'
 
 const pointAt = (values: Float32Array, corner: number): Vector3 => ({
     right: values.at(corner * 3) ?? Number.NaN,
@@ -10,7 +11,12 @@ const pointAt = (values: Float32Array, corner: number): Vector3 => ({
     back: values.at(corner * 3 + 2) ?? Number.NaN,
 })
 const pointsOf = (mesh: Mesh): Vector3[] => Array.from({ length: mesh.count }, (_, corner) => pointAt(mesh.positions, corner))
-const noPicture: LoadPicture = () => Promise.resolve(null)
+const filesWith = (parts: Partial<SceneFiles> = {}): SceneFiles => ({ picture: () => Promise.resolve(null), file: () => Promise.resolve(null), ...parts })
+const noFiles = filesWith()
+/** Long enough for every load of a stand-in to have settled. */
+const loaded = (): Promise<unknown> => new Promise((resolve) => {
+    setTimeout(resolve, 0)
+})
 const photo = {} as TexImageSource
 
 describe('colourOf', () => {
@@ -21,7 +27,7 @@ describe('colourOf', () => {
 
 describe('createHeadsetScenes', () => {
     it.each(sceneNames)('draws %s all around the viewer, every corner a real place', (name) => {
-        const { sky, solid } = createHeadsetScenes(noPicture)(name)
+        const { sky, solid } = createHeadsetScenes(noFiles)(name)
         const places = [...pointsOf(sky), ...(solid === null ? [] : pointsOf(solid))]
 
         expect(places.length % 3).toBe(0)
@@ -33,7 +39,7 @@ describe('createHeadsetScenes', () => {
     })
 
     it.each(['void', 'room'] as const)('puts %s both ahead of the viewer and behind', (name) => {
-        const solid = createHeadsetScenes(noPicture)(name).solid
+        const solid = createHeadsetScenes(noFiles)(name).solid
 
         if (solid === null) throw new Error('no sketch')
         const depths = pointsOf(solid).map((place) => -place.back)
@@ -43,7 +49,7 @@ describe('createHeadsetScenes', () => {
     })
 
     it('leads no shape in front of the viewer to a corner level with them', () => {
-        const solid = createHeadsetScenes(noPicture)('room').solid
+        const solid = createHeadsetScenes(noFiles)('room').solid
 
         if (solid === null) throw new Error('no sketch')
         const places = pointsOf(solid)
@@ -55,7 +61,7 @@ describe('createHeadsetScenes', () => {
     })
 
     it('draws the grid’s lines equally wide to the eye, near and far', () => {
-        const solid = createHeadsetScenes(noPicture)('void').solid
+        const solid = createHeadsetScenes(noFiles)('void').solid
 
         if (solid === null) throw new Error('no sketch')
         const floorOnly = (corner: number): boolean => corner % 3 === 0 && pointAt(solid.colours, corner).back > 0.5
@@ -69,36 +75,62 @@ describe('createHeadsetScenes', () => {
     })
 
     it('makes each scene once', () => {
-        const sceneNamed = createHeadsetScenes(noPicture)
+        const sceneNamed = createHeadsetScenes(noFiles)
 
         expect(sceneNamed('room')).toBe(sceneNamed('room'))
     })
 
-    it('loads the photo once, from the first scene shown, and gives it to the cockpit alone', async () => {
-        const loadPicture = vi.fn<LoadPicture>(() => Promise.resolve(photo))
-        const sceneNamed = createHeadsetScenes(loadPicture)
-        const cockpit = sceneOf('cockpit')
+    it('loads each file once, from the first scene shown, and gives each to its own scene alone', async () => {
+        const picture = vi.fn<SceneFiles['picture']>(() => Promise.resolve(photo))
+        const file = vi.fn<SceneFiles['file']>(() => Promise.resolve(modelBytes()))
+        const sceneNamed = createHeadsetScenes(filesWith({ picture, file }))
 
         expect(sceneNamed('void').panorama()).toBeNull()
         expect(sceneNamed('cockpit').panorama()).toBeNull()
-        await Promise.resolve()
-        expect(loadPicture.mock.calls).toEqual([[cockpit.kind === 'photo' ? cockpit.panorama : '']])
+        expect(sceneNamed('car').model()).toBeNull()
+        expect(file).not.toHaveBeenCalled()
+        await loaded()
+        expect(picture.mock.calls).toEqual([['scenes/cockpit-360.webp'], ['scenes/car-details.webp']])
+        expect(file.mock.calls).toEqual([['scenes/car.bin']])
         expect(sceneNamed('cockpit').panorama()?.picture).toBe(photo)
         expect(sceneNamed('cockpit').panorama()).toBe(sceneNamed('cockpit').panorama())
+        expect(sceneNamed('cockpit').model()).toBeNull()
+        expect(sceneNamed('car').model()?.details.picture).toBe(photo)
+        expect(sceneNamed('car').model()).toBe(sceneNamed('car').model())
+        expect(sceneNamed('car').panorama()).toBeNull()
         expect(sceneNamed('void').panorama()).toBeNull()
+        expect(sceneNamed('void').model()).toBeNull()
     })
 
-    it.each<[string, LoadPicture]>([
-        ['cannot be had', noPicture],
-        ['fails to load', () => Promise.reject(new Error('offline'))],
-    ])('keeps the plain sky when the photo %s', async (_, loadPicture) => {
-        const cockpit = createHeadsetScenes(loadPicture)('cockpit')
+    const failing = () => Promise.reject(new Error('offline'))
 
-        await new Promise((resolve) => {
-            setTimeout(resolve, 0)
+    it.each<[string, SceneFiles['picture']]>([
+        ['cannot be had', () => Promise.resolve(null)],
+        ['fails to load', failing],
+    ])('keeps the plain sky when the photo %s, and still loads the model', async (_, picture) => {
+        const sceneNamed = createHeadsetScenes({
+            picture: (path) => (path.includes('cockpit') ? picture(path) : Promise.resolve(photo)),
+            file: () => Promise.resolve(modelBytes()),
         })
-        expect(cockpit.panorama()).toBeNull()
-        expect(cockpit.sky.count).toBeGreaterThan(0)
+
+        sceneNamed('cockpit')
+        await loaded()
+        expect(sceneNamed('cockpit').panorama()).toBeNull()
+        expect(sceneNamed('cockpit').sky.count).toBeGreaterThan(0)
+        expect(sceneNamed('car').model()).not.toBeNull()
+    })
+
+    it.each<[string, Partial<SceneFiles>]>([
+        ['its model cannot be had', { picture: () => Promise.resolve(photo) }],
+        ['its model fails to load', { picture: () => Promise.resolve(photo), file: failing }],
+        ['its model is not valid', { picture: () => Promise.resolve(photo), file: () => Promise.resolve(new ArrayBuffer(8)) }],
+        ['its picture cannot be had', { file: () => Promise.resolve(modelBytes()) }],
+    ])('keeps the plain sky around the car when %s', async (_, parts) => {
+        const car = createHeadsetScenes(filesWith(parts))('car')
+
+        await loaded()
+        expect(car.model()).toBeNull()
+        expect(car.sky.count).toBeGreaterThan(0)
     })
 })
 

@@ -19,7 +19,7 @@ describe('openSession', () => {
         if (!opening.ok) throw new Error('not opened')
         expect(opening.session).toBe(session)
         expect(opening.space).toBe(space)
-        expect(session.renderState).toEqual({ baseLayer: opening.layer })
+        expect(session.renderState).toEqual({ baseLayer: opening.layer, depthNear: 0.05, depthFar: 1000 })
         expect(session.endCalls).toBe(0)
     })
 

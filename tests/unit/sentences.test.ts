@@ -143,6 +143,8 @@ const cutMessages: readonly (readonly [key: string, parameter: string])[] = [
     ['howItWorks.credits.wimfov', 'tool'],
     ['howItWorks.credits.cockpit', 'photo'],
     ['howItWorks.credits.cockpit', 'licence'],
+    ['howItWorks.credits.car', 'model'],
+    ['howItWorks.credits.car', 'licence'],
     ['howItWorks.credits.hmdq', 'hmdq'],
     ['howToolsMeasure.tools.vrhp.marker', 'tool'],
     ['howToolsMeasure.tools.wimfov.marker', 'tool'],

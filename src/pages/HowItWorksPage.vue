@@ -162,6 +162,9 @@ watch(() => props.section, scrollToSection, { flush: 'post' })
                 <li>
                     <StyledMessage v-bind="styled.credits.cockpit" />
                 </li>
+                <li>
+                    <StyledMessage v-bind="styled.credits.car" />
+                </li>
                 <li>{{ words.credits.names }}</li>
                 <li>
                     <StyledMessage v-bind="styled.credits.hmdq" />

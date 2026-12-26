@@ -51,7 +51,14 @@ comes from an idea by Reddit user Heliosurge. Its cockpit is the 360° photo of 
 at the Estonian Aviation Museum by Lauri Veerde, from Wikimedia Commons, under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); `public/scenes/cockpit.webp` is
 that photo reprojected, `public/scenes/cockpit-360.webp` the same photo scaled down to 8192 × 4096
-for the headset, and both are shared under the same licence.
+for the headset, and both are shared under the same licence. Its sports car, an invented one and
+not a real racing car, is made from
+["Garnet Box Racer"](https://vinish.dev/free-3d-models/premium-track-racers) by vinish.dev, under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was modified by
+`scripts/prepare-car-scene.py`: only what the driver sees is kept, the light is painted on, the
+door mirrors are moved 8 cm so that the driver sees both, two bars behind the seats are left out,
+and pictures in the mirrors and a race track around the car are added. The results,
+`public/scenes/car.bin`, `car-details.webp` and `car.webp`, are shared under the same licence.
 
 I described the problem and gave some technical specifications. The entire coding was done by
 Claude Code, and the whole design and navigation of the site were its suggestions.

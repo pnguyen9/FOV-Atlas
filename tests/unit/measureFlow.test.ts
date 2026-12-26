@@ -203,11 +203,11 @@ describe('the background', () => {
         let state = worn('controller')
         const seen = [state.background.choice]
 
-        for (let pull = 0; pull < 4; pull += 1) {
+        for (let pull = 0; pull < 5; pull += 1) {
             state = frame(state, identity, [onBackground])
             seen.push(state.background.choice)
         }
-        expect(seen).toEqual(['black', 'void', 'room', 'cockpit', 'black'])
+        expect(seen).toEqual(['black', 'void', 'room', 'cockpit', 'car', 'black'])
         expect(state.stage).toBe('ready')
     })
 
@@ -275,7 +275,7 @@ describe('the background', () => {
         expect(answers(over)).toBe(0)
         expect(recordedBackground(over.background)).toBe('black')
         expect(recordedBackground(frame(over, identity, [onYes]).background)).toBe('scene')
-        const backOnBlack = frame(frame(over, identity, [onBackground, onBackground, onBackground]), identity, [onYes])
+        const backOnBlack = frame(frame(over, identity, [onBackground, onBackground, onBackground, onBackground]), identity, [onYes])
 
         expect(backOnBlack.background.choice).toBe('black')
         expect(recordedBackground(backOnBlack.background)).toBe('black')

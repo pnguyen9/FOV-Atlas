@@ -113,8 +113,9 @@ describe('sketchShapesOf', () => {
         expect(sketchShapesOf('room', scale)).toEqual(sceneShapes(sceneOf('room') as SketchScene, scale))
     })
 
-    it('has no shapes for a photo scene, or without a scene', () => {
+    it('has no shapes for a scene shown as a picture, or without a scene', () => {
         expect(sketchShapesOf('cockpit', scale)).toEqual([])
+        expect(sketchShapesOf('car', scale)).toEqual([])
         expect(sketchShapesOf(null, scale)).toEqual([])
     })
 })
@@ -139,10 +140,10 @@ describe('sceneLayerOf', () => {
         })
     })
 
-    it('serves a photo scene from the site’s base, its disc reaching straight behind', () => {
-        const layer = sceneLayerOf({ ...settings, view: { scene: 'cockpit', window, bothEyes: null } })
+    it.each(['cockpit', 'car'] as const)('serves the picture of the %s from the site’s base, its disc reaching straight behind', (name) => {
+        const layer = sceneLayerOf({ ...settings, view: { scene: name, window, bothEyes: null } })
 
-        expect(layer?.photo).toEqual({ href: '/fov/scenes/cockpit.webp', radius: scale(photoLimitDegrees) })
+        expect(layer?.photo).toEqual({ href: `/fov/scenes/${name}.webp`, radius: scale(photoLimitDegrees) })
         expect(layer?.bothEyes).toEqual([])
     })
 
