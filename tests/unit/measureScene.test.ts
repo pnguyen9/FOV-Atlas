@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerTargets, cornerTarget, headPointingTarget, startTarget, targetLayout } from '../../src/lib/answerTargets'
+import { answerTargets, cornerTarget, loneTarget, targetLayout } from '../../src/lib/answerTargets'
 import { degreesOf } from '../../src/lib/degrees'
 import { identity } from './xrFixtures'
 import { angleBetween, cross, dot, headDirection, normalized, straightAhead, upward, type Vector3 } from '../../src/lib/headFrame'
@@ -191,12 +191,12 @@ describe('the targets', () => {
     })
 
     it.each([
-        ['the offer of head pointing', headPointingTarget],
-        ['Start', startTarget],
-    ])('draws %s with its own symbol', (_, target) => {
+        ['the offer of head pointing', 'head-pointing'],
+        ['Start', 'start'],
+    ] as const)('draws %s with its own symbol', (_, action) => {
         const scene = new MeasureScene()
 
-        scene.placeTargets([target(identity)])
+        scene.placeTargets([loneTarget(action, 0)])
         expect(scene.room.count).toBeGreaterThan(0)
     })
 })

@@ -88,7 +88,14 @@ const car: HeadsetScene = { sky: new Mesh(), solid: null, panorama: () => null, 
 
 const sceneByName: ReadonlyMap<SceneName, HeadsetScene> = new Map([['cockpit', cockpit], ['car', car]])
 
-function drawing(getViewport: (view: XrViewLike) => Viewport | null | undefined = (view) => (view.eye === 'left' ? leftViewport : rightViewport)) {
+interface DrawingParts {
+    readonly getViewport?: (view: XrViewLike) => Viewport | null | undefined
+    readonly pictureOf?: (name: string) => PictureSurface | null
+}
+
+const eyeViewport = (view: XrViewLike): Viewport => (view.eye === 'left' ? leftViewport : rightViewport)
+
+function drawing({ getViewport = eyeViewport, pictureOf: givenPictureOf }: DrawingParts = {}) {
     const drawn: Drawn[] = []
     const cleared: number[][] = []
     let hiding = false
@@ -112,7 +119,7 @@ function drawing(getViewport: (view: XrViewLike) => Viewport | null | undefined 
         pictures.set(name, made)
         return made
     }
-    const draw = createMeasureDrawer(renderer, layer, scene, pictureOf, (name) => sceneByName.get(name) ?? room)
+    const draw = createMeasureDrawer(renderer, layer, scene, givenPictureOf ?? pictureOf, (name) => sceneByName.get(name) ?? room)
 
     return { draw, drawn, cleared, scene, pictureOf }
 }
@@ -157,19 +164,10 @@ describe('createMeasureDrawer', () => {
     })
 
     it('shows no message for a message the browser cannot draw', () => {
-        const drawn: string[] = []
-        const renderer: SceneRenderer = {
-            clear: vi.fn(),
-            draw: vi.fn(),
-            drawModel: vi.fn(),
-            drawPicture: () => drawn.push('picture'),
-            hideBehind: vi.fn(),
-            dispose: vi.fn(),
-        }
-        const layer: XrLayerLike = { framebuffer: null, framebufferWidth: 2000, framebufferHeight: 1000, getViewport: () => leftViewport }
+        const { draw, drawn } = drawing({ pictureOf: () => null })
 
-        createMeasureDrawer(renderer, layer, new MeasureScene(), () => null, () => room)(flowIn('head'), headAt(identity), viewsOf(identity), [])
-        expect(drawn).toEqual([])
+        draw(flowIn('head'), headAt(identity), viewsOf(identity), [])
+        expect(drawn.some((entry) => entry.kind === 'picture')).toBe(false)
     })
 
     it('shows the line only to the eye being measured once asking, the rest to both, with no message', () => {
@@ -197,7 +195,7 @@ describe('createMeasureDrawer', () => {
         ['null', null],
         ['undefined', undefined],
     ])('skips a view whose viewport is %s', (_, missing) => {
-        const { draw, drawn, cleared } = drawing((view) => (view.eye === 'left' ? missing : rightViewport))
+        const { draw, drawn, cleared } = drawing({ getViewport: (view) => (view.eye === 'left' ? missing : rightViewport) })
 
         draw(flowIn('head'), headAt(identity), viewsOf(identity), [])
         expect(cleared).toHaveLength(1)

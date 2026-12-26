@@ -137,7 +137,7 @@ export interface Viewport {
 }
 
 export interface SceneRenderer {
-    /** Clears the whole layer to black, so an eye without anything drawn sees nothing. */
+    /** Clears the whole layer to black, and the distances `hideBehind` compares. */
     clear(framebuffer: WebGLFramebuffer | null, width: number, height: number): void
     draw(viewport: Viewport, matrix: Float32Array, mesh: Mesh): void
     /** Draws a model, which must not change: what is uploaded is kept by the model itself. */

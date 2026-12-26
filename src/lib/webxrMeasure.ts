@@ -153,7 +153,7 @@ export async function runMeasure(
         layer,
         scene,
         createMessagePictures((lines) => environment.textPicture(lines), text),
-        createHeadsetScenes({ picture: (path) => environment.picture(path), file: (path) => environment.file(path) }),
+        createHeadsetScenes(environment),
     )
     const report = createProgressReporter((update) => {
         listener.progress(update)

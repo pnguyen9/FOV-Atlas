@@ -174,7 +174,7 @@ export function createMeasureDrawer(
             clipMatrix(view.projectionMatrix, viewOrientation, roomMatrix)
 
             // Both eyes share all but the line, which only the eye being measured may see.
-            if (probe !== null && view.eye === probe.eye) renderer.draw(viewport, headMatrix, scene.line)
+            if (view.eye === probe?.eye) renderer.draw(viewport, headMatrix, scene.line)
 
             if (!background.bare) renderer.draw(viewport, headMatrix, scene.dot)
             renderer.draw(viewport, roomMatrix, scene.room)

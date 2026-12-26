@@ -40,11 +40,11 @@ export const startingBackground: BackgroundState = {
     answeredOverScene: false,
 }
 
-/** The next background, its scene placed around `anchor`. */
+/** The next background, its scene placed around `anchor`, with the dot and the targets in view. */
 export function nextBackground(state: BackgroundState, anchor: SceneAnchor): BackgroundState {
     const choice = choices.at((choices.indexOf(state.choice) + 1) % choices.length) ?? 'black'
 
-    return { ...state, choice, anchor }
+    return { ...state, choice, anchor, bare: false }
 }
 
 export const stillToggled = (state: BackgroundState): BackgroundState => ({ ...state, still: !state.still })

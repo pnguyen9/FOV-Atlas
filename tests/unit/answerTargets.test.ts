@@ -2,16 +2,15 @@ import { describe, expect, it } from 'vitest'
 import {
     answerTargets,
     facesLevel,
-    followingStartTarget,
-    headPointingTarget,
+    followingFacing,
     isCommand,
+    loneTarget,
     notWorn,
     pointedAction,
     pulledActions,
     restingHold,
     ringFill,
     startLayout,
-    startTarget,
     targetLayout,
     updateHold,
     updateWorn,
@@ -48,7 +47,7 @@ describe('answerTargets', () => {
     })
 
     it('offers head pointing straight below where the wearer faces, away from both answers', () => {
-        const offer = headPointingTarget(headTurned(40, 10))
+        const offer = loneTarget('head-pointing', 40)
 
         expect(pointedAction(headTurned(40, -targetLayout.below), [offer])).toBe('head-pointing')
         expect(pointedAction(headTurned(40, -targetLayout.below), answerTargets(headTurned(40, 10)))).toBeNull()
@@ -119,38 +118,34 @@ describe('isCommand', () => {
     })
 })
 
-describe('startTarget', () => {
+describe('loneTarget', () => {
     it('hangs Start straight below where the wearer faces, apart from where Yes and No will hang', () => {
-        const start = startTarget(headTurned(40, 10))
+        const start = loneTarget('start', 40)
 
         expect(pointedAction(headTurned(40, -targetLayout.below), [start])).toBe('start')
         expect(pointedAction(headTurned(40 + targetLayout.sideways, -targetLayout.below), [start])).toBeNull()
     })
 })
 
-describe('followingStartTarget', () => {
-    it('places Start below where the wearer faces, and keeps it while they face its way', () => {
-        const placed = followingStartTarget(null, headTurned(10, 0))
+describe('followingFacing', () => {
+    it('is the way the wearer faces, and stays while they face its way', () => {
+        const placed = followingFacing(null, headTurned(10, 0))
 
-        expect(placed).toEqual(startTarget(headTurned(10, 0)))
-        expect(followingStartTarget(placed, headTurned(10 + startLayout.followDegrees - 1, -20))).toBe(placed)
-        expect(followingStartTarget(placed, headTurned(10 - startLayout.followDegrees + 1, 0))).toBe(placed)
+        expect(placed).toBeCloseTo(10, 9)
+        expect(followingFacing(placed, headTurned(10 + startLayout.followDegrees - 1, -20))).toBe(placed)
+        expect(followingFacing(placed, headTurned(10 - startLayout.followDegrees + 1, 0))).toBe(placed)
     })
 
     it('follows the wearer once they face well to its side, across the turn from left to right behind them', () => {
-        const placed = followingStartTarget(null, headTurned(170, 0))
+        const placed = followingFacing(null, headTurned(170, 0))
 
-        expect(followingStartTarget(placed, headTurned(-170, 0))).toBe(placed)
-        const followed = followingStartTarget(placed, headTurned(170 - startLayout.followDegrees - 1, 0))
-
-        expect(followed).toEqual(startTarget(headTurned(170 - startLayout.followDegrees - 1, 0)))
+        expect(followingFacing(placed, headTurned(-170, 0))).toBe(placed)
+        expect(followingFacing(placed, headTurned(170 - startLayout.followDegrees - 1, 0))).toBeCloseTo(170 - startLayout.followDegrees - 1, 9)
     })
 
-    it('places or moves nothing while the head looks almost straight up or down', () => {
-        expect(followingStartTarget(null, headTurned(0, 80))).toBeNull()
-        const placed = followingStartTarget(null, identity)
-
-        expect(followingStartTarget(placed, headTurned(90, -80))).toBe(placed)
+    it('stays, or is none, while the head looks almost straight up or down', () => {
+        expect(followingFacing(null, headTurned(0, 80))).toBeNull()
+        expect(followingFacing(12, headTurned(90, -80))).toBe(12)
     })
 })
 

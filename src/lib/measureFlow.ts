@@ -14,15 +14,14 @@
 import {
     answerTargets,
     facesLevel,
-    followingStartTarget,
-    headPointingTarget,
+    followingFacing,
     isCommand,
+    loneTarget,
     notWorn,
     pointedAction,
     pulledActions,
     restingHold,
     ringFill,
-    startTargetToward,
     updateHold,
     updateWorn,
     type AnswerMode,
@@ -32,7 +31,7 @@ import {
     type TargetAction,
     type WornState,
 } from './answerTargets.ts'
-import { yawOf, yawOfDirection, type Pose, type Quaternion } from './headFrame.ts'
+import { yawOf, type Pose, type Quaternion } from './headFrame.ts'
 import {
     afterAnswer,
     backgroundTargets,
@@ -145,8 +144,8 @@ function withTargets(state: FlowState, main: readonly AnswerTarget[]): FlowState
 }
 
 /** Shows the one target the wearer starts from, and the background's around the way it hangs. */
-const withLoneTarget = (state: FlowState, target: AnswerTarget): FlowState =>
-    withTargets({ ...state, facing: yawOfDirection(target.direction) }, [target])
+const withLoneTarget = (state: FlowState, action: 'start' | 'head-pointing', facing: number): FlowState =>
+    withTargets({ ...state, facing }, [loneTarget(action, facing)])
 
 /** The questions start: the targets, and any scene, are placed anew from where the head is and faces. */
 function begin(state: FlowState, head: Pose): FlowState {
@@ -196,20 +195,16 @@ function getReady(state: FlowState, input: FrameInput): FlowState {
     const updated = { ...state, worn: updateWorn(state.worn, orientation), pressArrived, waitedSeconds }
 
     if (noPressArrived(updated)) {
-        const shown = updated.targets.find((target) => target.action === 'head-pointing')
-            ?? (facesLevel(orientation) ? headPointingTarget(orientation) : undefined)
-        const offered = shown === undefined ? updated : withLoneTarget(updated, shown)
+        const isOffered = updated.targets.some((target) => target.action === 'head-pointing')
+        const canPlace = isOffered || facesLevel(orientation)
+        const offered = canPlace ? withLoneTarget(updated, 'head-pointing', isOffered ? updated.facing : yawOf(orientation)) : updated
         const { hold, chosen } = select(offered, input, true)
 
         if (chosen.includes('head-pointing')) return begin({ ...offered, mode: 'head' }, head)
         return withBackground({ ...offered, hold }, chosen, head)
     }
-    // Hidden while the scene is alone in view, Start keeps the place it hung in.
-    const shown = updated.background.bare
-        ? startTargetToward(updated.facing)
-        : (updated.targets.find((target) => target.action === 'start') ?? null)
-    const start = updated.worn.moved ? followingStartTarget(shown, orientation) : null
-    const placed = start === null ? withTargets(updated, []) : withLoneTarget(updated, start)
+    const facing = updated.worn.moved ? followingFacing(updated.targets.length === 0 ? null : updated.facing, orientation) : null
+    const placed = facing === null ? withTargets(updated, []) : withLoneTarget(updated, 'start', facing)
     const { hold, chosen } = select(placed, input, placed.mode === 'head')
 
     if (chosen.includes('start') && facesLevel(orientation)) return begin(placed, head)

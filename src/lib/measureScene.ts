@@ -227,24 +227,11 @@ function line(mesh: Mesh, probe: Probe, border: LineBorder, colour: Colour): voi
 
 type Strokes = readonly (readonly [PlanePoint, PlanePoint])[]
 
-const frameStrokes: Strokes = [
-    [
-        [-1, 0.8],
-        [1, 0.8],
-    ],
-    [
-        [1, 0.8],
-        [1, -0.8],
-    ],
-    [
-        [1, -0.8],
-        [-1, -0.8],
-    ],
-    [
-        [-1, -0.8],
-        [-1, 0.8],
-    ],
-]
+/** The strokes joining the corners in turn, and the last to the first. */
+const outline = (...corners: readonly PlanePoint[]): Strokes =>
+    corners.map((corner, cornerIndex) => [corner, corners.at((cornerIndex + 1) % corners.length) ?? corner])
+
+const frameStrokes = outline([-1, 0.8], [1, 0.8], [1, -0.8], [-1, -0.8])
 
 const symbolStrokes: Readonly<Record<TargetAction, Strokes>> = {
     yes: [
@@ -328,30 +315,7 @@ const symbolStrokes: Readonly<Record<TargetAction, Strokes>> = {
     still: frameStrokes,
     // An eye: only the scene to look at.
     bare: [
-        [
-            [-1, 0],
-            [-0.4, 0.6],
-        ],
-        [
-            [-0.4, 0.6],
-            [0.4, 0.6],
-        ],
-        [
-            [0.4, 0.6],
-            [1, 0],
-        ],
-        [
-            [1, 0],
-            [0.4, -0.6],
-        ],
-        [
-            [0.4, -0.6],
-            [-0.4, -0.6],
-        ],
-        [
-            [-0.4, -0.6],
-            [-1, 0],
-        ],
+        ...outline([-1, 0], [-0.4, 0.6], [0.4, 0.6], [1, 0], [0.4, -0.6], [-0.4, -0.6]),
         [
             [0, 0.15],
             [0, -0.15],

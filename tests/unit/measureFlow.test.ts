@@ -254,6 +254,14 @@ describe('the background', () => {
         expect(shownActions(frame(frame(back, identity, [onStart])))).not.toContain('bare')
     })
 
+    it('shows everything again when another background is picked in the frame that hides the rest', () => {
+        const over = frame(frame(worn('controller'), identity, [onBackground]))
+        const both = frame(over, identity, [onBack, onBackground])
+
+        expect(both.background).toMatchObject({ choice: 'room', bare: false })
+        expect(shownActions(frame(both))).toContain('start')
+    })
+
     it('hides and brings back with the head, the faint target staying put until the wearer faces well away', () => {
         const over = frame(frames(worn('head'), 10, onBackground))
         const held = frames(over, 40, onBack)

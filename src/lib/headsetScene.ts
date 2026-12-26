@@ -13,6 +13,7 @@ import { Mesh, type Colour } from './measureScene.ts'
 import { parseModel, type SceneModel } from './modelFile.ts'
 import { sceneNames, sceneOf, type Item, type ModelScene, type PhotoScene, type Point3, type Scene, type SceneName, type SketchScene } from './scene.ts'
 import type { PictureSurface } from './sceneRenderer.ts'
+import type { MeasureEnvironment } from './xrSession.ts'
 
 /** How wide a stroke of one unit looks, in degrees, seen from the scene's middle. */
 const strokeDegrees = 0.12
@@ -195,11 +196,8 @@ export interface HeadsetScene {
     readonly model: () => HeadsetModel | null
 }
 
-/** Loads the site's files by their path under `public/`, giving null for one that can't be had. */
-export interface SceneFiles {
-    picture(path: string): Promise<TexImageSource | null>
-    file(path: string): Promise<ArrayBuffer | null>
-}
+/** What loads the site's pictures and files. */
+export type SceneFiles = Pick<MeasureEnvironment, 'picture' | 'file'>
 
 async function loadedPanorama(files: SceneFiles, scene: PhotoScene, points: readonly SpherePoint[]): Promise<PictureSurface | null> {
     const picture = await files.picture(scene.panorama)

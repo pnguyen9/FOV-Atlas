@@ -17,7 +17,7 @@
  * faces then, so a headset lying on a desk never starts.
  */
 
-import { angleBetween, pitchOf, rotate, straightAhead, yawOf, yawOfDirection, yawPitchDirection, type Quaternion, type Vector3 } from './headFrame.ts'
+import { angleBetween, pitchOf, rotate, straightAhead, yawOf, yawPitchDirection, type Quaternion, type Vector3 } from './headFrame.ts'
 
 export const answerModes = ['head', 'controller'] as const
 export type AnswerMode = (typeof answerModes)[number]
@@ -60,24 +60,14 @@ export const targetLayout = {
     holdSeconds: 1,
 } as const
 
-/** The Yes, No and Back targets, placed from the head's rotation when ready; only its turn to the side counts. */
-export function answerTargets(readyHead: Quaternion): AnswerTarget[] {
-    const facing = yawOf(readyHead)
-
-    return [
-        { action: 'yes', direction: yawPitchDirection(facing + targetLayout.sideways, -targetLayout.below), radius: targetLayout.radius },
-        { action: 'no', direction: yawPitchDirection(facing - targetLayout.sideways, -targetLayout.below), radius: targetLayout.radius },
-        { action: 'back', direction: yawPitchDirection(facing, -targetLayout.backBelow), radius: targetLayout.backRadius },
-    ]
-}
-
-type CornerAction = 'background' | 'still' | 'bare'
+type CornerAction = 'back' | 'background' | 'still' | 'bare'
 
 /** How far toward the left a corner target hangs, in degrees. */
 function cornerSideways(action: CornerAction): number {
     switch (action) {
         case 'still':
             return targetLayout.sideways
+        case 'back':
         case 'bare':
             return 0
         case 'background':
@@ -86,8 +76,8 @@ function cornerSideways(action: CornerAction): number {
 }
 
 /**
- * The background's targets, level with Back and as small: the next background to the right, the box
- * keeping it still to the left, and the one leaving the scene alone in view in Back's own place.
+ * Back, and the background's targets, level with it and as small: the next background to the right,
+ * the box keeping it still to the left, and the one leaving the scene alone in view in Back's place.
  */
 export const cornerTarget = (action: CornerAction, facing: number): AnswerTarget => ({
     action,
@@ -95,21 +85,23 @@ export const cornerTarget = (action: CornerAction, facing: number): AnswerTarget
     radius: targetLayout.backRadius,
 })
 
-/** A target straight below the way given, in degrees toward the left, between where Yes and No will hang. */
-const belowFacing = (action: TargetAction, facing: number): AnswerTarget => ({
+/** The Yes, No and Back targets, placed from the head's rotation when ready; only its turn to the side counts. */
+export function answerTargets(readyHead: Quaternion): AnswerTarget[] {
+    const facing = yawOf(readyHead)
+
+    return [
+        { action: 'yes', direction: yawPitchDirection(facing + targetLayout.sideways, -targetLayout.below), radius: targetLayout.radius },
+        { action: 'no', direction: yawPitchDirection(facing - targetLayout.sideways, -targetLayout.below), radius: targetLayout.radius },
+        cornerTarget('back', facing),
+    ]
+}
+
+/** Start, or the offer of head pointing: straight below the way given, in degrees toward the left, between where Yes and No will hang. */
+export const loneTarget = (action: 'start' | 'head-pointing', facing: number): AnswerTarget => ({
     action,
     direction: yawPitchDirection(facing, -targetLayout.below),
     radius: targetLayout.radius,
 })
-
-/** The target offering head pointing, straight below where the wearer faces. */
-export const headPointingTarget = (head: Quaternion): AnswerTarget => belowFacing('head-pointing', yawOf(head))
-
-/** The Start target, straight below the way given, in degrees toward the left. */
-export const startTargetToward = (facing: number): AnswerTarget => belowFacing('start', facing)
-
-/** The Start target, straight below where the wearer faces. */
-export const startTarget = (head: Quaternion): AnswerTarget => startTargetToward(yawOf(head))
 
 /** The target pointed at by the head, or by a controller's ray, given by its rotation in the room; if any. */
 export function pointedAction(pointer: Quaternion, targets: readonly AnswerTarget[]): TargetAction | null {
@@ -163,14 +155,15 @@ export const facesLevel = (head: Quaternion): boolean => Math.abs(pitchOf(head))
 const yawGap = (first: number, second: number): number => Math.abs(((((first - second) % 360) + 540) % 360) - 180)
 
 /**
- * The Start target for this frame: `current` while the wearer faces its way, otherwise one placed
- * anew below where they face, or `current` again while the head faces no clear way.
+ * The way the Start target hangs for this frame, in degrees toward the left: `current` while the
+ * wearer faces its way, otherwise the way they face, or `current` again while the head faces no
+ * clear way.
  */
-export function followingStartTarget(current: AnswerTarget | null, head: Quaternion): AnswerTarget | null {
+export function followingFacing(current: number | null, head: Quaternion): number | null {
     if (!facesLevel(head)) return current
+    const facing = yawOf(head)
 
-    if (current !== null && yawGap(yawOf(head), yawOfDirection(current.direction)) <= startLayout.followDegrees) return current
-    return startTarget(head)
+    return current !== null && yawGap(facing, current) <= startLayout.followDegrees ? current : facing
 }
 
 export interface WornState {

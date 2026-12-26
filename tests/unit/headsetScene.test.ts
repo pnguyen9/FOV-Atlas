@@ -1,3 +1,4 @@
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { angleBetween, normalized, straightAhead, upward, type Vector3 } from '../../src/lib/headFrame'
 import { colourOf, createHeadsetScenes, panoramaSurface, type SceneFiles } from '../../src/lib/headsetScene'
@@ -13,10 +14,6 @@ const pointAt = (values: Float32Array, corner: number): Vector3 => ({
 const pointsOf = (mesh: Mesh): Vector3[] => Array.from({ length: mesh.count }, (_, corner) => pointAt(mesh.positions, corner))
 const filesWith = (parts: Partial<SceneFiles> = {}): SceneFiles => ({ picture: () => Promise.resolve(null), file: () => Promise.resolve(null), ...parts })
 const noFiles = filesWith()
-/** Long enough for every load of a stand-in to have settled. */
-const loaded = (): Promise<unknown> => new Promise((resolve) => {
-    setTimeout(resolve, 0)
-})
 const photo = {} as TexImageSource
 
 describe('colourOf', () => {
@@ -89,7 +86,7 @@ describe('createHeadsetScenes', () => {
         expect(sceneNamed('cockpit').panorama()).toBeNull()
         expect(sceneNamed('car').model()).toBeNull()
         expect(file).not.toHaveBeenCalled()
-        await loaded()
+        await flushPromises()
         expect(picture.mock.calls).toEqual([['scenes/cockpit-360.webp'], ['scenes/car-details.webp']])
         expect(file.mock.calls).toEqual([['scenes/car.bin']])
         expect(sceneNamed('cockpit').panorama()?.picture).toBe(photo)
@@ -114,7 +111,7 @@ describe('createHeadsetScenes', () => {
         })
 
         sceneNamed('cockpit')
-        await loaded()
+        await flushPromises()
         expect(sceneNamed('cockpit').panorama()).toBeNull()
         expect(sceneNamed('cockpit').sky.count).toBeGreaterThan(0)
         expect(sceneNamed('car').model()).not.toBeNull()
@@ -128,7 +125,7 @@ describe('createHeadsetScenes', () => {
     ])('keeps the plain sky around the car when %s', async (_, parts) => {
         const car = createHeadsetScenes(filesWith(parts))('car')
 
-        await loaded()
+        await flushPromises()
         expect(car.model()).toBeNull()
         expect(car.sky.count).toBeGreaterThan(0)
     })

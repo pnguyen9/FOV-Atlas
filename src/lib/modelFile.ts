@@ -46,7 +46,7 @@ const largestPosition = 32767
 const largestSpot = 65535
 const largestColour = 255
 
-/** Far above what the script writes; a corner number has 16 bits, so more corners could not be told apart. */
+/** Above what the script writes. A corner number has 16 bits, so more corners than that could not be told apart. */
 export const modelLimits = { corners: 65536, triangles: 200_000, picturedTriangles: 10_000, reach: 2000 } as const
 
 /** A part and where the next one starts. */
