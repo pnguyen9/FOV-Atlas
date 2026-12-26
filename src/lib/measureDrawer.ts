@@ -155,14 +155,17 @@ export function createMeasureDrawer(
         for (const view of views) {
             const viewport = layer.getViewport(view)
 
-            // Before the questions both eyes see the dot; once asking, only the eye being measured.
-            if (viewport === null || viewport === undefined || (probe !== null && view.eye !== probe.eye)) continue
+            if (viewport === null || viewport === undefined) continue
             const viewOrientation = quaternionOf(view.transform.orientation)
             const headMatrix = headMatrixOf(headMatrices, view, relativeOrientation(head.orientation, viewOrientation))
 
             if (behind !== null) drawScene(viewport, view, frame, behind)
             clipMatrix(view.projectionMatrix, viewOrientation, roomMatrix)
-            renderer.draw(viewport, headMatrix, scene.head)
+
+            // Both eyes share all but the line, which only the eye being measured may see.
+            if (probe !== null && view.eye === probe.eye) renderer.draw(viewport, headMatrix, scene.line)
+
+            if (!background.bare) renderer.draw(viewport, headMatrix, scene.dot)
             renderer.draw(viewport, roomMatrix, scene.room)
             renderer.draw(viewport, roomMatrix, scene.fill)
 

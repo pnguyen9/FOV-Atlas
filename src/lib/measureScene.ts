@@ -1,7 +1,7 @@
 /**
- * What the measuring eye sees, as coloured triangles of directions: the still line, the dot to
- * look at, the targets with their rings, and where each controller's ray points. The other eye
- * sees nothing once the questions start.
+ * What the measure shows, as coloured triangles of directions: the still line, the dot to look
+ * at, the targets with their rings, and where each controller's ray points. Only the eye being
+ * measured sees the line; both eyes see the rest.
  *
  * The dot and the line move with the head (head frame), so turning the head toward a target
  * changes nothing about what is being judged. The targets stay where they are in the room (room
@@ -50,6 +50,8 @@ export const sceneLook = {
     /** The symbol's size inside a ring, as a share of the ring's radius. */
     symbolShare: 0.42,
     symbolThickness: 0.5,
+    /** A faint target's backing reaches this share of its radius, just around the symbol. */
+    faintShare: 0.55,
     /** Where a message sits: its centre this many degrees above the dot, this many degrees wide. */
     messageAbove: 14,
     messageWidth: 44,
@@ -69,6 +71,8 @@ const colours = {
     'head-pointing': [0.43, 0.61, 1],
     background: [0.85, 0.85, 0.85],
     still: [0.85, 0.85, 0.85],
+    bare: [0.85, 0.85, 0.85],
+    faint: [0.45, 0.45, 0.45],
     pointer: [1, 0.85, 0.3],
 } as const satisfies Record<string, Colour>
 
@@ -311,6 +315,37 @@ const symbolStrokes: Readonly<Record<TargetAction, Strokes>> = {
     ],
     // An empty box: tick it to keep the scene still.
     still: frameStrokes,
+    // An eye: only the scene to look at.
+    bare: [
+        [
+            [-1, 0],
+            [-0.4, 0.6],
+        ],
+        [
+            [-0.4, 0.6],
+            [0.4, 0.6],
+        ],
+        [
+            [0.4, 0.6],
+            [1, 0],
+        ],
+        [
+            [1, 0],
+            [0.4, -0.6],
+        ],
+        [
+            [0.4, -0.6],
+            [-0.4, -0.6],
+        ],
+        [
+            [-0.4, -0.6],
+            [-1, 0],
+        ],
+        [
+            [0, 0.15],
+            [0, -0.15],
+        ],
+    ],
 }
 const tickStrokes: Strokes = [
     [
@@ -361,8 +396,10 @@ export function messageCorners(aspect: number): Float32Array {
 
 /** The scene's parts, each rebuilt only when what it shows changes. */
 export class MeasureScene {
-    /** The dot and the line, in the head frame. */
-    readonly head = new Mesh()
+    /** The line, in the head frame, for the eye being measured only; empty without a probe. */
+    readonly line = new Mesh()
+    /** The dot, in the head frame. */
+    readonly dot = new Mesh()
     /** The targets, in the room frame. */
     readonly room = new Mesh()
     /** The filled part of a target's ring, in the room frame. */
@@ -375,6 +412,9 @@ export class MeasureScene {
     private targets: readonly AnswerTarget[] = []
 
     constructor() {
+        band(this.dot, headBasis, 0, sceneLook.dotRadius + sceneLook.border, 0, 360, colours.border)
+        band(this.dot, headBasis, 0, sceneLook.dotRadius, 0, 360, colours.dot)
+        this.dot.end()
         band(this.pointer, headBasis, 0, sceneLook.pointerDotRadius + sceneLook.border, 0, 360, colours.border)
         band(this.pointer, headBasis, pointerRing.inner - sceneLook.border, pointerRing.outer + sceneLook.border, 0, 360, colours.border)
         band(this.pointer, headBasis, 0, sceneLook.pointerDotRadius, 0, 360, colours.pointer)
@@ -382,7 +422,7 @@ export class MeasureScene {
         this.pointer.end()
     }
 
-    /** Shows the line at the probe, or the dot alone. */
+    /** Shows the line at the probe, or none. */
     showProbe(probe: Probe | null): void {
         const shown = this.shownProbe
 
@@ -391,15 +431,13 @@ export class MeasureScene {
 
         if (unchanged) return
         this.shownProbe = probe
-        this.head.begin()
+        this.line.begin()
 
         if (probe !== null) {
-            line(this.head, probe, sceneLook.lineBorder, colours.border)
-            line(this.head, probe, 0, colours.line)
+            line(this.line, probe, sceneLook.lineBorder, colours.border)
+            line(this.line, probe, 0, colours.line)
         }
-        band(this.head, headBasis, 0, sceneLook.dotRadius + sceneLook.border, 0, 360, colours.border)
-        band(this.head, headBasis, 0, sceneLook.dotRadius, 0, 360, colours.dot)
-        this.head.end()
+        this.line.end()
     }
 
     /** Hangs the targets in the room, replacing any before. */
@@ -411,13 +449,16 @@ export class MeasureScene {
             const basis = basisAround(target.direction, upward)
             const ring = targetRing(target)
 
-            band(this.room, basis, 0, ring.outer + sceneLook.border, 0, 360, colours.border)
-            band(this.room, basis, ring.inner, ring.outer, 0, 360, colours.ring)
+            const faint = target.faint === true
+
+            band(this.room, basis, 0, faint ? target.radius * sceneLook.faintShare : ring.outer + sceneLook.border, 0, 360, colours.border)
+
+            if (!faint) band(this.room, basis, ring.inner, ring.outer, 0, 360, colours.ring)
 
             for (const [from, to] of strokesOf(target)) {
                 const size = sceneLook.symbolShare * target.radius
 
-                stroke(this.room, basis, [from[0] * size, from[1] * size], [to[0] * size, to[1] * size], colours[target.action])
+                stroke(this.room, basis, [from[0] * size, from[1] * size], [to[0] * size, to[1] * size], faint ? colours.faint : colours[target.action])
             }
         }
         this.room.end()

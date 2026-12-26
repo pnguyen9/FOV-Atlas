@@ -21,22 +21,23 @@ const white = [1, 1, 1]
 const lineCorners = (mesh: Mesh) => cornersOf(mesh).filter((corner) => corner.colour.every((value, index) => value === white.at(index)))
 
 describe('the dot and the line', () => {
-    it('draws the dot alone when there is nothing to ask', () => {
+    it('draws the dot apart from the line, and no line when there is nothing to ask', () => {
         const scene = new MeasureScene()
 
         scene.showProbe(null)
-        expect(scene.head.count % 3).toBe(0)
+        expect(scene.line.count).toBe(0)
+        expect(scene.dot.count).toBeGreaterThan(0)
         const reach = sceneLook.dotRadius + sceneLook.border + 0.05
 
-        expect(cornersOf(scene.head).every((corner) => angleBetween(corner.position, straightAhead) <= reach)).toBe(true)
+        expect(cornersOf(scene.dot).every((corner) => angleBetween(corner.position, straightAhead) <= reach)).toBe(true)
     })
 
     it('puts a black border behind the line, all around it', () => {
         const scene = new MeasureScene()
 
         scene.showProbe({ eye: 'left', direction: 'left', angle: 50 })
-        const corners = cornersOf(scene.head)
-        const line = lineCorners(scene.head)
+        const corners = cornersOf(scene.line)
+        const line = lineCorners(scene.line)
         const border = corners.slice(0, line.length)
         const heights = (part: typeof corners): number[] => part.map(({ position }) => normalized(position).up)
 
@@ -50,7 +51,7 @@ describe('the dot and the line', () => {
         const scene = new MeasureScene()
 
         scene.showProbe({ eye: 'left', direction: 'left', angle: 50 })
-        const line = lineCorners(scene.head)
+        const line = lineCorners(scene.line)
 
         expect(line).toHaveLength(6)
         const centre = headDirection(90, 50)
@@ -80,7 +81,7 @@ describe('the dot and the line', () => {
         const scene = new MeasureScene()
 
         scene.showProbe({ eye: 'right', direction: 'up-up-left', angle: 70 })
-        const turns = lineCorners(scene.head).map(({ position }) => {
+        const turns = lineCorners(scene.line).map(({ position }) => {
             const unit = normalized(position)
 
             return degreesOf(Math.atan2(-unit.right, unit.up))
@@ -95,15 +96,15 @@ describe('the dot and the line', () => {
         const scene = new MeasureScene()
 
         scene.showProbe({ eye: 'left', direction: 'up', angle: 40 })
-        const { version } = scene.head
+        const { version } = scene.line
 
         scene.showProbe({ eye: 'left', direction: 'up', angle: 40 })
-        expect(scene.head.version).toBe(version)
+        expect(scene.line.version).toBe(version)
         scene.showProbe({ eye: 'left', direction: 'up', angle: 30 })
-        expect(scene.head.version).toBe(version + 1)
+        expect(scene.line.version).toBe(version + 1)
         scene.showProbe(null)
         scene.showProbe(null)
-        expect(scene.head.version).toBe(version + 2)
+        expect(scene.line.version).toBe(version + 2)
     })
 
     it('keeps every corner finite', () => {
@@ -111,7 +112,7 @@ describe('the dot and the line', () => {
 
         scene.showProbe({ eye: 'right', direction: 'down-down-right', angle: 1 })
         scene.placeTargets(answerTargets(identity))
-        const drawnPositions = [...scene.head.positions.slice(0, scene.head.count * 3), ...scene.room.positions.slice(0, scene.room.count * 3)]
+        const drawnPositions = [...scene.line.positions.slice(0, scene.line.count * 3), ...scene.room.positions.slice(0, scene.room.count * 3)]
 
         expect(drawnPositions.every(Number.isFinite)).toBe(true)
     })
@@ -161,6 +162,18 @@ describe('the targets', () => {
 
         scene.placeTargets([{ ...cornerTarget('still', 0), ticked: true }])
         expect(scene.room.count).toBeGreaterThan(empty)
+    })
+
+    it('draws a faint target dim and without its ring', () => {
+        const scene = new MeasureScene()
+        const reachOf = (faint: boolean): number => {
+            scene.placeTargets([{ ...cornerTarget('bare', 0), faint }])
+            return Math.max(...cornersOf(scene.room).map((corner) => angleBetween(normalized(corner.position), cornerTarget('bare', 0).direction)))
+        }
+
+        expect(reachOf(false)).toBeGreaterThan(targetLayout.backRadius)
+        expect(reachOf(true)).toBeLessThan(targetLayout.backRadius - sceneLook.ringThickness)
+        expect(cornersOf(scene.room).every((corner) => corner.colour.every((channel) => channel < 0.5))).toBe(true)
     })
 
     it.each([

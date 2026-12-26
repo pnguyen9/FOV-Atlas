@@ -3,7 +3,8 @@
  * targets hang in the room: a Start target first, then a Yes and a No target below where the
  * wearer faced when starting, and a smaller Back target further down between them, which undoes
  * the last answer once there is one. As small and as low as Back, one target to the right picks
- * the background and, over a scene, one to the left keeps it still (`measureBackground.ts`).
+ * the background and, over a scene, one to the left keeps it still (`measureBackground.ts`). Before
+ * the questions start, one in Back's place leaves the scene alone in view.
  *
  * - head: the wearer turns their head toward a target and holds it there until its ring fills.
  *   WebXR reports where the head points, not where the eyes look, so the head's straight-ahead
@@ -25,9 +26,10 @@ export type Choice = 'yes' | 'no'
 export type Command = Choice | 'back'
 /**
  * What a target selects: starting the questions, an answer, going back one answer, switching to
- * answering with the head, the next background, or keeping the scene still.
+ * answering with the head, the next background, keeping the scene still, or leaving it alone in
+ * view and bringing the rest back.
  */
-export type TargetAction = Command | 'start' | 'head-pointing' | 'background' | 'still'
+export type TargetAction = Command | 'start' | 'head-pointing' | 'background' | 'still' | 'bare'
 
 export const isCommand = (action: TargetAction): action is Command => action === 'yes' || action === 'no' || action === 'back'
 
@@ -39,6 +41,8 @@ export interface AnswerTarget {
     readonly radius: number
     /** For a target that is a box to tick: whether it is ticked. */
     readonly ticked?: boolean
+    /** Whether it is drawn small and dim, to leave the scene in view. */
+    readonly faint?: boolean
 }
 
 export const targetLayout = {
@@ -67,25 +71,45 @@ export function answerTargets(readyHead: Quaternion): AnswerTarget[] {
     ]
 }
 
-/** The background's targets, level with Back and as small: the next background to the right, the box keeping it still to the left. */
-export const cornerTarget = (action: 'background' | 'still', facing: number): AnswerTarget => ({
+type CornerAction = 'background' | 'still' | 'bare'
+
+/** How far toward the left a corner target hangs, in degrees. */
+function cornerSideways(action: CornerAction): number {
+    switch (action) {
+        case 'still':
+            return targetLayout.sideways
+        case 'bare':
+            return 0
+        case 'background':
+            return -targetLayout.sideways
+    }
+}
+
+/**
+ * The background's targets, level with Back and as small: the next background to the right, the box
+ * keeping it still to the left, and the one leaving the scene alone in view in Back's own place.
+ */
+export const cornerTarget = (action: CornerAction, facing: number): AnswerTarget => ({
     action,
-    direction: yawPitchDirection(facing + (action === 'still' ? targetLayout.sideways : -targetLayout.sideways), -targetLayout.backBelow),
+    direction: yawPitchDirection(facing + cornerSideways(action), -targetLayout.backBelow),
     radius: targetLayout.backRadius,
 })
 
-/** A target straight below where the wearer faces, between where Yes and No will hang. */
-const belowFacing = (action: TargetAction, head: Quaternion): AnswerTarget => ({
+/** A target straight below the way given, in degrees toward the left, between where Yes and No will hang. */
+const belowFacing = (action: TargetAction, facing: number): AnswerTarget => ({
     action,
-    direction: yawPitchDirection(yawOf(head), -targetLayout.below),
+    direction: yawPitchDirection(facing, -targetLayout.below),
     radius: targetLayout.radius,
 })
 
 /** The target offering head pointing, straight below where the wearer faces. */
-export const headPointingTarget = (head: Quaternion): AnswerTarget => belowFacing('head-pointing', head)
+export const headPointingTarget = (head: Quaternion): AnswerTarget => belowFacing('head-pointing', yawOf(head))
+
+/** The Start target, straight below the way given, in degrees toward the left. */
+export const startTargetToward = (facing: number): AnswerTarget => belowFacing('start', facing)
 
 /** The Start target, straight below where the wearer faces. */
-export const startTarget = (head: Quaternion): AnswerTarget => belowFacing('start', head)
+export const startTarget = (head: Quaternion): AnswerTarget => startTargetToward(yawOf(head))
 
 /** The target pointed at by the head, or by a controller's ray, given by its rotation in the room; if any. */
 export function pointedAction(pointer: Quaternion, targets: readonly AnswerTarget[]): TargetAction | null {

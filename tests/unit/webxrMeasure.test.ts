@@ -235,9 +235,10 @@ describe('runMeasure', () => {
         expect(environment.viewport).toHaveBeenCalledWith(1000, 0, 1000, 1000)
         session.frame(headTurned(0, -5))
         pullAt(session, onMiddle)
-        environment.viewport.mockClear()
+        environment.drawArrays.mockClear()
         session.frame(identity)
-        expect(environment.viewport).not.toHaveBeenCalledWith(1000, 0, 1000, 1000)
+        // The dot, the targets and the pointer in each eye, and the line in one: no message.
+        expect(environment.drawArrays).toHaveBeenCalledTimes(7)
         expect(environment.textPicture).toHaveBeenCalledTimes(1)
     })
 
@@ -318,7 +319,7 @@ describe('runMeasure', () => {
         expect(listener.updates).toHaveLength(before)
     })
 
-    it('draws only in the eye being measured once asking, on a cleared layer', async () => {
+    it('draws in both eyes once asking, the line in the one being measured only, on a cleared layer', async () => {
         const session = new FakeSession()
         const environment = environmentWith(session)
 
@@ -329,9 +330,9 @@ describe('runMeasure', () => {
         session.frame(identity)
         expect(environment.viewport).toHaveBeenCalledWith(0, 0, 2000, 1000)
         expect(environment.viewport).toHaveBeenCalledWith(0, 0, 1000, 1000)
-        expect(environment.viewport).not.toHaveBeenCalledWith(1000, 0, 1000, 1000)
-        // The dot and the line, and the targets.
-        expect(environment.drawArrays).toHaveBeenCalledTimes(2)
+        expect(environment.viewport).toHaveBeenCalledWith(1000, 0, 1000, 1000)
+        // The dot and the targets in each eye, and the line in one.
+        expect(environment.drawArrays).toHaveBeenCalledTimes(5)
     })
 
     it("shows where a hand-held controller's ray points, and fills the ring of the target it points at", async () => {
@@ -347,15 +348,15 @@ describe('runMeasure', () => {
             return environment.drawArrays.mock.calls.length
         }
 
-        // The dot and the line, the targets, and the pointer.
-        expect(drawsPointing(identity)).toBe(3)
-        // And the filled ring of Yes.
-        expect(drawsPointing(onYes)).toBe(4)
+        // The dot, the targets and the pointer in each eye, and the line in one.
+        expect(drawsPointing(identity)).toBe(7)
+        // And the filled ring of Yes in each eye.
+        expect(drawsPointing(onYes)).toBe(9)
         // A ray that isn't hand-held, as the head's gaze, draws no pointer.
         session.inputSources = [{ targetRayMode: 'gaze', targetRaySpace: {} }]
         environment.drawArrays.mockClear()
         session.frame(identity)
-        expect(environment.drawArrays).toHaveBeenCalledTimes(2)
+        expect(environment.drawArrays).toHaveBeenCalledTimes(5)
     })
 
     it('draws what stays in front of the eyes anew only when a view changes', async () => {

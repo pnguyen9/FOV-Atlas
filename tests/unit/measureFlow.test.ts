@@ -235,6 +235,40 @@ describe('the background', () => {
         expect(frame(still, identity, [onStill]).background.still).toBe(false)
     })
 
+    it('leaves the scene alone in view before the questions, with one faint target bringing the rest back', () => {
+        const black = worn('controller')
+
+        expect(shownActions(black)).not.toContain('bare')
+        const over = frame(black, identity, [onBackground])
+        const shown = frame(over)
+
+        expect(shownActions(shown)).toEqual(['start', 'background', 'still', 'bare'])
+        const bare = frame(frame(shown, identity, [onBack]))
+
+        expect(shownActions(bare)).toEqual(['bare'])
+        expect(bare.targets[0]?.faint).toBe(true)
+        expect(frame(bare, identity, [onStart, onBackground, onStill])).toMatchObject({ stage: 'ready', background: bare.background })
+        const back = frame(frame(bare, identity, [onBack]))
+
+        expect(back.targets).toEqual(shown.targets)
+        expect(shownActions(frame(frame(back, identity, [onStart])))).not.toContain('bare')
+    })
+
+    it('hides and brings back with the head, the faint target staying put until the wearer faces well away', () => {
+        const over = frame(frames(worn('head'), 10, onBackground))
+        const held = frames(over, 40, onBack)
+
+        expect(held.background.bare).toBe(true)
+        const looking = frame(held, headTurned(startLayout.followDegrees - 5, 0))
+
+        expect(looking.targets).toBe(held.targets)
+        const away = startLayout.followDegrees + 10
+        const followed = frame(looking, headTurned(away, 0))
+
+        expect(shownActions(followed)).toEqual(['bare'])
+        expect(frames(followed, 10, headTurned(away, -targetLayout.backBelow)).background.bare).toBe(false)
+    })
+
     it('answers nothing, and is recorded only once a question is answered over a scene', () => {
         const over = frame(started(), identity, [onBackground])
 

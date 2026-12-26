@@ -108,10 +108,10 @@ describe('createMeasureDrawer', () => {
         const meshes = drawn.filter((entry) => entry.kind === 'draw').map((entry) => [entry.viewport, entry.mesh])
 
         expect(meshes).toEqual([
-            [leftViewport, scene.head],
+            [leftViewport, scene.dot],
             [leftViewport, scene.room],
             [leftViewport, scene.fill],
-            [rightViewport, scene.head],
+            [rightViewport, scene.dot],
             [rightViewport, scene.room],
             [rightViewport, scene.fill],
         ])
@@ -145,13 +145,15 @@ describe('createMeasureDrawer', () => {
         expect(drawn).toEqual([])
     })
 
-    it('draws only in the eye being measured once asking, with no message', () => {
-        const { draw, drawn } = drawing()
+    it('shows the line only to the eye being measured once asking, the rest to both, with no message', () => {
+        const { draw, drawn, scene } = drawing()
 
         draw({ ...flowIn('head'), stage: 'asking' }, headAt(identity), viewsOf(identity), [])
-        expect(drawn.every((entry) => entry.viewport === leftViewport)).toBe(true)
+        const meshesIn = (viewport: Viewport) => drawn.filter((entry) => entry.viewport === viewport).map((entry) => entry.mesh)
+
+        expect(meshesIn(leftViewport)).toEqual([scene.line, scene.dot, scene.room, scene.fill])
+        expect(meshesIn(rightViewport)).toEqual([scene.dot, scene.room, scene.fill])
         expect(drawn.filter((entry) => entry.kind === 'picture')).toEqual([])
-        expect(drawn).toHaveLength(3)
     })
 
     it('draws a pointer for each ray, in each eye', () => {
@@ -183,7 +185,7 @@ describe('createMeasureDrawer', () => {
                 drawn.length = 0
                 draw(flowIn('head'), headAt(head), viewsOf(head, shape), [])
             }
-            return drawn.filter((entry) => entry.mesh === scene.head).map((entry) => entry.matrix)
+            return drawn.filter((entry) => entry.mesh === scene.dot).map((entry) => entry.matrix)
         }
         const turned = headTurned(30, 10)
         const narrower = { ...straightHeadset, outer: 50 }
@@ -231,7 +233,7 @@ describe('createMeasureDrawer', () => {
             draw(over({}), headAt(identity), viewsOf(identity), [])
             const left = drawn.filter((entry) => entry.viewport === leftViewport)
 
-            expect(left.map((entry) => entry.mesh)).toEqual([room.sky, room.solid, scene.head, scene.room, scene.fill])
+            expect(left.map((entry) => entry.mesh)).toEqual([room.sky, room.solid, scene.dot, scene.room, scene.fill])
         })
 
         it('still offers head pointing when no trigger pull has arrived', () => {
@@ -241,11 +243,21 @@ describe('createMeasureDrawer', () => {
             expect(drawn.find((entry) => entry.kind === 'picture')?.picture).toBe(pictureOf('no-press').picture)
         })
 
-        it('leaves the eye not measured black once asking', () => {
-            const { draw, drawn } = drawing()
+        it('shows the scene to both eyes once asking, and the line still to one', () => {
+            const { draw, drawn, scene } = drawing()
+            const viewportsOf = (mesh: Mesh | null) => drawn.filter((entry) => entry.mesh === mesh).map((entry) => entry.viewport)
 
             draw({ ...over({}), stage: 'asking' }, headAt(identity), viewsOf(identity), [])
-            expect(drawn.every((entry) => entry.viewport === leftViewport)).toBe(true)
+            expect(viewportsOf(room.solid)).toEqual([leftViewport, rightViewport])
+            expect(viewportsOf(scene.line)).toEqual([leftViewport])
+        })
+
+        it('leaves out the dot while the scene is alone in view', () => {
+            const { draw, drawn, scene } = drawing()
+
+            draw(over({ bare: true }), headAt(identity), viewsOf(identity), [])
+            expect(drawn.some((entry) => entry.mesh === scene.dot)).toBe(false)
+            expect(drawn.some((entry) => entry.mesh === scene.room)).toBe(true)
         })
 
         it('lays the photo around the viewer in place of the sky once it has loaded', () => {

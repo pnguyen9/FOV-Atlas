@@ -7,7 +7,8 @@
  * where the head faces at that moment, never from the first frame, when the headset may still lie
  * on a desk. In controller mode, a wearer whose trigger pulls never reach the page is offered a
  * target that switches to answering with the head, from inside the headset. The background's
- * targets hang beside the others the whole time and answer nothing.
+ * targets hang beside the others and answer nothing; over a scene, before the questions, one of
+ * them hides all the rest until it is selected again.
  */
 
 import {
@@ -21,6 +22,7 @@ import {
     pulledActions,
     restingHold,
     ringFill,
+    startTargetToward,
     updateHold,
     updateWorn,
     type AnswerMode,
@@ -34,6 +36,8 @@ import { yawOf, yawOfDirection, type Pose, type Quaternion } from './headFrame.t
 import {
     afterAnswer,
     backgroundTargets,
+    bareTarget,
+    bareToggled,
     nextBackground,
     startingBackground,
     stillToggled,
@@ -54,7 +58,8 @@ export interface FlowState {
     readonly hold: HoldState
     /**
      * The targets hanging in the room: Start, or the offer to switch to head pointing; then Yes, No
-     * and, once there is an answer to undo, Back. The background's come last.
+     * and, once there is an answer to undo, Back. The background's come last. With the scene alone
+     * in view, only the target bringing the others back.
      */
     readonly targets: readonly AnswerTarget[]
     /** Every answer target, placed at Start, Back included. */
@@ -111,13 +116,29 @@ const sameTarget = (first: AnswerTarget, second: AnswerTarget | undefined): bool
     first === second ||
     (first.action === second?.action &&
         first.ticked === second.ticked &&
+        first.faint === second.faint &&
         first.direction.right === second.direction.right &&
         first.direction.up === second.direction.up &&
         first.direction.back === second.direction.back)
 
+/** Whether the wearer may leave the scene alone in view: over one, before the questions, unless the offer of head pointing hangs there. */
+const offersBare = (state: FlowState): boolean => state.stage === 'ready' && state.background.choice !== 'black' && !noPressArrived(state)
+
+/** `main` with the background's targets beside it, or only the way back while the scene is alone in view. */
+function targetsBeside(state: FlowState, main: readonly AnswerTarget[]): readonly AnswerTarget[] {
+    const { background, facing } = state
+
+    if (main.length === 0) return []
+
+    if (!offersBare(state)) return [...main, ...backgroundTargets(background, facing)]
+    const bare = bareTarget(background, facing)
+
+    return background.bare ? [bare] : [...main, ...backgroundTargets(background, facing), bare]
+}
+
 /** The state showing `main` and, beside any, the background's targets; the current list is kept when nothing in it changes. */
 function withTargets(state: FlowState, main: readonly AnswerTarget[]): FlowState {
-    const targets = main.length === 0 ? [] : [...main, ...backgroundTargets(state.background, state.facing)]
+    const targets = targetsBeside(state, main)
     const same = targets.length === state.targets.length && targets.every((target, targetIndex) => sameTarget(target, state.targets.at(targetIndex)))
 
     return same ? state : { ...state, targets }
@@ -146,6 +167,8 @@ function begin(state: FlowState, head: Pose): FlowState {
 function withBackground(state: FlowState, chosen: readonly TargetAction[], head: Pose): FlowState {
     const background = chosen.reduce((shown, action) => {
         if (action === 'background') return nextBackground(shown, { facing: state.facing, position: head.position })
+
+        if (action === 'bare') return bareToggled(shown)
         return action === 'still' ? stillToggled(shown) : shown
     }, state.background)
 
@@ -181,7 +204,10 @@ function getReady(state: FlowState, input: FrameInput): FlowState {
         if (chosen.includes('head-pointing')) return begin({ ...offered, mode: 'head' }, head)
         return withBackground({ ...offered, hold }, chosen, head)
     }
-    const shown = updated.targets.find((target) => target.action === 'start') ?? null
+    // Hidden while the scene is alone in view, Start keeps the place it hung in.
+    const shown = updated.background.bare
+        ? startTargetToward(updated.facing)
+        : (updated.targets.find((target) => target.action === 'start') ?? null)
     const start = updated.worn.moved ? followingStartTarget(shown, orientation) : null
     const placed = start === null ? withTargets(updated, []) : withLoneTarget(updated, start)
     const { hold, chosen } = select(placed, input, placed.mode === 'head')
