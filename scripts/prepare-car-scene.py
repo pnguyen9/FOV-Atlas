@@ -49,6 +49,12 @@ ADDED_BOXES = (
     # A wall behind the dashboard, where the road would show through a gap under the windscreen.
     ((-0.75, 0.5, 0.75), (0.75, 0.8, 0.76)),
 )
+# Two opposite corners of the inside mirror's glass, which the source leaves as part of its case.
+INSIDE_MIRROR = ((0.095, 1.069, 0.3395), (-0.095, 1.111, 0.3395))
+# How far outward a door mirror shows the road, in degrees, and the radius in metres its glass, or the inside one's, bulges by.
+DOOR_MIRROR_OUTWARD = 5
+DOOR_MIRROR_BULGE = 1.4
+INSIDE_MIRROR_BULGE = 4
 GLASS = ('Glass', 'Glass_Clear', 'Lens_Red', 'Lens_Dark')
 PICTURED = ('Mirror', 'Screens')
 
@@ -77,6 +83,8 @@ SMALLEST_ALBEDO = 0.035
 # A power of two, which the headset's smaller copies of the picture need.
 DETAIL_SIZE = 1024
 MIRROR_PICTURE = (384, 176)
+# Pixels left empty between two pictures, so neither bleeds into the other.
+PICTURE_GAP = 8
 SCREEN_SIZE = 640
 FLAT_SIZE = 2048
 MODEL_MARK = b'FAM1'
@@ -112,6 +120,11 @@ def unit(vectors):
     return vectors / numpy.maximum(numpy.linalg.norm(vectors, axis=-1, keepdims=True), 1e-12)
 
 
+def scene_place(place):
+    """Places in the source's own frame, moved to the scene's."""
+    return (numpy.array(place) - EYE_IN_CAR) * CAR_TO_SCENE
+
+
 # Reading the source model
 
 
@@ -144,7 +157,7 @@ class SourceModel:
         return Image.open(io.BytesIO(self.binary[start:start + view['byteLength']])).convert('RGB')
 
     def materials(self):
-        """Each material's name, reflected colour, metal share, roughness and whether both sides show."""
+        """The materials' names, reflected colours, metal shares, roughness and whether both sides show, each as one array."""
         described = []
         for material in self.tree['materials']:
             surface = material.get('pbrMetallicRoughness', {})
@@ -159,7 +172,7 @@ class SourceModel:
                 'roughness': surface.get('roughnessFactor', 1),
                 'two_sided': material.get('doubleSided', False),
             })
-        return described
+        return {key: numpy.array([material[key] for material in described]) for key in described[0]}
 
     def triangles(self):
         """Every triangle of the most detailed version: corners, normals, picture places and material."""
@@ -187,7 +200,7 @@ class SourceModel:
         for root in self.tree['scenes'][0]['nodes']:
             visit(root, numpy.eye(3), numpy.zeros(3))
         joined = {key: numpy.concatenate(parts).astype(numpy.float64) for key, parts in collected.items()}
-        joined['corners'] = (joined['corners'] - EYE_IN_CAR) * CAR_TO_SCENE
+        joined['corners'] = scene_place(joined['corners'])
         joined['normals'] = unit(joined['normals'] * CAR_TO_SCENE)
         joined['material'] = joined['material'].astype(numpy.int64)
         return joined
@@ -258,7 +271,7 @@ class Tracer:
         return numpy.where((end >= numpy.maximum(start, 0)) & (start < best), start, numpy.inf)
 
     def trace(self, origins, directions, reach=numpy.inf, any_hit=False):
-        """Each ray's distance to what it meets, the triangle (-1 for none), and where on it."""
+        """The triangle each ray meets (-1 for none), and where on it."""
         count = len(origins)
         directions = numpy.where(numpy.abs(directions) < 1e-12, 1e-12, directions)
         inverses = 1 / directions
@@ -292,7 +305,7 @@ class Tracer:
                     stack[pushed, waiting[pushed]] = child[entered]
                     waiting[pushed] += 1
             active = active[waiting[active] > 0]
-        return best, triangle, places
+        return triangle, places
 
     def meet(self, rays, leaves, origins, directions, best, triangle, places):
         """Updates the rays that meet one of their leaf's triangles nearer than anything before."""
@@ -445,7 +458,7 @@ class World:
 
     def seen(self, origins, directions):
         """The display colour each ray meets."""
-        _, triangle, places = self.tracer.trace(origins, directions)
+        triangle, places = self.tracer.trace(origins, directions)
         colours = sky_colour(directions)
         met = triangle >= 0
         colours[met] = mixed(self.colours[triangle[met]], places[met])
@@ -486,7 +499,7 @@ def seen_triangles(tracer, corners):
                 targets = (corners[start + left] * share[None, :, None]).sum(axis=1)
                 toward = targets - shift
                 away = numpy.linalg.norm(toward, axis=1)
-                blocked = tracer.trace(numpy.broadcast_to(shift, toward.shape), toward / away[:, None], away - 2e-4, any_hit=True)[1] >= 0
+                blocked = tracer.trace(numpy.broadcast_to(shift, toward.shape), toward / away[:, None], away - 2e-4, any_hit=True)[0] >= 0
                 found[left[~blocked]] = True
         return found
 
@@ -494,7 +507,7 @@ def seen_triangles(tracer, corners):
         random = numpy.random.default_rng(start)
         directions = unit(random.normal(size=(end - start, 3)))
         origins = shifts[random.integers(0, len(shifts), end - start)] * random.uniform(0, 1, (end - start, 1))
-        return tracer.trace(origins, directions)[1]
+        return tracer.trace(origins, directions)[0]
 
     seen = in_parallel(look, len(corners), 1500)
     met = in_parallel(look_around, RAYS_AROUND)
@@ -562,7 +575,7 @@ def facing_eye(triangles, materials):
     # The source's corners run the other way around wherever they disagree with its normals.
     flat *= numpy.sign((flat * triangles['normals'].sum(axis=1)).sum(axis=1, keepdims=True))
     behind = (flat * corners.mean(axis=1)).sum(axis=1) > 0
-    turned = behind & numpy.array([material['two_sided'] for material in materials])[triangles['material']]
+    turned = behind & materials['two_sided'][triangles['material']]
     normals = unit(triangles['normals'])
     normals[turned] *= -1
     return {**triangles, 'normals': normals}
@@ -598,7 +611,7 @@ def hemisphere(count):
 
 def light_from(tracer, world, origins, directions):
     """The light arriving at each origin from each direction, past the car. Sheets lying almost on one another don't shade each other."""
-    blocked = tracer.trace(origins + directions * 8e-3, directions, any_hit=True)[1] >= 0
+    blocked = tracer.trace(origins + directions * 8e-3, directions, any_hit=True)[0] >= 0
     light = numpy.broadcast_to(BOUNCED_LIGHT, origins.shape).copy()
     light[~blocked] = world.light(origins[~blocked], directions[~blocked])
     return light
@@ -606,9 +619,9 @@ def light_from(tracer, world, origins, directions):
 
 def corner_colours(points, materials, tracer, world):
     """The display colour of each corner as seen from the eye point."""
-    reflected = numpy.array([material['colour'] for material in materials])[points['material']]
-    metal = numpy.array([material['metal'] for material in materials])[points['material']][:, None]
-    roughness = numpy.array([material['roughness'] for material in materials])[points['material']][:, None]
+    reflected = materials['colour'][points['material']]
+    metal = materials['metal'][points['material']][:, None]
+    roughness = materials['roughness'][points['material']][:, None]
     spread = hemisphere(LIGHT_RAYS)
     gloss = hemisphere(GLOSS_RAYS)
 
@@ -685,17 +698,39 @@ def mirror_picture(corners, outward, past, world, tracer, body_colours):
     leaving = arriving - 2 * (arriving * normals).sum(axis=1, keepdims=True) * normals
     colours = world.seen(points, leaving)
     if tracer is not None:
-        _, triangle, _ = tracer.trace(points + [0, 0, 2e-3], leaving)
+        triangle = tracer.trace(points + [0, 0, 2e-3], leaving)[0]
         colours[triangle >= 0] = body_colours[triangle[triangle >= 0]]
     image = Image.fromarray(numpy.uint8(numpy.clip(colours * 0.92, 0, 1).reshape(height * sampled, width * sampled, 3) * 255 + 0.5))
     spots = (corners[..., :2] - [low[0], high[1]]) / [high[0] - low[0], low[1] - high[1]]
     return image.resize(MIRROR_PICTURE, Image.Resampling.LANCZOS), spots
 
 
+def add_mirrors(details, triangles, tracer, world, materials):
+    """Paints the three mirrors under the screens. The inside one looks past the car, whose back wall would fill it."""
+    glass = triangles['corners'][materials['name'][triangles['material']] == 'Mirror']
+    body_colours = rough_colours(triangles, materials)
+    on_left = glass[:, :, 0].mean(axis=1) < 0
+    low, high = (scene_place(corner) for corner in INSIDE_MIRROR)
+    inside_glass = numpy.array([
+        [low, [high[0], low[1], low[2]], high],
+        [low, high, [low[0], high[1], low[2]]],
+    ])
+    width, height = MIRROR_PICTURE
+    top = SCREEN_SIZE + PICTURE_GAP
+    for name, corners, outward, bulge, blocking, left, row_top in (
+        ('Left mirror', glass[on_left], -DOOR_MIRROR_OUTWARD, DOOR_MIRROR_BULGE, tracer, 0, top),
+        ('Right mirror', glass[~on_left], DOOR_MIRROR_OUTWARD, DOOR_MIRROR_BULGE, tracer, width + PICTURE_GAP, top),
+        ('Mirror inside', inside_glass, 0, INSIDE_MIRROR_BULGE, None, 0, top + height + PICTURE_GAP),
+    ):
+        report_angle(name, corners)
+        image, spots = mirror_picture(corners, outward, bulge, world, blocking, body_colours)
+        details.add(corners, spots, image, left, row_top)
+
+
 def rough_colours(triangles, materials):
     """A plain colour per triangle for the car's own side in the door mirrors."""
     lit = 0.55 + 0.45 * numpy.abs(unit(triangles['normals'].sum(axis=1))[:, 1:2])
-    reflected = numpy.array([material['colour'] for material in materials])[triangles['material']]
+    reflected = materials['colour'][triangles['material']]
     return tone_mapped((reflected * 1.5 + 0.02) * lit * 0.5)
 
 
@@ -732,27 +767,22 @@ def crossbars(corners, in_cage):
     return in_cage & (long_sides | ends)
 
 
-def scene_place(place):
-    return (numpy.array(place) - EYE_IN_CAR) * CAR_TO_SCENE
-
-
 # Writing the results
 
 
-def quantised(corners, colours):
-    """Distinct corners as whole numbers, the triangles between them, and the length the largest number stands for."""
+def quantised(corners):
+    """Every corner as whole numbers, and the length the largest number stands for."""
     reach = float(numpy.abs(corners).max()) * 1.0001
-    places = numpy.round(corners.reshape(-1, 3) / reach * QUANTISED).astype(numpy.int64)
+    return numpy.round(corners.reshape(-1, 3) / reach * QUANTISED).astype(numpy.int64), reach
+
+
+def coloured_part(corners, colours):
+    """Triangles sharing their corners, in the order given, which the surroundings are painted in."""
+    places, reach = quantised(corners)
     shades = numpy.round(numpy.clip(colours.reshape(-1, 3), 0, 1) * 255).astype(numpy.int64)
-    return places, shades, reach
-
-
-def coloured_part(corners, colours, keep_order=False):
-    places, shades, reach = quantised(corners, colours)
     distinct, order = numpy.unique(numpy.concatenate([places, shades], axis=1), axis=0, return_inverse=True)
     order = order.reshape(-1, 3)
-    if not keep_order:
-        order = order[(order[:, 0] != order[:, 1]) & (order[:, 1] != order[:, 2]) & (order[:, 0] != order[:, 2])]
+    order = order[(order[:, 0] != order[:, 1]) & (order[:, 1] != order[:, 2]) & (order[:, 0] != order[:, 2])]
     if len(distinct) > 65536:
         raise SystemExit(f'{len(distinct)} corners, more than 65536: raise LONGEST_EDGE_DEGREES')
     head = struct.pack('<IIf', len(distinct), len(order), reach)
@@ -760,7 +790,7 @@ def coloured_part(corners, colours, keep_order=False):
 
 
 def pictured_part(corners, spots):
-    places, _, reach = quantised(corners, corners * 0)
+    places, reach = quantised(corners)
     head = struct.pack('<If', len(places) // 3, reach)
     return head + places.astype('<i2').tobytes() + numpy.round(spots.reshape(-1, 2) * 65535).astype('<u2').tobytes()
 
@@ -782,7 +812,7 @@ def flat_picture(body, body_colours, details, world):
         directions = numpy.stack([numpy.sin(angle) * numpy.cos(around), numpy.sin(angle) * numpy.sin(around), -numpy.cos(angle)], axis=1)
         colours = numpy.full((len(angle), 3), 0.5)
         inside = numpy.flatnonzero(from_centre <= 1)
-        _, triangle, places = tracer.trace(numpy.zeros((len(inside), 3)), directions[inside])
+        triangle, places = tracer.trace(numpy.zeros((len(inside), 3)), directions[inside])
         clear = triangle < 0
         colours[inside[clear]] = world.seen(numpy.zeros((clear.sum(), 3)), directions[inside[clear]])
         on_body = (triangle >= 0) & (triangle < len(body))
@@ -815,7 +845,7 @@ def main():
 
     model = SourceModel(arguments.source)
     materials = model.materials()
-    names = numpy.array([material['name'] for material in materials])
+    names = materials['name']
     triangles = model.triangles()
     triangles = picked(triangles, ~numpy.isin(names[triangles['material']], GLASS))
     triangles = picked(triangles, ~crossbars(triangles['corners'], names[triangles['material']] == 'Cage'))
@@ -826,7 +856,8 @@ def main():
     print(f'{seen.sum()} of {len(seen)} triangles show')
     pictured = numpy.isin(names[triangles['material']], PICTURED)
 
-    world = World(Surroundings().build())
+    surroundings = Surroundings().build()
+    world = World(surroundings)
     kept = cut_up(facing_eye(picked(triangles, seen & ~pictured), materials))
     points, order = shared_corners(kept)
     print(f'{len(kept["corners"])} triangles once cut up, {len(points["place"])} corners to colour')
@@ -834,30 +865,13 @@ def main():
 
     details = Details()
     screens = picked(triangles, names[triangles['material']] == 'Screens')
-    screen_index = next(index for index, material in enumerate(model.tree['materials']) if material['name'] == 'Screens')
+    screen_index = numpy.flatnonzero(names == 'Screens')[0]
     screen_picture = model.image(model.tree['materials'][screen_index]['pbrMetallicRoughness']['baseColorTexture']['index'])
     details.add(screens['corners'], screens['spots'], screen_picture.resize((SCREEN_SIZE, SCREEN_SIZE), Image.Resampling.LANCZOS), 0, 0)
-    glass = triangles['corners'][names[triangles['material']] == 'Mirror']
-    body_colours = rough_colours(triangles, materials)
-    on_left = glass[:, :, 0].mean(axis=1) < 0
-    inside_low, inside_high = scene_place([0.095, 1.069, 0.3395]), scene_place([-0.095, 1.111, 0.3395])
-    inside_glass = numpy.array([
-        [inside_low, [inside_high[0], inside_low[1], inside_low[2]], inside_high],
-        [inside_low, inside_high, [inside_low[0], inside_high[1], inside_low[2]]],
-    ])
-    top = SCREEN_SIZE + 8
-    for name, corners, outward, past, blocking, left, row in (
-        ('Left mirror', glass[on_left], -5, 1.4, everything, 0, 0),
-        ('Right mirror', glass[~on_left], 5, 1.4, everything, MIRROR_PICTURE[0] + 8, 0),
-        ('Mirror inside', inside_glass, 0, 4, None, 0, 1),
-    ):
-        report_angle(name, corners)
-        image, spots = mirror_picture(corners, outward, past, world, blocking, body_colours)
-        details.add(corners, spots, image, left, top + row * (MIRROR_PICTURE[1] + 8))
+    add_mirrors(details, triangles, everything, world, materials)
 
-    surroundings = Surroundings().build()
     parts = [
-        coloured_part(surroundings['corners'], surroundings['colours'], keep_order=True),
+        coloured_part(surroundings['corners'], surroundings['colours']),
         coloured_part(kept['corners'], colours),
         pictured_part(numpy.concatenate(details.corners), numpy.concatenate(details.spots)),
     ]
