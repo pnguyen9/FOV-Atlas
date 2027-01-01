@@ -23,7 +23,7 @@ measured, among people whose faces are probably similar to yours.
 ## Lending me a headset
 
 In the unlikely event you wanna see what I can possibly measure with another headset I don't own
-(e.g. Quest 3, Pimax Crystal 50PPD, etc.), when compared to the headsets with supposedly much
+(e.g. Quest 3, PSVR2, Pimax Crystal 50PPD, etc.), when compared to the headsets with supposedly much
 smaller field of view (Bigscreen Beyond, Pimax Dream Air), feel free to loan me your unit. I'm not
 a professional tech reviewer, and I cannot afford to purchase them all, even if I'm very curious as
 to what my perceived field of view would look like. However, to avoid any damage during transit or
@@ -40,6 +40,13 @@ npm run check   # lint, typecheck, unit tests with coverage, production build
 ```
 
 The first mockup of the pages lives in [docs/mockup](docs/mockup/index.html).
+
+## Known issues
+
+- The cockpit view, being a 360 degrees photo, doesn't feel realistic. Also, it feels too huge when viewed in VR.
+  It needs to be replaced with a fake cockpit, or removed altogether.
+- My own measured field of view seems slightly bigger in the "What you see" view, than what I actually perceive when I try it,
+  with some headsets. Probably due to the fact I could still see the marker even when it appeared at the edge of the display panels/rendered view.
 
 ## Credits
 
